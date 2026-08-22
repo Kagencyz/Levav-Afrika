@@ -158,7 +158,9 @@ export default function Dashboard() {
                     <div className="mt-6 space-y-4">
                       <div>
                         <p className="text-lg font-medium">{data.talentProfile.name}</p>
-                        <p className="text-sm text-[#999]">{data.talentProfile.category || 'Category not set'}</p>
+                        {data.talentProfile.selfDescribedTitle ? (
+                          <p className="break-words text-sm text-[#999]">{data.talentProfile.selfDescribedTitle}</p>
+                        ) : null}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-[#777]">
                         <MapPin className="h-3.5 w-3.5" aria-hidden="true" />

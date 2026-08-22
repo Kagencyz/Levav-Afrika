@@ -3,9 +3,16 @@ import { trpc } from '@/providers/trpc';
 export interface TalentProfileInput {
   name: string;
   bio: string;
-  category: string;
+  /** @deprecated Legacy compatibility only; new profile edits use taxonomy fields. */
+  category?: string | null;
   skills: string[];
   location: string;
+  headline?: string;
+  about?: string;
+  careerRoleId?: string | null;
+  selfDescribedTitle?: string | null;
+  profileVisibility?: 'public' | 'signed_in' | 'private';
+  basicsVisibility?: 'public' | 'signed_in' | 'private';
 }
 
 /**
@@ -21,7 +28,8 @@ export function useOwnTalentProfile() {
   const updateMutation = trpc.talent.updateOwnProfile.useMutation();
 
   const save = async (input: TalentProfileInput) => {
-    const result = query.data
+    if (!query.isSuccess) throw new Error('Own profile has not loaded');
+    const result = query.data !== null
       ? await updateMutation.mutateAsync({ id: query.data.id, ...input })
       : await createMutation.mutateAsync(input);
     await utils.talent.getOwnProfile.invalidate();
@@ -31,6 +39,9 @@ export function useOwnTalentProfile() {
   return {
     profile: query.data,
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    retry: query.refetch,
     save,
     isSaving: createMutation.isPending || updateMutation.isPending,
   };

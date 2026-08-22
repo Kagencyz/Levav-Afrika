@@ -21,15 +21,9 @@ begin
 end
 $$;
 
--- Re-asserted unconditionally every time this migration runs, even if
--- the role already existed with different attributes. No PASSWORD
--- clause here either — omitting it never touches whatever password (or
--- lack of one) is already set.
-alter role levav_app
-  with login
-  noinherit
-  nocreatedb
-  nocreaterole
-  nosuperuser
-  noreplication
-  nobypassrls;
+-- Do not follow this with an unconditional ALTER ROLE. Supabase PostgreSQL
+-- 17 permits the restricted role creation above but its managed migration
+-- connection cannot execute ALTER ROLE ... NOSUPERUSER. The redundant ALTER
+-- made a fresh environment fail after successfully creating the role. An
+-- existing role is owned and configured out-of-band by the environment; this
+-- migration only guarantees that a missing restricted role can be created.

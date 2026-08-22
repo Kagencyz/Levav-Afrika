@@ -6,6 +6,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   SUPABASE_URL: z.string().url('SUPABASE_URL must be a valid URL'),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1, 'SUPABASE_PUBLISHABLE_KEY is required'),
+  // Server-only credential used for private object storage. Optional at
+  // process startup so typecheck/build never need production secrets; the
+  // upload procedure refuses the request when it is not configured.
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(1).optional(),
   CORS_ORIGIN: z.string().min(1, 'CORS_ORIGIN is required'),
 });
@@ -41,6 +45,7 @@ function loadEnv() {
     DATABASE_URL: data.DATABASE_URL,
     SUPABASE_URL: data.SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY: data.SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_SECRET_KEY: data.SUPABASE_SECRET_KEY,
     JWT_SECRET: jwtSecret,
     CORS_ORIGINS: data.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
   };

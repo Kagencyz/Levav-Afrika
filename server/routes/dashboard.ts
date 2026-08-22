@@ -12,7 +12,7 @@ import {
 function calculateProfileCompletion(profile: {
   name: string;
   bio: string | null;
-  category: string | null;
+  selfDescribedTitle: string | null;
   skills: string[];
   location: string | null;
 } | null) {
@@ -20,7 +20,7 @@ function calculateProfileCompletion(profile: {
   const completed = [
     profile.name.trim().length > 0,
     Boolean(profile.bio?.trim()),
-    Boolean(profile.category?.trim()),
+    Boolean(profile.selfDescribedTitle?.trim()),
     profile.skills.length > 0,
     Boolean(profile.location?.trim()),
   ].filter(Boolean).length;
@@ -51,7 +51,7 @@ export const dashboardRouter = router({
           id: talents.id,
           name: talents.name,
           bio: talents.bio,
-          category: talents.category,
+          selfDescribedTitle: talents.selfDescribedTitle,
           skills: talents.skills,
           location: talents.location,
           createdAt: talents.createdAt,

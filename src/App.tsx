@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router';
 import { TRPCProvider } from '@/providers/trpc';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
@@ -24,7 +24,6 @@ import ShaderDemo from '@/pages/ShaderDemo';
 import Admin from '@/pages/Admin';
 import EmployerAnalytics from '@/pages/EmployerAnalytics';
 import TalentAnalytics from '@/pages/TalentAnalytics';
-import Settings from '@/pages/Settings';
 import Booking from '@/pages/Booking';
 import MilestonePayments from '@/pages/MilestonePayments';
 import ContractWorkspace from '@/pages/ContractWorkspace';
@@ -146,7 +145,7 @@ function AnimatedRoutes() {
               path="/settings"
               element={
                 <ProtectedRoute>
-                  <Settings />
+                  <Navigate to="/profile/create" replace />
                 </ProtectedRoute>
               }
             />
