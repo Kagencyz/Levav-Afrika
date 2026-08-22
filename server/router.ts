@@ -18,6 +18,11 @@ export const appRouter = router({
     createOwnProfile: talentRouter.create,
     updateOwnProfile: talentRouter.update,
     getOwnProfile: talentRouter.getOwnProfile,
+    addItem: talentRouter.addItem,
+    updateItem: talentRouter.updateItem,
+    deleteItem: talentRouter.deleteItem,
+    uploadImage: talentRouter.uploadImage,
+    setSectionVisibility: talentRouter.setSectionVisibility,
     // list/getById are plain public reads (no auth, no known issues) —
     // needed so TalentDirectory/TalentProfile can show real profiles to
     // every visitor, not just the browser that created them. `delete`

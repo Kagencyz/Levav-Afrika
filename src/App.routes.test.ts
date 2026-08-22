@@ -48,4 +48,11 @@ describe('application route map', () => {
       ));
     },
   );
+
+  it('routes legacy settings to the server-backed profile editor', () => {
+    expect(source).toMatch(
+      /path="\/settings"[\s\S]*?<Navigate to="\/profile\/create" replace/,
+    );
+    expect(source).not.toContain("import Settings from '@/pages/Settings'");
+  });
 });

@@ -14,6 +14,8 @@ import {
   index,
   integer,
   boolean,
+  date,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { anonRole, authUid, authUsers, authenticatedRole } from 'drizzle-orm/supabase';
 
@@ -99,6 +101,14 @@ export const careerSeniorityEnum = pgEnum('career_seniority', [
   'executive',
 ]);
 
+export const profileVisibilityEnum = pgEnum('profile_visibility', [
+  'public',
+  'signed_in',
+  'private',
+]);
+
+export const profileClaimStateEnum = pgEnum('profile_claim_state', ['self_declared']);
+
 export const users = pgTable(
   'users',
   {
@@ -154,7 +164,20 @@ export const talents = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 255 }).notNull(),
     bio: text('bio'),
-    category: varchar('category', { length: 120 }),
+    headline: varchar('headline', { length: 180 }),
+    about: text('about'),
+    photoKey: varchar('photo_key', { length: 500 }),
+    coverImageKey: varchar('cover_image_key', { length: 500 }),
+    careerRoleId: uuid('career_role_id').references(() => careerRoles.id),
+    selfDescribedTitle: varchar('self_described_title', { length: 180 }),
+    basicsClaimState: profileClaimStateEnum('basics_claim_state').notNull().default('self_declared'),
+    profileVisibility: profileVisibilityEnum('profile_visibility').notNull().default('private'),
+    basicsVisibility: profileVisibilityEnum('basics_visibility').notNull().default('private'),
+    experienceVisibility: profileVisibilityEnum('experience_visibility').notNull().default('private'),
+    educationVisibility: profileVisibilityEnum('education_visibility').notNull().default('private'),
+    projectsVisibility: profileVisibilityEnum('projects_visibility').notNull().default('private'),
+    certificationsVisibility: profileVisibilityEnum('certifications_visibility').notNull().default('private'),
+    linksVisibility: profileVisibilityEnum('links_visibility').notNull().default('private'),
     skills: jsonb('skills').$type<string[]>().notNull().default([]),
     location: varchar('location', { length: 255 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -165,6 +188,7 @@ export const talents = pgTable(
     // The existence of this row IS the "talent" business capability — see
     // the comment on userAccessLevelEnum above.
     uniqueIndex('talents_user_id_unique').on(table.userId),
+    index('talents_career_role_idx').on(table.careerRoleId),
     pgPolicy('talents_select_own', {
       for: 'select',
       to: authenticatedRole,
@@ -209,6 +233,140 @@ export const talents = pgTable(
     }),
   ]
 ).enableRLS();
+
+const ownedProfileItemPolicies = (name: string, ownerColumn: AnyPgColumn, talentColumn: AnyPgColumn) => {
+  const ownsTalent = sql`exists (select 1 from ${talents} where ${talents.id} = ${talentColumn} and ${talents.userId} = ${authUid})`;
+  return [
+  pgPolicy(`${name}_select_own`, {
+    for: 'select' as const,
+    to: authenticatedRole,
+    using: sql`${ownerColumn} = ${authUid} and ${ownsTalent}`,
+  }),
+  pgPolicy(`${name}_insert_own`, {
+    for: 'insert' as const,
+    to: authenticatedRole,
+    withCheck: sql`${ownerColumn} = ${authUid} and ${ownsTalent}`,
+  }),
+  pgPolicy(`${name}_update_own`, {
+    for: 'update' as const,
+    to: authenticatedRole,
+    using: sql`${ownerColumn} = ${authUid} and ${ownsTalent}`,
+    withCheck: sql`${ownerColumn} = ${authUid} and ${ownsTalent}`,
+  }),
+  // Deliberately no DELETE policy. API deletion is constrained by the
+  // delete_owned_profile_item function as well as by its owner predicate.
+  pgPolicy(`${name}_service_select`, {
+    for: 'select' as const,
+    to: levavAppRole,
+    using: sql`true`,
+  }),
+  pgPolicy(`${name}_service_insert`, {
+    for: 'insert' as const,
+    to: levavAppRole,
+    withCheck: sql`true`,
+  }),
+  pgPolicy(`${name}_service_update`, {
+    for: 'update' as const,
+    to: levavAppRole,
+    using: sql`true`,
+    withCheck: sql`true`,
+  }),
+  ];
+};
+
+const profileItemIdentity = () => ({
+  id: uuid('id').primaryKey().defaultRandom(),
+  talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+  ownerUserId: uuid('owner_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  claimState: profileClaimStateEnum('claim_state').notNull().default('self_declared'),
+  visibility: profileVisibilityEnum('visibility').notNull().default('private'),
+  displayOrder: integer('display_order').notNull().default(0),
+  featured: boolean('featured').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const profileExperiences = pgTable('profile_experiences', {
+  ...profileItemIdentity(),
+  title: varchar('title', { length: 180 }).notNull(),
+  organisation: varchar('organisation', { length: 255 }).notNull(),
+  description: text('description'),
+  startDate: date('start_date'),
+  endDate: date('end_date'),
+  current: boolean('current').notNull().default(false),
+}, (table) => [
+  index('profile_experiences_talent_order_idx').on(table.talentId, table.displayOrder),
+  index('profile_experiences_owner_user_idx').on(table.ownerUserId),
+  ...ownedProfileItemPolicies('profile_experiences', table.ownerUserId, table.talentId),
+]).enableRLS();
+
+export const profileEducation = pgTable('profile_education', {
+  ...profileItemIdentity(),
+  institution: varchar('institution', { length: 255 }).notNull(),
+  qualification: varchar('qualification', { length: 255 }).notNull(),
+  fieldOfStudy: varchar('field_of_study', { length: 255 }),
+  startDate: date('start_date'),
+  endDate: date('end_date'),
+}, (table) => [
+  index('profile_education_talent_order_idx').on(table.talentId, table.displayOrder),
+  index('profile_education_owner_user_idx').on(table.ownerUserId),
+  ...ownedProfileItemPolicies('profile_education', table.ownerUserId, table.talentId),
+]).enableRLS();
+
+export const profileProjects = pgTable('profile_projects', {
+  ...profileItemIdentity(),
+  title: varchar('title', { length: 255 }).notNull(),
+  description: text('description'),
+  projectUrl: varchar('project_url', { length: 500 }),
+  startedAt: date('started_at'),
+  completedAt: date('completed_at'),
+}, (table) => [
+  index('profile_projects_talent_order_idx').on(table.talentId, table.displayOrder),
+  index('profile_projects_owner_user_idx').on(table.ownerUserId),
+  ...ownedProfileItemPolicies('profile_projects', table.ownerUserId, table.talentId),
+]).enableRLS();
+
+export const profileCertifications = pgTable('profile_certifications', {
+  ...profileItemIdentity(),
+  name: varchar('name', { length: 255 }).notNull(),
+  issuer: varchar('issuer', { length: 255 }),
+  issuedAt: date('issued_at'),
+  expiresAt: date('expires_at'),
+  credentialUrl: varchar('credential_url', { length: 500 }),
+}, (table) => [
+  index('profile_certifications_talent_order_idx').on(table.talentId, table.displayOrder),
+  index('profile_certifications_owner_user_idx').on(table.ownerUserId),
+  ...ownedProfileItemPolicies('profile_certifications', table.ownerUserId, table.talentId),
+]).enableRLS();
+
+export const profileLinks = pgTable('profile_links', {
+  ...profileItemIdentity(),
+  label: varchar('label', { length: 120 }).notNull(),
+  url: varchar('url', { length: 500 }).notNull(),
+}, (table) => [
+  index('profile_links_talent_order_idx').on(table.talentId, table.displayOrder),
+  index('profile_links_owner_user_idx').on(table.ownerUserId),
+  ...ownedProfileItemPolicies('profile_links', table.ownerUserId, table.talentId),
+]).enableRLS();
+
+// Shared upload throttle state. Keeping this in Postgres makes the limit hold
+// across Vercel function restarts and concurrent instances.
+export const profileUploadLimits = pgTable('profile_upload_limits', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull().defaultNow(),
+  uploadCount: integer('upload_count').notNull().default(0),
+}, (table) => [
+  check('profile_upload_limits_count_nonnegative', sql`${table.uploadCount} >= 0`),
+  pgPolicy('profile_upload_limits_service_select', {
+    for: 'select', to: levavAppRole, using: sql`true`,
+  }),
+  pgPolicy('profile_upload_limits_service_insert', {
+    for: 'insert', to: levavAppRole, withCheck: sql`true`,
+  }),
+  pgPolicy('profile_upload_limits_service_update', {
+    for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true`,
+  }),
+]).enableRLS();
 
 export const userOnboarding = pgTable(
   'user_onboarding',

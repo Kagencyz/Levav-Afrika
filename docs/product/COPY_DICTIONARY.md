@@ -72,6 +72,36 @@ Approved strings, keyed. Codex implements these verbatim. A string not in this d
 | `profile.evidence.selfdeclared.detail` | Added by {name}. Not verified by Levav. |
 | `profile.wri.private` | Your WRI is private. Employers see it only when you allow it and their plan includes it. |
 | `profile.featured.empty` | Feature your strongest work so it appears first. |
+| `profile.edit.title` | Edit profile |
+| `profile.navigation.back` | Back to profile |
+| `profile.navigation.talent` | Back to talent |
+| `profile.field.name` | Full name |
+| `profile.field.location` | Location |
+| `profile.field.own_title` | Current role in your own words |
+| `profile.field.headline` | Headline |
+| `profile.field.about` | About your work |
+| `profile.field.skills` | Skills, separated by commas |
+| `profile.role.suggestions` | Suggested career roles |
+| `profile.visibility.whole` | Who can see this — whole profile |
+| `profile.visibility.basics` | Who can see this — profile basics |
+| `profile.item.add` | Add {section} |
+| `profile.item.delete` | Delete {item} |
+| `profile.item.delete.short` | Delete item |
+| `profile.experience.field.title` | Role title |
+| `profile.experience.field.organisation` | Organisation |
+| `profile.education.field.qualification` | Qualification |
+| `profile.education.field.institution` | Institution |
+| `profile.project.field.title` | Project title |
+| `profile.project.field.description` | Description |
+| `profile.certification.field.name` | Certification |
+| `profile.certification.field.issuer` | Issuer |
+| `profile.link.field.label` | Link label |
+| `profile.link.field.url` | Link address |
+| `talent.directory.title` | Talent |
+| `talent.directory.search.label` | Search talent |
+| `talent.directory.search.placeholder` | Search by name, title, location or skill |
+| `talent.directory.empty.title` | No public profiles yet |
+| `talent.directory.empty.body` | Profiles appear here when members choose to make them public. |
 
 ## 3. WRI
 
@@ -306,6 +336,7 @@ Copy for security surfaces that exist in the interface but are not yet implement
 | `visibility.private` | Only me |
 | `visibility.default.notice` | Your profile is private until you choose what to share. |
 | `visibility.changed.public` | This section is now visible to anyone with your profile link. |
+| `visibility.changed.members` | This section is now visible to signed-in Levav members. |
 | `visibility.changed.private` | This section is now visible only to you. It is not deleted. |
 
 ### Images (WP-0103)
@@ -314,6 +345,7 @@ Copy for security surfaces that exist in the interface but are not yet implement
 |---|---|
 | `profile.image.uploading` | Uploading |
 | `profile.image.failed` | That image did not upload. Check your connection and try again. |
+| `profile.image.loadfailed` | Your image is saved but could not be loaded. Try again. |
 | `profile.image.toolarge` | That image is too large. Choose one under {limit}. |
 | `profile.image.wrongtype` | That file is not an image Levav can use. Use a JPG or PNG. |
 | `profile.image.exif.notice` | Levav removes location data from photos before saving them. |
