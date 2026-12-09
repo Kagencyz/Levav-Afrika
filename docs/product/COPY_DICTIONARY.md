@@ -947,7 +947,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 
 ## 19. Landing page (PDR-0019)
 
-Jobs-first landing page. It states only what the product does today; unbuilt modules appear under "In development" and are never presented as available. No statistics appear unless a live query returns them (invariant 9).
+Jobs-first landing page. Photographs are licensed Unsplash images credited to their photographers and never captioned as Levav users or customers. It states only what the product does today; unbuilt modules appear under "In development" and are never presented as available. No statistics appear unless a live query returns them (invariant 9).
 
 | Key | Value |
 |---|---|
@@ -994,6 +994,12 @@ Jobs-first landing page. It states only what the product does today; unbuilt mod
 | `landing.cta.title` | Start with the next job. |
 | `landing.cta.seeker` | Find jobs |
 | `landing.cta.employer` | Post a job free |
+| `landing.work.label` | Work in Zambia |
+| `landing.work.title` | Every kind of work, in one search. |
+| `landing.photo.credit` | Photo: {name}, Unsplash |
+| `landing.photo.lusaka` | Lusaka |
+| `landing.photo.seekers` | For job seekers |
+| `landing.photo.employers` | For employers |
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.ecosystem` | Ecosystem |
 | `landing.footer.company` | Company |
