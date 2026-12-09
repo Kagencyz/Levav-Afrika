@@ -9,6 +9,8 @@ import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { RevealText } from '@/components/motion/RevealText';
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
+import { EditorialImage } from '@/components/motion/EditorialImage';
+import { EMPLOYER_PHOTO, HERO_PHOTO, SEEKER_PHOTO, WORK_PHOTOS } from '@/content/imagery';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -127,6 +129,14 @@ function Hero({ total }: { total: number | undefined }) {
           </Link>
         </Reveal>
       </div>
+
+      <EditorialImage
+        photo={HERO_PHOTO}
+        ratio="16 / 9"
+        sizes="(min-width: 1400px) 1340px, 100vw"
+        caption={t('landing.photo.lusaka')}
+        className="mt-14 sm:mt-20"
+      />
     </section>
   );
 }
@@ -205,9 +215,10 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
 
 function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: number } | undefined }) {
   const columns = [
-    { mark: 'A', title: t('landing.how.seekers.title'), body: t('landing.how.seekers.body'), cta: { to: '/opportunities', label: t('landing.cta.seeker') } },
+    { mark: 'A', photo: SEEKER_PHOTO, title: t('landing.how.seekers.title'), body: t('landing.how.seekers.body'), cta: { to: '/opportunities', label: t('landing.cta.seeker') } },
     {
       mark: 'B',
+      photo: EMPLOYER_PHOTO,
       title: t('landing.how.employers.title'),
       body: t('landing.how.employers.body'),
       note: featuredFrom ? t('landing.how.employers.price', { amount: featuredFrom.amount.toLocaleString('en-ZM'), days: featuredFrom.days }) : undefined,
@@ -220,12 +231,42 @@ function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: nu
       <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
         {columns.map((column, index) => (
           <Reveal key={column.mark} delay={index * 0.12} className="border-t border-rule pt-6">
+            <EditorialImage photo={column.photo} ratio="4 / 3" sizes="(min-width: 768px) 45vw, 90vw" className="mb-8" />
             <p className="font-display text-6xl font-semibold leading-none tracking-[-0.05em] text-copper-deep">{column.mark}</p>
             <h3 className="mt-6 font-display text-3xl font-medium tracking-[-0.03em]">{column.title}</h3>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{column.body}</p>
             {column.note && <p className="label-mono mt-4 text-malachite">{column.note}</p>}
             <Link to={column.cta.to} className="btn-outline-ink mt-8 text-ink hover:bg-ink hover:text-paper">
               {column.cta.label} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function WorkStrip() {
+  return (
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="border-t border-ink pt-5">
+        <p className="label-mono text-ink-muted">{t('landing.work.label')}</p>
+        <RevealText
+          text={t('landing.work.title')}
+          className="mt-6 max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance"
+        />
+      </div>
+      <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+        {WORK_PHOTOS.map((photo, index) => (
+          <Reveal key={photo.id} delay={(index % 4) * 0.08}>
+            <Link
+              to={`/opportunities?field=${photo.field}`}
+              className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper"
+            >
+              <EditorialImage photo={photo} ratio="3 / 4" sizes="(min-width: 1024px) 22vw, 45vw" />
+              <span className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-medium tracking-[-0.02em] text-ink group-hover:text-[#8A4316]">
+                {t(`jobs.category.${photo.field}`)} <ArrowUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </span>
             </Link>
           </Reveal>
         ))}
@@ -322,6 +363,7 @@ export default function Home() {
       <Hero total={search.data?.total} />
       <LatestJobs data={search.data} loading={search.isLoading} />
       <HowItWorks featuredFrom={cheapest} />
+      <WorkStrip />
       <Rules />
       <InDevelopment />
       <FinalCall />
