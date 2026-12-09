@@ -1,52 +1,322 @@
-import ParticleField from '@/components/ParticleField';
-import HeroSection from '@/sections/home/HeroSection';
-import PathsSection from '@/sections/home/PathsSection';
-import JourneySection from '@/sections/home/JourneySection';
-import EcosystemSection from '@/sections/home/EcosystemSection';
-import Levav28PathwaysSection from '@/sections/home/Levav28PathwaysSection';
-import FeedPreviewSection from '@/sections/home/FeedPreviewSection';
-import ProfilePreviewSection from '@/sections/home/ProfilePreviewSection';
-import HumanStoriesSection from '@/sections/home/HumanStoriesSection';
-import VisionSection from '@/sections/home/VisionSection';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Search } from 'lucide-react';
+import type { inferRouterOutputs } from '@trpc/server';
+import type { AppRouter } from '@api/router';
+import { trpc } from '@/providers/trpc';
+import { t } from '@/copy';
+import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
+import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 
-/* ╔═══════════════════════════════════════════════════════════════╗
-   ║  HOMEPAGE — Cinematic scroll-driven storytelling experience  ║
-   ║  Layout per docs/UPGRADE_BRIEF.md §2: one primary free-      ║
-   ║  account CTA, path choice, previews, trust, final signup.    ║
-   ╚═══════════════════════════════════════════════════════════════╝ */
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  LANDING — Copper & Malachite (PDR-0019)                          ║
+   ║  Editorial, type-led layout: oversized tight display type, mono  ║
+   ║  index labels, hairline rules, pill buttons. Jobs first, because  ║
+   ║  jobs are what Levav does today. Every number on this page comes ║
+   ║  from a live query — nothing is a marketing figure.               ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+const shell = 'mx-auto w-full max-w-[1400px] px-5 sm:px-8';
+const reveal = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700 motion-safe:fill-mode-both';
+
+const QUICK_SEARCHES = [
+  { key: 'landing.quick.remote', to: '/opportunities?mode=remote' },
+  { key: 'landing.quick.lusaka', to: '/opportunities?province=Lusaka' },
+  { key: 'landing.quick.copperbelt', to: '/opportunities?province=Copperbelt' },
+  { key: 'landing.quick.internship', to: '/opportunities?type=internship' },
+] as const;
+
+const IN_DEVELOPMENT = [
+  { name: 'Levav 28', key: 'landing.next.levav28' },
+  { name: 'WRI', key: 'landing.next.wri' },
+  { name: 'QuickWork', key: 'landing.next.quickwork' },
+  { name: 'Levav Impact', key: 'landing.next.impact' },
+] as const;
+
+function SectionHead({ label, title, action }: { label: string; title: string; action?: React.ReactNode }) {
+  return (
+    <div className="border-t border-ink pt-5">
+      <p className="label-mono text-ink-muted">{label}</p>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
+        <h2 className="max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">
+          {title}
+        </h2>
+        {action}
+      </div>
+    </div>
+  );
+}
+
+function Hero({ total }: { total: number | undefined }) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/opportunities?q=${encodeURIComponent(q)}` : '/opportunities');
+  };
+
+  return (
+    <section className={`${shell} pb-16 pt-10 sm:pb-24 sm:pt-16`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="label-mono text-ink-muted">{t('landing.eyebrow')}</p>
+        {total !== undefined && total > 0 && (
+          <p className="label-mono inline-flex items-center gap-2 text-malachite" aria-live="polite">
+            <span className="h-2 w-2 rounded-full bg-malachite" aria-hidden="true" />
+            {total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}
+          </p>
+        )}
+      </div>
+
+      <h1
+        className={`${reveal} mt-8 font-display text-[clamp(3.1rem,11.5vw,10.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance`}
+      >
+        {t('landing.hero.title')}
+      </h1>
+
+      <div className="mt-10 grid gap-10 border-t border-rule pt-8 lg:mt-14 lg:grid-cols-12 lg:gap-8">
+        <p className={`${reveal} text-lg leading-relaxed text-ink-muted [animation-delay:120ms] lg:col-span-4`}>
+          {t('landing.hero.body')}
+        </p>
+
+        <div className={`${reveal} [animation-delay:200ms] lg:col-span-7 lg:col-start-6`}>
+          <form onSubmit={onSubmit} role="search" className="flex items-center gap-3 border-b-2 border-ink pb-3 focus-within:border-copper">
+            <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
+            <Search size={24} aria-hidden="true" className="shrink-0 text-ink-muted" />
+            <input
+              id="landing-search"
+              type="search"
+              enterKeyHint="search"
+              maxLength={120}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('jobs.search.placeholder')}
+              className="min-w-0 flex-1 bg-transparent font-display text-xl tracking-tight text-ink outline-none placeholder:text-ink-muted/70 sm:text-2xl"
+            />
+            <button type="submit" className="btn-copper shrink-0">
+              <span className="hidden sm:inline">{t('jobs.search.action')}</span>
+              <ArrowRight size={18} aria-hidden="true" />
+              <span className="sr-only sm:hidden">{t('jobs.search.action')}</span>
+            </button>
+          </form>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="label-mono mr-1 text-ink-muted">{t('landing.hero.quick')}</span>
+            {QUICK_SEARCHES.map((item) => (
+              <Link
+                key={item.key}
+                to={item.to}
+                className="inline-flex min-h-10 items-center rounded-full border border-rule px-4 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+              >
+                {t(item.key)}
+              </Link>
+            ))}
+          </div>
+
+          <Link
+            to="/employer/jobs"
+            className="mt-6 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-malachite underline decoration-malachite/40 underline-offset-4 hover:decoration-malachite"
+          >
+            {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type SearchData = inferRouterOutputs<AppRouter>['jobs']['search'];
+
+function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: boolean }) {
+  const jobs = data?.items.slice(0, 6) ?? [];
+  return (
+    <section className={`${shell} py-16 sm:py-24`} aria-labelledby="latest-heading">
+      <SectionHead
+        label={t('landing.latest.label')}
+        title={t('landing.latest.title')}
+        action={
+          <Link to="/opportunities" className="btn-outline-ink text-ink hover:bg-ink hover:text-paper">
+            {t('landing.latest.all')} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        }
+      />
+      <span id="latest-heading" className="sr-only">{t('landing.latest.title')}</span>
+
+      {loading && (
+        <ul className="mt-10" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="border-t border-rule py-7">
+              <div className="h-7 w-2/3 animate-pulse rounded bg-rule/70" />
+              <div className="mt-3 h-4 w-1/3 animate-pulse rounded bg-rule/50" />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!loading && jobs.length === 0 && (
+        <p className="mt-10 max-w-xl border-t border-rule pt-7 text-lg text-ink-muted">{t('landing.latest.empty')}</p>
+      )}
+
+      {jobs.length > 0 && (
+        <ul className="mt-10 border-b border-rule">
+          {jobs.map((job) => {
+            const salary = formatSalary(job);
+            return (
+              <li key={job.id} className="border-t border-rule">
+                <Link
+                  to={`/jobs/${job.id}`}
+                  className="group -mx-5 grid gap-x-6 gap-y-2 px-5 py-6 transition-colors duration-300 hover:bg-ink hover:text-paper focus-visible:bg-ink focus-visible:text-paper focus-visible:outline-none sm:-mx-8 sm:px-8 md:grid-cols-12 md:items-center"
+                >
+                  <span className="font-display text-2xl font-medium leading-tight tracking-[-0.03em] sm:text-3xl md:col-span-6">
+                    {job.title}
+                  </span>
+                  <span className="text-sm text-ink-muted group-hover:text-paper/70 group-focus-visible:text-paper/70 md:col-span-3">
+                    <span className="inline-flex items-center gap-1">
+                      {job.employerName}
+                      {job.employerVerified && (
+                        <BadgeCheck size={14} className="text-malachite group-hover:text-copper-light" aria-label={t('jobs.card.verified')} />
+                      )}
+                    </span>
+                    <span className="label-mono mt-1 block text-[0.7rem]">{locationLabel(job)} · {postedLabel(job.publishedAt)}</span>
+                  </span>
+                  <span className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
+                    <span className="text-sm font-medium">{salary ?? <span className="text-ink-muted group-hover:text-paper/60">{t('jobs.card.salary.notStated')}</span>}</span>
+                    <ArrowUpRight
+                      size={22}
+                      aria-hidden="true"
+                      className="shrink-0 text-copper transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-copper-light"
+                    />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: number } | undefined }) {
+  const columns = [
+    { mark: 'A', title: t('landing.how.seekers.title'), body: t('landing.how.seekers.body'), cta: { to: '/opportunities', label: t('landing.cta.seeker') } },
+    {
+      mark: 'B',
+      title: t('landing.how.employers.title'),
+      body: t('landing.how.employers.body'),
+      note: featuredFrom ? t('landing.how.employers.price', { amount: featuredFrom.amount.toLocaleString('en-ZM'), days: featuredFrom.days }) : undefined,
+      cta: { to: '/employer/jobs', label: t('landing.cta.employer') },
+    },
+  ];
+  return (
+    <section className={`${shell} py-16 sm:py-24`}>
+      <SectionHead label={t('landing.how.label')} title={t('landing.how.title')} />
+      <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
+        {columns.map((column) => (
+          <div key={column.mark} className="border-t border-rule pt-6">
+            <p className="font-display text-6xl font-semibold leading-none tracking-[-0.05em] text-copper">{column.mark}</p>
+            <h3 className="mt-6 font-display text-3xl font-medium tracking-[-0.03em]">{column.title}</h3>
+            <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{column.body}</p>
+            {column.note && <p className="label-mono mt-4 text-malachite">{column.note}</p>}
+            <Link to={column.cta.to} className="btn-outline-ink mt-8 text-ink hover:bg-ink hover:text-paper">
+              {column.cta.label} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Rules() {
+  const rules = [
+    { title: t('landing.trust.fees.title'), body: t('landing.trust.fees.body') },
+    { title: t('landing.trust.fresh.title'), body: t('landing.trust.fresh.body', { days: LISTING_LIFETIME_DAYS }) },
+    { title: t('landing.trust.pay.title'), body: t('landing.trust.pay.body') },
+    { title: t('landing.trust.verified.title'), body: t('landing.trust.verified.body') },
+  ];
+  return (
+    <section className="bg-ink text-paper">
+      <div className={`${shell} py-20 sm:py-28`}>
+        <div className="border-t border-paper/80 pt-5">
+          <p className="label-mono text-paper/60">{t('landing.trust.label')}</p>
+          <h2 className="mt-6 max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">
+            {t('landing.trust.title')}
+          </h2>
+        </div>
+        <ol className="mt-14 grid gap-x-8 sm:grid-cols-2">
+          {rules.map((rule, index) => (
+            <li key={rule.title} className="border-t border-paper/15 py-8">
+              <p className="label-mono text-copper-light">{String(index + 1).padStart(2, '0')}</p>
+              <h3 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl">{rule.title}</h3>
+              <p className="mt-3 max-w-md text-base leading-relaxed text-paper/70">{rule.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function InDevelopment() {
+  return (
+    <section className={`${shell} py-16 sm:py-24`}>
+      <SectionHead label={t('landing.next.label')} title={t('landing.next.title')} />
+      <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.next.body')}</p>
+      <ul className="mt-10 border-b border-rule">
+        {IN_DEVELOPMENT.map((item) => (
+          <li key={item.name} className="grid gap-2 border-t border-rule py-6 md:grid-cols-12 md:items-center">
+            <span className="font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl md:col-span-4">{item.name}</span>
+            <span className="text-base text-ink-muted md:col-span-6">{t(item.key)}</span>
+            <span className="md:col-span-2 md:text-right">
+              <span className="label-mono inline-block rounded-full border border-rule px-3 py-1 text-[0.65rem] text-ink-muted">
+                {t('landing.next.status')}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FinalCall() {
+  return (
+    <section className={`${shell} pb-24 pt-8 sm:pb-32`}>
+      <div className="border-t border-ink pt-10">
+        <h2 className="font-display text-[clamp(2.75rem,9vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
+          {t('landing.cta.title')}
+        </h2>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <Link to="/opportunities" className="btn-copper px-8 py-3 text-base">
+            {t('landing.cta.seeker')} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link to="/employer/jobs" className="btn-outline-ink px-8 py-3 text-base text-ink hover:bg-ink hover:text-paper">
+            {t('landing.cta.employer')}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
+  const search = trpc.jobs.search.useQuery({}, { staleTime: 60_000 });
+  const meta = trpc.jobs.meta.useQuery(undefined, { staleTime: 5 * 60_000 });
+  const cheapest = meta.data?.plans.reduce<{ amount: number; days: number } | undefined>(
+    (best, plan) => (!best || plan.amount < best.amount ? { amount: plan.amount, days: plan.days } : best),
+    undefined,
+  );
+
   return (
-    <div className="relative">
-      {/* Persistent ambient particle field */}
-      <ParticleField count={40} density="low" />
-
-      {/* Hero: "Why does Levav exist?" — primary Create a Free Account CTA */}
-      <HeroSection />
-
-      {/* Path choice: talent, work, hiring, gigs, volunteering, courses, community */}
-      <PathsSection />
-
-      {/* The Journey: "How does it work?" */}
-      <JourneySection />
-
-      {/* Ecosystem: "Why is it different?" */}
-      <EcosystemSection />
-
-      {/* Levav 28 for employed and unemployed users */}
-      <Levav28PathwaysSection />
-
-      {/* Professional feed + verified opportunities preview */}
-      <FeedPreviewSection />
-
-      {/* Levav ID / WRI / work evidence preview + employers + trust signals */}
-      <ProfilePreviewSection />
-
-      {/* Human Stories: "How does it change lives?" */}
-      <HumanStoriesSection />
-
-      {/* Vision + final signup CTA: "How does it strengthen Africa?" */}
-      <VisionSection />
+    <div className="bg-paper text-ink">
+      <Hero total={search.data?.total} />
+      <LatestJobs data={search.data} loading={search.isLoading} />
+      <HowItWorks featuredFrom={cheapest} />
+      <Rules />
+      <InDevelopment />
+      <FinalCall />
     </div>
   );
 }

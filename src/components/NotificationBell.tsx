@@ -180,7 +180,7 @@ export default function NotificationBell() {
       {/* ── Bell icon with badge ── */}
       <button
         onClick={() => setOpen(!open)}
-        className="relative p-2 text-[#A0A0A0] hover:text-white transition-colors rounded-lg hover:bg-white/[0.06]"
+        className="relative p-2 text-ink-muted hover:text-ink transition-colors rounded-lg hover:bg-ink/[0.06]"
         aria-label="Notifications"
       >
         <Bell size={20} />
@@ -192,7 +192,7 @@ export default function NotificationBell() {
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-[#FF4D4D] rounded-full border-2 border-black"
+              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-[#FF4D4D] rounded-full border-2 border-paper"
             >
               {count > 99 ? '99+' : count}
             </motion.span>
