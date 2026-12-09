@@ -59,7 +59,7 @@ const tone = {
     name: 'text-[26px] font-semibold leading-tight tracking-tight',
     headline: 'mt-1 text-[14px] text-[#14120F]/80',
     contact: 'mt-2 text-[12px] text-[#14120F]/75',
-    section: 'mt-6 border-b border-[#14120F]/25 pb-1 text-[12px] font-semibold uppercase tracking-[0.08em]',
+    section: 'mt-6 border-b border-[#14120F]/25 pb-1 text-[13px] font-semibold',
     rule: '',
   },
   levav: {
@@ -67,7 +67,7 @@ const tone = {
     name: 'font-display text-[32px] leading-none tracking-tight',
     headline: 'mt-2 text-[14px] font-medium text-[#8A4316]',
     contact: 'mt-3 text-[12px] text-[#14120F]/75',
-    section: 'mt-7 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A4316]',
+    section: 'mt-7 text-[13px] font-semibold text-[#8A4316]',
     rule: 'mt-5 h-px bg-[#A8541F]',
   },
 } as const;

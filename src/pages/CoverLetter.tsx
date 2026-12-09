@@ -88,13 +88,13 @@ export default function CoverLetter() {
     );
   }
   if (!isAuthenticated) {
-    return <PageShell narrow><StateMessage title={t('cv.signin.title')} action={<Link to="/auth" className={primaryButton}>{t('cv.signin.action')}</Link>} /></PageShell>;
+    return <PageShell narrow><StateMessage heading title={t('cv.signin.title')} action={<Link to="/auth" className={primaryButton}>{t('cv.signin.action')}</Link>} /></PageShell>;
   }
-  if (profile.isError) return <PageShell narrow><StateMessage title={errorMessage(profile.error)} /></PageShell>;
+  if (profile.isError) return <PageShell narrow><StateMessage heading title={errorMessage(profile.error)} /></PageShell>;
   if (!p) {
     return (
       <PageShell narrow>
-        <StateMessage title={t('cv.noProfile.title')} body={t('cv.noProfile.body')} action={<Link to="/profile/create" className={primaryButton}>{t('cv.noProfile.action')}</Link>} />
+        <StateMessage heading title={t('cv.noProfile.title')} body={t('cv.noProfile.body')} action={<Link to="/profile/create" className={primaryButton}>{t('cv.noProfile.action')}</Link>} />
       </PageShell>
     );
   }

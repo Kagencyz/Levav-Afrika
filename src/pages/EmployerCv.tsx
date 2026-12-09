@@ -36,7 +36,7 @@ export default function EmployerCv() {
     return (
       <PageShell narrow>
         {back}
-        <StateMessage title={t('talent.view.notfound.title')} body={t('talent.view.notfound.body')} />
+        <StateMessage heading title={t('talent.view.notfound.title')} body={t('talent.view.notfound.body')} />
       </PageShell>
     );
   }
