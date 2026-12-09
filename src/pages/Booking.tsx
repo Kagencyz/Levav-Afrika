@@ -82,7 +82,7 @@ const stepVariants = {
 /* ───────────────────── Card Component ───────────────────── */
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 ${className}`}>
+    <div className={`bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -106,16 +106,16 @@ function Input({
 }) {
   return (
     <div>
-      <label className="block text-[#A0A0A0] text-sm mb-2">
+      <label className="block text-[#5E584F] text-sm mb-2">
         {label}
-        {required && <span className="text-[#C6FF34] ml-1">*</span>}
+        {required && <span className="text-[#8A4316] ml-1">*</span>}
       </label>
       <StableInput
         type={type}
         value={value}
         onValueChange={onChange}
         placeholder={placeholder}
-        className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#444444] focus:border-[#C6FF34] focus:outline-none transition-colors"
+        className="w-full bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 text-ink text-sm placeholder:text-[#5E584F] focus:border-[#A8541F] focus:outline-none transition-colors"
         required={required}
       />
     </div>
@@ -125,7 +125,7 @@ function Input({
 /* ─── Error Message ─── */
 function FormError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-red-400 text-xs mt-1.5">{message}</p>;
+  return <p className="text-red-800 text-xs mt-1.5">{message}</p>;
 }
 
 function Textarea({
@@ -145,16 +145,16 @@ function Textarea({
 }) {
   return (
     <div>
-      <label className="block text-[#A0A0A0] text-sm mb-2">
+      <label className="block text-[#5E584F] text-sm mb-2">
         {label}
-        {required && <span className="text-[#C6FF34] ml-1">*</span>}
+        {required && <span className="text-[#8A4316] ml-1">*</span>}
       </label>
       <StableTextarea
         value={value}
         onValueChange={onChange}
         placeholder={placeholder}
         rows={rows}
-        className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#444444] focus:border-[#C6FF34] focus:outline-none transition-colors resize-none"
+        className="w-full bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 text-ink text-sm placeholder:text-[#5E584F] focus:border-[#A8541F] focus:outline-none transition-colors resize-none"
         required={required}
       />
     </div>
@@ -223,10 +223,10 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
                   isCompleted
-                    ? "bg-[#C6FF34] text-black"
+                    ? "bg-[#A8541F] text-white"
                     : isActive
-                    ? "bg-[#7E3BED] text-white"
-                    : "bg-white/[0.06] border border-white/[0.1] text-[#666666]"
+                    ? "bg-[#0E5A47] text-white"
+                    : "bg-ink/[0.06] border border-rule text-[#5E584F]"
                 }`}
               >
                 {isCompleted ? (
@@ -237,7 +237,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
               </div>
               <span
                 className={`text-sm font-medium transition-colors ${
-                  isActive || isCompleted ? "text-white" : "text-[#666666]"
+                  isActive || isCompleted ? "text-ink" : "text-[#5E584F]"
                 }`}
               >
                 {step}
@@ -246,7 +246,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
             {i < steps.length - 1 && (
               <div
                 className={`w-12 h-px transition-colors ${
-                  isCompleted ? "bg-[#C6FF34]" : "bg-white/[0.1]"
+                  isCompleted ? "bg-[#A8541F]" : "bg-ink/[0.1]"
                 }`}
               />
             )}
@@ -441,23 +441,23 @@ export default function Booking() {
   /* ── Not Found ── */
   if (!talent) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center px-6">
+      <div className="min-h-screen bg-paper flex items-center justify-center px-6">
         <motion.div
           className="text-center max-w-md"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.19, 1, 0.22, 1] }}
         >
-          <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-6">
-            <Briefcase className="w-10 h-10 text-[#666666]" />
+          <div className="w-20 h-20 rounded-full bg-ink/5 flex items-center justify-center mx-auto mb-6">
+            <Briefcase className="w-10 h-10 text-[#5E584F]" />
           </div>
-          <h1 className="text-white text-3xl font-display mb-3">Talent Not Found</h1>
-          <p className="text-[#666666] mb-8">
+          <h1 className="text-ink text-3xl font-display mb-3">Talent Not Found</h1>
+          <p className="text-[#5E584F] mb-8">
             The talent you are trying to hire could not be found.
           </p>
           <Link
             to="/talent"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Browse All Talent
@@ -468,12 +468,12 @@ export default function Booking() {
   }
 
   return (
-    <main className="bg-black min-h-screen">
+    <main className="bg-paper min-h-screen">
       {/* ── Subtle top gradient ── */}
       <div className="relative">
         <div
           className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full opacity-[0.04] pointer-events-none"
-          style={{ background: "radial-gradient(ellipse, #7E3BED 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(ellipse, #0E5A47 0%, transparent 70%)" }}
         />
 
         {/* Back button */}
@@ -485,7 +485,7 @@ export default function Booking() {
           >
             <Link
               to={`/talent/${talent.id}`}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white/[0.03] backdrop-blur-sm border border-white/[0.08] rounded-xl text-[#A0A0A0] text-sm hover:text-white hover:bg-white/[0.06] transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to {talent.name}
@@ -501,13 +501,13 @@ export default function Booking() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#C6FF34]/10">
-              <Briefcase className="w-7 h-7 text-black" />
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#A8541F]/10">
+              <Briefcase className="w-7 h-7 text-ink" />
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl text-white mb-2">
+            <h1 className="font-display text-3xl sm:text-4xl text-ink mb-2">
               Hire {talent.name}
             </h1>
-            <p className="text-[#666666] text-sm">
+            <p className="text-[#5E584F] text-sm">
               {talent.role} &middot; {talent.rate}
             </p>
           </motion.div>
@@ -591,8 +591,8 @@ export default function Booking() {
                       animate="visible"
                     >
                       <div className="flex items-center justify-between mb-4">
-                        <label className="text-[#A0A0A0] text-sm">Milestones</label>
-                        <span className="text-[#666666] text-xs">
+                        <label className="text-[#5E584F] text-sm">Milestones</label>
+                        <span className="text-[#5E584F] text-xs">
                           {milestones.length}/5
                         </span>
                       </div>
@@ -606,17 +606,17 @@ export default function Booking() {
                               animate={{ opacity: 1, height: "auto" }}
                               exit={{ opacity: 0, height: 0 }}
                               transition={{ duration: 0.3 }}
-                              className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4"
+                              className="bg-ink/[0.02] border border-rule rounded-xl p-4"
                             >
                               <div className="flex items-center justify-between mb-3">
-                                <span className="text-[#C6FF34] text-xs font-medium">
+                                <span className="text-[#8A4316] text-xs font-medium">
                                   Milestone {index + 1}
                                 </span>
                                 {milestones.length > 1 && (
                                   <button
                                     type="button"
                                     onClick={() => removeMilestone(index)}
-                                    className="text-[#666666] hover:text-red-400 transition-colors"
+                                    className="text-[#5E584F] hover:text-red-800 transition-colors"
                                   >
                                     <X className="w-4 h-4" />
                                   </button>
@@ -634,7 +634,7 @@ export default function Booking() {
                                     }}
                                     placeholder="Milestone name"
                                     maxLength={MAX_MILESTONE_NAME_LENGTH}
-                                    className={`w-full bg-white/[0.05] border rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-[#444444] focus:border-[#C6FF34] focus:outline-none transition-colors ${formErrors[`milestone_${index}_name`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                                    className={`w-full bg-ink/[0.05] border rounded-xl px-4 py-2.5 text-ink text-sm placeholder:text-[#5E584F] focus:border-[#A8541F] focus:outline-none transition-colors ${formErrors[`milestone_${index}_name`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
                                     required
                                   />
                                   <FormError message={formErrors[`milestone_${index}_name`]} />
@@ -647,7 +647,7 @@ export default function Booking() {
                                       updateMilestone(index, "dueDate", e.target.value);
                                       if (formErrors[`milestone_${index}_date`]) setFormErrors(prev => { const n = { ...prev }; delete n[`milestone_${index}_date`]; return n; });
                                     }}
-                                    className={`w-full bg-white/[0.05] border rounded-xl px-4 py-2.5 text-white text-sm focus:border-[#C6FF34] focus:outline-none transition-colors [color-scheme:dark] ${formErrors[`milestone_${index}_date`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                                    className={`w-full bg-ink/[0.05] border rounded-xl px-4 py-2.5 text-ink text-sm focus:border-[#A8541F] focus:outline-none transition-colors [color-scheme:dark] ${formErrors[`milestone_${index}_date`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
                                     required
                                   />
                                   <FormError message={formErrors[`milestone_${index}_date`]} />
@@ -663,7 +663,7 @@ export default function Booking() {
                                     placeholder="Payment amount"
                                     min="0"
                                     step="0.01"
-                                    className={`w-full bg-white/[0.05] border rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-[#444444] focus:border-[#C6FF34] focus:outline-none transition-colors ${formErrors[`milestone_${index}_amount`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                                    className={`w-full bg-ink/[0.05] border rounded-xl px-4 py-2.5 text-ink text-sm placeholder:text-[#5E584F] focus:border-[#A8541F] focus:outline-none transition-colors ${formErrors[`milestone_${index}_amount`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
                                     required
                                   />
                                   <FormError message={formErrors[`milestone_${index}_amount`]} />
@@ -675,7 +675,7 @@ export default function Booking() {
                                     updateMilestone(index, "description", e.target.value)
                                   }
                                   placeholder="Description"
-                                  className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-[#444444] focus:border-[#C6FF34] focus:outline-none transition-colors"
+                                  className="w-full bg-ink/[0.05] border border-rule rounded-xl px-4 py-2.5 text-ink text-sm placeholder:text-[#5E584F] focus:border-[#A8541F] focus:outline-none transition-colors"
                                 />
                               </div>
                             </motion.div>
@@ -687,7 +687,7 @@ export default function Booking() {
                         <button
                           type="button"
                           onClick={addMilestone}
-                          className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 border border-[#7E3BED]/30 text-[#7E3BED] text-sm font-medium rounded-xl hover:bg-[#7E3BED]/10 transition-colors"
+                          className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 border border-[#0E5A47]/30 text-[#0E5A47] text-sm font-medium rounded-xl hover:bg-[#0E5A47]/10 transition-colors"
                         >
                           <Plus className="w-4 h-4" />
                           Add Milestone
@@ -701,13 +701,13 @@ export default function Booking() {
                       variants={fadeUp}
                       initial="hidden"
                       animate="visible"
-                      className="flex items-center justify-between bg-[#C6FF34]/5 border border-[#C6FF34]/20 rounded-xl px-5 py-4"
+                      className="flex items-center justify-between bg-[#A8541F]/5 border border-[#A8541F]/20 rounded-xl px-5 py-4"
                     >
                       <div className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-[#C6FF34]" />
-                        <span className="text-[#A0A0A0] text-sm">Total Budget</span>
+                        <DollarSign className="w-4 h-4 text-[#8A4316]" />
+                        <span className="text-[#5E584F] text-sm">Total Budget</span>
                       </div>
-                      <span className="text-[#C6FF34] text-xl font-display font-bold">
+                      <span className="text-[#8A4316] text-xl font-display font-bold">
                         {formatCurrency(totalBudget)}
                       </span>
                     </motion.div>
@@ -721,11 +721,11 @@ export default function Booking() {
                       className="grid sm:grid-cols-2 gap-4"
                     >
                       <div>
-                        <label className="block text-[#A0A0A0] text-sm mb-2">
+                        <label className="block text-[#5E584F] text-sm mb-2">
                           Start Date
                         </label>
                         <div className="relative">
-                          <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666] pointer-events-none" />
+                          <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F] pointer-events-none" />
                           <StableInput
                             type="date"
                             value={startDate}
@@ -733,18 +733,18 @@ export default function Booking() {
                               setStartDate(e.target.value);
                               if (formErrors.startDate) setFormErrors(prev => { const n = { ...prev }; delete n.startDate; return n; });
                             }}
-                            className={`w-full bg-white/[0.05] border rounded-xl pl-10 pr-4 py-3 text-white text-sm focus:border-[#C6FF34] focus:outline-none transition-colors [color-scheme:dark] ${formErrors.startDate ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                            className={`w-full bg-ink/[0.05] border rounded-xl pl-10 pr-4 py-3 text-ink text-sm focus:border-[#A8541F] focus:outline-none transition-colors [color-scheme:dark] ${formErrors.startDate ? 'border-red-400/50' : 'border-rule'}`}
                             required
                           />
                         </div>
                         <FormError message={formErrors.startDate} />
                       </div>
                       <div>
-                        <label className="block text-[#A0A0A0] text-sm mb-2">
+                        <label className="block text-[#5E584F] text-sm mb-2">
                           End Date
                         </label>
                         <div className="relative">
-                          <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666] pointer-events-none" />
+                          <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F] pointer-events-none" />
                           <StableInput
                             type="date"
                             value={endDate}
@@ -752,7 +752,7 @@ export default function Booking() {
                               setEndDate(e.target.value);
                               if (formErrors.endDate) setFormErrors(prev => { const n = { ...prev }; delete n.endDate; return n; });
                             }}
-                            className={`w-full bg-white/[0.05] border rounded-xl pl-10 pr-4 py-3 text-white text-sm focus:border-[#C6FF34] focus:outline-none transition-colors [color-scheme:dark] ${formErrors.endDate ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                            className={`w-full bg-ink/[0.05] border rounded-xl pl-10 pr-4 py-3 text-ink text-sm focus:border-[#A8541F] focus:outline-none transition-colors [color-scheme:dark] ${formErrors.endDate ? 'border-red-400/50' : 'border-rule'}`}
                             required
                           />
                         </div>
@@ -787,7 +787,7 @@ export default function Booking() {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full py-4 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full py-4 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isSubmitting ? (
                           <>
@@ -825,9 +825,9 @@ export default function Booking() {
                       damping: 15,
                       delay: 0.1,
                     }}
-                    className="w-20 h-20 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/30 flex items-center justify-center mx-auto mb-6"
+                    className="w-20 h-20 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/30 flex items-center justify-center mx-auto mb-6"
                   >
-                    <CheckCircle className="w-10 h-10 text-[#C6FF34]" />
+                    <CheckCircle className="w-10 h-10 text-[#8A4316]" />
                   </motion.div>
 
                   {/* Title */}
@@ -835,7 +835,7 @@ export default function Booking() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="font-display text-2xl sm:text-3xl text-white mb-2"
+                    className="font-display text-2xl sm:text-3xl text-ink mb-2"
                   >
                     Proposal Sent!
                   </motion.h2>
@@ -844,10 +844,10 @@ export default function Booking() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.3 }}
-                    className="text-[#666666] text-sm mb-8"
+                    className="text-[#5E584F] text-sm mb-8"
                   >
                     Your proposal has been sent to{" "}
-                    <span className="text-white font-medium">
+                    <span className="text-ink font-medium">
                       {talent.name}
                     </span>
                     . You will be notified when they respond.
@@ -859,44 +859,44 @@ export default function Booking() {
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.4 }}
-                      className="text-left bg-white/[0.02] border border-white/[0.06] rounded-xl p-5 mb-8"
+                      className="text-left bg-ink/[0.02] border border-rule rounded-xl p-5 mb-8"
                     >
-                      <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/[0.06]">
-                        <FileText className="w-4 h-4 text-[#C6FF34]" />
-                        <h3 className="text-white font-semibold text-sm">
+                      <div className="flex items-center gap-2 mb-4 pb-4 border-b border-rule">
+                        <FileText className="w-4 h-4 text-[#8A4316]" />
+                        <h3 className="text-ink font-semibold text-sm">
                           Proposal Summary
                         </h3>
-                        <span className="ml-auto text-xs bg-[#7E3BED]/10 border border-[#7E3BED]/30 text-[#7E3BED] px-2.5 py-1 rounded-full font-medium">
+                        <span className="ml-auto text-xs bg-[#0E5A47]/10 border border-[#0E5A47]/30 text-[#0E5A47] px-2.5 py-1 rounded-full font-medium">
                           Pending Acceptance
                         </span>
                       </div>
 
                       <div className="space-y-3">
                         <div className="flex items-start gap-3">
-                          <Target className="w-4 h-4 text-[#666666] mt-0.5 flex-shrink-0" />
+                          <Target className="w-4 h-4 text-[#5E584F] mt-0.5 flex-shrink-0" />
                           <div>
-                            <p className="text-[#666666] text-xs">Project</p>
-                            <p className="text-white text-sm">
+                            <p className="text-[#5E584F] text-xs">Project</p>
+                            <p className="text-ink text-sm">
                               {submittedBooking.projectTitle}
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-start gap-3">
-                          <DollarSign className="w-4 h-4 text-[#666666] mt-0.5 flex-shrink-0" />
+                          <DollarSign className="w-4 h-4 text-[#5E584F] mt-0.5 flex-shrink-0" />
                           <div>
-                            <p className="text-[#666666] text-xs">Total Budget</p>
-                            <p className="text-[#C6FF34] text-sm font-semibold">
+                            <p className="text-[#5E584F] text-xs">Total Budget</p>
+                            <p className="text-[#8A4316] text-sm font-semibold">
                               {formatCurrency(submittedBooking.totalBudget)}
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-start gap-3">
-                          <Clock className="w-4 h-4 text-[#666666] mt-0.5 flex-shrink-0" />
+                          <Clock className="w-4 h-4 text-[#5E584F] mt-0.5 flex-shrink-0" />
                           <div>
-                            <p className="text-[#666666] text-xs">Timeline</p>
-                            <p className="text-white text-sm">
+                            <p className="text-[#5E584F] text-xs">Timeline</p>
+                            <p className="text-ink text-sm">
                               {submittedBooking.startDate
                                 ? new Date(
                                     submittedBooking.startDate
@@ -921,10 +921,10 @@ export default function Booking() {
                         </div>
 
                         <div className="flex items-start gap-3">
-                          <Briefcase className="w-4 h-4 text-[#666666] mt-0.5 flex-shrink-0" />
+                          <Briefcase className="w-4 h-4 text-[#5E584F] mt-0.5 flex-shrink-0" />
                           <div>
-                            <p className="text-[#666666] text-xs">Milestones</p>
-                            <p className="text-white text-sm">
+                            <p className="text-[#5E584F] text-xs">Milestones</p>
+                            <p className="text-ink text-sm">
                               {submittedBooking.milestones.length} milestone
                               {submittedBooking.milestones.length !== 1
                                 ? "s"
@@ -936,8 +936,8 @@ export default function Booking() {
 
                       {/* Milestone Breakdown */}
                       {submittedBooking.milestones.length > 0 && (
-                        <div className="mt-4 pt-4 border-t border-white/[0.06]">
-                          <p className="text-[#666666] text-xs mb-2">
+                        <div className="mt-4 pt-4 border-t border-rule">
+                          <p className="text-[#5E584F] text-xs mb-2">
                             Milestone Breakdown
                           </p>
                           <div className="space-y-2">
@@ -946,10 +946,10 @@ export default function Booking() {
                                 key={i}
                                 className="flex items-center justify-between text-sm"
                               >
-                                <span className="text-[#A0A0A0] truncate flex-1">
+                                <span className="text-[#5E584F] truncate flex-1">
                                   {i + 1}. {m.name || "Untitled"}
                                 </span>
-                                <span className="text-white font-medium ml-3">
+                                <span className="text-ink font-medium ml-3">
                                   {m.amount
                                     ? formatCurrency(m.amount)
                                     : "—"}
@@ -961,17 +961,17 @@ export default function Booking() {
                       )}
 
                       {/* Actions */}
-                      <div className="mt-6 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row gap-3">
+                      <div className="mt-6 pt-6 border-t border-rule flex flex-col sm:flex-row gap-3">
                         <Link
                           to={`/talent/${talent.id}`}
-                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-white/[0.03] border border-white/[0.08] rounded-xl text-[#A0A0A0] text-sm font-medium hover:text-white hover:bg-white/[0.06] transition-all"
+                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-[#5E584F] text-sm font-medium hover:text-ink hover:bg-ink/[0.06] transition-all"
                         >
                           <ArrowLeft className="w-4 h-4" />
                           Back to Profile
                         </Link>
                         <Link
                           to="/employers"
-                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl text-sm hover:bg-[#d4ff5c] transition-colors"
+                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#A8541F] text-white font-semibold rounded-xl text-sm hover:bg-[#8A4316] transition-colors"
                         >
                           <Briefcase className="w-4 h-4" />
                           Employer Dashboard

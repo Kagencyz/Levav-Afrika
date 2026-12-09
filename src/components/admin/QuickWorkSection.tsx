@@ -13,15 +13,15 @@ import {
 import { useState } from "react";
 
 const kpis = [
-  { label: "Total Gigs", value: "342", icon: Briefcase, accent: "#C6FF34" },
-  { label: "Active Gigs", value: "128", icon: Clock, accent: "#7E3BED" },
+  { label: "Total Gigs", value: "342", icon: Briefcase, accent: "#A8541F" },
+  { label: "Active Gigs", value: "128", icon: Clock, accent: "#0E5A47" },
   {
     label: "Completed",
     value: "2,415",
     icon: CheckCircle2,
-    accent: "#C6FF34",
+    accent: "#A8541F",
   },
-  { label: "Avg Rating", value: "4.7", icon: Star, accent: "#7E3BED" },
+  { label: "Avg Rating", value: "4.7", icon: Star, accent: "#0E5A47" },
 ];
 
 const categories = ["All", "Design", "Development", "Writing", "Marketing"];
@@ -84,11 +84,11 @@ const gigsData = [
 ];
 
 const statusStyles: Record<string, string> = {
-  Open: "bg-[#C6FF34]/10 text-[#C6FF34] border border-[#C6FF34]/20",
+  Open: "bg-[#A8541F]/10 text-[#8A4316] border border-[#A8541F]/20",
   Assigned:
-    "bg-[#7E3BED]/10 text-[#7E3BED] border border-[#7E3BED]/20",
+    "bg-[#0E5A47]/10 text-[#0E5A47] border border-[#0E5A47]/20",
   Completed:
-    "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+    "bg-emerald-500/10 text-emerald-800 border border-emerald-500/20",
 };
 
 export default function QuickWorkSection() {
@@ -109,27 +109,27 @@ export default function QuickWorkSection() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">QuickWork</h1>
-          <p className="text-[#A0A0A0] text-sm mt-1">
+          <h1 className="text-2xl font-bold text-ink">QuickWork</h1>
+          <p className="text-[#5E584F] text-sm mt-1">
             Freelance gigs and talent marketplace
           </p>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F]" />
             <input
               type="text"
               placeholder="Search gigs..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 pr-4 py-2 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder-[#666666] text-sm focus:outline-none focus:border-[#C6FF34]/30 w-full sm:w-56"
+              className="pl-10 pr-4 py-2 bg-ink/[0.03] border border-rule rounded-xl text-ink placeholder-[#5E584F] text-sm focus:outline-none focus:border-[#A8541F]/30 w-full sm:w-56"
             />
           </div>
           <div className="relative">
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="appearance-none pl-4 pr-10 py-2 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white text-sm focus:outline-none focus:border-[#C6FF34]/30 cursor-pointer"
+              className="appearance-none pl-4 pr-10 py-2 bg-ink/[0.03] border border-rule rounded-xl text-ink text-sm focus:outline-none focus:border-[#A8541F]/30 cursor-pointer"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -137,7 +137,7 @@ export default function QuickWorkSection() {
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666] pointer-events-none" />
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F] pointer-events-none" />
           </div>
         </div>
       </div>
@@ -150,10 +150,10 @@ export default function QuickWorkSection() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.06, duration: 0.35 }}
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[#A0A0A0] text-sm">{kpi.label}</span>
+              <span className="text-[#5E584F] text-sm">{kpi.label}</span>
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center"
                 style={{ backgroundColor: `${kpi.accent}15` }}
@@ -161,7 +161,7 @@ export default function QuickWorkSection() {
                 <kpi.icon className="w-5 h-5" style={{ color: kpi.accent }} />
               </div>
             </div>
-            <div className="text-2xl font-bold text-white">{kpi.value}</div>
+            <div className="text-2xl font-bold text-ink">{kpi.value}</div>
           </motion.div>
         ))}
       </div>
@@ -171,34 +171,34 @@ export default function QuickWorkSection() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3, duration: 0.35 }}
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
       >
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-white/[0.06]">
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+              <tr className="border-b border-rule">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Gig Title
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Category
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Budget
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Employer
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Status
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Applicants
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3 pr-4">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3 pr-4">
                   Rating
                 </th>
-                <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider py-3">
+                <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider py-3">
                   Actions
                 </th>
               </tr>
@@ -210,25 +210,25 @@ export default function QuickWorkSection() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: idx * 0.04 }}
-                  className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors"
+                  className="border-b border-rule last:border-0 hover:bg-ink/[0.02] transition-colors"
                 >
                   <td className="py-3 pr-4">
-                    <span className="text-white text-sm font-medium">
+                    <span className="text-ink text-sm font-medium">
                       {row.title}
                     </span>
                   </td>
                   <td className="py-3 pr-4">
-                    <span className="text-[#A0A0A0] text-sm">
+                    <span className="text-[#5E584F] text-sm">
                       {row.category}
                     </span>
                   </td>
                   <td className="py-3 pr-4">
-                    <span className="text-[#C6FF34] text-sm font-medium">
+                    <span className="text-[#8A4316] text-sm font-medium">
                       {row.budget}
                     </span>
                   </td>
                   <td className="py-3 pr-4">
-                    <span className="text-[#A0A0A0] text-sm">
+                    <span className="text-[#5E584F] text-sm">
                       {row.employer}
                     </span>
                   </td>
@@ -242,21 +242,21 @@ export default function QuickWorkSection() {
                     </span>
                   </td>
                   <td className="py-3 pr-4">
-                    <span className="text-[#A0A0A0] text-sm">
+                    <span className="text-[#5E584F] text-sm">
                       {row.applicants}
                     </span>
                   </td>
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-1">
-                      <Star className="w-3.5 h-3.5 text-[#C6FF34] fill-[#C6FF34]" />
-                      <span className="text-[#A0A0A0] text-sm">
+                      <Star className="w-3.5 h-3.5 text-[#8A4316] fill-[#A8541F]" />
+                      <span className="text-[#5E584F] text-sm">
                         {row.rating}
                       </span>
                     </div>
                   </td>
                   <td className="py-3">
-                    <button className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors">
-                      <Eye className="w-4 h-4 text-[#666666]" />
+                    <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] transition-colors">
+                      <Eye className="w-4 h-4 text-[#5E584F]" />
                     </button>
                   </td>
                 </motion.tr>

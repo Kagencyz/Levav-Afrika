@@ -261,7 +261,7 @@ function TalentCard({
       <Link
         to={`/talent/${talent.id}`}
         onClick={() => notifyProfileViewed(talent.name)}
-        className="block bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden hover:border-white/[0.12] transition-all group"
+        className="block bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group"
       >
         {/* Image */}
         <div className="relative h-48 overflow-hidden">
@@ -270,15 +270,15 @@ function TalentCard({
             alt={talent.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-paper/80 via-paper/20 to-transparent" />
           {talent.featured && (
-            <div className="absolute top-3 right-3 bg-[#C6FF34]/90 backdrop-blur-sm rounded-lg px-2 py-1 flex items-center gap-1">
-              <Star className="w-3.5 h-3.5 text-black fill-black" />
-              <span className="text-black text-xs font-medium">Featured</span>
+            <div className="absolute top-3 right-3 bg-[#A8541F]/90 backdrop-blur-sm rounded-lg px-2 py-1 flex items-center gap-1">
+              <Star className="w-3.5 h-3.5 text-ink fill-black" />
+              <span className="text-ink text-xs font-medium">Featured</span>
             </div>
           )}
           <div className="absolute bottom-3 left-3">
-            <span className="text-[#C6FF34] text-xs font-medium bg-[#C6FF34]/10 border border-[#C6FF34]/20 rounded-full px-3 py-1">
+            <span className="text-[#8A4316] text-xs font-medium bg-[#A8541F]/10 border border-[#A8541F]/20 rounded-full px-3 py-1">
               {talent.category}
             </span>
           </div>
@@ -286,15 +286,15 @@ function TalentCard({
 
         {/* Info */}
         <div className="p-5">
-          <h3 className="text-white text-lg font-semibold mb-1 group-hover:text-[#C6FF34] transition-colors">
+          <h3 className="text-ink text-lg font-semibold mb-1 group-hover:text-[#8A4316] transition-colors">
             {talent.name}
           </h3>
           {talent.role && (
-            <p className="text-[#C6FF34] text-xs font-medium mb-2">{talent.role}</p>
+            <p className="text-[#8A4316] text-xs font-medium mb-2">{talent.role}</p>
           )}
-          <p className="text-[#A0A0A0] text-sm mb-3 line-clamp-2">{talent.bio ?? ""}</p>
+          <p className="text-[#5E584F] text-sm mb-3 line-clamp-2">{talent.bio ?? ""}</p>
 
-          <div className="flex items-center gap-1.5 text-[#666666] text-xs mb-4">
+          <div className="flex items-center gap-1.5 text-[#5E584F] text-xs mb-4">
             <MapPin className="w-3.5 h-3.5" />
             {talent.location ?? "Remote"}
           </div>
@@ -304,7 +304,7 @@ function TalentCard({
             {talent.skills?.map((skill) => (
               <span
                 key={skill}
-                className="text-[#A0A0A0] text-xs bg-white/5 border border-white/[0.06] rounded-lg px-2.5 py-1"
+                className="text-[#5E584F] text-xs bg-ink/5 border border-rule rounded-lg px-2.5 py-1"
               >
                 {skill}
               </span>
@@ -312,7 +312,7 @@ function TalentCard({
           </div>
 
           {/* Rate */}
-          <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-rule flex items-center justify-between">
             {talent.rate && (
               <RateDisplay rate={talent.rate} showConverted />
             )}
@@ -378,11 +378,11 @@ export default function TalentDirectory() {
   const totalCount = talents.length;
 
   return (
-    <main className="bg-black min-h-screen">
+    <main className="bg-paper min-h-screen">
       <Hero />
 
       {/* Search & Filters */}
-      <section className="sticky top-0 z-30 bg-black/80 backdrop-blur-xl border-b border-white/[0.06] py-6">
+      <section className="sticky top-0 z-30 bg-paper/95 backdrop-blur-xl border-b border-rule py-6">
         <div className="max-w-6xl mx-auto px-6">
           {/* Search Bar */}
           <motion.div
@@ -391,7 +391,7 @@ export default function TalentDirectory() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#666666]" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#5E584F]" />
             <input
               type="text"
               value={searchQuery}
@@ -399,7 +399,7 @@ export default function TalentDirectory() {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Search by name, role, or skill..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34] transition-colors text-[15px]"
+              className="w-full bg-ink/5 border border-rule rounded-xl pl-12 pr-4 py-3.5 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F] transition-colors text-[15px]"
             />
           </motion.div>
 
@@ -418,8 +418,8 @@ export default function TalentDirectory() {
                 }}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                   activeFilter === cat.label
-                    ? "bg-[#C6FF34] text-black"
-                    : "bg-white/5 border border-white/[0.06] text-[#A0A0A0] hover:bg-white/10 hover:text-white"
+                    ? "bg-[#A8541F] text-white"
+                    : "bg-ink/5 border border-rule text-[#5E584F] hover:bg-ink/10 hover:text-ink"
                 }`}
               >
                 <cat.icon className="w-3.5 h-3.5" />
@@ -429,8 +429,8 @@ export default function TalentDirectory() {
           </motion.div>
 
           {/* Result Count */}
-          <div className="mt-4 text-sm text-[#666666]">
-            Showing <span className="text-[#C6FF34]">{totalCount} talents</span>
+          <div className="mt-4 text-sm text-[#5E584F]">
+            Showing <span className="text-[#8A4316]">{totalCount} talents</span>
           </div>
         </div>
       </section>
@@ -460,15 +460,15 @@ export default function TalentDirectory() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              <Search className="w-12 h-12 text-[#666666] mx-auto mb-4" />
-              <h3 className="text-white text-xl font-semibold mb-2">No talents found</h3>
-              <p className="text-[#666666] mb-6">Try adjusting your search or filter criteria.</p>
+              <Search className="w-12 h-12 text-[#5E584F] mx-auto mb-4" />
+              <h3 className="text-ink text-xl font-semibold mb-2">No talents found</h3>
+              <p className="text-[#5E584F] mb-6">Try adjusting your search or filter criteria.</p>
               <button
                 onClick={() => {
                   setSearchQuery("");
                   setActiveFilter("All");
                 }}
-                className="px-6 py-3 bg-[#C6FF34] text-black font-medium rounded-xl hover:bg-[#d4ff5c] transition-colors"
+                className="px-6 py-3 bg-[#A8541F] text-white font-medium rounded-xl hover:bg-[#8A4316] transition-colors"
               >
                 Clear Filters
               </button>
@@ -483,14 +483,14 @@ export default function TalentDirectory() {
 /* ───────────────────── Hero ───────────────────── */
 function Hero() {
   return (
-    <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-black pt-24 pb-12">
+    <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-paper pt-24 pb-12">
       <div
         className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #7E3BED 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, #0E5A47 0%, transparent 70%)" }}
       />
       <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
         <motion.span
-          className="text-[#C6FF34] text-sm font-medium tracking-wider uppercase mb-6 block"
+          className="text-[#8A4316] text-sm font-medium tracking-wider uppercase mb-6 block"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
@@ -498,19 +498,19 @@ function Hero() {
           Talent Pool
         </motion.span>
         <motion.h1
-          className="font-display text-3xl sm:text-5xl lg:text-6xl text-white leading-[1.08] sm:leading-[1.05] mb-6 break-words"
+          className="font-display text-3xl sm:text-5xl lg:text-6xl text-ink leading-[1.08] sm:leading-[1.05] mb-6 break-words"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
         >
           Discover{" "}
-          <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
             Exceptional
           </span>{" "}
           Talent
         </motion.h1>
         <motion.p
-          className="text-[#A0A0A0] text-lg max-w-xl mx-auto"
+          className="text-[#5E584F] text-lg max-w-xl mx-auto"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.25, ease: [0.19, 1, 0.22, 1] }}

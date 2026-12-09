@@ -110,15 +110,15 @@ export default function Opportunities() {
   return (
     <PageShell>
       <header className="mb-8">
-        <h1 className="font-display text-3xl leading-tight text-white sm:text-5xl">{t('jobs.search.title')}</h1>
-        <p className="mt-3 max-w-2xl text-base text-white/60">
+        <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">{t('jobs.search.title')}</h1>
+        <p className="mt-3 max-w-2xl text-base text-ink/65">
           {t('jobs.search.subtitle', { days: LISTING_LIFETIME_DAYS })}
         </p>
 
         <form onSubmit={onSubmit} role="search" className="mt-6 flex gap-2">
           <label htmlFor="job-search" className="sr-only">{t('jobs.search.placeholder')}</label>
           <div className="relative flex-1">
-            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/65" />
             <input
               id="job-search"
               type="search"
@@ -154,16 +154,16 @@ export default function Opportunities() {
             </Chip>
           ))}
           {activeCount > 0 && (
-            <button type="button" onClick={clear} className="inline-flex min-h-10 items-center gap-1 px-2 text-sm text-white/50 underline-offset-4 hover:text-white hover:underline">
+            <button type="button" onClick={clear} className="inline-flex min-h-10 items-center gap-1 px-2 text-sm text-ink/65 underline-offset-4 hover:text-ink hover:underline">
               <X size={14} aria-hidden="true" /> {t('jobs.search.clear')}
             </button>
           )}
         </div>
 
         {panelOpen && (
-          <div id="job-filters" className="mt-4 grid gap-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 sm:grid-cols-2">
+          <div id="job-filters" className="mt-4 grid gap-6 rounded-2xl border border-rule bg-ink/[0.02] p-5 sm:grid-cols-2">
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-white/80">{t('jobs.filter.type')}</legend>
+              <legend className="mb-2 text-sm font-medium text-ink/80">{t('jobs.filter.type')}</legend>
               <div className="flex flex-wrap gap-2">
                 {EMPLOYMENT_TYPES.map((type) => (
                   <Chip key={type} active={filters.employmentTypes.includes(type)} onClick={() => update({ type: toggle(filters.employmentTypes, type) })}>
@@ -173,7 +173,7 @@ export default function Opportunities() {
               </div>
             </fieldset>
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-white/80">{t('jobs.filter.seniority')}</legend>
+              <legend className="mb-2 text-sm font-medium text-ink/80">{t('jobs.filter.seniority')}</legend>
               <div className="flex flex-wrap gap-2">
                 {SENIORITIES.map((level) => (
                   <Chip key={level} active={filters.seniorities.includes(level)} onClick={() => update({ level: toggle(filters.seniorities, level) })}>
@@ -183,7 +183,7 @@ export default function Opportunities() {
               </div>
             </fieldset>
             <div>
-              <label htmlFor="filter-province" className="mb-2 block text-sm font-medium text-white/80">{t('jobs.filter.province')}</label>
+              <label htmlFor="filter-province" className="mb-2 block text-sm font-medium text-ink/80">{t('jobs.filter.province')}</label>
               <select
                 id="filter-province"
                 className={fieldClass}
@@ -195,7 +195,7 @@ export default function Opportunities() {
               </select>
             </div>
             <div>
-              <label htmlFor="filter-field" className="mb-2 block text-sm font-medium text-white/80">{t('jobs.filter.category')}</label>
+              <label htmlFor="filter-field" className="mb-2 block text-sm font-medium text-ink/80">{t('jobs.filter.category')}</label>
               <select
                 id="filter-field"
                 className={fieldClass}
@@ -207,7 +207,7 @@ export default function Opportunities() {
               </select>
             </div>
             <div>
-              <label htmlFor="filter-posted" className="mb-2 block text-sm font-medium text-white/80">{t('jobs.filter.posted')}</label>
+              <label htmlFor="filter-posted" className="mb-2 block text-sm font-medium text-ink/80">{t('jobs.filter.posted')}</label>
               <select
                 id="filter-posted"
                 className={fieldClass}
@@ -223,7 +223,7 @@ export default function Opportunities() {
               </select>
             </div>
             <div>
-              <label htmlFor="filter-pay" className="mb-2 block text-sm font-medium text-white/80">{t('jobs.filter.salary')}</label>
+              <label htmlFor="filter-pay" className="mb-2 block text-sm font-medium text-ink/80">{t('jobs.filter.salary')}</label>
               <input
                 id="filter-pay"
                 type="number"
@@ -261,7 +261,7 @@ export default function Opportunities() {
 
       {search.isLoading && (
         <div className="flex justify-center py-20" role="status">
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
           <span className="sr-only">{t('global.state.loading')}</span>
         </div>
       )}
@@ -270,8 +270,8 @@ export default function Opportunities() {
         <>
           {data.featured.length > 0 && (
             <section aria-labelledby="featured-heading" className="mb-8">
-              <h2 id="featured-heading" className="text-sm font-semibold uppercase tracking-wide text-[#C6FF34]">{t('jobs.search.featured')}</h2>
-              <p className="mb-3 mt-1 text-xs text-white/40">{t('jobs.search.featured.note')}</p>
+              <h2 id="featured-heading" className="text-sm font-semibold uppercase tracking-wide text-[#8A4316]">{t('jobs.search.featured')}</h2>
+              <p className="mb-3 mt-1 text-xs text-ink/65">{t('jobs.search.featured.note')}</p>
               <div className="grid gap-3">
                 {data.featured.map((job) => <JobCard key={`f-${job.id}`} job={job} featured />)}
               </div>
@@ -279,14 +279,14 @@ export default function Opportunities() {
           )}
 
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-white/60" aria-live="polite">
+            <p className="text-sm text-ink/65" aria-live="polite">
               {data.total === 1 ? t('jobs.search.results.one') : t('jobs.search.results', { count: data.total.toLocaleString('en-ZM') })}
               {search.isFetching && <Loader2 size={14} className="ml-2 inline animate-spin" aria-hidden="true" />}
             </p>
-            <label className="flex items-center gap-2 text-sm text-white/60">
+            <label className="flex items-center gap-2 text-sm text-ink/65">
               {t('jobs.search.sort')}
               <select
-                className="rounded-lg border border-white/[0.12] bg-black px-3 py-2 text-white"
+                className="rounded-lg border border-rule bg-paper px-3 py-2 text-ink"
                 value={filters.sort}
                 onChange={(event) => update({ sort: event.target.value === 'salary' ? 'salary' : undefined })}
               >
@@ -318,7 +318,7 @@ export default function Opportunities() {
               >
                 {t('jobs.search.previous')}
               </button>
-              <span className="text-sm text-white/50">{t('jobs.search.page', { page: data.page, pages })}</span>
+              <span className="text-sm text-ink/65">{t('jobs.search.page', { page: data.page, pages })}</span>
               <button
                 type="button"
                 className={secondaryButton}

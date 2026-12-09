@@ -58,8 +58,8 @@ export default function SyncQueue() {
           onClick={() => setExpanded(true)}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-medium transition-colors ${
             isOffline
-              ? 'bg-amber-500/20 border-amber-500/30 text-amber-400 hover:bg-amber-500/30'
-              : 'bg-[#C6FF34]/10 border-[#C6FF34]/20 text-[#C6FF34] hover:bg-[#C6FF34]/20'
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-800 hover:bg-amber-500/10'
+              : 'bg-[#A8541F]/10 border-[#A8541F]/20 text-[#8A4316] hover:bg-[#A8541F]/20'
           }`}
         >
           {isOffline ? <CloudOff size={14} /> : <Cloud size={14} />}
@@ -78,24 +78,24 @@ export default function SyncQueue() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="bg-black/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden"
+            className="bg-white backdrop-blur-xl border border-rule rounded-2xl shadow-2xl overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-rule">
               <div className="flex items-center gap-2">
                 <div
                   className={`w-2 h-2 rounded-full ${
-                    isOffline ? 'bg-amber-400' : 'bg-[#C6FF34]'
+                    isOffline ? 'bg-amber-400' : 'bg-[#A8541F]'
                   }`}
                 />
-                <span className="text-white text-sm font-medium">
+                <span className="text-ink text-sm font-medium">
                   Sync Queue ({syncQueue.length})
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setExpanded(false)}
-                  className="w-7 h-7 rounded-lg hover:bg-white/[0.06] flex items-center justify-center transition-colors text-white/40 hover:text-white"
+                  className="w-7 h-7 rounded-lg hover:bg-ink/[0.06] flex items-center justify-center transition-colors text-ink/65 hover:text-ink"
                 >
                   <ChevronDown size={14} />
                 </button>
@@ -104,7 +104,7 @@ export default function SyncQueue() {
                     setDismissed(true);
                     setExpanded(false);
                   }}
-                  className="w-7 h-7 rounded-lg hover:bg-white/[0.06] flex items-center justify-center transition-colors text-white/40 hover:text-white"
+                  className="w-7 h-7 rounded-lg hover:bg-ink/[0.06] flex items-center justify-center transition-colors text-ink/65 hover:text-ink"
                 >
                   <X size={14} />
                 </button>
@@ -114,7 +114,7 @@ export default function SyncQueue() {
             {/* Status bar */}
             <div
               className={`px-4 py-2 text-xs flex items-center gap-1.5 ${
-                isOffline ? 'text-amber-400 bg-amber-400/5' : 'text-[#C6FF34] bg-[#C6FF34]/5'
+                isOffline ? 'text-amber-800 bg-amber-400/5' : 'text-[#8A4316] bg-[#A8541F]/5'
               }`}
             >
               {isOffline ? (
@@ -140,40 +140,40 @@ export default function SyncQueue() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.04 }}
-                    className="flex items-start gap-3 px-4 py-3 border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors group"
+                    className="flex items-start gap-3 px-4 py-3 border-b border-rule hover:bg-ink/[0.02] transition-colors group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Icon size={14} className="text-[#A0A0A0]" />
+                    <div className="w-8 h-8 rounded-lg bg-ink/[0.05] flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Icon size={14} className="text-[#5E584F]" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-medium truncate">
+                      <p className="text-ink text-sm font-medium truncate">
                         {ACTION_LABELS[item.type] || item.type}
                       </p>
                       {'title' in item.data && (
-                        <p className="text-white/40 text-xs truncate">
+                        <p className="text-ink/65 text-xs truncate">
                           {String(item.data.title)}
                         </p>
                       )}
                       {'content' in item.data && (
-                        <p className="text-white/40 text-xs truncate">
+                        <p className="text-ink/65 text-xs truncate">
                           {String(item.data.content)}
                         </p>
                       )}
                       {'comment' in item.data && (
-                        <p className="text-white/40 text-xs truncate">
+                        <p className="text-ink/65 text-xs truncate">
                           {String(item.data.comment)}
                         </p>
                       )}
                       <div className="flex items-center gap-1 mt-1">
-                        <Clock size={10} className="text-[#666666]" />
-                        <span className="text-[#666666] text-[10px]">
+                        <Clock size={10} className="text-[#5E584F]" />
+                        <span className="text-[#5E584F] text-[10px]">
                           {formatDate(item.timestamp)} at {formatTime(item.timestamp)}
                         </span>
                       </div>
                     </div>
                     <button
                       onClick={() => removeFromQueue(item.id)}
-                      className="w-6 h-6 rounded hover:bg-red-500/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all text-white/20 hover:text-red-400"
+                      className="w-6 h-6 rounded hover:bg-red-500/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all text-ink/65 hover:text-red-800"
                       title="Remove item"
                     >
                       <X size={12} />
@@ -184,11 +184,11 @@ export default function SyncQueue() {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2 p-3 border-t border-white/[0.06]">
+            <div className="flex items-center gap-2 p-3 border-t border-rule">
               {!isOffline && (
                 <Button
                   size="sm"
-                  className="flex-1 bg-[#C6FF34] text-black hover:bg-[#d4ff5c] text-xs h-9"
+                  className="flex-1 bg-[#A8541F] text-white hover:bg-[#8A4316] text-xs h-9"
                   onClick={() => {
                     // Simulate sync: clear queue with success toast
                     clearQueue();
@@ -201,7 +201,7 @@ export default function SyncQueue() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-white/40 hover:text-red-400 hover:bg-red-500/10 text-xs h-9"
+                className="text-ink/65 hover:text-red-800 hover:bg-red-500/10 text-xs h-9"
                 onClick={clearQueue}
               >
                 <Trash2 size={12} className="mr-1.5" />

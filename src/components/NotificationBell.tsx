@@ -17,15 +17,15 @@ import { safeJSONParse } from '@/lib/safeJSON';
 /* ─────────── icon map by notification type ─────────── */
 
 const iconMap: Record<string, React.ReactNode> = {
-  job: <Briefcase size={18} className="text-[#C6FF34]" />,
-  message: <MessageSquare size={18} className="text-[#7E3BED]" />,
-  review: <Star size={18} className="text-[#FFB800]" />,
-  application: <CheckCircle size={18} className="text-[#00D084]" />,
-  alert: <AlertCircle size={18} className="text-[#FF4D4D]" />,
-  success: <CheckCircle size={18} className="text-[#00D084]" />,
+  job: <Briefcase size={18} className="text-[#8A4316]" />,
+  message: <MessageSquare size={18} className="text-[#0E5A47]" />,
+  review: <Star size={18} className="text-amber-800" />,
+  application: <CheckCircle size={18} className="text-emerald-800" />,
+  alert: <AlertCircle size={18} className="text-red-800" />,
+  success: <CheckCircle size={18} className="text-emerald-800" />,
 };
 
-const defaultIcon = <Bell size={18} className="text-[#A0A0A0]" />;
+const defaultIcon = <Bell size={18} className="text-[#5E584F]" />;
 
 /* ─────────── time-ago helper ─────────── */
 
@@ -192,7 +192,7 @@ export default function NotificationBell() {
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-[#FF4D4D] rounded-full border-2 border-paper"
+              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-ink bg-[#FF4D4D] rounded-full border-2 border-paper"
             >
               {count > 99 ? '99+' : count}
             </motion.span>
@@ -208,17 +208,17 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
-            className="absolute right-0 top-full mt-3 w-[380px] max-w-[calc(100vw-2rem)] bg-[#0A0A0A] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/40 overflow-hidden z-[100]"
+            className="absolute right-0 top-full mt-3 w-[380px] max-w-[calc(100vw-2rem)] bg-[#FFFFFF] border border-rule rounded-2xl shadow-2xl shadow-black/40 overflow-hidden z-[100]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-              <h3 className="text-sm font-semibold text-white font-body">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
+              <h3 className="text-sm font-semibold text-ink font-body">
                 Notifications
               </h3>
               {count > 0 && isAuthenticated && (
                 <button
                   onClick={() => markAllRead.mutate()}
-                  className="flex items-center gap-1 text-xs font-medium text-[#A0A0A0] hover:text-[#C6FF34] transition-colors font-body"
+                  className="flex items-center gap-1 text-xs font-medium text-[#5E584F] hover:text-[#8A4316] transition-colors font-body"
                 >
                   <CheckCheck size={14} />
                   Mark all read
@@ -230,8 +230,8 @@ export default function NotificationBell() {
             <div className="max-h-[400px] overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
-                  <Bell size={32} className="text-[#333]" />
-                  <p className="text-sm text-[#666] font-body">
+                  <Bell size={32} className="text-[#5E584F]" />
+                  <p className="text-sm text-[#5E584F] font-body">
                     No notifications yet
                   </p>
                 </div>
@@ -244,12 +244,12 @@ export default function NotificationBell() {
                         markRead.mutate({ id: n.id });
                       }
                     }}
-                    className={`group flex items-start gap-3 px-5 py-3.5 border-b border-white/[0.04] cursor-pointer transition-colors hover:bg-white/[0.03] ${
-                      !n.read ? 'bg-white/[0.015]' : ''
+                    className={`group flex items-start gap-3 px-5 py-3.5 border-b border-rule cursor-pointer transition-colors hover:bg-ink/[0.03] ${
+                      !n.read ? 'bg-ink/[0.015]' : ''
                     }`}
                   >
                     {/* Icon */}
-                    <div className="mt-0.5 shrink-0 w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center">
+                    <div className="mt-0.5 shrink-0 w-8 h-8 rounded-lg bg-ink/[0.06] flex items-center justify-center">
                       {iconMap[n.type] ?? defaultIcon}
                     </div>
 
@@ -258,19 +258,19 @@ export default function NotificationBell() {
                       <div className="flex items-start justify-between gap-2">
                         <p
                           className={`text-sm font-medium font-body leading-snug ${
-                            !n.read ? 'text-white' : 'text-[#A0A0A0]'
+                            !n.read ? 'text-ink' : 'text-[#5E584F]'
                           }`}
                         >
                           {n.title}
                         </p>
                         {!n.read && (
-                          <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-[#C6FF34]" />
+                          <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-[#A8541F]" />
                         )}
                       </div>
-                      <p className="text-xs text-[#666] font-body leading-relaxed mt-0.5 line-clamp-2">
+                      <p className="text-xs text-[#5E584F] font-body leading-relaxed mt-0.5 line-clamp-2">
                         {n.message}
                       </p>
-                      <p className="text-[10px] text-[#555] font-body mt-1">
+                      <p className="text-[10px] text-[#5E584F] font-body mt-1">
                         {timeAgo(n.createdAt)}
                       </p>
                     </div>
@@ -280,11 +280,11 @@ export default function NotificationBell() {
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3 border-t border-white/[0.06]">
+            <div className="px-5 py-3 border-t border-rule">
               <Link
                 to="/dashboard"
                 onClick={() => setOpen(false)}
-                className="block text-center text-xs font-medium text-[#A0A0A0] hover:text-[#C6FF34] transition-colors font-body"
+                className="block text-center text-xs font-medium text-[#5E584F] hover:text-[#8A4316] transition-colors font-body"
               >
                 Back to dashboard
               </Link>

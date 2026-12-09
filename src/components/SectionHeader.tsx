@@ -27,10 +27,10 @@ export default function SectionHeader({
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
     >
-      <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[#C6FF34] mb-4 font-body">
+      <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[#8A4316] mb-4 font-body">
         {label}
       </span>
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight font-display">
+      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-ink mb-4 leading-tight font-display">
         {title.split(' ').map((word, i) => {
           const isAccent =
             word.toLowerCase().includes('intelligence') ||
@@ -50,7 +50,7 @@ export default function SectionHeader({
         })}
       </h2>
       {subtitle && (
-        <p className="text-base sm:text-lg text-[#A0A0A0] max-w-2xl mx-auto leading-relaxed font-body">
+        <p className="text-base sm:text-lg text-[#5E584F] max-w-2xl mx-auto leading-relaxed font-body">
           {subtitle}
         </p>
       )}

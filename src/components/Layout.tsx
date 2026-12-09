@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import ParticleField from './ParticleField';
 import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
 import SyncQueue from './SyncQueue';
@@ -10,9 +9,6 @@ import RouteLoadingBar from './RouteLoadingBar';
 
 export default function Layout() {
   const location = useLocation();
-  // The landing page uses the Copper & Malachite paper theme (PDR-0019);
-  // other pages keep the dark theme until each is redesigned.
-  const isLanding = location.pathname === '/';
 
   /* Reset scroll position on page change */
   useEffect(() => {
@@ -20,7 +16,7 @@ export default function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className={`relative min-h-screen font-body ${isLanding ? 'bg-paper text-ink' : 'bg-midnight'}`}>
+    <div className="relative min-h-screen bg-paper text-ink font-body">
       {/* Slim top progress bar on every route change. Route transitions here
           are plain synchronous renders (no page-transition animation
           wrapper — see git history for why that was removed), and some
@@ -30,8 +26,6 @@ export default function Layout() {
           "doing something" regardless of how long the render takes. */}
       <RouteLoadingBar />
 
-      {/* Ambient particle background */}
-      {!isLanding && <ParticleField count={35} density="low" />}
 
       {/* Offline indicator banner */}
       <OfflineBanner />

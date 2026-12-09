@@ -38,7 +38,7 @@ const goalLabels: Record<string, string> = {
 function Sidebar() {
   const { pathname } = useLocation();
   return (
-    <aside className="border-b border-white/[0.06] bg-[#080808] md:fixed md:inset-y-[72px] md:left-0 md:w-56 md:border-b-0 md:border-r">
+    <aside className="border-b border-rule bg-white md:fixed md:inset-y-[72px] md:left-0 md:w-56 md:border-b-0 md:border-r">
       <nav aria-label="Dashboard navigation" className="flex gap-1 overflow-x-auto p-3 md:flex-col md:p-4">
         {navigation.map((item) => {
           const active = pathname === item.path;
@@ -49,8 +49,8 @@ function Sidebar() {
               aria-current={active ? 'page' : undefined}
               className={`flex shrink-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
                 active
-                  ? 'border-[#C6FF34]/20 bg-[#C6FF34]/10 text-[#C6FF34]'
-                  : 'border-transparent text-[#888] hover:bg-white/5 hover:text-white'
+                  ? 'border-[#A8541F]/20 bg-[#A8541F]/10 text-[#8A4316]'
+                  : 'border-transparent text-[#5E584F] hover:bg-ink/5 hover:text-ink'
               }`}
             >
               <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -67,10 +67,10 @@ function ProgressRing({ value }: { value: number }) {
   return (
     <div
       className="grid h-14 w-14 place-items-center rounded-full"
-      style={{ background: `conic-gradient(#C6FF34 ${value}%, rgba(255,255,255,.08) 0)` }}
+      style={{ background: `conic-gradient(#A8541F ${value}%, rgba(20, 18, 15,.08) 0)` }}
       aria-label={`${value}% complete`}
     >
-      <div className="grid h-11 w-11 place-items-center rounded-full bg-[#101010] text-sm font-semibold text-white">
+      <div className="grid h-11 w-11 place-items-center rounded-full bg-white text-sm font-semibold text-ink">
         {value}%
       </div>
     </div>
@@ -84,11 +84,11 @@ function EmptyState({ title, description, href, action }: {
   action: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-center">
-      <Circle className="mx-auto mb-3 h-7 w-7 text-white/20" aria-hidden="true" />
-      <h3 className="text-sm font-medium text-white">{title}</h3>
-      <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#777]">{description}</p>
-      <Link to={href} className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#C6FF34] hover:underline">
+    <div className="rounded-2xl border border-dashed border-rule bg-ink/[0.02] p-6 text-center">
+      <Circle className="mx-auto mb-3 h-7 w-7 text-ink/65" aria-hidden="true" />
+      <h3 className="text-sm font-medium text-ink">{title}</h3>
+      <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#5E584F]">{description}</p>
+      <Link to={href} className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#8A4316] hover:underline">
         {action}<ArrowRight className="h-3 w-3" aria-hidden="true" />
       </Link>
     </div>
@@ -102,24 +102,24 @@ export default function Dashboard() {
   const firstName = data?.account?.name.split(' ')[0] || user?.firstName || 'there';
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Sidebar />
       <main className="p-4 sm:p-6 md:ml-56 md:p-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-7">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#C6FF34]">Your workspace</p>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#8A4316]">Your workspace</p>
             <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Welcome, {firstName}</h1>
-            <p className="mt-1 text-sm text-[#777]">Real progress from your Levav account.</p>
+            <p className="mt-1 text-sm text-[#5E584F]">Real progress from your Levav account.</p>
           </div>
 
           {summary.isPending ? (
-            <div className="grid min-h-64 place-items-center rounded-2xl border border-white/[0.06] bg-white/[0.02]">
-              <Loader2 className="h-7 w-7 animate-spin text-[#C6FF34]" aria-label="Loading dashboard" />
+            <div className="grid min-h-64 place-items-center rounded-2xl border border-rule bg-ink/[0.02]">
+              <Loader2 className="h-7 w-7 animate-spin text-[#8A4316]" aria-label="Loading dashboard" />
             </div>
           ) : summary.isError || !data?.account ? (
             <div role="alert" className="rounded-2xl border border-red-400/20 bg-red-400/5 p-6">
               <h2 className="font-medium">We couldn’t load your dashboard</h2>
-              <p className="mt-1 text-sm text-[#999]">Refresh the page. If this continues, your session may need to be renewed.</p>
+              <p className="mt-1 text-sm text-[#5E584F]">Refresh the page. If this continues, your session may need to be renewed.</p>
             </div>
           ) : (
             <div className="space-y-6">
@@ -135,22 +135,22 @@ export default function Dashboard() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5"
+                    className="rounded-2xl border border-rule bg-ink/[0.03] p-5"
                   >
-                    <stat.icon className="mb-5 h-5 w-5 text-[#C6FF34]" aria-hidden="true" />
-                    <p className="text-xs uppercase tracking-wider text-[#666]">{stat.label}</p>
+                    <stat.icon className="mb-5 h-5 w-5 text-[#8A4316]" aria-hidden="true" />
+                    <p className="text-xs uppercase tracking-wider text-[#5E584F]">{stat.label}</p>
                     <p className="mt-1 text-2xl font-semibold">{stat.value}</p>
-                    <p className="mt-1 truncate text-xs text-[#777]">{stat.detail}</p>
+                    <p className="mt-1 truncate text-xs text-[#5E584F]">{stat.detail}</p>
                   </motion.article>
                 ))}
               </section>
 
               <section className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
-                <article className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
+                <article className="rounded-2xl border border-rule bg-ink/[0.03] p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <h2 className="font-semibold">Talent profile</h2>
-                      <p className="mt-1 text-xs text-[#777]">Your public professional identity.</p>
+                      <p className="mt-1 text-xs text-[#5E584F]">Your public professional identity.</p>
                     </div>
                     <ProgressRing value={data.profileCompletion} />
                   </div>
@@ -158,18 +158,18 @@ export default function Dashboard() {
                     <div className="mt-6 space-y-4">
                       <div>
                         <p className="text-lg font-medium">{data.talentProfile.name}</p>
-                        <p className="text-sm text-[#999]">{data.talentProfile.category || 'Category not set'}</p>
+                        <p className="text-sm text-[#5E584F]">{data.talentProfile.category || 'Category not set'}</p>
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-[#777]">
+                      <div className="flex items-center gap-2 text-xs text-[#5E584F]">
                         <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                         {data.talentProfile.location || 'Location not set'}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {data.talentProfile.skills.length ? data.talentProfile.skills.map((skill) => (
-                          <span key={skill} className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-[#bbb]">{skill}</span>
-                        )) : <span className="text-xs text-[#666]">No skills added yet</span>}
+                          <span key={skill} className="rounded-full bg-ink/5 px-2.5 py-1 text-xs text-[#5E584F]">{skill}</span>
+                        )) : <span className="text-xs text-[#5E584F]">No skills added yet</span>}
                       </div>
-                      <Link to="/profile/create" className="inline-flex items-center gap-1 text-sm font-medium text-[#C6FF34] hover:underline">
+                      <Link to="/profile/create" className="inline-flex items-center gap-1 text-sm font-medium text-[#8A4316] hover:underline">
                         Edit profile<ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </div>
@@ -180,9 +180,9 @@ export default function Dashboard() {
                   )}
                 </article>
 
-                <article className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 sm:p-6">
+                <article className="rounded-2xl border border-rule bg-ink/[0.03] p-5 sm:p-6">
                   <div className="flex items-center gap-2">
-                    <Target className="h-5 w-5 text-[#C6FF34]" aria-hidden="true" />
+                    <Target className="h-5 w-5 text-[#8A4316]" aria-hidden="true" />
                     <h2 className="font-semibold">Next steps</h2>
                   </div>
                   <div className="mt-5 space-y-3">
@@ -191,15 +191,15 @@ export default function Dashboard() {
                       { done: Boolean(data.talentProfile), label: 'Create your talent profile', href: '/profile/create' },
                       { done: data.profileCompletion === 100, label: 'Complete every profile field', href: '/profile/create' },
                     ].map((step) => (
-                      <Link key={step.label} to={step.href} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/30 p-3 hover:border-[#C6FF34]/20">
-                        {step.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-[#C6FF34]" /> : <Circle className="h-5 w-5 shrink-0 text-[#555]" />}
-                        <span className={`text-sm ${step.done ? 'text-[#888] line-through' : 'text-white'}`}>{step.label}</span>
+                      <Link key={step.label} to={step.href} className="flex items-center gap-3 rounded-xl border border-rule bg-ink/30 p-3 hover:border-[#A8541F]/20">
+                        {step.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-[#8A4316]" /> : <Circle className="h-5 w-5 shrink-0 text-[#5E584F]" />}
+                        <span className={`text-sm ${step.done ? 'text-[#5E584F] line-through' : 'text-ink'}`}>{step.label}</span>
                       </Link>
                     ))}
                   </div>
-                  <div className="mt-5 border-t border-white/[0.06] pt-5">
-                    <p className="text-xs text-[#666]">Signed in as</p>
-                    <p className="mt-1 text-sm text-[#aaa]">{data.account.email}</p>
+                  <div className="mt-5 border-t border-rule pt-5">
+                    <p className="text-xs text-[#5E584F]">Signed in as</p>
+                    <p className="mt-1 text-sm text-[#5E584F]">{data.account.email}</p>
                   </div>
                 </article>
               </section>

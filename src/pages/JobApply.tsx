@@ -42,7 +42,7 @@ export default function JobApply() {
     return (
       <PageShell narrow>
         <div className="flex justify-center py-24" role="status">
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
           <span className="sr-only">{t('global.state.loading')}</span>
         </div>
       </PageShell>
@@ -54,10 +54,10 @@ export default function JobApply() {
   if (submit.isSuccess || data.viewer?.applicationStatus) {
     return (
       <PageShell narrow>
-        <div className="rounded-2xl border border-[#C6FF34]/30 bg-[#C6FF34]/[0.04] px-6 py-14 text-center" role="status">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#C6FF34]" aria-hidden="true" />
-          <p className="mt-4 font-display text-2xl text-white">{t('jobs.apply.done.title')}</p>
-          <p className="mt-2 text-white/60">{t('jobs.apply.done.body')}</p>
+        <div className="rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] px-6 py-14 text-center" role="status">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-[#8A4316]" aria-hidden="true" />
+          <p className="mt-4 font-display text-2xl text-ink">{t('jobs.apply.done.title')}</p>
+          <p className="mt-2 text-ink/65">{t('jobs.apply.done.body')}</p>
           <Link to="/my-jobs" className={`${primaryButton} mt-6`}>{t('jobs.apply.done.action')}</Link>
         </div>
       </PageShell>
@@ -87,16 +87,16 @@ export default function JobApply() {
 
   return (
     <PageShell narrow>
-      <Link to={`/jobs/${data.id}`} className="mb-6 inline-flex min-h-10 items-center text-sm text-white/60 hover:text-white">
+      <Link to={`/jobs/${data.id}`} className="mb-6 inline-flex min-h-10 items-center text-sm text-ink/65 hover:text-ink">
         ← {data.title}
       </Link>
-      <h1 className="font-display text-3xl leading-tight text-white">{t('jobs.apply.title', { title: data.title })}</h1>
-      <p className="mt-2 text-white/60">{t('jobs.apply.subtitle', { employer: data.employerName })}</p>
+      <h1 className="font-display text-3xl leading-tight text-ink">{t('jobs.apply.title', { title: data.title })}</h1>
+      <p className="mt-2 text-ink/65">{t('jobs.apply.subtitle', { employer: data.employerName })}</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-6" noValidate={false}>
         <div>
-          <label htmlFor="apply-phone" className="block text-sm font-medium text-white">{t('jobs.apply.phone')}</label>
-          <p id="apply-phone-hint" className="mt-1 text-sm text-white/50">{t('jobs.apply.phone.hint')}</p>
+          <label htmlFor="apply-phone" className="block text-sm font-medium text-ink">{t('jobs.apply.phone')}</label>
+          <p id="apply-phone-hint" className="mt-1 text-sm text-ink/65">{t('jobs.apply.phone.hint')}</p>
           <input
             id="apply-phone"
             type="tel"
@@ -113,8 +113,8 @@ export default function JobApply() {
         </div>
 
         <div>
-          <label htmlFor="apply-note" className="block text-sm font-medium text-white">{t('jobs.apply.note')}</label>
-          <p id="apply-note-hint" className="mt-1 text-sm text-white/50">{t('jobs.apply.note.hint')}</p>
+          <label htmlFor="apply-note" className="block text-sm font-medium text-ink">{t('jobs.apply.note')}</label>
+          <p id="apply-note-hint" className="mt-1 text-sm text-ink/65">{t('jobs.apply.note.hint')}</p>
           <textarea
             id="apply-note"
             required
@@ -126,12 +126,12 @@ export default function JobApply() {
             aria-describedby="apply-note-hint"
             className={`${fieldClass} mt-2 resize-y`}
           />
-          <p className="mt-1 text-right text-xs text-white/40">{coverNote.trim().length} / 4000</p>
+          <p className="mt-1 text-right text-xs text-ink/65">{coverNote.trim().length} / 4000</p>
         </div>
 
         <div>
-          <label htmlFor="apply-cv" className="block text-sm font-medium text-white">{t('jobs.apply.cv')}</label>
-          <p id="apply-cv-hint" className="mt-1 text-sm text-white/50">{t('jobs.apply.cv.hint')}</p>
+          <label htmlFor="apply-cv" className="block text-sm font-medium text-ink">{t('jobs.apply.cv')}</label>
+          <p id="apply-cv-hint" className="mt-1 text-sm text-ink/65">{t('jobs.apply.cv.hint')}</p>
           <input
             id="apply-cv"
             type="url"
@@ -144,10 +144,10 @@ export default function JobApply() {
           />
         </div>
 
-        <p className="text-sm text-white/50">{t('jobs.apply.profileHint')}</p>
+        <p className="text-sm text-ink/65">{t('jobs.apply.profileHint')}</p>
 
         {submit.isError && (
-          <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">
+          <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
             {errorMessage(submit.error)}
           </p>
         )}

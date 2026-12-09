@@ -82,7 +82,7 @@ export default function Navbar() {
 
   const navLinkClass = (active: boolean) =>
     `relative px-3 py-2 text-sm font-medium transition-colors duration-200 rounded-md font-body ${
-      active ? 'text-copper' : 'text-ink-muted hover:text-ink'
+      active ? 'text-copper-deep' : 'text-ink-muted hover:text-ink'
     }`;
 
   // Fully controlled dropdowns (rather than Radix's own onSelect-driven
@@ -151,7 +151,7 @@ export default function Navbar() {
                     key={link.path}
                     onSelect={() => handleNavigate(link.path)}
                     className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-copper' : 'text-ink/80'
+                      location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
                     }`}
                   >
                     {link.label}
@@ -179,7 +179,7 @@ export default function Navbar() {
                     key={link.path}
                     onSelect={() => handleNavigate(link.path)}
                     className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-copper' : 'text-ink/80'
+                      location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
                     }`}
                   >
                     {link.label}
@@ -325,7 +325,7 @@ export default function Navbar() {
                     to="/"
                     onClick={() => setMobileOpen(false)}
                     className={`block py-4 text-2xl font-semibold transition-colors font-display border-b border-rule ${
-                      isHome ? 'text-copper' : 'text-ink active:text-copper'
+                      isHome ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                     }`}
                   >
                     Home
@@ -339,7 +339,7 @@ export default function Navbar() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ delay: 0.08, duration: 0.3 }}
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/30 pt-5 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
                     For Talent
                   </p>
                   {talentLinks.map((link) => {
@@ -350,7 +350,7 @@ export default function Navbar() {
                         to={link.path}
                         onClick={() => setMobileOpen(false)}
                         className={`block py-3 text-xl font-medium transition-colors font-display border-b border-rule ${
-                          active ? 'text-copper' : 'text-ink active:text-copper'
+                          active ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                         }`}
                       >
                         {link.label}
@@ -366,7 +366,7 @@ export default function Navbar() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ delay: 0.13, duration: 0.3 }}
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/30 pt-5 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
                     For Employers
                   </p>
                   {employerLinks.map((link) => {
@@ -377,7 +377,7 @@ export default function Navbar() {
                         to={link.path}
                         onClick={() => setMobileOpen(false)}
                         className={`block py-3 text-xl font-medium transition-colors font-display border-b border-rule ${
-                          active ? 'text-copper' : 'text-ink active:text-copper'
+                          active ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                         }`}
                       >
                         {link.label}
@@ -396,7 +396,7 @@ export default function Navbar() {
                     to="/about"
                     onClick={() => setMobileOpen(false)}
                     className={`block py-4 mt-5 text-2xl font-semibold transition-colors font-display border-b border-rule ${
-                      isAboutActive ? 'text-copper' : 'text-ink active:text-copper'
+                      isAboutActive ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                     }`}
                   >
                     About
@@ -414,7 +414,7 @@ export default function Navbar() {
                         key={item.to}
                         to={item.to}
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
+                        className="block py-3 text-lg font-medium text-ink/65 active:text-copper-deep font-body border-b border-rule"
                       >
                         {item.text}
                       </Link>
@@ -433,7 +433,7 @@ export default function Navbar() {
                       <Link
                         to="/admin"
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
+                        className="block py-3 text-lg font-medium text-ink/65 active:text-copper-deep font-body border-b border-rule"
                       >
                         Admin
                       </Link>
@@ -442,7 +442,7 @@ export default function Navbar() {
                       <Link
                         to="/content-studio"
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
+                        className="block py-3 text-lg font-medium text-ink/65 active:text-copper-deep font-body border-b border-rule"
                       >
                         Content Studio
                       </Link>
@@ -467,7 +467,7 @@ export default function Navbar() {
                         logout();
                         navigate('/');
                       }}
-                      className="block w-full text-center text-sm font-medium text-ink/50 active:text-ink font-body mb-3"
+                      className="block w-full text-center text-sm font-medium text-ink/65 active:text-ink font-body mb-3"
                     >
                       Log Out
                     </button>
@@ -484,7 +484,7 @@ export default function Navbar() {
                     <Link
                       to="/auth"
                       onClick={() => setMobileOpen(false)}
-                      className="block w-full text-center text-sm font-medium text-ink/50 active:text-ink font-body mb-3"
+                      className="block w-full text-center text-sm font-medium text-ink/65 active:text-ink font-body mb-3"
                     >
                       Log In
                     </Link>

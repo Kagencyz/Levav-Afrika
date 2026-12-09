@@ -331,15 +331,15 @@ const MOCK_TALENTS: TalentProfile[] = [
 
 /* ───────────────────── Tier Config ───────────────────── */
 const tierConfig: Record<string, { color: string; bg: string; border: string }> = {
-  Platinum: { color: "#C6FF34", bg: "bg-[#C6FF34]/10", border: "border-[#C6FF34]/30", },
+  Platinum: { color: "#A8541F", bg: "bg-[#A8541F]/10", border: "border-[#A8541F]/30", },
   Gold: { color: "#FBBF24", bg: "bg-amber-400/10", border: "border-amber-400/30", },
-  Silver: { color: "#A0A0A0", bg: "bg-white/10", border: "border-white/20", },
+  Silver: { color: "#5E584F", bg: "bg-ink/10", border: "border-ink/[0.2]", },
 };
 
 /* ───────────────────── Card Component ───────────────────── */
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 ${className}`}>
+    <div className={`bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -348,23 +348,23 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 /* ───────────────────── TalentNotFound ───────────────────── */
 function TalentNotFound() {
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-6">
+    <div className="min-h-screen bg-paper flex items-center justify-center px-6">
       <motion.div
         className="text-center max-w-md"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.19, 1, 0.22, 1] }}
       >
-        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-6">
-          <Briefcase className="w-10 h-10 text-[#666666]" />
+        <div className="w-20 h-20 rounded-full bg-ink/5 flex items-center justify-center mx-auto mb-6">
+          <Briefcase className="w-10 h-10 text-[#5E584F]" />
         </div>
-        <h1 className="text-white text-3xl font-display mb-3">Talent Not Found</h1>
-        <p className="text-[#666666] mb-8">
+        <h1 className="text-ink text-3xl font-display mb-3">Talent Not Found</h1>
+        <p className="text-[#5E584F] mb-8">
           The talent profile you are looking for does not exist or has been removed.
         </p>
         <Link
           to="/talent"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Browse All Talent
@@ -406,11 +406,11 @@ function getInitials(name: string): string {
 /* ───────────────────── Avatar Gradient ───────────────────── */
 function getAvatarGradient(name: string) {
   const gradients = [
-    "from-[#C6FF34] to-[#7E3BED]",
-    "from-[#7E3BED] to-[#C6FF34]",
-    "from-[#C6FF34] to-[#3B82F6]",
-    "from-[#7E3BED] to-[#3B82F6]",
-    "from-[#F59E0B] to-[#C6FF34]",
+    "from-[#A8541F] to-[#0E5A47]",
+    "from-[#0E5A47] to-[#A8541F]",
+    "from-[#A8541F] to-[#3B82F6]",
+    "from-[#0E5A47] to-[#3B82F6]",
+    "from-[#F59E0B] to-[#A8541F]",
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -475,12 +475,12 @@ export default function TalentProfile() {
     : "0";
 
   return (
-    <main className="bg-black min-h-screen">
+    <main className="bg-paper min-h-screen">
       {/* ── Subtle top gradient ── */}
       <div className="relative">
         <div
           className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full opacity-[0.04] pointer-events-none"
-          style={{ background: "radial-gradient(ellipse, #7E3BED 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(ellipse, #0E5A47 0%, transparent 70%)" }}
         />
 
         {/* Back button */}
@@ -492,7 +492,7 @@ export default function TalentProfile() {
           >
             <Link
               to="/talent"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white/[0.03] backdrop-blur-sm border border-white/[0.08] rounded-xl text-[#A0A0A0] text-sm hover:text-white hover:bg-white/[0.06] transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Directory
@@ -511,7 +511,7 @@ export default function TalentProfile() {
             {/* Gradient Avatar */}
             <div className="flex-shrink-0">
               <div
-                className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${getAvatarGradient(talent.name)} flex items-center justify-center text-black font-bold text-2xl font-display shadow-lg shadow-[#C6FF34]/10`}
+                className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${getAvatarGradient(talent.name)} flex items-center justify-center text-ink font-bold text-2xl font-display shadow-lg shadow-[#A8541F]/10`}
               >
                 {talent.avatar ? (
                   <img
@@ -527,15 +527,15 @@ export default function TalentProfile() {
 
             {/* Info */}
             <div className="flex-1 min-w-0">
-              <h1 className="font-display text-3xl sm:text-4xl text-white mb-2">
+              <h1 className="font-display text-3xl sm:text-4xl text-ink mb-2">
                 {talent.name}
               </h1>
 
               {/* Role + Category */}
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="text-[#C6FF34] text-sm font-medium">{talent.role}</span>
-                <span className="text-[#444444]">&middot;</span>
-                <span className="text-[#A0A0A0] text-xs bg-white/5 border border-white/[0.06] rounded-full px-3 py-1">
+                <span className="text-[#8A4316] text-sm font-medium">{talent.role}</span>
+                <span className="text-[#5E584F]">&middot;</span>
+                <span className="text-[#5E584F] text-xs bg-ink/5 border border-rule rounded-full px-3 py-1">
                   {talent.category}
                 </span>
               </div>
@@ -551,13 +551,13 @@ export default function TalentProfile() {
                 </span>
 
                 {/* Location */}
-                <span className="inline-flex items-center gap-1.5 text-[#666666] text-xs">
+                <span className="inline-flex items-center gap-1.5 text-[#5E584F] text-xs">
                   <MapPin className="w-3.5 h-3.5" />
                   {talent.location}
                 </span>
 
                 {/* Rate */}
-                <span className="inline-flex items-center gap-1.5 text-[#C6FF34] text-xs font-medium">
+                <span className="inline-flex items-center gap-1.5 text-[#8A4316] text-xs font-medium">
                   <TrendingUp className="w-3.5 h-3.5" />
                   {talent.rate}
                 </span>
@@ -580,24 +580,24 @@ export default function TalentProfile() {
             {/* ── About Section ── */}
             <motion.div variants={fadeUp} custom={1}>
               <Card>
-                <h2 className="text-white text-lg font-semibold mb-4">About</h2>
-                <p className="text-[#A0A0A0] text-[15px] leading-relaxed mb-6">
+                <h2 className="text-ink text-lg font-semibold mb-4">About</h2>
+                <p className="text-[#5E584F] text-[15px] leading-relaxed mb-6">
                   {talent.bio}
                 </p>
-                <div className="flex flex-wrap gap-4 pt-4 border-t border-white/[0.06]">
+                <div className="flex flex-wrap gap-4 pt-4 border-t border-rule">
                   {talent.memberSince && (
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#666666]" />
-                      <span className="text-[#A0A0A0] text-xs">
-                        Member since <span className="text-white">{formatMemberSince(talent.memberSince)}</span>
+                      <Calendar className="w-4 h-4 text-[#5E584F]" />
+                      <span className="text-[#5E584F] text-xs">
+                        Member since <span className="text-ink">{formatMemberSince(talent.memberSince)}</span>
                       </span>
                     </div>
                   )}
                   {talent.profileCompletion && (
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-[#C6FF34]" />
-                      <span className="text-[#A0A0A0] text-xs">
-                        Profile <span className="text-[#C6FF34]">{talent.profileCompletion}%</span> complete
+                      <CheckCircle className="w-4 h-4 text-[#8A4316]" />
+                      <span className="text-[#5E584F] text-xs">
+                        Profile <span className="text-[#8A4316]">{talent.profileCompletion}%</span> complete
                       </span>
                     </div>
                   )}
@@ -608,11 +608,11 @@ export default function TalentProfile() {
             {/* ── Skills Section ── */}
             <motion.div variants={fadeUp} custom={2}>
               <Card>
-                <h2 className="text-white text-lg font-semibold mb-4">Skills</h2>
+                <h2 className="text-ink text-lg font-semibold mb-4">Skills</h2>
                 {/* Category hint */}
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="text-[#666666] text-xs">Category:</span>
-                  <span className="text-[#C6FF34] text-xs font-medium bg-[#C6FF34]/10 border border-[#C6FF34]/20 rounded-full px-3 py-0.5">
+                  <span className="text-[#5E584F] text-xs">Category:</span>
+                  <span className="text-[#8A4316] text-xs font-medium bg-[#A8541F]/10 border border-[#A8541F]/20 rounded-full px-3 py-0.5">
                     {talent.category}
                   </span>
                 </div>
@@ -620,7 +620,7 @@ export default function TalentProfile() {
                   {talent.skills.map((skill) => (
                     <motion.span
                       key={skill}
-                      className="text-[#A0A0A0] text-sm bg-white/5 border border-white/[0.06] rounded-xl px-4 py-2 hover:border-[#C6FF34]/20 hover:text-white transition-all cursor-default"
+                      className="text-[#5E584F] text-sm bg-ink/5 border border-rule rounded-xl px-4 py-2 hover:border-[#A8541F]/20 hover:text-ink transition-all cursor-default"
                       whileHover={{ scale: 1.03 }}
                     >
                       {skill}
@@ -634,7 +634,7 @@ export default function TalentProfile() {
             {talent.portfolio && talent.portfolio.length > 0 && (
               <motion.div variants={fadeUp} custom={3}>
                 <Card>
-                  <h2 className="text-white text-lg font-semibold mb-5">Portfolio</h2>
+                  <h2 className="text-ink text-lg font-semibold mb-5">Portfolio</h2>
                   <div className="grid sm:grid-cols-2 gap-4">
                     {talent.portfolio.map((item, i) => (
                       <motion.a
@@ -642,18 +642,18 @@ export default function TalentProfile() {
                         href={item.url || "#"}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-xl p-5 hover:border-[#C6FF34]/20 transition-all block"
+                        className="group bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl p-5 hover:border-[#A8541F]/20 transition-all block"
                         whileHover={{ y: -2 }}
                         transition={{ duration: 0.2 }}
                       >
                         <div className="flex items-start justify-between mb-2">
-                          <h3 className="text-white font-medium text-sm group-hover:text-[#C6FF34] transition-colors">
+                          <h3 className="text-ink font-medium text-sm group-hover:text-[#8A4316] transition-colors">
                             {item.title}
                           </h3>
-                          <ExternalLink className="w-3.5 h-3.5 text-[#666666] group-hover:text-[#C6FF34] transition-colors flex-shrink-0" />
+                          <ExternalLink className="w-3.5 h-3.5 text-[#5E584F] group-hover:text-[#8A4316] transition-colors flex-shrink-0" />
                         </div>
                         {item.desc && (
-                          <p className="text-[#666666] text-xs leading-relaxed">{item.desc}</p>
+                          <p className="text-[#5E584F] text-xs leading-relaxed">{item.desc}</p>
                         )}
                       </motion.a>
                     ))}
@@ -667,11 +667,11 @@ export default function TalentProfile() {
               <motion.div variants={fadeUp} custom={4}>
                 <Card>
                   <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-white text-lg font-semibold">Reviews</h2>
+                    <h2 className="text-ink text-lg font-semibold">Reviews</h2>
                     <div className="flex items-center gap-2">
-                      <Star className="w-5 h-5 text-[#C6FF34] fill-[#C6FF34]" />
-                      <span className="text-white font-display text-xl font-bold">{avgRating}</span>
-                      <span className="text-[#666666] text-xs">({talent.reviews.length} reviews)</span>
+                      <Star className="w-5 h-5 text-[#8A4316] fill-[#A8541F]" />
+                      <span className="text-ink font-display text-xl font-bold">{avgRating}</span>
+                      <span className="text-[#5E584F] text-xs">({talent.reviews.length} reviews)</span>
                     </div>
                   </div>
 
@@ -679,7 +679,7 @@ export default function TalentProfile() {
                     {talent.reviews.map((review, i) => (
                       <motion.div
                         key={i}
-                        className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-5"
+                        className="bg-ink/[0.02] border border-rule rounded-xl p-5"
                         initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.4 + i * 0.1, duration: 0.5 }}
@@ -688,23 +688,23 @@ export default function TalentProfile() {
                           <div className="flex items-center gap-3">
                             {/* Reviewer avatar */}
                             <div
-                              className={`w-9 h-9 rounded-lg bg-gradient-to-br ${getAvatarGradient(review.reviewer)} flex items-center justify-center text-black text-xs font-bold flex-shrink-0`}
+                              className={`w-9 h-9 rounded-lg bg-gradient-to-br ${getAvatarGradient(review.reviewer)} flex items-center justify-center text-ink text-xs font-bold flex-shrink-0`}
                             >
                               {getInitials(review.reviewer)}
                             </div>
                             <div>
-                              <p className="text-white font-medium text-sm">{review.reviewer}</p>
-                              <p className="text-[#666666] text-xs">{review.role}</p>
+                              <p className="text-ink font-medium text-sm">{review.reviewer}</p>
+                              <p className="text-[#5E584F] text-xs">{review.role}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
                             <StarRating rating={review.rating} size={14} />
                           </div>
                         </div>
-                        <p className="text-[#A0A0A0] text-sm leading-relaxed mb-2">
+                        <p className="text-[#5E584F] text-sm leading-relaxed mb-2">
                           {review.comment}
                         </p>
-                        <p className="text-[#444444] text-xs">{formatReviewDate(review.date)}</p>
+                        <p className="text-[#5E584F] text-xs">{formatReviewDate(review.date)}</p>
                       </motion.div>
                     ))}
                   </div>
@@ -722,12 +722,12 @@ export default function TalentProfile() {
           >
             {/* ── CTA Section ── */}
             <Card>
-              <h3 className="text-white font-semibold mb-4">Actions</h3>
+              <h3 className="text-ink font-semibold mb-4">Actions</h3>
               <div className="space-y-2.5">
                 {/* Message Button (Lime) */}
                 <Link
                   to="/messages"
-                  className="w-full py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors flex items-center justify-center gap-2 text-sm"
+                  className="w-full py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors flex items-center justify-center gap-2 text-sm"
                 >
                   <MessageSquare className="w-4 h-4" />
                   Message
@@ -736,7 +736,7 @@ export default function TalentProfile() {
                 {/* Hire Button (Violet outline) */}
                 <Link
                   to={`/booking/${talent.id}`}
-                  className="w-full py-3 border border-[#7E3BED] text-[#7E3BED] font-medium rounded-xl hover:bg-[#7E3BED]/10 transition-colors flex items-center justify-center gap-2 text-sm"
+                  className="w-full py-3 border border-[#0E5A47] text-[#0E5A47] font-medium rounded-xl hover:bg-[#0E5A47]/10 transition-colors flex items-center justify-center gap-2 text-sm"
                 >
                   <Briefcase className="w-4 h-4" />
                   Hire
@@ -747,13 +747,13 @@ export default function TalentProfile() {
                   onClick={() => setSaved(!saved)}
                   className={`w-full py-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-medium transition-all ${
                     saved
-                      ? "border-[#C6FF34]/30 bg-[#C6FF34]/10 text-[#C6FF34]"
-                      : "border-white/10 text-[#A0A0A0] hover:bg-white/5 hover:text-white"
+                      ? "border-[#A8541F]/30 bg-[#A8541F]/10 text-[#8A4316]"
+                      : "border-rule text-[#5E584F] hover:bg-ink/5 hover:text-ink"
                   }`}
                 >
                   {saved ? (
                     <>
-                      <Heart className="w-4 h-4 fill-[#C6FF34]" />
+                      <Heart className="w-4 h-4 fill-[#A8541F]" />
                       Saved
                     </>
                   ) : (
@@ -768,10 +768,10 @@ export default function TalentProfile() {
 
             {/* ── Quick Stats ── */}
             <Card>
-              <h3 className="text-white font-semibold mb-4">Stats</h3>
+              <h3 className="text-ink font-semibold mb-4">Stats</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666] text-xs">Tier</span>
+                  <span className="text-[#5E584F] text-xs">Tier</span>
                   <span
                     className="text-xs font-medium"
                     style={{ color: tierStyle.color }}
@@ -779,31 +779,31 @@ export default function TalentProfile() {
                     {talent.tier}
                   </span>
                 </div>
-                <div className="h-px bg-white/[0.06]" />
+                <div className="h-px bg-ink/[0.06]" />
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666] text-xs">Reviews</span>
-                  <span className="text-white text-sm font-medium">{talent.reviews?.length || 0}</span>
+                  <span className="text-[#5E584F] text-xs">Reviews</span>
+                  <span className="text-ink text-sm font-medium">{talent.reviews?.length || 0}</span>
                 </div>
-                <div className="h-px bg-white/[0.06]" />
+                <div className="h-px bg-ink/[0.06]" />
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666] text-xs">Portfolio</span>
-                  <span className="text-white text-sm font-medium">{talent.portfolio?.length || 0} projects</span>
+                  <span className="text-[#5E584F] text-xs">Portfolio</span>
+                  <span className="text-ink text-sm font-medium">{talent.portfolio?.length || 0} projects</span>
                 </div>
-                <div className="h-px bg-white/[0.06]" />
+                <div className="h-px bg-ink/[0.06]" />
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666] text-xs">Skills</span>
-                  <span className="text-white text-sm font-medium">{talent.skills.length}</span>
+                  <span className="text-[#5E584F] text-xs">Skills</span>
+                  <span className="text-ink text-sm font-medium">{talent.skills.length}</span>
                 </div>
               </div>
             </Card>
 
             {/* ── Rate Card ── */}
             <Card>
-              <h3 className="text-white font-semibold mb-2">Rate</h3>
+              <h3 className="text-ink font-semibold mb-2">Rate</h3>
               <div className="flex items-baseline gap-1">
-                <span className="text-[#C6FF34] text-2xl font-display font-bold">{talent.rate}</span>
+                <span className="text-[#8A4316] text-2xl font-display font-bold">{talent.rate}</span>
               </div>
-              <p className="text-[#666666] text-xs mt-2">Negotiable depending on project scope</p>
+              <p className="text-[#5E584F] text-xs mt-2">Negotiable depending on project scope</p>
             </Card>
           </motion.aside>
         </div>

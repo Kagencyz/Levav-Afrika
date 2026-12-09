@@ -53,12 +53,12 @@ export default function MobileBottomNav() {
                   size={20}
                   strokeWidth={isActive ? 2.5 : 1.5}
                   className={
-                    isActive ? 'text-copper' : 'text-ink/40'
+                    isActive ? 'text-copper-deep' : 'text-ink/65'
                   }
                 />
                 <span
                   className={`text-[10px] font-medium ${
-                    isActive ? 'text-copper' : 'text-ink/40'
+                    isActive ? 'text-copper-deep' : 'text-ink/65'
                   }`}
                 >
                   {item.label}

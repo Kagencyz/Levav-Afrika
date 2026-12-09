@@ -181,11 +181,11 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
                     <span className="label-mono mt-1 block text-[0.7rem]">{locationLabel(job)} · {postedLabel(job.publishedAt)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
-                    <span className="text-sm font-medium">{salary ?? <span className="text-ink-muted group-hover:text-paper/60">{t('jobs.card.salary.notStated')}</span>}</span>
+                    <span className="text-sm font-medium">{salary ?? <span className="text-ink-muted group-hover:text-paper/65">{t('jobs.card.salary.notStated')}</span>}</span>
                     <ArrowUpRight
                       size={22}
                       aria-hidden="true"
-                      className="shrink-0 text-copper transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-copper-light"
+                      className="shrink-0 text-copper-deep transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-copper-light"
                     />
                   </span>
                 </Link>
@@ -215,7 +215,7 @@ function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: nu
       <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
         {columns.map((column) => (
           <div key={column.mark} className="border-t border-rule pt-6">
-            <p className="font-display text-6xl font-semibold leading-none tracking-[-0.05em] text-copper">{column.mark}</p>
+            <p className="font-display text-6xl font-semibold leading-none tracking-[-0.05em] text-copper-deep">{column.mark}</p>
             <h3 className="mt-6 font-display text-3xl font-medium tracking-[-0.03em]">{column.title}</h3>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{column.body}</p>
             {column.note && <p className="label-mono mt-4 text-malachite">{column.note}</p>}
@@ -240,7 +240,7 @@ function Rules() {
     <section className="bg-ink text-paper">
       <div className={`${shell} py-20 sm:py-28`}>
         <div className="border-t border-paper/80 pt-5">
-          <p className="label-mono text-paper/60">{t('landing.trust.label')}</p>
+          <p className="label-mono text-paper/65">{t('landing.trust.label')}</p>
           <h2 className="mt-6 max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">
             {t('landing.trust.title')}
           </h2>

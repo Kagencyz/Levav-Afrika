@@ -59,35 +59,35 @@ export default function Contact() {
             <GlassCard className="p-6" hover={false}>
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center shrink-0">
-                    <Mail size={18} className="text-[#C6FF34]" />
+                  <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center shrink-0">
+                    <Mail size={18} className="text-[#8A4316]" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-white mb-1">Email</h3>
-                    <p className="text-sm text-[#A0A0A0]">hello@levav.africa</p>
+                    <h3 className="text-sm font-semibold text-ink mb-1">Email</h3>
+                    <p className="text-sm text-[#5E584F]">hello@levav.africa</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center shrink-0">
-                    <Phone size={18} className="text-[#C6FF34]" />
+                  <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center shrink-0">
+                    <Phone size={18} className="text-[#8A4316]" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-white mb-1">Phone</h3>
-                    <p className="text-sm text-[#A0A0A0]">+234 800 123 4567</p>
+                    <h3 className="text-sm font-semibold text-ink mb-1">Phone</h3>
+                    <p className="text-sm text-[#5E584F]">+234 800 123 4567</p>
                   </div>
                 </div>
               </div>
             </GlassCard>
 
             <GlassCard className="p-6" hover={false}>
-              <h3 className="text-sm font-semibold text-white mb-4">Our Offices</h3>
+              <h3 className="text-sm font-semibold text-ink mb-4">Our Offices</h3>
               <div className="space-y-4">
                 {offices.map((office) => (
                   <div key={office.city} className="flex items-start gap-3">
-                    <MapPin size={16} className="text-[#C6FF34] mt-0.5 shrink-0" />
+                    <MapPin size={16} className="text-[#8A4316] mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-white">{office.city}</p>
-                      <p className="text-xs text-[#666666]">{office.address}</p>
+                      <p className="text-sm font-medium text-ink">{office.city}</p>
+                      <p className="text-xs text-[#5E584F]">{office.address}</p>
                     </div>
                   </div>
                 ))}
@@ -106,7 +106,7 @@ export default function Contact() {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-sm font-medium text-white mb-2">
+                    <label className="block text-sm font-medium text-ink mb-2">
                       Name
                     </label>
                     <input
@@ -114,11 +114,11 @@ export default function Contact() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Your name"
-                      className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-white mb-2">
+                    <label className="block text-sm font-medium text-ink mb-2">
                       Email
                     </label>
                     <input
@@ -126,12 +126,12 @@ export default function Contact() {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="you@example.com"
-                      className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-white mb-2">
+                  <label className="block text-sm font-medium text-ink mb-2">
                     Subject
                   </label>
                   <input
@@ -139,11 +139,11 @@ export default function Contact() {
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     placeholder="What's this about?"
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-white mb-2">
+                  <label className="block text-sm font-medium text-ink mb-2">
                     Message
                   </label>
                   <textarea
@@ -151,7 +151,7 @@ export default function Contact() {
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Tell us more..."
                     rows={5}
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors resize-none"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors resize-none"
                   />
                 </div>
                 <button

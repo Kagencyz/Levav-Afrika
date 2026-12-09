@@ -38,18 +38,18 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 const PROFILE_VIEWS = [68, 92, 78, 120, 135, 156];
 
 const SKILL_DEMAND = [
-  { label: 'React / TypeScript', value: 85, color: '#C6FF34' },
-  { label: 'UI/UX Design', value: 72, color: '#7E3BED' },
-  { label: 'Node.js', value: 64, color: '#3B82F6' },
-  { label: 'Python / Data', value: 58, color: '#F59E0B' },
-  { label: 'Mobile (React Native)', value: 45, color: '#10B981' },
+  { label: 'React / TypeScript', value: 85, color: '#A8541F' },
+  { label: 'UI/UX Design', value: 72, color: '#0E5A47' },
+  { label: 'Node.js', value: 64, color: '#1D4ED8' },
+  { label: 'Python / Data', value: 58, color: '#B45309' },
+  { label: 'Mobile (React Native)', value: 45, color: '#047857' },
 ];
 
 const APPLICATION_OUTCOMES = [
-  { label: 'Hired', value: 8, color: '#C6FF34' },
-  { label: 'Interview', value: 14, color: '#7E3BED' },
-  { label: 'Pending', value: 10, color: '#3B82F6' },
-  { label: 'Rejected', value: 6, color: '#ef4444' },
+  { label: 'Hired', value: 8, color: '#A8541F' },
+  { label: 'Interview', value: 14, color: '#0E5A47' },
+  { label: 'Pending', value: 10, color: '#1D4ED8' },
+  { label: 'Rejected', value: 6, color: '#B91C1C' },
 ];
 
 /* ───────────────────── Types ───────────────────── */
@@ -77,7 +77,7 @@ function KPICard({
 }: KPICardProps) {
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={index}
     >
@@ -91,7 +91,7 @@ function KPICard({
         {trend !== 'neutral' && trendLabel && (
           <div
             className={`flex items-center gap-1 text-xs font-medium ${
-              trend === 'up' ? 'text-[#C6FF34]' : 'text-[#ef4444]'
+              trend === 'up' ? 'text-[#8A4316]' : 'text-red-800'
             }`}
           >
             {trend === 'up' ? (
@@ -103,9 +103,9 @@ function KPICard({
           </div>
         )}
       </div>
-      <p className="text-[#666666] text-xs uppercase tracking-wider mb-1">{title}</p>
-      <p className="text-white text-3xl font-semibold mb-1">{value}</p>
-      <p className="text-[#666666] text-xs">{subtitle}</p>
+      <p className="text-[#5E584F] text-xs uppercase tracking-wider mb-1">{title}</p>
+      <p className="text-ink text-3xl font-semibold mb-1">{value}</p>
+      <p className="text-[#5E584F] text-xs">{subtitle}</p>
     </motion.div>
   );
 }
@@ -116,7 +116,7 @@ function VerticalBarChart({
   labels,
   title,
   icon: Icon,
-  color = '#C6FF34',
+  color = '#A8541F',
 }: {
   data: number[];
   labels: string[];
@@ -128,7 +128,7 @@ function VerticalBarChart({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={4}
       initial="hidden"
@@ -136,13 +136,13 @@ function VerticalBarChart({
     >
       <div className="flex items-center gap-2 mb-6">
         <Icon className="w-5 h-5" style={{ color }} />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="flex items-end gap-3 h-48 mb-4">
         {data.map((val, i) => (
           <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
-            <div className="w-full bg-white/[0.03] rounded-t-lg relative h-40 overflow-hidden">
+            <div className="w-full bg-ink/[0.03] rounded-t-lg relative h-40 overflow-hidden">
               <motion.div
                 className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all"
                 style={{ backgroundColor: color }}
@@ -150,7 +150,7 @@ function VerticalBarChart({
                 animate={{ height: `${(val / max) * 100}%` }}
                 transition={{ delay: i * 0.1 + 0.3, duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
               />
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-white/10 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] border border-rule text-ink text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                 {val} views
               </div>
             </div>
@@ -161,7 +161,7 @@ function VerticalBarChart({
       <div className="flex gap-3">
         {labels.map((label, i) => (
           <div key={i} className="flex-1 text-center">
-            <span className="text-[#666666] text-xs">{label}</span>
+            <span className="text-[#5E584F] text-xs">{label}</span>
           </div>
         ))}
       </div>
@@ -174,7 +174,7 @@ function HorizontalBarChart({
   data,
   title,
   icon: Icon,
-  color = '#7E3BED',
+  color = '#0E5A47',
 }: {
   data: { label: string; value: number; color: string }[];
   title: string;
@@ -185,7 +185,7 @@ function HorizontalBarChart({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={5}
       initial="hidden"
@@ -193,17 +193,17 @@ function HorizontalBarChart({
     >
       <div className="flex items-center gap-2 mb-6">
         <Icon className="w-5 h-5" style={{ color }} />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="space-y-4">
         {data.map((item, i) => (
           <div key={i}>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-white text-sm">{item.label}</span>
-              <span className="text-[#666666] text-xs">{item.value}%</span>
+              <span className="text-ink text-sm">{item.label}</span>
+              <span className="text-[#5E584F] text-xs">{item.value}%</span>
             </div>
-            <div className="w-full bg-white/[0.04] rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-ink/[0.04] rounded-full h-2.5 overflow-hidden">
               <motion.div
                 className="h-full rounded-full"
                 style={{ backgroundColor: item.color }}
@@ -241,15 +241,15 @@ function PieChartSimulation({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={6}
       initial="hidden"
       animate="visible"
     >
       <div className="flex items-center gap-2 mb-6">
-        <Icon className="w-5 h-5 text-[#C6FF34]" />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <Icon className="w-5 h-5 text-[#8A4316]" />
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="flex items-center gap-8">
@@ -295,8 +295,8 @@ function PieChartSimulation({
           </svg>
           {/* Center text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-white text-lg font-semibold">{total}</span>
-            <span className="text-[#666666] text-[10px]">Total</span>
+            <span className="text-ink text-lg font-semibold">{total}</span>
+            <span className="text-[#5E584F] text-[10px]">Total</span>
           </div>
         </div>
 
@@ -306,11 +306,11 @@ function PieChartSimulation({
             <div key={i} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: segment.color }} />
-                <span className="text-white text-sm">{segment.label}</span>
+                <span className="text-ink text-sm">{segment.label}</span>
               </div>
               <div className="text-right">
-                <span className="text-white text-sm font-medium">{segment.value}</span>
-                <span className="text-[#666666] text-xs ml-1.5">
+                <span className="text-ink text-sm font-medium">{segment.value}</span>
+                <span className="text-[#5E584F] text-xs ml-1.5">
                   {Math.round(segment.percent)}%
                 </span>
               </div>
@@ -354,7 +354,7 @@ export default function TalentAnalytics() {
       value: kpiData.profileViews,
       subtitle: 'Talent profile impressions',
       icon: Eye,
-      color: '#C6FF34',
+      color: '#A8541F',
       trend: 'up' as const,
       trendLabel: '+24%',
     },
@@ -363,7 +363,7 @@ export default function TalentAnalytics() {
       value: kpiData.applicationSuccessRate,
       subtitle: 'Offers vs applications sent',
       icon: Target,
-      color: '#7E3BED',
+      color: '#0E5A47',
       trend: 'up' as const,
       trendLabel: '+8%',
     },
@@ -372,7 +372,7 @@ export default function TalentAnalytics() {
       value: kpiData.responseRate,
       subtitle: 'Employers who responded',
       icon: MessageCircle,
-      color: '#3B82F6',
+      color: '#1D4ED8',
       trend: 'up' as const,
       trendLabel: '+5%',
     },
@@ -396,24 +396,24 @@ export default function TalentAnalytics() {
   };
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-paper">
       {/* Header */}
-      <header className="h-16 bg-black/50 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between px-6 sticky top-0 z-30">
+      <header className="h-16 bg-paper/95 backdrop-blur-xl border-b border-rule flex items-center justify-between px-6 sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
-            className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center hover:bg-white/[0.1] transition-all"
+            className="w-9 h-9 rounded-xl bg-ink/[0.05] border border-rule flex items-center justify-center hover:bg-ink/[0.1] transition-all"
           >
-            <ArrowLeft className="w-4 h-4 text-[#A0A0A0]" />
+            <ArrowLeft className="w-4 h-4 text-[#5E584F]" />
           </Link>
           <div>
-            <h1 className="text-white text-sm font-semibold">Profile Analytics</h1>
-            <p className="text-[#666666] text-xs">Track your career performance</p>
+            <h1 className="text-ink text-sm font-semibold">Profile Analytics</h1>
+            <p className="text-[#5E584F] text-xs">Track your career performance</p>
           </div>
         </div>
         <button
           onClick={handleExport}
-          className="flex items-center gap-2 bg-[#C6FF34] text-black px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#d4ff5c] transition-all active:scale-95"
+          className="flex items-center gap-2 bg-[#A8541F] text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#8A4316] transition-all active:scale-95"
         >
           <Download className="w-4 h-4" />
           Export Report
@@ -428,8 +428,8 @@ export default function TalentAnalytics() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
         >
-          <h1 className="text-white text-2xl font-semibold mb-1">Performance Overview</h1>
-          <p className="text-[#666666] text-sm">
+          <h1 className="text-ink text-2xl font-semibold mb-1">Performance Overview</h1>
+          <p className="text-[#5E584F] text-sm">
             Monitor your profile engagement and application outcomes.
           </p>
         </motion.div>
@@ -453,13 +453,13 @@ export default function TalentAnalytics() {
             labels={MONTHS}
             title="Profile Views Over Time"
             icon={BarChart3}
-            color="#7E3BED"
+            color="#0E5A47"
           />
           <HorizontalBarChart
             data={SKILL_DEMAND}
             title="Skill Demand"
             icon={Award}
-            color="#C6FF34"
+            color="#A8541F"
           />
         </div>
 
@@ -472,15 +472,15 @@ export default function TalentAnalytics() {
           />
           {/* Activity Summary */}
           <motion.div
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
             variants={fadeUp}
             custom={7}
             initial="hidden"
             animate="visible"
           >
             <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="w-5 h-5 text-[#C6FF34]" />
-              <h3 className="text-white text-lg font-semibold">Career Insights</h3>
+              <TrendingUp className="w-5 h-5 text-[#8A4316]" />
+              <h3 className="text-ink text-lg font-semibold">Career Insights</h3>
             </div>
             <div className="space-y-4">
               {[
@@ -489,21 +489,21 @@ export default function TalentAnalytics() {
                   value: 'June',
                   sub: '156 views this month',
                   icon: Eye,
-                  iconColor: '#C6FF34',
+                  iconColor: '#A8541F',
                 },
                 {
                   label: 'Most in-demand skill',
                   value: 'React / TypeScript',
                   sub: '85% demand match',
                   icon: Award,
-                  iconColor: '#7E3BED',
+                  iconColor: '#0E5A47',
                 },
                 {
                   label: 'Application success',
                   value: '8 Hired',
                   sub: 'Out of 38 applications',
                   icon: Briefcase,
-                  iconColor: '#C6FF34',
+                  iconColor: '#A8541F',
                 },
                 {
                   label: 'Best performing sector',
@@ -515,7 +515,7 @@ export default function TalentAnalytics() {
               ].map((insight, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl"
+                  className="flex items-center gap-3 p-3 bg-ink/[0.02] border border-rule rounded-xl"
                 >
                   <div
                     className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -524,10 +524,10 @@ export default function TalentAnalytics() {
                     <insight.icon className="w-4 h-4" style={{ color: insight.iconColor }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[#666666] text-xs">{insight.label}</p>
-                    <p className="text-white text-sm font-medium">{insight.value}</p>
+                    <p className="text-[#5E584F] text-xs">{insight.label}</p>
+                    <p className="text-ink text-sm font-medium">{insight.value}</p>
                   </div>
-                  <p className="text-[#666666] text-xs flex-shrink-0">{insight.sub}</p>
+                  <p className="text-[#5E584F] text-xs flex-shrink-0">{insight.sub}</p>
                 </div>
               ))}
             </div>

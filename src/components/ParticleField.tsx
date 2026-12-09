@@ -6,7 +6,7 @@ interface ParticleFieldProps {
   density?: 'low' | 'medium' | 'high';
 }
 
-const COLORS = ['#C6FF34', '#7E3BED', '#FFFFFF', '#C6FF34', '#7E3BED'];
+const COLORS = ['#A8541F', '#0E5A47', '#FFFFFF', '#A8541F', '#0E5A47'];
 
 export default function ParticleField({
   count = 35,
@@ -69,13 +69,13 @@ export default function ParticleField({
       <div
         className="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(198,255,52,0.03) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(168, 84, 31,0.03) 0%, transparent 70%)',
         }}
       />
       <div
         className="absolute bottom-[-20%] right-[-10%] w-[60vw] h-[60vw] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(126,59,237,0.03) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(14, 90, 71,0.03) 0%, transparent 70%)',
         }}
       />
     </div>

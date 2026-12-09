@@ -230,11 +230,11 @@ const REVENUE_DATA = [
 ];
 
 const TOP_COUNTRIES = [
-  { country: 'Zambia', users: 185, color: '#C6FF34' },
-  { country: 'Nigeria', users: 142, color: '#7E3BED' },
-  { country: 'Ghana', users: 98, color: '#3B82F6' },
-  { country: 'Kenya', users: 87, color: '#F59E0B' },
-  { country: 'South Africa', users: 64, color: '#10B981' },
+  { country: 'Zambia', users: 185, color: '#8A4316' },
+  { country: 'Nigeria', users: 142, color: '#0E5A47' },
+  { country: 'Ghana', users: 98, color: '#1D4ED8' },
+  { country: 'Kenya', users: 87, color: '#B45309' },
+  { country: 'South Africa', users: 64, color: '#047857' },
 ];
 
 const USER_RETENTION = [
@@ -249,9 +249,9 @@ const USER_RETENTION = [
 /* ───────────────────── Status Badge ───────────────────── */
 function StatusBadge({ status }: { status: EmployerStatus }) {
   const config = {
-    pending: { color: '#eab308', bg: 'rgba(234,179,8,0.1)', label: 'Pending' },
-    verified: { color: '#C6FF34', bg: 'rgba(198,255,52,0.1)', label: 'Verified' },
-    rejected: { color: '#ef4444', bg: 'rgba(239,68,68,0.1)', label: 'Rejected' },
+    pending: { color: '#854D0E', bg: 'rgba(234,179,8,0.1)', label: 'Pending' },
+    verified: { color: '#8A4316', bg: 'rgba(168, 84, 31,0.1)', label: 'Verified' },
+    rejected: { color: '#B91C1C', bg: 'rgba(239,68,68,0.1)', label: 'Rejected' },
   };
   const c = config[status];
 
@@ -286,7 +286,7 @@ function StatCard({
 }) {
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={index}
     >
@@ -297,13 +297,13 @@ function StatCard({
         >
           <Icon className="w-5 h-5" style={{ color }} />
         </div>
-        <div className="flex items-center gap-1 text-[#C6FF34] text-xs">
+        <div className="flex items-center gap-1 text-[#8A4316] text-xs">
           <TrendingUp className="w-3 h-3" />
         </div>
       </div>
-      <p className="text-[#666666] text-xs uppercase tracking-wider mb-1">{title}</p>
-      <p className="text-white text-3xl font-semibold mb-1">{value}</p>
-      <p className="text-[#666666] text-xs">{subtitle}</p>
+      <p className="text-[#5E584F] text-xs uppercase tracking-wider mb-1">{title}</p>
+      <p className="text-ink text-3xl font-semibold mb-1">{value}</p>
+      <p className="text-[#5E584F] text-xs">{subtitle}</p>
     </motion.div>
   );
 }
@@ -341,28 +341,28 @@ function StatsOverview() {
       value: totalEmployers,
       subtitle: 'Registered companies',
       icon: Building2,
-      color: '#C6FF34',
+      color: '#8A4316',
     },
     {
       title: 'Pending Verifications',
       value: pendingCount,
       subtitle: 'Awaiting approval',
       icon: Clock,
-      color: '#eab308',
+      color: '#854D0E',
     },
     {
       title: 'Total Jobs',
       value: totalJobs,
       subtitle: 'Active postings',
       icon: Briefcase,
-      color: '#7E3BED',
+      color: '#0E5A47',
     },
     {
       title: 'Total Applications',
       value: totalApplications,
       subtitle: 'All time submissions',
       icon: BarChart3,
-      color: '#C6FF34',
+      color: '#8A4316',
     },
   ];
 
@@ -401,7 +401,7 @@ function EmployerTable({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-[#C6FF34]" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#8A4316]" />
       </div>
     );
   }
@@ -409,10 +409,10 @@ function EmployerTable({
   if (employers.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
-        <div className="w-12 h-12 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mb-3">
-          <Users className="w-5 h-5 text-[#666666]" />
+        <div className="w-12 h-12 rounded-xl bg-ink/[0.03] border border-rule flex items-center justify-center mb-3">
+          <Users className="w-5 h-5 text-[#5E584F]" />
         </div>
-        <p className="text-[#666666] text-sm">No employers found</p>
+        <p className="text-[#5E584F] text-sm">No employers found</p>
       </div>
     );
   }
@@ -421,24 +421,24 @@ function EmployerTable({
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-white/[0.06]">
-            <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+          <tr className="border-b border-rule">
+            <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
               Company Name
             </th>
-            <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+            <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
               Contact Person
             </th>
-            <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+            <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
               Industry
             </th>
-            <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+            <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
               Location
             </th>
-            <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+            <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
               Status
             </th>
             {showActions && (
-              <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+              <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                 Actions
               </th>
             )}
@@ -452,38 +452,38 @@ function EmployerTable({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04, duration: 0.3 }}
-                className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors"
+                className="border-b border-rule hover:bg-ink/[0.02] transition-colors"
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center flex-shrink-0">
-                      <Building2 className="w-4 h-4 text-[#A0A0A0]" />
+                    <div className="w-8 h-8 rounded-lg bg-ink/[0.05] flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-4 h-4 text-[#5E584F]" />
                     </div>
                     <div>
-                      <span className="text-white text-sm font-medium block">
+                      <span className="text-ink text-sm font-medium block">
                         {emp.companyName}
                       </span>
                       {emp.companySize && (
-                        <span className="text-[#666666] text-[10px]">{emp.companySize}</span>
+                        <span className="text-[#5E584F] text-[10px]">{emp.companySize}</span>
                       )}
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col">
-                    <span className="text-white text-sm">{emp.contactName}</span>
-                    <span className="text-[#666666] text-xs flex items-center gap-1">
+                    <span className="text-ink text-sm">{emp.contactName}</span>
+                    <span className="text-[#5E584F] text-xs flex items-center gap-1">
                       <Mail className="w-3 h-3" />
                       {emp.contactEmail}
                     </span>
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-[#A0A0A0] text-sm">{emp.industry}</span>
+                  <span className="text-[#5E584F] text-sm">{emp.industry}</span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
-                    <Globe className="w-3 h-3 text-[#666666]" />
+                  <span className="text-[#5E584F] text-xs flex items-center gap-1">
+                    <Globe className="w-3 h-3 text-[#5E584F]" />
                     {emp.city && emp.country ? `${emp.city}, ${emp.country}` : 'N/A'}
                   </span>
                 </td>
@@ -498,8 +498,8 @@ function EmployerTable({
                         disabled={emp.status === 'verified' || verifyingId === emp.id}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           emp.status === 'verified'
-                            ? 'bg-[#C6FF34]/10 text-[#C6FF34] cursor-not-allowed opacity-50'
-                            : 'bg-[#C6FF34] text-black hover:bg-[#d4ff5c] active:scale-95'
+                            ? 'bg-[#A8541F]/10 text-[#8A4316] cursor-not-allowed opacity-50'
+                            : 'bg-[#A8541F] text-white hover:bg-[#8A4316] active:scale-95'
                         }`}
                       >
                         {verifyingId === emp.id ? (
@@ -514,8 +514,8 @@ function EmployerTable({
                         disabled={emp.status === 'rejected' || rejectingId === emp.id}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
                           emp.status === 'rejected'
-                            ? 'border-[#ef4444]/20 text-[#ef4444] cursor-not-allowed opacity-50'
-                            : 'border-[#ef4444]/40 text-[#ef4444] hover:bg-[#ef4444]/10 active:scale-95'
+                            ? 'border-[#ef4444]/20 text-red-800 cursor-not-allowed opacity-50'
+                            : 'border-[#ef4444]/40 text-red-800 hover:bg-[#ef4444]/10 active:scale-95'
                         }`}
                       >
                         {rejectingId === emp.id ? (
@@ -564,7 +564,7 @@ function PendingVerifications() {
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={4}
       initial="hidden"
@@ -572,15 +572,15 @@ function PendingVerifications() {
     >
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-white text-lg font-semibold flex items-center gap-2">
-            <Clock className="w-5 h-5 text-[#eab308]" />
+          <h2 className="text-ink text-lg font-semibold flex items-center gap-2">
+            <Clock className="w-5 h-5 text-amber-800" />
             Pending Verifications
           </h2>
-          <p className="text-[#666666] text-xs mt-0.5">
+          <p className="text-[#5E584F] text-xs mt-0.5">
             Review and approve employer registration requests
           </p>
         </div>
-        <span className="bg-[#eab308]/10 text-[#eab308] text-xs font-medium px-2.5 py-1 rounded-lg">
+        <span className="bg-[#eab308]/10 text-amber-800 text-xs font-medium px-2.5 py-1 rounded-lg">
           {pendingList.length} pending
         </span>
       </div>
@@ -620,7 +620,7 @@ function AllEmployers() {
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={5}
       initial="hidden"
@@ -628,32 +628,32 @@ function AllEmployers() {
     >
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-white text-lg font-semibold flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#C6FF34]" />
+          <h2 className="text-ink text-lg font-semibold flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#8A4316]" />
             All Employers
           </h2>
-          <p className="text-[#666666] text-xs mt-0.5">
+          <p className="text-[#5E584F] text-xs mt-0.5">
             Complete list of registered employers
           </p>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:flex-initial">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F]" />
             <input
               type="text"
               placeholder="Search employers..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full sm:w-64 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full sm:w-64 bg-ink/5 border border-rule rounded-xl pl-10 pr-4 py-2 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
               showFilters
-                ? 'border-[#C6FF34]/30 bg-[#C6FF34]/10 text-[#C6FF34]'
-                : 'border-white/10 bg-white/5 text-[#A0A0A0] hover:text-white'
+                ? 'border-[#A8541F]/30 bg-[#A8541F]/10 text-[#8A4316]'
+                : 'border-rule bg-ink/5 text-[#5E584F] hover:text-ink'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
@@ -668,7 +668,7 @@ function AllEmployers() {
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
-          className="flex items-center gap-2 mb-4 pb-4 border-b border-white/[0.04]"
+          className="flex items-center gap-2 mb-4 pb-4 border-b border-rule"
         >
           {['all', 'pending', 'verified', 'rejected'].map((s) => (
             <button
@@ -676,8 +676,8 @@ function AllEmployers() {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${
                 statusFilter === s
-                  ? 'bg-[#C6FF34] text-black'
-                  : 'bg-white/5 text-[#A0A0A0] hover:text-white border border-white/10'
+                  ? 'bg-[#A8541F] text-white'
+                  : 'bg-ink/5 text-[#5E584F] hover:text-ink border border-rule'
               }`}
             >
               {s}
@@ -689,8 +689,8 @@ function AllEmployers() {
       <EmployerTable employers={filtered} isLoading={false} />
 
       {filtered.length > 0 && (
-        <div className="mt-4 pt-4 border-t border-white/[0.04] flex items-center justify-between">
-          <p className="text-[#666666] text-xs">
+        <div className="mt-4 pt-4 border-t border-rule flex items-center justify-between">
+          <p className="text-[#5E584F] text-xs">
             Showing {filtered.length} of {employers.length} employers
           </p>
         </div>
@@ -704,14 +704,14 @@ function RecentApplications() {
   const applications = MOCK_APPLICATIONS;
 
   const appStatusConfig: Record<string, { color: string; bg: string; label: string }> = {
-    pending: { color: '#eab308', bg: 'rgba(234,179,8,0.1)', label: 'Pending' },
-    accepted: { color: '#C6FF34', bg: 'rgba(198,255,52,0.1)', label: 'Accepted' },
-    rejected: { color: '#ef4444', bg: 'rgba(239,68,68,0.1)', label: 'Rejected' },
+    pending: { color: '#854D0E', bg: 'rgba(234,179,8,0.1)', label: 'Pending' },
+    accepted: { color: '#8A4316', bg: 'rgba(168, 84, 31,0.1)', label: 'Accepted' },
+    rejected: { color: '#B91C1C', bg: 'rgba(239,68,68,0.1)', label: 'Rejected' },
   };
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={6}
       initial="hidden"
@@ -719,15 +719,15 @@ function RecentApplications() {
     >
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-white text-lg font-semibold flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-[#7E3BED]" />
+          <h2 className="text-ink text-lg font-semibold flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-[#0E5A47]" />
             Recent Applications
           </h2>
-          <p className="text-[#666666] text-xs mt-0.5">
+          <p className="text-[#5E584F] text-xs mt-0.5">
             Latest job application submissions
           </p>
         </div>
-        <span className="bg-[#7E3BED]/10 text-[#7E3BED] text-xs font-medium px-2.5 py-1 rounded-lg">
+        <span className="bg-[#0E5A47]/10 text-[#0E5A47] text-xs font-medium px-2.5 py-1 rounded-lg">
           {applications.length} total
         </span>
       </div>
@@ -741,16 +741,16 @@ function RecentApplications() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.3 }}
-              className="flex items-center gap-4 bg-white/[0.02] border border-white/[0.04] rounded-xl p-4 hover:border-white/[0.08] transition-all"
+              className="flex items-center gap-4 bg-ink/[0.02] border border-rule rounded-xl p-4 hover:border-rule transition-all"
             >
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center text-black text-xs font-bold flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                 {app.applicant.split(' ').map((n) => n[0]).join('')}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-white text-sm font-medium truncate">
+                <p className="text-ink text-sm font-medium truncate">
                   {app.applicant}
                 </p>
-                <p className="text-[#666666] text-xs truncate">
+                <p className="text-[#5E584F] text-xs truncate">
                   {app.job} — {app.company}
                 </p>
               </div>
@@ -761,7 +761,7 @@ function RecentApplications() {
                 >
                   {cfg.label}
                 </span>
-                <span className="text-[#666666] text-xs hidden sm:inline">
+                <span className="text-[#5E584F] text-xs hidden sm:inline">
                   {app.date}
                 </span>
               </div>
@@ -779,7 +779,7 @@ function PlatformGrowthChart() {
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={0}
       initial="hidden"
@@ -787,21 +787,21 @@ function PlatformGrowthChart() {
     >
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <Users className="w-5 h-5 text-[#C6FF34]" />
-          <h3 className="text-white text-lg font-semibold">Platform Growth</h3>
+          <Users className="w-5 h-5 text-[#8A4316]" />
+          <h3 className="text-ink text-lg font-semibold">Platform Growth</h3>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-[#C6FF34]" />
-            <span className="text-[#666666] text-xs">Talent</span>
+            <div className="w-2.5 h-2.5 rounded-full bg-[#A8541F]" />
+            <span className="text-[#5E584F] text-xs">Talent</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-[#7E3BED]" />
-            <span className="text-[#666666] text-xs">Employers</span>
+            <div className="w-2.5 h-2.5 rounded-full bg-[#0E5A47]" />
+            <span className="text-[#5E584F] text-xs">Employers</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" />
-            <span className="text-[#666666] text-xs">Jobs</span>
+            <span className="text-[#5E584F] text-xs">Jobs</span>
           </div>
         </div>
       </div>
@@ -815,17 +815,17 @@ function PlatformGrowthChart() {
           return (
             <div key={month} className="flex-1 flex flex-col items-center gap-1 group">
               <div className="w-full flex items-end gap-[2px] h-40 relative">
-                <div className="flex-1 bg-[#C6FF34]/20 rounded-t-sm relative overflow-hidden">
+                <div className="flex-1 bg-[#A8541F]/20 rounded-t-sm relative overflow-hidden">
                   <motion.div
-                    className="absolute bottom-0 left-0 right-0 bg-[#C6FF34] rounded-t-sm"
+                    className="absolute bottom-0 left-0 right-0 bg-[#A8541F] rounded-t-sm"
                     initial={{ height: 0 }}
                     animate={{ height: `${talentH}%` }}
                     transition={{ delay: i * 0.08 + 0.2, duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
                   />
                 </div>
-                <div className="flex-1 bg-[#7E3BED]/20 rounded-t-sm relative overflow-hidden">
+                <div className="flex-1 bg-[#0E5A47]/20 rounded-t-sm relative overflow-hidden">
                   <motion.div
-                    className="absolute bottom-0 left-0 right-0 bg-[#7E3BED] rounded-t-sm"
+                    className="absolute bottom-0 left-0 right-0 bg-[#0E5A47] rounded-t-sm"
                     initial={{ height: 0 }}
                     animate={{ height: `${employerH}%` }}
                     transition={{ delay: i * 0.08 + 0.35, duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
@@ -840,7 +840,7 @@ function PlatformGrowthChart() {
                   />
                 </div>
                 {/* Tooltip */}
-                <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-white/10 text-white text-[10px] px-2 py-1.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+                <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-[#FFFFFF] border border-rule text-ink text-[10px] px-2 py-1.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                   <div>T: {PLATFORM_GROWTH.talent[i]}</div>
                   <div>E: {PLATFORM_GROWTH.employers[i]}</div>
                   <div>J: {PLATFORM_GROWTH.jobs[i]}</div>
@@ -854,7 +854,7 @@ function PlatformGrowthChart() {
       <div className="flex gap-3">
         {MONTHS.map((m) => (
           <div key={m} className="flex-1 text-center">
-            <span className="text-[#666666] text-xs">{m}</span>
+            <span className="text-[#5E584F] text-xs">{m}</span>
           </div>
         ))}
       </div>
@@ -869,7 +869,7 @@ function RevenueTracking() {
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={1}
       initial="hidden"
@@ -877,12 +877,12 @@ function RevenueTracking() {
     >
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <DollarSign className="w-5 h-5 text-[#C6FF34]" />
-          <h3 className="text-white text-lg font-semibold">Revenue Tracking</h3>
+          <DollarSign className="w-5 h-5 text-[#8A4316]" />
+          <h3 className="text-ink text-lg font-semibold">Revenue Tracking</h3>
         </div>
         <div className="text-right">
-          <p className="text-[#666666] text-xs">Total GMV (6 months)</p>
-          <p className="text-[#C6FF34] text-xl font-semibold">
+          <p className="text-[#5E584F] text-xs">Total GMV (6 months)</p>
+          <p className="text-[#8A4316] text-xl font-semibold">
             ZMW {totalGMV.toLocaleString()}
           </p>
         </div>
@@ -891,14 +891,14 @@ function RevenueTracking() {
       <div className="flex items-end gap-3 h-40 mb-4">
         {REVENUE_DATA.map((d, i) => (
           <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
-            <div className="w-full bg-white/[0.03] rounded-t-lg relative h-32 overflow-hidden">
+            <div className="w-full bg-ink/[0.03] rounded-t-lg relative h-32 overflow-hidden">
               <motion.div
-                className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#C6FF34] to-[#C6FF34]/60 rounded-t-lg"
+                className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#A8541F] to-[#A8541F]/60 rounded-t-lg"
                 initial={{ height: 0 }}
                 animate={{ height: `${(d.gmv / maxGMV) * 100}%` }}
                 transition={{ delay: i * 0.1 + 0.3, duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
               />
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-white/10 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] border border-rule text-ink text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                 ZMW {d.gmv.toLocaleString()}
               </div>
             </div>
@@ -909,7 +909,7 @@ function RevenueTracking() {
       <div className="flex gap-3">
         {REVENUE_DATA.map((d) => (
           <div key={d.month} className="flex-1 text-center">
-            <span className="text-[#666666] text-xs">{d.month}</span>
+            <span className="text-[#5E584F] text-xs">{d.month}</span>
           </div>
         ))}
       </div>
@@ -923,15 +923,15 @@ function TopCountriesChart() {
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={2}
       initial="hidden"
       animate="visible"
     >
       <div className="flex items-center gap-2 mb-6">
-        <Globe className="w-5 h-5 text-[#7E3BED]" />
-        <h3 className="text-white text-lg font-semibold">Top Countries</h3>
+        <Globe className="w-5 h-5 text-[#0E5A47]" />
+        <h3 className="text-ink text-lg font-semibold">Top Countries</h3>
       </div>
 
       <div className="space-y-4">
@@ -939,11 +939,11 @@ function TopCountriesChart() {
           <div key={i}>
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-white text-sm">{c.country}</span>
+                <span className="text-ink text-sm">{c.country}</span>
               </div>
-              <span className="text-[#666666] text-xs">{c.users} users</span>
+              <span className="text-[#5E584F] text-xs">{c.users} users</span>
             </div>
-            <div className="w-full bg-white/[0.04] rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-ink/[0.04] rounded-full h-2.5 overflow-hidden">
               <motion.div
                 className="h-full rounded-full"
                 style={{ backgroundColor: c.color }}
@@ -965,22 +965,22 @@ function UserRetentionCohort() {
 
   const getColor = (value: number | null) => {
     if (value === null) return 'bg-transparent';
-    if (value >= 85) return 'bg-[#C6FF34]/80';
-    if (value >= 70) return 'bg-[#C6FF34]/50';
-    if (value >= 55) return 'bg-[#C6FF34]/30';
-    if (value >= 40) return 'bg-[#C6FF34]/15';
-    return 'bg-white/[0.04]';
+    if (value >= 85) return 'bg-[#A8541F]/80';
+    if (value >= 70) return 'bg-[#A8541F]/50';
+    if (value >= 55) return 'bg-[#A8541F]/30';
+    if (value >= 40) return 'bg-[#A8541F]/15';
+    return 'bg-ink/[0.04]';
   };
 
   const getTextColor = (value: number | null) => {
     if (value === null) return 'text-transparent';
-    if (value >= 55) return 'text-black';
-    return 'text-white';
+    if (value >= 55) return 'text-ink';
+    return 'text-ink';
   };
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={3}
       initial="hidden"
@@ -988,19 +988,19 @@ function UserRetentionCohort() {
     >
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <Layers className="w-5 h-5 text-[#3B82F6]" />
-          <h3 className="text-white text-lg font-semibold">User Retention</h3>
+          <Layers className="w-5 h-5 text-blue-800" />
+          <h3 className="text-ink text-lg font-semibold">User Retention</h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[#666666] text-xs">Cohort analysis</span>
+          <span className="text-[#5E584F] text-xs">Cohort analysis</span>
         </div>
       </div>
 
       {/* Week header */}
       <div className="grid grid-cols-7 gap-1 mb-2">
-        <div className="text-[#666666] text-[10px] uppercase">Cohort</div>
+        <div className="text-[#5E584F] text-[10px] uppercase">Cohort</div>
         {weekLabels.map((w) => (
-          <div key={w} className="text-center text-[#666666] text-[10px] uppercase">
+          <div key={w} className="text-center text-[#5E584F] text-[10px] uppercase">
             {w}
           </div>
         ))}
@@ -1017,7 +1017,7 @@ function UserRetentionCohort() {
             transition={{ delay: i * 0.05 + 0.2, duration: 0.3 }}
           >
             <div className="flex items-center">
-              <span className="text-[#A0A0A0] text-[10px]">{cohort.cohort}</span>
+              <span className="text-[#5E584F] text-[10px]">{cohort.cohort}</span>
             </div>
             {cohort.weeks.map((val, j) => (
               <div
@@ -1033,27 +1033,27 @@ function UserRetentionCohort() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-3 mt-4 pt-3 border-t border-white/[0.04]">
-        <span className="text-[#666666] text-[10px]">Retention:</span>
+      <div className="flex items-center gap-3 mt-4 pt-3 border-t border-rule">
+        <span className="text-[#5E584F] text-[10px]">Retention:</span>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-sm bg-white/[0.04]" />
-          <span className="text-[#666666] text-[10px]">&lt;40%</span>
+          <div className="w-3 h-3 rounded-sm bg-ink/[0.04]" />
+          <span className="text-[#5E584F] text-[10px]">&lt;40%</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-sm bg-[#C6FF34]/15" />
-          <span className="text-[#666666] text-[10px]">40-55%</span>
+          <div className="w-3 h-3 rounded-sm bg-[#A8541F]/15" />
+          <span className="text-[#5E584F] text-[10px]">40-55%</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-sm bg-[#C6FF34]/30" />
-          <span className="text-[#666666] text-[10px]">55-70%</span>
+          <div className="w-3 h-3 rounded-sm bg-[#A8541F]/30" />
+          <span className="text-[#5E584F] text-[10px]">55-70%</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-sm bg-[#C6FF34]/50" />
-          <span className="text-[#666666] text-[10px]">70-85%</span>
+          <div className="w-3 h-3 rounded-sm bg-[#A8541F]/50" />
+          <span className="text-[#5E584F] text-[10px]">70-85%</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded-sm bg-[#C6FF34]/80" />
-          <span className="text-[#666666] text-[10px]">85%+</span>
+          <div className="w-3 h-3 rounded-sm bg-[#A8541F]/80" />
+          <span className="text-[#5E584F] text-[10px]">85%+</span>
         </div>
       </div>
     </motion.div>
@@ -1077,28 +1077,28 @@ function AdminAnalyticsSection() {
             value: '480',
             subtitle: 'Talent + Employers',
             icon: Users,
-            color: '#C6FF34',
+            color: '#8A4316',
           },
           {
             title: 'Total GMV',
             value: 'ZMW 173,200',
             subtitle: '6-month revenue',
             icon: DollarSign,
-            color: '#7E3BED',
+            color: '#0E5A47',
           },
           {
             title: 'Active Jobs',
             value: '82',
             subtitle: 'Currently posted',
             icon: Briefcase,
-            color: '#3B82F6',
+            color: '#1D4ED8',
           },
           {
             title: 'Avg Retention',
             value: '68%',
             subtitle: 'Week 4 retention',
             icon: Activity,
-            color: '#C6FF34',
+            color: '#8A4316',
           },
         ].map((stat, i) => (
           <StatCard key={stat.title} {...stat} index={i} />
@@ -1123,23 +1123,23 @@ function AdminAnalyticsSection() {
 /* ───────────────────── Access Denied ───────────────────── */
 function AccessDenied() {
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
+    <div className="min-h-screen bg-paper flex items-center justify-center">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.4 }}
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-8 max-w-md w-full mx-4 text-center"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8 max-w-md w-full mx-4 text-center"
       >
         <div className="w-16 h-16 rounded-2xl bg-[#ef4444]/10 flex items-center justify-center mx-auto mb-4">
-          <AlertCircle className="w-8 h-8 text-[#ef4444]" />
+          <AlertCircle className="w-8 h-8 text-red-800" />
         </div>
-        <h1 className="text-white text-xl font-semibold mb-2">Access Denied</h1>
-        <p className="text-[#666666] text-sm mb-6">
+        <h1 className="text-ink text-xl font-semibold mb-2">Access Denied</h1>
+        <p className="text-[#5E584F] text-sm mb-6">
           You do not have permission to access the admin panel. Please contact your administrator if you believe this is an error.
         </p>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 bg-[#C6FF34] text-black px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-[#d4ff5c] transition-colors"
+          className="inline-flex items-center gap-2 bg-[#A8541F] text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-[#8A4316] transition-colors"
         >
           Go Home
         </Link>
@@ -1181,14 +1181,14 @@ export default function Admin() {
   // Show loading state
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-paper flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className="flex flex-col items-center gap-4"
         >
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" />
-          <p className="text-sm text-[#A0A0A0]">Loading...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" />
+          <p className="text-sm text-[#5E584F]">Loading...</p>
         </motion.div>
       </div>
     );
@@ -1227,21 +1227,21 @@ export default function Admin() {
   ];
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-paper">
       {/* Admin Header */}
-      <header className="h-16 bg-black/50 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between px-6 sticky top-0 z-30">
+      <header className="h-16 bg-paper/95 backdrop-blur-xl border-b border-rule flex items-center justify-between px-6 sticky top-0 z-30">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 border border-[#C6FF34]/20 flex items-center justify-center">
-            <ShieldCheck className="w-4.5 h-4.5 text-[#C6FF34]" />
+          <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
+            <ShieldCheck className="w-4.5 h-4.5 text-[#8A4316]" />
           </div>
           <div>
-            <h1 className="text-white text-sm font-semibold">Admin Panel</h1>
-            <p className="text-[#666666] text-xs">Platform management</p>
+            <h1 className="text-ink text-sm font-semibold">Admin Panel</h1>
+            <p className="text-[#5E584F] text-xs">Platform management</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           {/* Tab Switcher — horizontally scrollable */}
-          <div className="flex items-center bg-white/[0.04] border border-white/[0.08] rounded-xl p-0.5 mr-3 overflow-x-auto scrollbar-hide max-w-[50vw]">
+          <div className="flex items-center bg-ink/[0.04] border border-rule rounded-xl p-0.5 mr-3 overflow-x-auto scrollbar-hide max-w-[50vw]">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -1250,8 +1250,8 @@ export default function Admin() {
                   onClick={() => setActiveTab(tab.key)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex-shrink-0 ${
                     activeTab === tab.key
-                      ? 'bg-[#C6FF34] text-black'
-                      : 'text-[#A0A0A0] hover:text-white'
+                      ? 'bg-[#A8541F] text-white'
+                      : 'text-[#5E584F] hover:text-ink'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -1260,10 +1260,10 @@ export default function Admin() {
               );
             })}
           </div>
-          <span className="text-[#666666] text-xs hidden sm:inline">
+          <span className="text-[#5E584F] text-xs hidden sm:inline">
             Signed in as {user?.name ?? user?.email ?? 'Admin'}
           </span>
-          <span className="bg-[#C6FF34]/10 text-[#C6FF34] text-xs font-medium px-2.5 py-1 rounded-lg capitalize">
+          <span className="bg-[#A8541F]/10 text-[#8A4316] text-xs font-medium px-2.5 py-1 rounded-lg capitalize">
             {user?.role}
           </span>
         </div>
@@ -1282,8 +1282,8 @@ export default function Admin() {
             {activeTab === 'overview' && (
               <>
                 <div className="mb-6">
-                  <h1 className="text-white text-2xl font-semibold mb-1">Platform Overview</h1>
-                  <p className="text-[#666666] text-sm">Monitor employer verifications, job postings, and applications.</p>
+                  <h1 className="text-ink text-2xl font-semibold mb-1">Platform Overview</h1>
+                  <p className="text-[#5E584F] text-sm">Monitor employer verifications, job postings, and applications.</p>
                 </div>
                 <StatsOverview />
                 <div className="mt-6"><PendingVerifications /></div>
@@ -1294,8 +1294,8 @@ export default function Admin() {
             {activeTab === 'analytics' && (
               <>
                 <div className="mb-6">
-                  <h1 className="text-white text-2xl font-semibold mb-1">Platform Analytics</h1>
-                  <p className="text-[#666666] text-sm">Deep insights into platform growth, revenue, and user engagement.</p>
+                  <h1 className="text-ink text-2xl font-semibold mb-1">Platform Analytics</h1>
+                  <p className="text-[#5E584F] text-sm">Deep insights into platform growth, revenue, and user engagement.</p>
                 </div>
                 <AdminAnalyticsSection />
               </>

@@ -47,9 +47,9 @@ export function CurrencyDisplay({
 
   return (
     <span className={className}>
-      <span className="text-[#C6FF34] font-semibold">{formatted}</span>
+      <span className="text-[#8A4316] font-semibold">{formatted}</span>
       {showConverted && currency !== userCurrency && (
-        <span className="text-white/40 text-sm ml-1.5">
+        <span className="text-ink/65 text-sm ml-1.5">
           (~{currency} {(amount * 1).toLocaleString()})
         </span>
       )}
@@ -96,9 +96,9 @@ export function RateDisplay({
 
   return (
     <span className={className}>
-      <span className="text-[#C6FF34] font-medium">{original}</span>
+      <span className="text-[#8A4316] font-medium">{original}</span>
       {showConverted && converted && (
-        <span className="text-white/40 text-xs ml-1.5">(~{converted})</span>
+        <span className="text-ink/65 text-xs ml-1.5">(~{converted})</span>
       )}
     </span>
   );
@@ -143,9 +143,9 @@ export function SalaryDisplay({
 
   return (
     <span className={className}>
-      <span className="text-[#C6FF34] font-medium">{original}</span>
+      <span className="text-[#8A4316] font-medium">{original}</span>
       {showConverted && converted && (
-        <span className="text-white/40 text-xs ml-1.5">(~{converted})</span>
+        <span className="text-ink/65 text-xs ml-1.5">(~{converted})</span>
       )}
     </span>
   );

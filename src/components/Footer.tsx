@@ -42,7 +42,7 @@ export default function Footer() {
           <p className="font-display text-2xl font-medium tracking-[-0.03em] md:col-span-4">{t('global.tagline')}</p>
           {columns.map((column) => (
             <nav key={column.heading()} aria-label={column.heading()} className="md:col-span-2 md:col-start-auto">
-              <p className="label-mono text-paper/50">{column.heading()}</p>
+              <p className="label-mono text-paper/65">{column.heading()}</p>
               <ul className="mt-4 space-y-1">
                 {column.links.map((link) => (
                   <li key={link.to}>
@@ -65,7 +65,7 @@ export default function Footer() {
         >
           Levav
         </p>
-        <p className="label-mono mt-8 text-paper/40">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
+        <p className="label-mono mt-8 text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
       </div>
     </footer>
   );

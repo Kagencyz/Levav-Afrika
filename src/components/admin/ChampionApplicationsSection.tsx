@@ -106,7 +106,7 @@ const staggerContainer = {
    ═══════════════════════════════════════════════════════════════ */
 
 const glassCard =
-  "bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl";
+  "bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl";
 
 /* ═══════════════════════════════════════════════════════════════
    STATUS BADGE
@@ -115,19 +115,19 @@ const glassCard =
 function StatusBadge({ status }: { status: ChampionApplication["status"] }) {
   const config = {
     pending: {
-      color: "#eab308",
+      color: "#854D0E",
       bg: "rgba(234,179,8,0.1)",
       label: "Pending",
       icon: Clock,
     },
     approved: {
-      color: "#C6FF34",
-      bg: "rgba(198,255,52,0.1)",
+      color: "#8A4316",
+      bg: "rgba(168, 84, 31,0.1)",
       label: "Approved",
       icon: CheckCircle2,
     },
     rejected: {
-      color: "#ef4444",
+      color: "#B91C1C",
       bg: "rgba(239,68,68,0.1)",
       label: "Rejected",
       icon: XCircle,
@@ -168,7 +168,7 @@ function KpiCard({
 }) {
   return (
     <motion.div
-      className={`${glassCard} p-6 hover:border-white/[0.1] transition-all`}
+      className={`${glassCard} p-6 hover:border-rule transition-all`}
       variants={fadeUp}
       custom={index}
     >
@@ -180,11 +180,11 @@ function KpiCard({
           <Icon className="w-5 h-5" style={{ color }} />
         </div>
       </div>
-      <p className="text-[#666666] text-xs uppercase tracking-wider mb-1">
+      <p className="text-[#5E584F] text-xs uppercase tracking-wider mb-1">
         {title}
       </p>
-      <p className="text-white text-3xl font-semibold mb-1">{value}</p>
-      <p className="text-[#666666] text-xs">{subtitle}</p>
+      <p className="text-ink text-3xl font-semibold mb-1">{value}</p>
+      <p className="text-[#5E584F] text-xs">{subtitle}</p>
     </motion.div>
   );
 }
@@ -248,7 +248,7 @@ function ConfirmationModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -258,12 +258,12 @@ function ConfirmationModal({
           onClick={(e) => e.stopPropagation()}
           className={`${glassCard} p-6 max-w-md w-full mx-4`}
         >
-          <h3 className="text-white text-lg font-semibold mb-2">{title}</h3>
-          <p className="text-[#A0A0A0] text-sm mb-6">{message}</p>
+          <h3 className="text-ink text-lg font-semibold mb-2">{title}</h3>
+          <p className="text-[#5E584F] text-sm mb-6">{message}</p>
           <div className="flex items-center justify-end gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-white/[0.12] text-white text-sm font-medium hover:bg-white/[0.05] transition-all"
+              className="px-4 py-2 rounded-xl border border-rule text-ink text-sm font-medium hover:bg-ink/[0.05] transition-all"
             >
               Cancel
             </button>
@@ -273,7 +273,7 @@ function ConfirmationModal({
               className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all"
               style={{
                 backgroundColor: confirmColor,
-                color: confirmColor === "#C6FF34" ? "#000" : "#fff",
+                color: confirmColor === "#A8541F" ? "#000" : "#fff",
                 opacity: isLoading ? 0.6 : 1,
               }}
             >
@@ -363,7 +363,7 @@ function DetailModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm overflow-y-auto py-8"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/60 backdrop-blur-sm overflow-y-auto py-8"
       onClick={onClose}
     >
       <motion.div
@@ -375,19 +375,19 @@ function DetailModal({
         className={`${glassCard} max-w-2xl w-full mx-4 my-auto overflow-hidden`}
       >
         {/* Header */}
-        <div className="p-6 border-b border-white/[0.06] flex items-center justify-between">
+        <div className="p-6 border-b border-rule flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-white/[0.05] text-[#666666] hover:text-white transition-all"
+              className="p-1.5 rounded-lg hover:bg-ink/[0.05] text-[#5E584F] hover:text-ink transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h2 className="text-white text-lg font-semibold">
+              <h2 className="text-ink text-lg font-semibold">
                 Application Details
               </h2>
-              <p className="text-[#666666] text-xs">
+              <p className="text-[#5E584F] text-xs">
                 ID: {application.id}
               </p>
             </div>
@@ -404,11 +404,11 @@ function DetailModal({
               return (
                 <div
                   key={row.label}
-                  className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]"
+                  className="p-3 rounded-xl bg-ink/[0.02] border border-rule"
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Icon className="w-3 h-3 text-[#666666]" />
-                    <span className="text-[#666666] text-[10px] uppercase tracking-wider">
+                    <Icon className="w-3 h-3 text-[#5E584F]" />
+                    <span className="text-[#5E584F] text-[10px] uppercase tracking-wider">
                       {row.label}
                     </span>
                   </div>
@@ -417,12 +417,12 @@ function DetailModal({
                       href={row.value}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#7E3BED] text-sm hover:underline break-all"
+                      className="text-[#0E5A47] text-sm hover:underline break-all"
                     >
                       {row.value}
                     </a>
                   ) : (
-                    <p className="text-white text-sm font-medium">{row.value}</p>
+                    <p className="text-ink text-sm font-medium">{row.value}</p>
                   )}
                 </div>
               );
@@ -430,50 +430,50 @@ function DetailModal({
           </div>
 
           {/* Bio */}
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <FileText className="w-4 h-4 text-[#7E3BED]" />
-              <span className="text-white text-sm font-medium">Bio</span>
+              <FileText className="w-4 h-4 text-[#0E5A47]" />
+              <span className="text-ink text-sm font-medium">Bio</span>
             </div>
-            <p className="text-[#A0A0A0] text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-[#5E584F] text-sm leading-relaxed whitespace-pre-wrap">
               {application.bio}
             </p>
           </div>
 
           {/* Course Description */}
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <BookOpen className="w-4 h-4 text-[#C6FF34]" />
-              <span className="text-white text-sm font-medium">
+              <BookOpen className="w-4 h-4 text-[#8A4316]" />
+              <span className="text-ink text-sm font-medium">
                 Course Proposal
               </span>
             </div>
-            <p className="text-[#A0A0A0] text-sm leading-relaxed whitespace-pre-wrap mb-3">
+            <p className="text-[#5E584F] text-sm leading-relaxed whitespace-pre-wrap mb-3">
               {application.courseDescription}
             </p>
           </div>
 
           {/* Motivation */}
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="w-4 h-4 text-[#eab308]" />
-              <span className="text-white text-sm font-medium">Motivation</span>
+              <Sparkles className="w-4 h-4 text-amber-800" />
+              <span className="text-ink text-sm font-medium">Motivation</span>
             </div>
-            <p className="text-[#A0A0A0] text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-[#5E584F] text-sm leading-relaxed whitespace-pre-wrap">
               {application.motivation}
             </p>
           </div>
 
           {/* Review Notes */}
           {application.status !== "pending" && (
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+            <div className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
               <div className="flex items-center gap-2 mb-2">
-                <GraduationCap className="w-4 h-4 text-[#3B82F6]" />
-                <span className="text-white text-sm font-medium">
+                <GraduationCap className="w-4 h-4 text-blue-800" />
+                <span className="text-ink text-sm font-medium">
                   Review History
                 </span>
               </div>
-              <div className="text-[#A0A0A0] text-sm space-y-1">
+              <div className="text-[#5E584F] text-sm space-y-1">
                 <p>
                   Status: <StatusBadge status={application.status} />
                 </p>
@@ -483,7 +483,7 @@ function DetailModal({
                   </p>
                 )}
                 {application.reviewNotes && (
-                  <p className="text-[#A0A0A0]">
+                  <p className="text-[#5E584F]">
                     Notes: {application.reviewNotes}
                   </p>
                 )}
@@ -494,14 +494,14 @@ function DetailModal({
           {/* Review Notes Input (for pending) */}
           {application.status === "pending" && (
             <div>
-              <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+              <label className="block text-[#5E584F] text-sm font-medium mb-2">
                 Review Notes (optional)
               </label>
               <StableTextarea
                 value={notes}
                 onValueChange={setNotes}
                 placeholder="Add any notes about this application..."
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm min-h-[80px] resize-y"
+                className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm min-h-[80px] resize-y"
               />
             </div>
           )}
@@ -509,19 +509,19 @@ function DetailModal({
 
         {/* Actions */}
         {application.status === "pending" && (
-          <div className="p-6 border-t border-white/[0.06] flex items-center justify-end gap-3">
+          <div className="p-6 border-t border-rule flex items-center justify-end gap-3">
             {action === null ? (
               <>
                 <button
                   onClick={() => setAction("reject")}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#ef4444]/40 text-[#ef4444] text-sm font-medium hover:bg-[#ef4444]/10 transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#ef4444]/40 text-red-800 text-sm font-medium hover:bg-[#ef4444]/10 transition-all"
                 >
                   <ThumbsDown className="w-4 h-4" />
                   Reject
                 </button>
                 <button
                   onClick={() => setAction("approve")}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C6FF34] text-black text-sm font-semibold hover:bg-[#d4ff5c] transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#A8541F] text-white text-sm font-semibold hover:bg-[#8A4316] transition-all"
                 >
                   <ThumbsUp className="w-4 h-4" />
                   Approve
@@ -531,7 +531,7 @@ function DetailModal({
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setAction(null)}
-                  className="px-4 py-2 rounded-xl border border-white/[0.12] text-[#A0A0A0] text-sm hover:text-white transition-all"
+                  className="px-4 py-2 rounded-xl border border-rule text-[#5E584F] text-sm hover:text-ink transition-all"
                 >
                   Cancel
                 </button>
@@ -541,7 +541,7 @@ function DetailModal({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all disabled:opacity-60"
                   style={{
                     backgroundColor:
-                      action === "approve" ? "#C6FF34" : "#ef4444",
+                      action === "approve" ? "#A8541F" : "#ef4444",
                     color: action === "approve" ? "#000" : "#fff",
                   }}
                 >
@@ -642,11 +642,11 @@ export default function ChampionApplicationsSection() {
     <div className="space-y-6">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-white text-2xl font-semibold mb-1 flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-[#C6FF34]" />
+        <h1 className="text-ink text-2xl font-semibold mb-1 flex items-center gap-2">
+          <Trophy className="w-6 h-6 text-[#8A4316]" />
           Champion Applications
         </h1>
-        <p className="text-[#666666] text-sm">
+        <p className="text-[#5E584F] text-sm">
           Review and manage champion program applications.
         </p>
       </div>
@@ -663,7 +663,7 @@ export default function ChampionApplicationsSection() {
           value={totalApps}
           subtitle="All time submissions"
           icon={Trophy}
-          color="#C6FF34"
+          color="#A8541F"
           index={0}
         />
         <KpiCard
@@ -671,7 +671,7 @@ export default function ChampionApplicationsSection() {
           value={pendingCount}
           subtitle="Awaiting decision"
           icon={Clock}
-          color="#eab308"
+          color="#854D0E"
           index={1}
         />
         <KpiCard
@@ -679,7 +679,7 @@ export default function ChampionApplicationsSection() {
           value={approvedCount}
           subtitle="Champions accepted"
           icon={CheckCircle2}
-          color="#C6FF34"
+          color="#A8541F"
           index={2}
         />
         <KpiCard
@@ -687,14 +687,14 @@ export default function ChampionApplicationsSection() {
           value={rejectedCount}
           subtitle="Not accepted"
           icon={XCircle}
-          color="#ef4444"
+          color="#B91C1C"
           index={3}
         />
       </motion.div>
 
       {/* Data Table */}
       <motion.div
-        className={`${glassCard} p-6 hover:border-white/[0.1] transition-all`}
+        className={`${glassCard} p-6 hover:border-rule transition-all`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3, duration: 0.5 }}
@@ -702,32 +702,32 @@ export default function ChampionApplicationsSection() {
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-white text-lg font-semibold flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#7E3BED]" />
+            <h2 className="text-ink text-lg font-semibold flex items-center gap-2">
+              <Users className="w-5 h-5 text-[#0E5A47]" />
               Applications
             </h2>
-            <p className="text-[#666666] text-xs mt-0.5">
+            <p className="text-[#5E584F] text-xs mt-0.5">
               {filtered.length} of {totalApps} applications
             </p>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:flex-initial">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F]" />
               <input
                 type="text"
                 placeholder="Search applications..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full sm:w-56 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+                className="w-full sm:w-56 bg-ink/5 border border-rule rounded-xl pl-10 pr-4 py-2 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
               />
             </div>
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
                 showFilters
-                  ? "border-[#C6FF34]/30 bg-[#C6FF34]/10 text-[#C6FF34]"
-                  : "border-white/10 bg-white/5 text-[#A0A0A0] hover:text-white"
+                  ? "border-[#A8541F]/30 bg-[#A8541F]/10 text-[#8A4316]"
+                  : "border-rule bg-ink/5 text-[#5E584F] hover:text-ink"
               }`}
             >
               <Filter className="w-3.5 h-3.5" />
@@ -747,7 +747,7 @@ export default function ChampionApplicationsSection() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="flex items-center gap-2 mb-4 pb-4 border-b border-white/[0.04]"
+            className="flex items-center gap-2 mb-4 pb-4 border-b border-rule"
           >
             {(["all", "pending", "approved", "rejected"] as StatusFilter[]).map(
               (s) => (
@@ -756,8 +756,8 @@ export default function ChampionApplicationsSection() {
                   onClick={() => setStatusFilter(s)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${
                     statusFilter === s
-                      ? "bg-[#C6FF34] text-black"
-                      : "bg-white/5 text-[#A0A0A0] hover:text-white border border-white/10"
+                      ? "bg-[#A8541F] text-white"
+                      : "bg-ink/5 text-[#5E584F] hover:text-ink border border-rule"
                   }`}
                 >
                   {s}
@@ -770,10 +770,10 @@ export default function ChampionApplicationsSection() {
         {/* Table */}
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-12 h-12 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mb-3">
-              <Trophy className="w-5 h-5 text-[#666666]" />
+            <div className="w-12 h-12 rounded-xl bg-ink/[0.03] border border-rule flex items-center justify-center mb-3">
+              <Trophy className="w-5 h-5 text-[#5E584F]" />
             </div>
-            <p className="text-[#666666] text-sm">
+            <p className="text-[#5E584F] text-sm">
               {totalApps === 0
                 ? "No applications yet. Applications will appear here when talent applies."
                 : "No applications match your filters."}
@@ -783,26 +783,26 @@ export default function ChampionApplicationsSection() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-white/[0.06]">
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                <tr className="border-b border-rule">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Applicant
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Profession
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Experience
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Course Title
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Submitted
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Status
                   </th>
-                  <th className="text-left text-[#666666] text-xs font-medium uppercase tracking-wider px-4 py-3">
+                  <th className="text-left text-[#5E584F] text-xs font-medium uppercase tracking-wider px-4 py-3">
                     Actions
                   </th>
                 </tr>
@@ -816,11 +816,11 @@ export default function ChampionApplicationsSection() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ delay: i * 0.04, duration: 0.3 }}
-                      className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors"
+                      className="border-b border-rule hover:bg-ink/[0.02] transition-colors"
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center text-black text-xs font-bold flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                             {app.applicantName
                               .split(" ")
                               .map((n) => n[0])
@@ -828,32 +828,32 @@ export default function ChampionApplicationsSection() {
                               .slice(0, 2)}
                           </div>
                           <div>
-                            <span className="text-white text-sm font-medium block">
+                            <span className="text-ink text-sm font-medium block">
                               {app.applicantName}
                             </span>
-                            <span className="text-[#666666] text-[10px]">
+                            <span className="text-[#5E584F] text-[10px]">
                               {app.expertise}
                             </span>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[#A0A0A0] text-sm">
+                        <span className="text-[#5E584F] text-sm">
                           {app.profession}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[#A0A0A0] text-xs">
+                        <span className="text-[#5E584F] text-xs">
                           {yearsLabel(app.yearsOfExperience)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[#A0A0A0] text-sm truncate max-w-[180px] block">
+                        <span className="text-[#5E584F] text-sm truncate max-w-[180px] block">
                           {app.courseTitle}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[#666666] text-xs">
+                        <span className="text-[#5E584F] text-xs">
                           {formatDate(app.submittedAt)}
                         </span>
                       </td>
@@ -864,7 +864,7 @@ export default function ChampionApplicationsSection() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => setViewingApp(app)}
-                            className="p-1.5 rounded-lg hover:bg-white/[0.05] text-[#666666] hover:text-white transition-all"
+                            className="p-1.5 rounded-lg hover:bg-ink/[0.05] text-[#5E584F] hover:text-ink transition-all"
                             title="View details"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -879,7 +879,7 @@ export default function ChampionApplicationsSection() {
                                   })
                                 }
                                 disabled={processingId === app.id}
-                                className="p-1.5 rounded-lg hover:bg-[#C6FF34]/10 text-[#666666] hover:text-[#C6FF34] transition-all"
+                                className="p-1.5 rounded-lg hover:bg-[#A8541F]/10 text-[#5E584F] hover:text-[#8A4316] transition-all"
                                 title="Approve"
                               >
                                 {processingId === app.id ? (
@@ -896,7 +896,7 @@ export default function ChampionApplicationsSection() {
                                   })
                                 }
                                 disabled={processingId === app.id}
-                                className="p-1.5 rounded-lg hover:bg-red-500/10 text-[#666666] hover:text-red-400 transition-all"
+                                className="p-1.5 rounded-lg hover:bg-red-500/10 text-[#5E584F] hover:text-red-800 transition-all"
                                 title="Reject"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -953,7 +953,7 @@ export default function ChampionApplicationsSection() {
           confirmAction?.action === "approve" ? "Approve" : "Reject"
         }
         confirmColor={
-          confirmAction?.action === "approve" ? "#C6FF34" : "#ef4444"
+          confirmAction?.action === "approve" ? "#A8541F" : "#ef4444"
         }
         isLoading={processingId === confirmAction?.id}
       />

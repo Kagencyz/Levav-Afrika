@@ -22,8 +22,8 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
           animate={{ opacity: 1 }}
           className="flex flex-col items-center gap-4"
         >
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" />
-          <p className="text-sm text-[#A0A0A0]">Loading...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" />
+          <p className="text-sm text-[#5E584F]">Loading...</p>
         </motion.div>
       </div>
     );

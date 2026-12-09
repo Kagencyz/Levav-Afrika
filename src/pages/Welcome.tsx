@@ -60,10 +60,10 @@ export default function Welcome() {
         transition={{ duration: 0.5 }}
       >
         <div className="text-center mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2 font-display">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink mb-2 font-display">
             {t('welcome.title')}
           </h1>
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-ink/65">
             {step === 1
               ? t('onboarding.intentions.help')
               : t('onboarding.situation.help')}
@@ -81,11 +81,11 @@ export default function Welcome() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-center gap-2.5 mb-5">
-                  <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 border border-[#C6FF34]/20 flex items-center justify-center">
-                    <Target size={17} className="text-[#C6FF34]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
+                    <Target size={17} className="text-[#8A4316]" />
                   </div>
-                  <h2 className="text-base font-semibold text-white font-display">{t('welcome.goals.heading')}</h2>
-                  <span className="ml-auto text-xs text-white/35">{t('welcome.step', { current: 1, total: 2 })}</span>
+                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.goals.heading')}</h2>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 1, total: 2 })}</span>
                 </div>
 
                 <div className="space-y-2.5 mb-6">
@@ -99,22 +99,22 @@ export default function Welcome() {
                         onClick={() => toggleGoal(goal.slug)}
                         className={`w-full flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
                           selected
-                            ? 'border-[#C6FF34]/50 bg-[#C6FF34]/[0.08]'
-                            : 'border-white/[0.08] hover:border-white/[0.18] bg-white/[0.02]'
+                            ? 'border-[#A8541F]/50 bg-[#A8541F]/[0.08]'
+                            : 'border-rule hover:border-ink/[0.18] bg-ink/[0.02]'
                         }`}
                       >
                         <span
                           className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                            selected ? 'bg-[#C6FF34] border-[#C6FF34]' : 'border-white/[0.2]'
+                            selected ? 'bg-[#A8541F] border-[#A8541F]' : 'border-ink/[0.2]'
                           }`}
                         >
-                          {selected && <Check size={13} strokeWidth={3} className="text-black" />}
+                          {selected && <Check size={13} strokeWidth={3} className="text-ink" />}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium text-white">{goal.label}</span>
+                          <span className="block text-sm font-medium text-ink">{goal.label}</span>
                         </span>
                         {isPrimary && (
-                          <span className="text-[9px] font-semibold uppercase tracking-wider text-[#C6FF34] bg-[#C6FF34]/10 border border-[#C6FF34]/25 rounded-md px-1.5 py-0.5 shrink-0">
+                          <span className="text-[9px] font-semibold uppercase tracking-wider text-[#8A4316] bg-[#A8541F]/10 border border-[#A8541F]/25 rounded-md px-1.5 py-0.5 shrink-0">
                             {t('welcome.primary.badge')}
                           </span>
                         )}
@@ -142,11 +142,11 @@ export default function Welcome() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-center gap-2.5 mb-5">
-                  <div className="w-9 h-9 rounded-xl bg-[#7E3BED]/10 border border-[#7E3BED]/25 flex items-center justify-center">
-                    <UserRound size={17} className="text-[#7E3BED]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/10 border border-[#0E5A47]/25 flex items-center justify-center">
+                    <UserRound size={17} className="text-[#0E5A47]" />
                   </div>
-                  <h2 className="text-base font-semibold text-white font-display">{t('welcome.status.heading')}</h2>
-                  <span className="ml-auto text-xs text-white/35">{t('welcome.step', { current: 2, total: 2 })}</span>
+                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.status.heading')}</h2>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 2, total: 2 })}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6">
@@ -157,8 +157,8 @@ export default function Welcome() {
                       onClick={() => setStatus(s.slug)}
                       className={`rounded-xl border px-4 py-3 text-sm font-medium text-left transition-all ${
                         status === s.slug
-                          ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                          : 'border-white/[0.08] text-white/70 hover:border-white/[0.18] bg-white/[0.02]'
+                          ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                          : 'border-rule text-ink/70 hover:border-ink/[0.18] bg-ink/[0.02]'
                       }`}
                     >
                       {s.label}
@@ -188,7 +188,7 @@ export default function Welcome() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors py-1.5"
+                    className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-1.5"
                   >
                     <ChevronLeft size={15} />
                     {t('welcome.action.back')}

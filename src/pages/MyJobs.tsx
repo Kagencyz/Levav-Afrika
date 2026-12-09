@@ -17,7 +17,7 @@ function NoteEditor({ jobId, initial }: { jobId: string; initial: string | null 
   const dirty = note !== (initial ?? '');
   return (
     <div className="mt-3">
-      <label htmlFor={`note-${jobId}`} className="text-xs text-white/50">{t('jobs.mine.note')}</label>
+      <label htmlFor={`note-${jobId}`} className="text-xs text-ink/65">{t('jobs.mine.note')}</label>
       <textarea
         id={`note-${jobId}`}
         rows={2}
@@ -49,13 +49,13 @@ export default function MyJobs() {
 
   return (
     <PageShell narrow>
-      <h1 className="font-display text-3xl text-white sm:text-4xl">{t('jobs.mine.title')}</h1>
-      <p className="mt-2 text-white/60">{t('jobs.mine.subtitle')}</p>
+      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('jobs.mine.title')}</h1>
+      <p className="mt-2 text-ink/65">{t('jobs.mine.subtitle')}</p>
 
       <div className="mt-8">
         {tracker.isLoading && (
           <div className="flex justify-center py-20" role="status">
-            <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
             <span className="sr-only">{t('global.state.loading')}</span>
           </div>
         )}
@@ -73,7 +73,7 @@ export default function MyJobs() {
           />
         )}
         {(withdraw.isError || setStage.isError) && (
-          <p role="alert" className="mb-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">
+          <p role="alert" className="mb-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
             {errorMessage(withdraw.error ?? setStage.error)}
           </p>
         )}
@@ -84,24 +84,24 @@ export default function MyJobs() {
             const canWithdraw = row.applicationId && row.applicationStatus
               && !['withdrawn', 'hired'].includes(row.applicationStatus);
             return (
-              <li key={row.jobId} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+              <li key={row.jobId} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link to={`/jobs/${row.jobId}`} className="font-display text-lg text-white hover:text-[#C6FF34]">{row.title}</Link>
-                    <p className="text-sm text-white/60">
+                    <Link to={`/jobs/${row.jobId}`} className="font-display text-lg text-ink hover:text-[#8A4316]">{row.title}</Link>
+                    <p className="text-sm text-ink/65">
                       {row.employerName}
-                      {closed && <span className="ml-2 text-white/40">· {t('jobs.mine.jobClosed')}</span>}
+                      {closed && <span className="ml-2 text-ink/65">· {t('jobs.mine.jobClosed')}</span>}
                     </p>
                     {row.applicationStatus && (
-                      <p className="mt-1 text-sm text-[#C6FF34]">
+                      <p className="mt-1 text-sm text-[#8A4316]">
                         {t('jobs.mine.employerStatus', { status: label('jobs.application.status', row.applicationStatus) })}
                       </p>
                     )}
                   </div>
-                  <label className="flex items-center gap-2 text-sm text-white/60">
+                  <label className="flex items-center gap-2 text-sm text-ink/65">
                     {t('jobs.mine.stage')}
                     <select
-                      className="rounded-lg border border-white/[0.12] bg-black px-3 py-2 text-white"
+                      className="rounded-lg border border-rule bg-paper px-3 py-2 text-ink"
                       value={row.stage}
                       onChange={(event) => setStage.mutate({ jobId: row.jobId, stage: event.target.value as Stage })}
                     >
@@ -125,7 +125,7 @@ export default function MyJobs() {
                   )}
                   <button
                     type="button"
-                    className="min-h-11 px-3 text-sm text-white/50 hover:text-white"
+                    className="min-h-11 px-3 text-sm text-ink/65 hover:text-ink"
                     onClick={() => remove.mutate({ jobId: row.jobId })}
                   >
                     {t('jobs.mine.remove')}

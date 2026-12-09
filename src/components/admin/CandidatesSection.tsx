@@ -30,9 +30,9 @@ interface CandidateRecord {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  onboarding: 'bg-[#C6FF34]/10 text-[#C6FF34] border-[#C6FF34]/20',
-  completed: 'bg-[#7E3BED]/10 text-[#7E3BED] border-[#7E3BED]/20',
+  active: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/20',
+  onboarding: 'bg-[#A8541F]/10 text-[#8A4316] border-[#A8541F]/20',
+  completed: 'bg-[#0E5A47]/10 text-[#0E5A47] border-[#0E5A47]/20',
 };
 
 const MOCK_CANDIDATES: CandidateRecord[] = [
@@ -89,9 +89,9 @@ export default function CandidatesSection(): React.JSX.Element {
   });
 
   const kpiCards = [
-    { label: 'Total Candidates', value: totalCandidates, icon: Users, accent: '#C6FF34' },
-    { label: 'Levav 28 Active', value: levav28Active, icon: Target, accent: '#C6FF34' },
-    { label: 'Ready to Hire', value: readyToHire, icon: Briefcase, accent: '#7E3BED' },
+    { label: 'Total Candidates', value: totalCandidates, icon: Users, accent: '#A8541F' },
+    { label: 'Levav 28 Active', value: levav28Active, icon: Target, accent: '#A8541F' },
+    { label: 'Ready to Hire', value: readyToHire, icon: Briefcase, accent: '#0E5A47' },
   ];
 
   const statusOptions = [
@@ -104,7 +104,7 @@ export default function CandidatesSection(): React.JSX.Element {
   return (
     <motion.div {...animationProps} className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">Candidates</h2>
+        <h2 className="text-2xl font-bold text-ink">Candidates</h2>
       </div>
 
       {/* KPI Cards */}
@@ -118,15 +118,15 @@ export default function CandidatesSection(): React.JSX.Element {
           <motion.div
             key={kpi.label}
             variants={staggerItem}
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-[#A0A0A0]">{kpi.label}</span>
+              <span className="text-sm text-[#5E584F]">{kpi.label}</span>
               <div className="p-2 rounded-lg" style={{ backgroundColor: `${kpi.accent}15` }}>
                 <kpi.icon size={18} style={{ color: kpi.accent }} />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">{kpi.value}</div>
+            <div className="text-3xl font-bold text-ink">{kpi.value}</div>
           </motion.div>
         ))}
       </motion.div>
@@ -134,33 +134,33 @@ export default function CandidatesSection(): React.JSX.Element {
       {/* Data Table */}
       <motion.div
         {...animationProps}
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
         transition={{ ...animationProps.transition, delay: 0.2 }}
       >
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <div className="relative flex-1 max-w-sm">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#666666]" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5E584F]" />
             <input
               type="text"
               placeholder="Search candidates..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors"
             />
           </div>
 
           <div className="relative">
             <button
               onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-              className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white hover:border-white/[0.15] transition-colors"
+              className="flex items-center gap-2 bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink hover:border-ink/[0.15] transition-colors"
             >
-              <span className="text-[#A0A0A0]">Status:</span>
+              <span className="text-[#5E584F]">Status:</span>
               {statusOptions.find((s) => s.value === statusFilter)?.label}
-              <ChevronDown size={14} className="text-[#666666]" />
+              <ChevronDown size={14} className="text-[#5E584F]" />
             </button>
             {showStatusDropdown && (
-              <div className="absolute right-0 top-full mt-2 w-44 bg-[#1A1A1A] border border-white/[0.08] rounded-xl overflow-hidden z-10 shadow-xl">
+              <div className="absolute right-0 top-full mt-2 w-44 bg-[#FFFFFF] border border-rule rounded-xl overflow-hidden z-10 shadow-xl">
                 {statusOptions.map((option) => (
                   <button
                     key={option.value}
@@ -168,8 +168,8 @@ export default function CandidatesSection(): React.JSX.Element {
                       setStatusFilter(option.value);
                       setShowStatusDropdown(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.05] ${
-                      statusFilter === option.value ? 'text-[#C6FF34]' : 'text-[#A0A0A0]'
+                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-ink/[0.05] ${
+                      statusFilter === option.value ? 'text-[#8A4316]' : 'text-[#5E584F]'
                     }`}
                   >
                     {option.label}
@@ -184,45 +184,45 @@ export default function CandidatesSection(): React.JSX.Element {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/[0.06]">
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Name</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Profession</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Location</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Levav 28</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Status</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Applied</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider text-right">Actions</th>
+              <tr className="border-b border-rule">
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Name</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Profession</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Location</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Levav 28</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Status</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Applied</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#A0A0A0]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E584F]">
                     No candidates found matching your filters.
                   </td>
                 </tr>
               ) : (
                 filteredCandidates.map((c) => (
-                  <tr key={c.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4 text-sm text-white font-medium">{c.name}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{c.profession}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{c.location}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">Day {c.levav28Day}</td>
+                  <tr key={c.id} className="border-b border-rule hover:bg-ink/[0.02] transition-colors">
+                    <td className="py-3 px-4 text-sm text-ink font-medium">{c.name}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{c.profession}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{c.location}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">Day {c.levav28Day}</td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${STATUS_STYLES[c.status] || STATUS_STYLES.active}`}>
                         {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{c.appliedJobs}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{c.appliedJobs}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="View Profile">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="View Profile">
                           <Eye size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="Edit">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="Edit">
                           <Pencil size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-[#C6FF34] transition-colors" title="Contact">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-[#8A4316] transition-colors" title="Contact">
                           <Mail size={14} />
                         </button>
                       </div>

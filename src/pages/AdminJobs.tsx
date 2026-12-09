@@ -21,7 +21,7 @@ import {
 function ReviewNote({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="mt-3">
-      <label htmlFor={id} className="text-xs text-white/50">{t('jobs.admin.note')}</label>
+      <label htmlFor={id} className="text-xs text-ink/65">{t('jobs.admin.note')}</label>
       <input id={id} maxLength={500} className={`${fieldClass} mt-1 text-sm`} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
@@ -56,18 +56,18 @@ export default function AdminJobs() {
 
   return (
     <PageShell narrow>
-      <h1 className="font-display text-3xl text-white sm:text-4xl">{t('jobs.admin.title')}</h1>
+      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('jobs.admin.title')}</h1>
       {mutationError && (
-        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">{errorMessage(mutationError)}</p>
+        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(mutationError)}</p>
       )}
 
       {!data ? (
         <div className="flex justify-center py-20" role="status">
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
         </div>
       ) : (
         <Tabs defaultValue="review" className="mt-6">
-          <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-white/[0.04] p-1">
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-ink/[0.04] p-1">
             <TabsTrigger value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
@@ -78,14 +78,14 @@ export default function AdminJobs() {
             {data.pendingJobs.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
             <ul className="grid gap-3">
               {data.pendingJobs.map((job) => (
-                <li key={job.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-                  <Link to={`/jobs/${job.id}`} className="font-display text-lg text-white hover:text-[#C6FF34]">{job.title}</Link>
-                  <p className="text-sm text-white/60">
+                <li key={job.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
+                  <Link to={`/jobs/${job.id}`} className="font-display text-lg text-ink hover:text-[#8A4316]">{job.title}</Link>
+                  <p className="text-sm text-ink/65">
                     {job.employerName} · {job.verificationStatus ?? ''} · {formatDate(job.createdAt)}
                   </p>
-                  <p className="text-sm text-white/50">{[job.contactEmail, job.contactPhone].filter(Boolean).join(' · ')}</p>
-                  <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm text-white/75">{job.description}</p>
-                  {(job.applyUrl || job.applyEmail) && <p className="mt-2 break-all text-sm text-white/60">{job.applyUrl ?? job.applyEmail}</p>}
+                  <p className="text-sm text-ink/65">{[job.contactEmail, job.contactPhone].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm text-ink/75">{job.description}</p>
+                  {(job.applyUrl || job.applyEmail) && <p className="mt-2 break-all text-sm text-ink/65">{job.applyUrl ?? job.applyEmail}</p>}
                   <ReviewNote id={`rn-${job.id}`} value={notes[job.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [job.id]: v }))} />
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className={primaryButton} disabled={reviewJob.isPending} onClick={() => reviewJob.mutate({ id: job.id, decision: 'approve' })}>
@@ -109,13 +109,13 @@ export default function AdminJobs() {
             {data.pendingBoosts.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
             <ul className="grid gap-3">
               {data.pendingBoosts.map((boost) => (
-                <li key={boost.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-                  <p className="font-display text-lg text-white">{formatMoney(boost.amount, boost.currency)} · {boost.days}d</p>
-                  <p className="text-sm text-white/60">{boost.jobTitle} · {boost.employerName}</p>
-                  <p className="mt-2 font-mono text-sm text-white/80">
+                <li key={boost.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
+                  <p className="font-display text-lg text-ink">{formatMoney(boost.amount, boost.currency)} · {boost.days}d</p>
+                  <p className="text-sm text-ink/65">{boost.jobTitle} · {boost.employerName}</p>
+                  <p className="mt-2 font-mono text-sm text-ink/80">
                     {label('jobs.featured.provider', boost.provider)} · {boost.transactionRef} · {boost.payerPhone}
                   </p>
-                  <p className="mt-2 text-sm text-amber-200">
+                  <p className="mt-2 text-sm text-amber-800">
                     {t('jobs.admin.payment.check', { amount: boost.amount, currency: boost.currency, ref: boost.transactionRef, phone: boost.payerPhone })}
                   </p>
                   <ReviewNote id={`bn-${boost.id}`} value={notes[boost.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [boost.id]: v }))} />
@@ -138,8 +138,8 @@ export default function AdminJobs() {
           </TabsContent>
 
           <TabsContent value="curate" className="mt-6">
-            <p className="mb-6 text-sm text-white/60">{t('jobs.admin.curate.body')}</p>
-            {curate.isSuccess && <p role="status" className="mb-6 rounded-xl border border-[#C6FF34]/30 p-4 text-sm text-[#C6FF34]">{t('jobs.admin.curate.done')}</p>}
+            <p className="mb-6 text-sm text-ink/65">{t('jobs.admin.curate.body')}</p>
+            {curate.isSuccess && <p role="status" className="mb-6 rounded-xl border border-[#A8541F]/30 p-4 text-sm text-[#8A4316]">{t('jobs.admin.curate.done')}</p>}
             <JobForm
               key={formKey}
               mode="curated"
@@ -160,10 +160,10 @@ export default function AdminJobs() {
             {data.curated.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
             <ul className="grid gap-2">
               {data.curated.map((job) => (
-                <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] px-4 py-3">
+                <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rule px-4 py-3">
                   <div className="min-w-0">
-                    <Link to={`/jobs/${job.id}`} className="text-white hover:text-[#C6FF34]">{job.title}</Link>
-                    <p className="text-xs text-white/50">
+                    <Link to={`/jobs/${job.id}`} className="text-ink hover:text-[#8A4316]">{job.title}</Link>
+                    <p className="text-xs text-ink/65">
                       {job.employerName} · {job.sourceName} · {label('jobs.status', job.status)} · {formatDate(job.expiresAt)} · {job.applyClickCount}
                     </p>
                   </div>

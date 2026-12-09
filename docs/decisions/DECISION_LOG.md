@@ -367,7 +367,7 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 **Decisions.**
 
 1. **Visual direction.** Editorial and type-led, inspired by Awwwards: oversized, tightly tracked display type (Inter Tight, self-hosted), mono index labels, hairline rules, pill buttons and restrained motion that respects reduced-motion settings. Palette: paper `#F3EFE7`, ink `#14120F`, copper `#A8541F`, malachite `#0E5A47`, rule `#D9D2C5`. Copper and malachite are chosen for Zambia. Every text pairing meets WCAG AA.
-2. **Scope now:** the landing page, the shared navbar, the footer and the mobile bottom navigation. Other pages keep the dark theme until each is redesigned. The jobs pages are next.
+2. **Scope:** sitewide. On 2026-12-09 the owner extended this from the landing page, navbar and footer to every page. It was converted by `scripts/codemod-copper.py`: a context-aware rewrite of class lists, followed by a contrast pass driven by an axe-core audit of all 38 routes. That audit fell from 544 contrast violations to 12, and the 12 are intentionally faded locked or disabled items, which WCAG exempts.
 3. **Landing leads with jobs,** the one module that works today, using live search and live counts. Levav 28, WRI, QuickWork and Impact are listed only under "In development".
 4. **No marketing figures.** The previous hero statistics (2,500+ talents, 45+ countries, 98% completion, 150+ categories) had no source and are removed (invariant 9). Numbers on the landing page come only from live queries.
 5. **Removed controls that did nothing** (PDR-0009): the footer newsletter form, which stored nothing, and the social icons, which had no destinations.

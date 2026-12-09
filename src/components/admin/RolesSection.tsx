@@ -52,7 +52,7 @@ const rolesData: Role[] = [
     userCount: 3,
     permissions: allPermissionsList,
     allPermissions: allPermissionsList,
-    color: "text-red-400",
+    color: "text-red-800",
     icon: Shield,
   },
   {
@@ -62,7 +62,7 @@ const rolesData: Role[] = [
     userCount: 12,
     permissions: ["View Dashboard", "Manage Jobs", "Send Notifications", "Moderate Content", "Manage Support", "Edit Content"],
     allPermissions: allPermissionsList,
-    color: "text-[#C6FF34]",
+    color: "text-[#8A4316]",
     icon: ShieldCheck,
   },
   {
@@ -72,7 +72,7 @@ const rolesData: Role[] = [
     userCount: 42,
     permissions: ["View Dashboard", "Manage Jobs", "Manage Support", "Export Data"],
     allPermissions: allPermissionsList,
-    color: "text-blue-400",
+    color: "text-blue-800",
     icon: Users,
   },
   {
@@ -82,7 +82,7 @@ const rolesData: Role[] = [
     userCount: 284,
     permissions: ["View Dashboard"],
     allPermissions: allPermissionsList,
-    color: "text-purple-400",
+    color: "text-purple-800",
     icon: UserCog,
   },
   {
@@ -92,7 +92,7 @@ const rolesData: Role[] = [
     userCount: 56,
     permissions: ["View Dashboard", "Manage Jobs", "Manage Support"],
     allPermissions: allPermissionsList,
-    color: "text-orange-400",
+    color: "text-orange-800",
     icon: ShieldAlert,
   },
 ];
@@ -118,7 +118,7 @@ export default function RolesSection() {
 
   return (
     <div className="space-y-6">
-      <motion.h2 className="text-2xl font-semibold text-white" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.h2 className="text-2xl font-semibold text-ink" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         Roles & Permissions
       </motion.h2>
 
@@ -129,17 +129,17 @@ export default function RolesSection() {
           return (
             <motion.div
               key={kpi.label}
-              className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.3 }}
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-[#A0A0A0]">{kpi.label}</span>
-                <Icon className="w-5 h-5 text-[#C6FF34]" />
+                <span className="text-sm text-[#5E584F]">{kpi.label}</span>
+                <Icon className="w-5 h-5 text-[#8A4316]" />
               </div>
-              <div className="text-2xl font-bold text-white">{kpi.value}</div>
-              <div className="text-xs text-[#666666] mt-1">{kpi.change}</div>
+              <div className="text-2xl font-bold text-ink">{kpi.value}</div>
+              <div className="text-xs text-[#5E584F] mt-1">{kpi.change}</div>
             </motion.div>
           );
         })}
@@ -147,13 +147,13 @@ export default function RolesSection() {
 
       {/* Search */}
       <motion.div className="relative" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F]" />
         <input
           type="text"
           placeholder="Search roles..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30"
+          className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30"
         />
       </motion.div>
 
@@ -165,7 +165,7 @@ export default function RolesSection() {
           return (
             <motion.div
               key={role.id}
-              className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden"
+              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25 + i * 0.05, duration: 0.3 }}
@@ -173,39 +173,39 @@ export default function RolesSection() {
               {/* Role Header */}
               <button
                 onClick={() => toggleExpand(role.id)}
-                className="w-full flex items-center justify-between px-6 py-4 hover:bg-white/[0.02] transition-colors"
+                className="w-full flex items-center justify-between px-6 py-4 hover:bg-ink/[0.02] transition-colors"
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center`}>
+                  <div className={`w-10 h-10 rounded-xl bg-ink/[0.04] flex items-center justify-center`}>
                     <RoleIcon className={`w-5 h-5 ${role.color}`} />
                   </div>
                   <div className="text-left">
                     <div className="flex items-center gap-3">
-                      <span className="text-white font-semibold">{role.name}</span>
-                      <span className="text-xs text-[#666666] bg-white/[0.04] px-2 py-0.5 rounded-full">
+                      <span className="text-ink font-semibold">{role.name}</span>
+                      <span className="text-xs text-[#5E584F] bg-ink/[0.04] px-2 py-0.5 rounded-full">
                         {role.userCount} users
                       </span>
                     </div>
-                    <p className="text-xs text-[#666666] mt-0.5">{role.description}</p>
+                    <p className="text-xs text-[#5E584F] mt-0.5">{role.description}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    className="p-2 rounded-lg hover:bg-ink/[0.06] transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <UserPlus className="w-4 h-4 text-[#A0A0A0]" />
+                    <UserPlus className="w-4 h-4 text-[#5E584F]" />
                   </button>
                   <button
-                    className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    className="p-2 rounded-lg hover:bg-ink/[0.06] transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Edit2 className="w-4 h-4 text-[#A0A0A0]" />
+                    <Edit2 className="w-4 h-4 text-[#5E584F]" />
                   </button>
                   {isExpanded ? (
-                    <ChevronUp className="w-5 h-5 text-[#A0A0A0]" />
+                    <ChevronUp className="w-5 h-5 text-[#5E584F]" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-[#A0A0A0]" />
+                    <ChevronDown className="w-5 h-5 text-[#5E584F]" />
                   )}
                 </div>
               </button>
@@ -216,10 +216,10 @@ export default function RolesSection() {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   transition={{ duration: 0.2 }}
-                  className="border-t border-white/[0.06]"
+                  className="border-t border-rule"
                 >
                   <div className="px-6 py-4">
-                    <h4 className="text-sm font-medium text-[#A0A0A0] mb-3">Permissions</h4>
+                    <h4 className="text-sm font-medium text-[#5E584F] mb-3">Permissions</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {role.allPermissions.map((perm) => {
                         const hasPerm = role.permissions.includes(perm);
@@ -228,19 +228,19 @@ export default function RolesSection() {
                             key={perm}
                             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
                               hasPerm
-                                ? "border-[#C6FF34]/20 bg-[#C6FF34]/5"
-                                : "border-white/[0.04] bg-white/[0.02]"
+                                ? "border-[#A8541F]/20 bg-[#A8541F]/5"
+                                : "border-rule bg-ink/[0.02]"
                             }`}
                           >
                             <div
                               className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${
-                                hasPerm ? "bg-[#C6FF34]" : "border border-[#666666]"
+                                hasPerm ? "bg-[#A8541F]" : "border border-[#5E584F]"
                               }`}
                             >
-                              {hasPerm && <ShieldCheck className="w-3 h-3 text-black" />}
+                              {hasPerm && <ShieldCheck className="w-3 h-3 text-ink" />}
                             </div>
                             <span
-                              className={`text-sm ${hasPerm ? "text-white" : "text-[#666666]"}`}
+                              className={`text-sm ${hasPerm ? "text-ink" : "text-[#5E584F]"}`}
                             >
                               {perm}
                             </span>

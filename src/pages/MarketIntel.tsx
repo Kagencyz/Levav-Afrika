@@ -105,7 +105,7 @@ const stagger = {
 
 export default function MarketIntel() {
   return (
-    <div className="relative min-h-screen bg-black">
+    <div className="relative min-h-screen bg-paper">
       <Header />
       <SalaryComparisonSection />
       <DemandHeatmapSection />
@@ -134,32 +134,32 @@ function Header() {
     <section className="relative pt-32 pb-16 overflow-hidden">
       {/* Ambient glow */}
       <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #7E3BED 0%, transparent 70%)" }} />
+        style={{ background: "radial-gradient(circle, #0E5A47 0%, transparent 70%)" }} />
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
-        style={{ background: "radial-gradient(circle, #C6FF34 0%, transparent 70%)" }} />
+        style={{ background: "radial-gradient(circle, #A8541F 0%, transparent 70%)" }} />
 
       <div className="relative z-10 max-w-6xl mx-auto px-6">
         <motion.div
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#7E3BED]/10 border border-[#7E3BED]/20 mb-8"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0E5A47]/10 border border-[#0E5A47]/20 mb-8"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
         >
-          <BarChart3 className="w-4 h-4 text-[#7E3BED]" />
-          <span className="text-[#7E3BED] text-sm font-medium">Employer Insights</span>
+          <BarChart3 className="w-4 h-4 text-[#0E5A47]" />
+          <span className="text-[#0E5A47] text-sm font-medium">Employer Insights</span>
         </motion.div>
 
         <motion.h1
-          className="font-display text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.05] mb-6"
+          className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.1 }}
         >
           Market{" "}
-          <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
             Intelligence
           </span>
         </motion.h1>
 
         <motion.p
-          className="text-white/60 text-lg sm:text-xl max-w-2xl mb-4 leading-relaxed"
+          className="text-ink/65 text-lg sm:text-xl max-w-2xl mb-4 leading-relaxed"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.25 }}
         >
@@ -168,15 +168,15 @@ function Header() {
         </motion.p>
 
         <motion.div
-          className="flex items-center gap-3 px-5 py-3 bg-white/[0.03] border border-white/[0.08] rounded-xl max-w-fit"
+          className="flex items-center gap-3 px-5 py-3 bg-ink/[0.03] border border-rule rounded-xl max-w-fit"
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
         >
-          <Sparkles className="w-5 h-5 text-[#C6FF34] shrink-0" />
-          <p className="text-white/70 text-sm">
+          <Sparkles className="w-5 h-5 text-[#8A4316] shrink-0" />
+          <p className="text-ink/70 text-sm">
             Talent like this costs{" "}
-            <span className="text-[#C6FF34] font-semibold">${ghanaCost.toLocaleString()}</span> in {lastCountry === 'Ghana' ? 'Ghana' : lastCountry},{" "}
-            <span className="text-[#C6FF34] font-semibold">${nigeriaCost.toLocaleString()}</span> in Nigeria
+            <span className="text-[#8A4316] font-semibold">${ghanaCost.toLocaleString()}</span> in {lastCountry === 'Ghana' ? 'Ghana' : lastCountry},{" "}
+            <span className="text-[#8A4316] font-semibold">${nigeriaCost.toLocaleString()}</span> in Nigeria
           </p>
         </motion.div>
       </div>
@@ -195,27 +195,27 @@ function SalaryComparisonSection() {
   const maxSalary = Math.max(...Object.values(data));
 
   const barColors: Record<string, string> = {
-    Zambia: '#C6FF34',
-    Nigeria: '#7E3BED',
-    Ghana: '#C6FF34',
-    Kenya: '#7E3BED',
-    'South Africa': '#C6FF34',
-    Rwanda: '#7E3BED',
+    Zambia: '#A8541F',
+    Nigeria: '#0E5A47',
+    Ghana: '#A8541F',
+    Kenya: '#0E5A47',
+    'South Africa': '#A8541F',
+    Rwanda: '#0E5A47',
   };
 
   return (
-    <section className="py-20 bg-[#0A0A0A] border-y border-white/[0.04]">
+    <section className="py-20 bg-[#FFFFFF] border-y border-rule">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12"
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
         >
           <div>
-            <span className="text-[#C6FF34] text-xs font-medium tracking-widest uppercase">Benchmarks</span>
-            <h2 className="font-display text-3xl sm:text-4xl text-white mt-2">
+            <span className="text-[#8A4316] text-xs font-medium tracking-widest uppercase">Benchmarks</span>
+            <h2 className="font-display text-3xl sm:text-4xl text-ink mt-2">
               Salary Comparison by Country
             </h2>
-            <p className="text-white/50 text-sm mt-2 max-w-lg">
+            <p className="text-ink/65 text-sm mt-2 max-w-lg">
               Average monthly salaries in USD equivalent. Select a role to compare across African markets.
             </p>
           </div>
@@ -225,13 +225,13 @@ function SalaryComparisonSection() {
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
-              className="appearance-none bg-white/[0.05] border border-white/[0.12] rounded-xl px-4 py-3 pr-10 text-white text-sm focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 cursor-pointer min-w-[200px]"
+              className="appearance-none bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 pr-10 text-ink text-sm focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 cursor-pointer min-w-[200px]"
             >
               {ROLES.map((role) => (
-                <option key={role} value={role} className="bg-[#0A0A0A]">{role}</option>
+                <option key={role} value={role} className="bg-[#FFFFFF]">{role}</option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none" />
           </div>
         </motion.div>
 
@@ -260,12 +260,12 @@ function SalaryComparisonSection() {
                   <div className="flex items-center gap-4">
                     {/* Country label */}
                     <div className="w-28 sm:w-36 shrink-0 flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-white/30 shrink-0" />
-                      <span className="text-white/80 text-sm font-medium truncate">{country}</span>
+                      <MapPin className="w-3.5 h-3.5 text-ink/65 shrink-0" />
+                      <span className="text-ink/80 text-sm font-medium truncate">{country}</span>
                     </div>
 
                     {/* Bar */}
-                    <div className="flex-1 h-10 bg-white/[0.03] rounded-lg overflow-hidden relative">
+                    <div className="flex-1 h-10 bg-ink/[0.03] rounded-lg overflow-hidden relative">
                       <motion.div
                         className="h-full rounded-lg flex items-center px-3 relative"
                         style={{ backgroundColor: barColors[country] }}
@@ -274,7 +274,7 @@ function SalaryComparisonSection() {
                         viewport={{ once: true }}
                         transition={{ duration: 0.8, delay: i * 0.06, ease: [0.19, 1, 0.22, 1] }}
                       >
-                        <span className="text-black text-sm font-bold whitespace-nowrap">
+                        <span className="text-ink text-sm font-bold whitespace-nowrap">
                           ${salary.toLocaleString()}/mo
                         </span>
                       </motion.div>
@@ -282,7 +282,7 @@ function SalaryComparisonSection() {
 
                     {/* Talent pool */}
                     <div className="w-20 sm:w-24 shrink-0 text-right">
-                      <span className="text-white/40 text-xs">{talentCount.toLocaleString()} talents</span>
+                      <span className="text-ink/65 text-xs">{talentCount.toLocaleString()} talents</span>
                     </div>
                   </div>
                 </motion.div>
@@ -291,18 +291,18 @@ function SalaryComparisonSection() {
           </div>
 
           {/* Legend */}
-          <div className="flex flex-wrap items-center gap-6 mt-8 pt-6 border-t border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-6 mt-8 pt-6 border-t border-rule">
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-[#C6FF34]" />
-              <span className="text-white/40 text-xs">Above average market</span>
+              <div className="w-3 h-3 rounded-sm bg-[#A8541F]" />
+              <span className="text-ink/65 text-xs">Above average market</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-[#7E3BED]" />
-              <span className="text-white/40 text-xs">Competitive market</span>
+              <div className="w-3 h-3 rounded-sm bg-[#0E5A47]" />
+              <span className="text-ink/65 text-xs">Competitive market</span>
             </div>
             <div className="flex items-center gap-2 ml-auto">
-              <Users className="w-3.5 h-3.5 text-white/30" />
-              <span className="text-white/40 text-xs">Talent pool size shown</span>
+              <Users className="w-3.5 h-3.5 text-ink/65" />
+              <span className="text-ink/65 text-xs">Talent pool size shown</span>
             </div>
           </div>
         </motion.div>
@@ -327,11 +327,11 @@ function DemandHeatmapSection() {
   const levelStyle = (level: 'High' | 'Medium' | 'Low') => {
     switch (level) {
       case 'High':
-        return 'bg-[#C6FF34]/20 text-[#C6FF34] border-[#C6FF34]/30';
+        return 'bg-[#A8541F]/20 text-[#8A4316] border-[#A8541F]/30';
       case 'Medium':
-        return 'bg-yellow-500/15 text-yellow-400 border-yellow-500/25';
+        return 'bg-yellow-500/15 text-yellow-800 border-yellow-500/25';
       case 'Low':
-        return 'bg-white/[0.04] text-white/40 border-white/[0.08]';
+        return 'bg-ink/[0.04] text-ink/65 border-rule';
     }
   };
 
@@ -347,17 +347,17 @@ function DemandHeatmapSection() {
   };
 
   return (
-    <section className="py-20 bg-black">
+    <section className="py-20 bg-paper">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           className="mb-12"
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
         >
-          <span className="text-[#7E3BED] text-xs font-medium tracking-widest uppercase">Trends</span>
-          <h2 className="font-display text-3xl sm:text-4xl text-white mt-2">
+          <span className="text-[#0E5A47] text-xs font-medium tracking-widest uppercase">Trends</span>
+          <h2 className="font-display text-3xl sm:text-4xl text-ink mt-2">
             Talent Demand Heatmap
           </h2>
-          <p className="text-white/50 text-sm mt-2 max-w-lg">
+          <p className="text-ink/65 text-sm mt-2 max-w-lg">
             Demand intensity for each role across Africa&apos;s major regions. Updated monthly based on job postings.
           </p>
         </motion.div>
@@ -370,9 +370,9 @@ function DemandHeatmapSection() {
           <table className="w-full min-w-[500px]">
             <thead>
               <tr>
-                <th className="text-left text-white/40 text-xs font-medium pb-4 pr-4 w-40">Role</th>
+                <th className="text-left text-ink/65 text-xs font-medium pb-4 pr-4 w-40">Role</th>
                 {regions.map((region) => (
-                  <th key={region} className="text-center text-white/40 text-xs font-medium pb-4 px-3">
+                  <th key={region} className="text-center text-ink/65 text-xs font-medium pb-4 px-3">
                     <div className="flex items-center justify-center gap-1.5">
                       <Globe className="w-3 h-3" />
                       {region}
@@ -390,10 +390,10 @@ function DemandHeatmapSection() {
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true }}
-                  className="border-t border-white/[0.04]"
+                  className="border-t border-rule"
                 >
                   <td className="py-3.5 pr-4">
-                    <span className="text-white/80 text-sm font-medium">{role}</span>
+                    <span className="text-ink/80 text-sm font-medium">{role}</span>
                   </td>
                   {regions.map((region) => {
                     const level = getLevel(role, region);
@@ -414,19 +414,19 @@ function DemandHeatmapSection() {
           </table>
 
           {/* Legend */}
-          <div className="flex flex-wrap items-center gap-5 mt-6 pt-5 border-t border-white/[0.06]">
-            <span className="text-white/30 text-xs">Demand level:</span>
+          <div className="flex flex-wrap items-center gap-5 mt-6 pt-5 border-t border-rule">
+            <span className="text-ink/65 text-xs">Demand level:</span>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm bg-[#C6FF34]/40" />
-              <span className="text-white/50 text-xs">High</span>
+              <div className="w-3 h-3 rounded-sm bg-[#A8541F]/40" />
+              <span className="text-ink/65 text-xs">High</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm bg-yellow-500/30" />
-              <span className="text-white/50 text-xs">Medium</span>
+              <div className="w-3 h-3 rounded-sm bg-yellow-500/10" />
+              <span className="text-ink/65 text-xs">Medium</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm bg-white/[0.06]" />
-              <span className="text-white/50 text-xs">Low</span>
+              <div className="w-3 h-3 rounded-sm bg-ink/[0.06]" />
+              <span className="text-ink/65 text-xs">Low</span>
             </div>
           </div>
         </motion.div>
@@ -466,17 +466,17 @@ function CostComparisonSection() {
   }, [role, experience, country]);
 
   return (
-    <section className="py-20 bg-[#0A0A0A] border-y border-white/[0.04]">
+    <section className="py-20 bg-[#FFFFFF] border-y border-rule">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           className="mb-12"
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
         >
-          <span className="text-[#C6FF34] text-xs font-medium tracking-widest uppercase">Calculator</span>
-          <h2 className="font-display text-3xl sm:text-4xl text-white mt-2">
+          <span className="text-[#8A4316] text-xs font-medium tracking-widest uppercase">Calculator</span>
+          <h2 className="font-display text-3xl sm:text-4xl text-ink mt-2">
             Cost Comparison Tool
           </h2>
-          <p className="text-white/50 text-sm mt-2 max-w-lg">
+          <p className="text-ink/65 text-sm mt-2 max-w-lg">
             Estimate total hiring costs including benefits. Compare across countries and experience levels.
           </p>
         </motion.div>
@@ -488,60 +488,60 @@ function CostComparisonSection() {
             initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}
           >
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-                <Calculator className="w-5 h-5 text-[#C6FF34]" />
+              <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+                <Calculator className="w-5 h-5 text-[#8A4316]" />
               </div>
-              <h3 className="text-white font-semibold text-sm">Configure Hire</h3>
+              <h3 className="text-ink font-semibold text-sm">Configure Hire</h3>
             </div>
 
             {/* Role */}
             <div>
-              <label className="block text-white/50 text-xs font-medium mb-2">Role</label>
+              <label className="block text-ink/65 text-xs font-medium mb-2">Role</label>
               <div className="relative">
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full appearance-none bg-white/[0.05] border border-white/[0.12] rounded-xl px-4 py-3 pr-10 text-white text-sm focus:outline-none focus:border-[#C6FF34] cursor-pointer"
+                  className="w-full appearance-none bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 pr-10 text-ink text-sm focus:outline-none focus:border-[#A8541F] cursor-pointer"
                 >
                   {ROLES.map((r) => (
-                    <option key={r} value={r} className="bg-[#0A0A0A]">{r}</option>
+                    <option key={r} value={r} className="bg-[#FFFFFF]">{r}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none" />
               </div>
             </div>
 
             {/* Experience */}
             <div>
-              <label className="block text-white/50 text-xs font-medium mb-2">Experience Level</label>
+              <label className="block text-ink/65 text-xs font-medium mb-2">Experience Level</label>
               <div className="relative">
                 <select
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
-                  className="w-full appearance-none bg-white/[0.05] border border-white/[0.12] rounded-xl px-4 py-3 pr-10 text-white text-sm focus:outline-none focus:border-[#C6FF34] cursor-pointer"
+                  className="w-full appearance-none bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 pr-10 text-ink text-sm focus:outline-none focus:border-[#A8541F] cursor-pointer"
                 >
                   {EXPERIENCE_LEVELS.map((e) => (
-                    <option key={e} value={e} className="bg-[#0A0A0A]">{e}</option>
+                    <option key={e} value={e} className="bg-[#FFFFFF]">{e}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none" />
               </div>
             </div>
 
             {/* Country */}
             <div>
-              <label className="block text-white/50 text-xs font-medium mb-2">Country</label>
+              <label className="block text-ink/65 text-xs font-medium mb-2">Country</label>
               <div className="relative">
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full appearance-none bg-white/[0.05] border border-white/[0.12] rounded-xl px-4 py-3 pr-10 text-white text-sm focus:outline-none focus:border-[#C6FF34] cursor-pointer"
+                  className="w-full appearance-none bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 pr-10 text-ink text-sm focus:outline-none focus:border-[#A8541F] cursor-pointer"
                 >
                   {COUNTRIES.map((c) => (
-                    <option key={c} value={c} className="bg-[#0A0A0A]">{c}</option>
+                    <option key={c} value={c} className="bg-[#FFFFFF]">{c}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none" />
               </div>
             </div>
 
@@ -562,29 +562,29 @@ function CostComparisonSection() {
             {/* Summary Cards */}
             <div className="grid grid-cols-3 gap-4">
               <div className="glass rounded-xl p-4 text-center">
-                <DollarSign className="w-5 h-5 text-[#C6FF34] mx-auto mb-2" />
-                <p className="text-white/40 text-xs mb-1">Base Salary</p>
-                <p className="text-white text-lg font-bold">${result.baseSalary.toLocaleString()}</p>
-                <p className="text-white/30 text-[10px]">/month</p>
+                <DollarSign className="w-5 h-5 text-[#8A4316] mx-auto mb-2" />
+                <p className="text-ink/65 text-xs mb-1">Base Salary</p>
+                <p className="text-ink text-lg font-bold">${result.baseSalary.toLocaleString()}</p>
+                <p className="text-ink/65 text-[10px]">/month</p>
               </div>
               <div className="glass rounded-xl p-4 text-center">
-                <Users className="w-5 h-5 text-[#7E3BED] mx-auto mb-2" />
-                <p className="text-white/40 text-xs mb-1">Benefits</p>
-                <p className="text-white text-lg font-bold">${result.benefitsCost.toLocaleString()}</p>
-                <p className="text-white/30 text-[10px]">({Math.round((BENEFITS_MULTIPLIER[experience] || 0.2) * 100)}%)</p>
+                <Users className="w-5 h-5 text-[#0E5A47] mx-auto mb-2" />
+                <p className="text-ink/65 text-xs mb-1">Benefits</p>
+                <p className="text-ink text-lg font-bold">${result.benefitsCost.toLocaleString()}</p>
+                <p className="text-ink/65 text-[10px]">({Math.round((BENEFITS_MULTIPLIER[experience] || 0.2) * 100)}%)</p>
               </div>
-              <div className="glass rounded-xl p-4 text-center border-[#C6FF34]/30">
-                <DollarSign className="w-5 h-5 text-[#C6FF34] mx-auto mb-2" />
-                <p className="text-white/40 text-xs mb-1">Total Cost</p>
-                <p className="text-[#C6FF34] text-lg font-bold">${result.totalCost.toLocaleString()}</p>
-                <p className="text-white/30 text-[10px]">/month</p>
+              <div className="glass rounded-xl p-4 text-center border-[#A8541F]/30">
+                <DollarSign className="w-5 h-5 text-[#8A4316] mx-auto mb-2" />
+                <p className="text-ink/65 text-xs mb-1">Total Cost</p>
+                <p className="text-[#8A4316] text-lg font-bold">${result.totalCost.toLocaleString()}</p>
+                <p className="text-ink/65 text-[10px]">/month</p>
               </div>
             </div>
 
             {/* Comparison Table */}
             <div className="glass rounded-2xl p-6">
-              <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#7E3BED]" />
+              <h3 className="text-ink font-semibold text-sm mb-4 flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#0E5A47]" />
                 Compared to Other Countries
               </h3>
               <div className="space-y-3">
@@ -604,22 +604,22 @@ function CostComparisonSection() {
                       viewport={{ once: true }}
                       className="flex items-center gap-3"
                     >
-                      <span className="text-white/60 text-xs w-28 sm:w-32 shrink-0 truncate">{comp.country}</span>
-                      <div className="flex-1 h-7 bg-white/[0.03] rounded-md overflow-hidden">
+                      <span className="text-ink/65 text-xs w-28 sm:w-32 shrink-0 truncate">{comp.country}</span>
+                      <div className="flex-1 h-7 bg-ink/[0.03] rounded-md overflow-hidden">
                         <motion.div
-                          className={`h-full rounded-md flex items-center px-2 ${isCheaper ? 'bg-[#7E3BED]/30' : 'bg-[#C6FF34]/20'}`}
+                          className={`h-full rounded-md flex items-center px-2 ${isCheaper ? 'bg-[#0E5A47]/30' : 'bg-[#A8541F]/20'}`}
                           initial={{ width: 0 }}
                           whileInView={{ width: `${Math.max(widthPercent, 15)}%` }}
                           viewport={{ once: true }}
                           transition={{ duration: 0.6, delay: i * 0.05, ease: [0.19, 1, 0.22, 1] }}
                         >
-                          <span className="text-white text-xs font-semibold whitespace-nowrap">
+                          <span className="text-ink text-xs font-semibold whitespace-nowrap">
                             ${comp.total.toLocaleString()}
                           </span>
                         </motion.div>
                       </div>
                       <span
-                        className={`text-xs font-medium w-16 text-right shrink-0 ${isCheaper ? 'text-[#7E3BED]' : 'text-[#C6FF34]'}`}
+                        className={`text-xs font-medium w-16 text-right shrink-0 ${isCheaper ? 'text-[#0E5A47]' : 'text-[#8A4316]'}`}
                       >
                         {isCheaper ? `${comp.percent}% cheaper` : `${comp.percent}% more`}
                       </span>
@@ -629,9 +629,9 @@ function CostComparisonSection() {
               </div>
 
               {/* Annual estimate */}
-              <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between">
-                <span className="text-white/40 text-xs">Annual estimate</span>
-                <span className="text-white text-sm font-bold">${(result.totalCost * 12).toLocaleString()}/year</span>
+              <div className="mt-5 pt-4 border-t border-rule flex items-center justify-between">
+                <span className="text-ink/65 text-xs">Annual estimate</span>
+                <span className="text-ink text-sm font-bold">${(result.totalCost * 12).toLocaleString()}/year</span>
               </div>
             </div>
           </motion.div>

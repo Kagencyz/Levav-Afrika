@@ -108,15 +108,15 @@ function PostCard({
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C6FF34]/25 to-[#7E3BED]/25 flex items-center justify-center text-xs font-bold text-[#C6FF34] shrink-0 font-body">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
             {post.authorInitials}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold text-white truncate font-body">{post.authorName}</span>
-              {post.verified && <BadgeCheck size={14} className="text-[#C6FF34] shrink-0" />}
+              <span className="text-sm font-semibold text-ink truncate font-body">{post.authorName}</span>
+              {post.verified && <BadgeCheck size={14} className="text-[#8A4316] shrink-0" />}
             </div>
-            <span className="text-xs text-white/40 font-body">
+            <span className="text-xs text-ink/65 font-body">
               {post.authorMeta} · {timeAgo(post.createdAt)}
             </span>
           </div>
@@ -126,8 +126,8 @@ function PostCard({
             onClick={() => onToggleFollow(post.authorId)}
             className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all font-body ${
               isFollowing
-                ? 'bg-white/[0.05] border border-white/[0.08] text-white/60 hover:text-white'
-                : 'bg-[#C6FF34]/10 border border-[#C6FF34]/25 text-[#C6FF34] hover:bg-[#C6FF34]/20'
+                ? 'bg-ink/[0.05] border border-rule text-ink/65 hover:text-ink'
+                : 'bg-[#A8541F]/10 border border-[#A8541F]/25 text-[#8A4316] hover:bg-[#A8541F]/20'
             }`}
           >
             {isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
@@ -136,35 +136,35 @@ function PostCard({
         )}
       </div>
 
-      <p className="text-sm text-white/75 leading-relaxed mb-3 whitespace-pre-wrap font-body">{post.body}</p>
+      <p className="text-sm text-ink/75 leading-relaxed mb-3 whitespace-pre-wrap font-body">{post.body}</p>
 
       {(post.tag || post.moodIcon) && (
         <div className="flex flex-wrap items-center gap-2 mb-3">
           {post.moodIcon && MOOD_MAP[post.moodIcon] && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#C6FF34] bg-[#C6FF34]/10 border border-[#C6FF34]/25 rounded-md px-2 py-0.5">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#8A4316] bg-[#A8541F]/10 border border-[#A8541F]/25 rounded-md px-2 py-0.5">
               {React.createElement(MOOD_MAP[post.moodIcon].icon, { size: 11 })}
               {MOOD_MAP[post.moodIcon].label}
             </span>
           )}
           {post.tag && (
-            <span className="inline-block text-[10px] font-medium uppercase tracking-wider text-[#7E3BED] bg-[#7E3BED]/10 border border-[#7E3BED]/25 rounded-md px-2 py-0.5">
+            <span className="inline-block text-[10px] font-medium uppercase tracking-wider text-[#0E5A47] bg-[#0E5A47]/10 border border-[#0E5A47]/25 rounded-md px-2 py-0.5">
               {post.tag}
             </span>
           )}
         </div>
       )}
 
-      <div className="flex items-center gap-5 text-white/40 text-xs border-t border-white/[0.06] pt-3">
+      <div className="flex items-center gap-5 text-ink/65 text-xs border-t border-rule pt-3">
         <button
           onClick={() => onToggleLike(post.id)}
-          className={`inline-flex items-center gap-1.5 transition-colors font-body ${liked ? 'text-[#C6FF34]' : 'hover:text-white/70'}`}
+          className={`inline-flex items-center gap-1.5 transition-colors font-body ${liked ? 'text-[#8A4316]' : 'hover:text-ink/70'}`}
         >
-          <Heart size={14} fill={liked ? '#C6FF34' : 'none'} />
+          <Heart size={14} fill={liked ? '#A8541F' : 'none'} />
           {post.likedBy.length}
         </button>
         <button
           onClick={() => setCommentsOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 hover:text-white/70 transition-colors font-body"
+          className="inline-flex items-center gap-1.5 hover:text-ink/70 transition-colors font-body"
         >
           <MessageCircle size={14} />
           {post.comments.length}
@@ -183,12 +183,12 @@ function PostCard({
             <div className="mt-4 space-y-3">
               {post.comments.map((c) => (
                 <div key={c.id} className="flex items-start gap-2.5">
-                  <div className="w-7 h-7 rounded-full bg-white/[0.06] flex items-center justify-center text-[10px] font-bold text-white/60 shrink-0 font-body">
+                  <div className="w-7 h-7 rounded-full bg-ink/[0.06] flex items-center justify-center text-[10px] font-bold text-ink/65 shrink-0 font-body">
                     {c.authorName.charAt(0)}
                   </div>
-                  <div className="min-w-0 bg-white/[0.03] border border-white/[0.06] rounded-xl px-3 py-2 flex-1">
-                    <span className="text-xs font-semibold text-white font-body">{c.authorName}</span>
-                    <p className="text-xs text-white/60 font-body">{c.body}</p>
+                  <div className="min-w-0 bg-ink/[0.03] border border-rule rounded-xl px-3 py-2 flex-1">
+                    <span className="text-xs font-semibold text-ink font-body">{c.authorName}</span>
+                    <p className="text-xs text-ink/65 font-body">{c.body}</p>
                   </div>
                 </div>
               ))}
@@ -198,11 +198,11 @@ function PostCard({
                   onValueChange={setCommentDraft}
                   placeholder="Write a comment..."
                   rows={1}
-                  className="flex-1 px-3 py-2 bg-white/[0.03] border border-white/[0.06] rounded-lg text-xs text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 resize-none transition-colors font-body"
+                  className="flex-1 px-3 py-2 bg-ink/[0.03] border border-rule rounded-lg text-xs text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 resize-none transition-colors font-body"
                 />
                 <button
                   onClick={submitComment}
-                  className="p-2 bg-[#C6FF34] text-black rounded-lg hover:bg-[#d4ff5c] transition-all shrink-0"
+                  className="p-2 bg-[#A8541F] text-white rounded-lg hover:bg-[#8A4316] transition-all shrink-0"
                 >
                   <Send size={13} />
                 </button>
@@ -295,18 +295,18 @@ export default function Feed() {
   }, [postBody, postMood, postTag, myId, myName]);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[#FFFFFF] text-ink">
       <section className="relative overflow-hidden pt-12 pb-6 px-4 sm:px-6 lg:px-8">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full bg-[#C6FF34]/[0.03] blur-[120px] pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full bg-[#A8541F]/[0.03] blur-[120px] pointer-events-none" />
         <div className="max-w-4xl mx-auto relative z-10">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#C6FF34] mb-3 font-body">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A4316] mb-3 font-body">
             <Globe size={14} />
             The Community
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2 leading-tight font-display">
+          <h1 className="text-3xl sm:text-4xl font-bold text-ink mb-2 leading-tight font-display">
             Real work. Real people. <span className="gradient-text">Real Africa.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A0A0A0] max-w-xl leading-relaxed font-body">
+          <p className="text-sm sm:text-base text-[#5E584F] max-w-xl leading-relaxed font-body">
             Follow the people building alongside you, share your own progress, and see verified wins from across the continent.
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function Feed() {
         {/* Composer */}
         <div className="glass rounded-2xl p-5 mb-6">
           <div className="flex items-start gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C6FF34]/25 to-[#7E3BED]/25 flex items-center justify-center text-xs font-bold text-[#C6FF34] shrink-0 font-body">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
               {myName.charAt(0).toUpperCase()}
             </div>
             <StableTextarea
@@ -324,7 +324,7 @@ export default function Feed() {
               onValueChange={setPostBody}
               placeholder="Share a win, a lesson, or what you're working on..."
               rows={2}
-              className="flex-1 px-3 py-2 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 resize-none transition-colors font-body"
+              className="flex-1 px-3 py-2 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 resize-none transition-colors font-body"
             />
           </div>
 
@@ -339,22 +339,22 @@ export default function Feed() {
                 onClick={() => setPostMood(postMood === mood.key ? undefined : mood.key)}
                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
                   postMood === mood.key
-                    ? 'bg-[#C6FF34]/20 border border-[#C6FF34]/40 text-[#C6FF34]'
-                    : 'bg-white/[0.03] border border-white/[0.06] text-[#A0A0A0] hover:bg-white/[0.06] hover:text-white'
+                    ? 'bg-[#A8541F]/20 border border-[#A8541F]/40 text-[#8A4316]'
+                    : 'bg-ink/[0.03] border border-rule text-[#5E584F] hover:bg-ink/[0.06] hover:text-ink'
                 }`}
               >
                 <mood.icon size={15} strokeWidth={2} />
               </button>
             ))}
-            <span className="w-px h-5 bg-white/[0.08] mx-1" />
+            <span className="w-px h-5 bg-ink/[0.08] mx-1" />
             {POST_TAGS.map((tag) => (
               <button
                 key={tag}
                 onClick={() => setPostTag(postTag === tag ? undefined : tag)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all font-body ${
                   postTag === tag
-                    ? 'bg-[#7E3BED]/20 border border-[#7E3BED]/40 text-[#A070F0]'
-                    : 'bg-white/[0.03] border border-white/[0.06] text-[#A0A0A0] hover:text-white'
+                    ? 'bg-[#0E5A47]/20 border border-[#0E5A47]/40 text-[#0B4A3A]'
+                    : 'bg-ink/[0.03] border border-rule text-[#5E584F] hover:text-ink'
                 }`}
               >
                 {tag}
@@ -366,7 +366,7 @@ export default function Feed() {
             <button
               onClick={handlePost}
               disabled={!postBody.trim()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-semibold hover:bg-[#d4ff5c] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-body"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-semibold hover:bg-[#8A4316] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-body"
             >
               <Send size={14} />
               Post
@@ -385,8 +385,8 @@ export default function Feed() {
                   onClick={() => setFilterTab(tab)}
                   className={`px-4 py-2 rounded-xl text-sm font-medium transition-all font-body ${
                     filterTab === tab
-                      ? 'bg-[#C6FF34] text-black'
-                      : 'bg-white/[0.03] border border-white/[0.06] text-[#A0A0A0] hover:text-white hover:bg-white/[0.06]'
+                      ? 'bg-[#A8541F] text-white'
+                      : 'bg-ink/[0.03] border border-rule text-[#5E584F] hover:text-ink hover:bg-ink/[0.06]'
                   }`}
                 >
                   {tab === 'for-you' ? 'For You' : 'Following'}
@@ -410,11 +410,11 @@ export default function Feed() {
                 ))
               ) : (
                 <div className="text-center py-16 px-6">
-                  <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-[#666666] mx-auto mb-4">
+                  <div className="w-16 h-16 rounded-2xl bg-ink/[0.03] border border-rule flex items-center justify-center text-[#5E584F] mx-auto mb-4">
                     <Sparkles size={28} />
                   </div>
-                  <h3 className="text-white font-semibold text-lg mb-2 font-display">Nobody here yet</h3>
-                  <p className="text-[#666666] text-sm max-w-sm mx-auto font-body">
+                  <h3 className="text-ink font-semibold text-lg mb-2 font-display">Nobody here yet</h3>
+                  <p className="text-[#5E584F] text-sm max-w-sm mx-auto font-body">
                     Follow a few people from "For You" to build your feed.
                   </p>
                 </div>
@@ -425,26 +425,26 @@ export default function Feed() {
           {/* Sidebar */}
           <div className="lg:col-span-1">
             <div className="glass rounded-2xl p-5 sticky top-24">
-              <h3 className="text-sm font-semibold text-white font-display mb-4">People to Follow</h3>
+              <h3 className="text-sm font-semibold text-ink font-display mb-4">People to Follow</h3>
               <div className="space-y-3">
                 {suggestedAuthors.map((author) => {
                   const isFollowing = following.includes(author.authorId);
                   return (
                     <div key={author.authorId} className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#C6FF34]/25 to-[#7E3BED]/25 flex items-center justify-center text-[11px] font-bold text-[#C6FF34] shrink-0 font-body">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-[11px] font-bold text-[#8A4316] shrink-0 font-body">
                         {author.authorInitials}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
-                          <span className="text-xs font-semibold text-white truncate font-body">{author.authorName}</span>
-                          {author.verified && <BadgeCheck size={11} className="text-[#C6FF34] shrink-0" />}
+                          <span className="text-xs font-semibold text-ink truncate font-body">{author.authorName}</span>
+                          {author.verified && <BadgeCheck size={11} className="text-[#8A4316] shrink-0" />}
                         </div>
-                        <span className="text-[10px] text-white/40 truncate block font-body">{author.authorMeta}</span>
+                        <span className="text-[10px] text-ink/65 truncate block font-body">{author.authorMeta}</span>
                       </div>
                       <button
                         onClick={() => handleToggleFollow(author.authorId)}
                         className={`shrink-0 p-1.5 rounded-lg transition-all ${
-                          isFollowing ? 'bg-white/[0.05] text-white/60' : 'bg-[#C6FF34]/10 text-[#C6FF34] hover:bg-[#C6FF34]/20'
+                          isFollowing ? 'bg-ink/[0.05] text-ink/65' : 'bg-[#A8541F]/10 text-[#8A4316] hover:bg-[#A8541F]/20'
                         }`}
                       >
                         {isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}

@@ -242,13 +242,13 @@ export default function Auth() {
       >
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] mb-4">
-            <Sparkles size={20} className="text-black" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] mb-4">
+            <Sparkles size={20} className="text-ink" />
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">
+          <h1 className="text-2xl font-bold text-ink mb-2">
             {mode === 'login' ? t('auth.talent.signin.title') : intent === 'employer' ? t('auth.employer.signup.title') : t('auth.talent.signup.title')}
           </h1>
-          <p className="text-sm text-[#A0A0A0]">
+          <p className="text-sm text-[#5E584F]">
             {mode === 'login'
               ? t('auth.talent.signin.subtitle')
               : intent === 'employer'
@@ -260,10 +260,10 @@ export default function Auth() {
         <GlassCard className="p-6 sm:p-8" hover={false}>
           {confirmationEmail ? (
             <div className="text-center space-y-5" aria-live="polite">
-              <MailCheck className="w-12 h-12 text-[#C6FF34] mx-auto" />
+              <MailCheck className="w-12 h-12 text-[#8A4316] mx-auto" />
               <div>
-                <h2 className="text-xl font-semibold text-white">{t('auth.verify.heading')}</h2>
-                <p className="text-sm text-white/60 mt-2">
+                <h2 className="text-xl font-semibold text-ink">{t('auth.verify.heading')}</h2>
+                <p className="text-sm text-ink/65 mt-2">
                   {t('auth.verify.sentto', { email: confirmationEmail })}
                 </p>
               </div>
@@ -288,7 +288,7 @@ export default function Auth() {
               <button
                 type="button"
                 onClick={() => { setConfirmationEmail(null); setMode('login'); }}
-                className="text-sm text-white/60 hover:text-white"
+                className="text-sm text-ink/65 hover:text-ink"
               >
                 {t('auth.verify.action.signin')}
               </button>
@@ -307,7 +307,7 @@ export default function Auth() {
               {mode === 'signup' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-white mb-2">
+                    <label className="block text-sm font-medium text-ink mb-2">
                       {t('auth.field.firstname')}
                     </label>
                     <StableInput
@@ -318,14 +318,14 @@ export default function Auth() {
                         if (errors.firstName) setErrors((prev) => { const n = { ...prev }; delete n.firstName; return n; });
                       }}
                       maxLength={MAX_NAME_LENGTH}
-                      className={`w-full px-4 py-3 bg-white/[0.03] border rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors ${errors.firstName ? 'border-red-400/50 focus:border-red-400' : 'border-white/[0.06]'}`}
+                      className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.firstName ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
                     />
                     {errors.firstName && (
-                      <p className="text-red-400 text-xs mt-1.5">{errors.firstName}</p>
+                      <p className="text-red-800 text-xs mt-1.5">{errors.firstName}</p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-white mb-2">
+                    <label className="block text-sm font-medium text-ink mb-2">
                       {t('auth.field.lastname')}
                     </label>
                     <StableInput
@@ -336,17 +336,17 @@ export default function Auth() {
                         if (errors.lastName) setErrors((prev) => { const n = { ...prev }; delete n.lastName; return n; });
                       }}
                       maxLength={MAX_NAME_LENGTH}
-                      className={`w-full px-4 py-3 bg-white/[0.03] border rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors ${errors.lastName ? 'border-red-400/50 focus:border-red-400' : 'border-white/[0.06]'}`}
+                      className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.lastName ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
                     />
                     {errors.lastName && (
-                      <p className="text-red-400 text-xs mt-1.5">{errors.lastName}</p>
+                      <p className="text-red-800 text-xs mt-1.5">{errors.lastName}</p>
                     )}
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-white mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   {t('auth.field.email')}
                 </label>
                 <StableInput
@@ -358,15 +358,15 @@ export default function Auth() {
                   }}
                   placeholder={t('auth.placeholder.email')}
                   maxLength={MAX_EMAIL_LENGTH}
-                  className={`w-full px-4 py-3 bg-white/[0.03] border rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors ${errors.email ? 'border-red-400/50 focus:border-red-400' : 'border-white/[0.06]'}`}
+                  className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.email ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
                 />
                 {errors.email && (
-                  <p className="text-red-400 text-xs mt-1.5">{errors.email}</p>
+                  <p className="text-red-800 text-xs mt-1.5">{errors.email}</p>
                 )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-white mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   {t('auth.field.password')}
                 </label>
                 <div className="relative">
@@ -380,24 +380,24 @@ export default function Auth() {
                     placeholder={t('auth.placeholder.password')}
                     minLength={6}
                     maxLength={MAX_PASSWORD_LENGTH}
-                    className={`w-full px-4 py-3 pr-12 bg-white/[0.03] border rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors ${errors.password ? 'border-red-400/50 focus:border-red-400' : 'border-white/[0.06]'}`}
+                    className={`w-full px-4 py-3 pr-12 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.password ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#666666] hover:text-[#A0A0A0] transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E584F] hover:text-[#5E584F] transition-colors"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-red-400 text-xs mt-1.5">{errors.password}</p>
+                  <p className="text-red-800 text-xs mt-1.5">{errors.password}</p>
                 )}
               </div>
 
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-sm font-medium text-white mb-2">
+                  <label className="block text-sm font-medium text-ink mb-2">
                     {t('auth.field.confirmpassword')}
                   </label>
                   <div className="relative">
@@ -411,31 +411,31 @@ export default function Auth() {
                       placeholder={t('auth.placeholder.confirmpassword')}
                       minLength={6}
                       maxLength={MAX_PASSWORD_LENGTH}
-                      className={`w-full px-4 py-3 pr-12 bg-white/[0.03] border rounded-xl text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/50 transition-colors ${errors.confirmPassword ? 'border-red-400/50 focus:border-red-400' : 'border-white/[0.06]'}`}
+                      className={`w-full px-4 py-3 pr-12 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.confirmPassword ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#666666] hover:text-[#A0A0A0] transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E584F] hover:text-[#5E584F] transition-colors"
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="text-red-400 text-xs mt-1.5">{errors.confirmPassword}</p>
+                    <p className="text-red-800 text-xs mt-1.5">{errors.confirmPassword}</p>
                   )}
                 </div>
               )}
 
               {mode === 'signup' && (
-                <p className="text-xs text-white/40 leading-relaxed">
+                <p className="text-xs text-ink/65 leading-relaxed">
                   {t('auth.signup.subtitle')}
                 </p>
               )}
 
               {/* Rate limit warning */}
               {isRateLimited && (
-                <p className="text-red-400 text-xs text-center">
+                <p className="text-red-800 text-xs text-center">
                   {t('auth.throttle.message', { seconds: rateLimitCountdown })}
                 </p>
               )}
@@ -461,12 +461,12 @@ export default function Auth() {
           )}
 
           {/* Toggle */}
-          {!confirmationEmail && <div className="mt-6 pt-6 border-t border-white/[0.06] text-center">
-            <p className="text-sm text-[#A0A0A0]">
+          {!confirmationEmail && <div className="mt-6 pt-6 border-t border-rule text-center">
+            <p className="text-sm text-[#5E584F]">
               {mode === 'login' ? t('auth.switch.tosignup.prompt') : t('auth.switch.tosignin.prompt')}{' '}
               <button
                 onClick={toggleMode}
-                className="text-[#C6FF34] font-medium hover:underline"
+                className="text-[#8A4316] font-medium hover:underline"
               >
                 {mode === 'login' ? t('auth.switch.tosignup.action') : t('auth.switch.tosignin.action')}
               </button>

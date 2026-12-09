@@ -132,7 +132,7 @@ export default function JobDetail() {
     return (
       <PageShell narrow>
         <div className="flex justify-center py-24" role="status">
-          <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
           <span className="sr-only">{t('global.state.loading')}</span>
         </div>
       </PageShell>
@@ -149,7 +149,7 @@ export default function JobDetail() {
     if (data.applyMethod === 'levav') {
       if (data.viewer?.applicationStatus) {
         return (
-          <p className="rounded-xl border border-[#C6FF34]/30 px-4 py-3 text-sm text-[#C6FF34]">
+          <p className="rounded-xl border border-[#A8541F]/30 px-4 py-3 text-sm text-[#8A4316]">
             {t('jobs.detail.applied', { status: label('jobs.application.status', data.viewer.applicationStatus) })}
           </p>
         );
@@ -190,41 +190,41 @@ export default function JobDetail() {
 
   return (
     <PageShell narrow>
-      <Link to="/opportunities" className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-white/60 hover:text-white">
+      <Link to="/opportunities" className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-ink/65 hover:text-ink">
         <ArrowLeft size={16} aria-hidden="true" /> {t('jobs.detail.back')}
       </Link>
 
       {!data.isOpen && (
-        <div className="mb-6 rounded-xl border border-white/[0.14] bg-white/[0.04] p-4" role="status">
-          <p className="font-medium text-white">
+        <div className="mb-6 rounded-xl border border-ink/[0.14] bg-ink/[0.04] p-4" role="status">
+          <p className="font-medium text-ink">
             {data.canManage ? label('jobs.status', data.status) : t('jobs.detail.closed.title')}
           </p>
-          {!data.canManage && <p className="mt-1 text-sm text-white/60">{t('jobs.detail.closed.body')}</p>}
+          {!data.canManage && <p className="mt-1 text-sm text-ink/65">{t('jobs.detail.closed.body')}</p>}
         </div>
       )}
 
       <article>
-        <header className="border-b border-white/[0.08] pb-6">
-          <h1 className="font-display text-3xl leading-tight text-white sm:text-4xl">{data.title}</h1>
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-white/70">
+        <header className="border-b border-rule pb-6">
+          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{data.title}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink/70">
             <span className="inline-flex items-center gap-1.5"><Building2 size={16} aria-hidden="true" /> {data.employerName}</span>
             {data.employerVerified && (
-              <span className="inline-flex items-center gap-1 text-sm text-[#C6FF34]">
+              <span className="inline-flex items-center gap-1 text-sm text-[#8A4316]">
                 <BadgeCheck size={16} aria-hidden="true" /> {t('jobs.card.verified')}
               </span>
             )}
           </p>
-          <p className="mt-4 text-xl font-medium text-white">
-            {salary ?? <span className="text-base font-normal text-white/40">{t('jobs.card.salary.notStated')}</span>}
+          <p className="mt-4 text-xl font-medium text-ink">
+            {salary ?? <span className="text-base font-normal text-ink/65">{t('jobs.card.salary.notStated')}</span>}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-sm text-white/70">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1"><MapPin size={14} aria-hidden="true" /> {locationLabel(data)}</span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1">{label('jobs.workMode', data.workMode)}</span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1">{label('jobs.type', data.employmentType)}</span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1">{label('jobs.seniority', data.seniority)}</span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1">{label('jobs.category', data.category)}</span>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm text-ink/70">
+            <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-3 py-1"><MapPin size={14} aria-hidden="true" /> {locationLabel(data)}</span>
+            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.workMode', data.workMode)}</span>
+            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.type', data.employmentType)}</span>
+            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.seniority', data.seniority)}</span>
+            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.category', data.category)}</span>
           </div>
-          <p className="mt-3 text-sm text-white/40">
+          <p className="mt-3 text-sm text-ink/65">
             {postedLabel(data.publishedAt)}
             {data.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(data.closesAt) })}` : ''}
           </p>
@@ -258,16 +258,16 @@ export default function JobDetail() {
             )}
           </div>
           {data.stats && (
-            <p className="mt-3 text-sm text-white/50">
+            <p className="mt-3 text-sm text-ink/65">
               {t('jobs.detail.stats', { views: data.stats.viewCount, clicks: data.stats.applyClickCount })}
             </p>
           )}
         </header>
 
         {data.source === 'curated' && data.sourceUrl && (
-          <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-sm text-white/60">
+          <div className="mt-6 rounded-xl border border-rule bg-ink/[0.02] p-4 text-sm text-ink/65">
             <p>
-              <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-white underline underline-offset-4 hover:text-[#C6FF34]">
+              <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-ink underline underline-offset-4 hover:text-[#8A4316]">
                 {t('jobs.detail.source', { source: data.sourceName ?? data.sourceUrl })}
               </a>
             </p>
@@ -276,23 +276,23 @@ export default function JobDetail() {
         )}
 
         <section className="mt-8">
-          <h2 className="font-display text-xl text-white">{t('jobs.detail.about')}</h2>
-          <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-white/75">{data.description}</div>
+          <h2 className="font-display text-xl text-ink">{t('jobs.detail.about')}</h2>
+          <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.description}</div>
         </section>
 
         {data.requirements && (
           <section className="mt-8">
-            <h2 className="font-display text-xl text-white">{t('jobs.detail.requirements')}</h2>
-            <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-white/75">{data.requirements}</div>
+            <h2 className="font-display text-xl text-ink">{t('jobs.detail.requirements')}</h2>
+            <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.requirements}</div>
           </section>
         )}
 
         {data.skills.length > 0 && (
           <section className="mt-8">
-            <h2 className="font-display text-xl text-white">{t('jobs.detail.skills')}</h2>
+            <h2 className="font-display text-xl text-ink">{t('jobs.detail.skills')}</h2>
             <ul className="mt-3 flex flex-wrap gap-2">
               {data.skills.map((skill) => (
-                <li key={skill} className="rounded-full border border-white/[0.12] px-3 py-1 text-sm text-white/80">{skill}</li>
+                <li key={skill} className="rounded-full border border-rule px-3 py-1 text-sm text-ink/80">{skill}</li>
               ))}
             </ul>
           </section>
@@ -300,16 +300,16 @@ export default function JobDetail() {
 
         {data.organizationDescription && (
           <section className="mt-8">
-            <h2 className="font-display text-xl text-white">{t('jobs.detail.employer')}</h2>
-            <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-white/75">{data.organizationDescription}</p>
+            <h2 className="font-display text-xl text-ink">{t('jobs.detail.employer')}</h2>
+            <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.organizationDescription}</p>
           </section>
         )}
 
-        <aside className="mt-10 flex gap-3 rounded-xl border border-amber-300/30 bg-amber-300/[0.05] p-4 text-sm text-amber-100/90">
+        <aside className="mt-10 flex gap-3 rounded-xl border border-amber-300/30 bg-amber-300/[0.05] p-4 text-sm text-amber-900">
           <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             {t('jobs.detail.safety')}{' '}
-            <Link to="/contact" className="underline underline-offset-4 hover:text-white">{t('jobs.detail.report')}</Link>
+            <Link to="/contact" className="underline underline-offset-4 hover:text-ink">{t('jobs.detail.report')}</Link>
           </p>
         </aside>
       </article>

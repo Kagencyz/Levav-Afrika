@@ -92,12 +92,12 @@ const contentVariants = {
 
 // ─── Input Styling Classes ───────────────────────────────
 const inputBaseClass =
-  'w-full px-4 py-3 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body';
+  'w-full px-4 py-3 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
 
 const selectBaseClass =
-  'w-full px-4 py-3 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
+  'w-full px-4 py-3 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
 
-const labelBaseClass = 'block text-white/70 text-sm font-medium mb-2 font-body';
+const labelBaseClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
 
 // ─── Helper: localStorage keys ───────────────────────────
 const LS_PROFILE = 'settings_profile';
@@ -304,20 +304,20 @@ export default function Settings() {
       >
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-            <User size={18} className="text-[#C6FF34]" />
+          <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+            <User size={18} className="text-[#8A4316]" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white font-display">Profile Settings</h2>
-            <p className="text-xs text-white/40">Manage your public profile</p>
+            <h2 className="text-lg font-semibold text-ink font-display">Profile Settings</h2>
+            <p className="text-xs text-ink/65">Manage your public profile</p>
           </div>
         </div>
 
         {/* Avatar URL + Preview */}
-        <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-ink/[0.03] border border-rule rounded-xl p-4">
           <label className={labelBaseClass}>Profile Photo</label>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-white/[0.05] border border-white/[0.1] flex items-center justify-center flex-shrink-0 overflow-hidden">
+            <div className="w-16 h-16 rounded-full bg-ink/[0.05] border border-rule flex items-center justify-center flex-shrink-0 overflow-hidden">
               {profile.avatar ? (
                 <img
                   src={profile.avatar}
@@ -328,12 +328,12 @@ export default function Settings() {
                   }}
                 />
               ) : (
-                <Camera size={24} className="text-white/30" />
+                <Camera size={24} className="text-ink/65" />
               )}
             </div>
             <div className="flex-1">
               <div className="relative">
-                <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+                <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
                 <StableInput
                   type="url"
                   inputMode="url"
@@ -376,7 +376,7 @@ export default function Settings() {
         <div>
           <label className={labelBaseClass}>Location</label>
           <div className="relative">
-            <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+            <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
             <StableInput
               type="text"
               value={profile.location}
@@ -397,16 +397,16 @@ export default function Settings() {
               onChange={(e) => updateProfile('category', e.target.value)}
               className={selectBaseClass}
             >
-              <option value="" className="bg-[#0A0A0A] text-white/40">
+              <option value="" className="bg-[#FFFFFF] text-ink/65">
                 Select your category
               </option>
               {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#0A0A0A] text-white">
+                <option key={cat} value={cat} className="bg-[#FFFFFF] text-ink">
                   {cat}
                 </option>
               ))}
             </StableSelect>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
               <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
                 <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -426,13 +426,13 @@ export default function Settings() {
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.8 }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C6FF34]/10 border border-[#C6FF34]/30 text-[#C6FF34] text-sm font-medium"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#A8541F]/10 border border-[#A8541F]/30 text-[#8A4316] text-sm font-medium"
                   >
                     {skill}
                     <button
                       type="button"
                       onClick={() => removeSkill(skill)}
-                      className="hover:bg-[#C6FF34]/20 rounded-full p-0.5 transition-colors"
+                      className="hover:bg-[#A8541F]/20 rounded-full p-0.5 transition-colors"
                     >
                       <X size={12} strokeWidth={2.5} />
                     </button>
@@ -459,7 +459,7 @@ export default function Settings() {
               type="button"
               onClick={addSkill}
               disabled={!skillInput.trim()}
-              className="px-4 py-3 bg-[#C6FF34] text-black rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
+              className="px-4 py-3 bg-[#A8541F] text-white rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
               whileTap={{ scale: 0.95 }}
             >
               <Plus size={16} />
@@ -495,30 +495,30 @@ export default function Settings() {
       >
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-            <Lock size={18} className="text-[#C6FF34]" />
+          <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+            <Lock size={18} className="text-[#8A4316]" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white font-display">Account Settings</h2>
-            <p className="text-xs text-white/40">Manage your account security</p>
+            <h2 className="text-lg font-semibold text-ink font-display">Account Settings</h2>
+            <p className="text-xs text-ink/65">Manage your account security</p>
           </div>
         </div>
 
         {/* Email Display */}
-        <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-ink/[0.03] border border-rule rounded-xl p-4">
           <label className={labelBaseClass}>Email Address</label>
           <div className="flex items-center gap-3">
-            <Mail size={16} className="text-white/40" />
-            <span className="text-white text-sm">{user?.email || 'Not available'}</span>
+            <Mail size={16} className="text-ink/65" />
+            <span className="text-ink text-sm">{user?.email || 'Not available'}</span>
           </div>
-          <p className="text-white/30 text-xs mt-1.5">Email cannot be changed</p>
+          <p className="text-ink/65 text-xs mt-1.5">Email cannot be changed</p>
         </div>
 
         {/* Change Password */}
-        <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-4">
+        <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 space-y-4">
           <div className="flex items-center gap-2 mb-2">
-            <Lock size={16} className="text-white/40" />
-            <h3 className="text-sm font-semibold text-white font-display">Change Password</h3>
+            <Lock size={16} className="text-ink/65" />
+            <h3 className="text-sm font-semibold text-ink font-display">Change Password</h3>
           </div>
 
           <div>
@@ -572,16 +572,16 @@ export default function Settings() {
         {/* Delete Account */}
         <div className="bg-red-500/[0.03] border border-red-500/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Trash2 size={16} className="text-red-400" />
-            <h3 className="text-sm font-semibold text-red-400 font-display">Delete Account</h3>
+            <Trash2 size={16} className="text-red-800" />
+            <h3 className="text-sm font-semibold text-red-800 font-display">Delete Account</h3>
           </div>
-          <p className="text-white/40 text-xs">
+          <p className="text-ink/65 text-xs">
             Once deleted, your account and all associated data will be permanently removed. This action cannot be undone.
           </p>
           <motion.button
             type="button"
             onClick={deleteAccount}
-            className="w-full py-3 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-red-500/20 transition-colors"
+            className="w-full py-3 bg-red-500/10 border border-red-500/30 text-red-800 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-red-500/10 transition-colors"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -605,12 +605,12 @@ export default function Settings() {
       >
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-            <Bell size={18} className="text-[#C6FF34]" />
+          <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+            <Bell size={18} className="text-[#8A4316]" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white font-display">Notifications</h2>
-            <p className="text-xs text-white/40">Choose how you want to be notified</p>
+            <h2 className="text-lg font-semibold text-ink font-display">Notifications</h2>
+            <p className="text-xs text-ink/65">Choose how you want to be notified</p>
           </div>
         </div>
 
@@ -650,21 +650,21 @@ export default function Settings() {
           ].map((item) => (
             <div
               key={item.key}
-              className="flex items-center justify-between bg-white/[0.03] border border-white/[0.06] rounded-xl p-4"
+              className="flex items-center justify-between bg-ink/[0.03] border border-rule rounded-xl p-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center flex-shrink-0">
-                  <item.icon size={14} className="text-white/40" />
+                <div className="w-8 h-8 rounded-lg bg-ink/[0.05] flex items-center justify-center flex-shrink-0">
+                  <item.icon size={14} className="text-ink/65" />
                 </div>
                 <div>
-                  <p className="text-white text-sm font-medium">{item.label}</p>
-                  <p className="text-white/30 text-xs">{item.desc}</p>
+                  <p className="text-ink text-sm font-medium">{item.label}</p>
+                  <p className="text-ink/65 text-xs">{item.desc}</p>
                 </div>
               </div>
               <Switch
                 checked={notifications[item.key]}
                 onCheckedChange={(checked) => updateNotification(item.key, checked)}
-                className="data-[state=checked]:bg-[#C6FF34] flex-shrink-0"
+                className="data-[state=checked]:bg-[#A8541F] flex-shrink-0"
               />
             </div>
           ))}
@@ -685,39 +685,39 @@ export default function Settings() {
       >
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-            <Shield size={18} className="text-[#C6FF34]" />
+          <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+            <Shield size={18} className="text-[#8A4316]" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white font-display">Privacy</h2>
-            <p className="text-xs text-white/40">Control your profile visibility</p>
+            <h2 className="text-lg font-semibold text-ink font-display">Privacy</h2>
+            <p className="text-xs text-ink/65">Control your profile visibility</p>
           </div>
         </div>
 
         {/* Profile Visibility Radio */}
-        <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-3">
+        <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-2 mb-2">
-            <Eye size={16} className="text-white/40" />
-            <h3 className="text-sm font-semibold text-white font-display">Profile Visibility</h3>
+            <Eye size={16} className="text-ink/65" />
+            <h3 className="text-sm font-semibold text-ink font-display">Profile Visibility</h3>
           </div>
           {VISIBILITY_OPTIONS.map((option) => (
             <label
               key={option.value}
               className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                 privacy.profileVisibility === option.value
-                  ? 'border-[#C6FF34]/40 bg-[#C6FF34]/5'
-                  : 'border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12]'
+                  ? 'border-[#A8541F]/40 bg-[#A8541F]/5'
+                  : 'border-rule bg-ink/[0.02] hover:border-rule'
               }`}
             >
               <div
                 className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
                   privacy.profileVisibility === option.value
-                    ? 'border-[#C6FF34]'
-                    : 'border-white/20'
+                    ? 'border-[#A8541F]'
+                    : 'border-ink/[0.2]'
                 }`}
               >
                 {privacy.profileVisibility === option.value && (
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#C6FF34]" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#A8541F]" />
                 )}
               </div>
               <input
@@ -729,8 +729,8 @@ export default function Settings() {
                 className="sr-only"
               />
               <div>
-                <p className="text-white text-sm font-medium">{option.label}</p>
-                <p className="text-white/30 text-xs">{option.desc}</p>
+                <p className="text-ink text-sm font-medium">{option.label}</p>
+                <p className="text-ink/65 text-xs">{option.desc}</p>
               </div>
             </label>
           ))}
@@ -754,21 +754,21 @@ export default function Settings() {
           ].map((item) => (
             <div
               key={item.key}
-              className="flex items-center justify-between bg-white/[0.03] border border-white/[0.06] rounded-xl p-4"
+              className="flex items-center justify-between bg-ink/[0.03] border border-rule rounded-xl p-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center flex-shrink-0">
-                  <item.icon size={14} className="text-white/40" />
+                <div className="w-8 h-8 rounded-lg bg-ink/[0.05] flex items-center justify-center flex-shrink-0">
+                  <item.icon size={14} className="text-ink/65" />
                 </div>
                 <div>
-                  <p className="text-white text-sm font-medium">{item.label}</p>
-                  <p className="text-white/30 text-xs">{item.desc}</p>
+                  <p className="text-ink text-sm font-medium">{item.label}</p>
+                  <p className="text-ink/65 text-xs">{item.desc}</p>
                 </div>
               </div>
               <Switch
                 checked={privacy[item.key]}
                 onCheckedChange={(checked) => updatePrivacy(item.key, checked)}
-                className="data-[state=checked]:bg-[#C6FF34] flex-shrink-0"
+                className="data-[state=checked]:bg-[#A8541F] flex-shrink-0"
               />
             </div>
           ))}
@@ -791,7 +791,7 @@ export default function Settings() {
   }, [activeTab, ProfileTab, AccountTab, NotificationsTab, PrivacyTab]);
 
   return (
-    <div className="min-h-[calc(100dvh-72px)] bg-black px-4 py-8 sm:py-12 pb-24 md:pb-12">
+    <div className="min-h-[calc(100dvh-72px)] bg-paper px-4 py-8 sm:py-12 pb-24 md:pb-12">
       <div className="max-w-5xl mx-auto">
         {/* Page Title */}
         <motion.div
@@ -800,8 +800,8 @@ export default function Settings() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
         >
-          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mb-2">Settings</h1>
-          <p className="text-sm text-white/50">Manage your profile, account, and preferences</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display mb-2">Settings</h1>
+          <p className="text-sm text-ink/65">Manage your profile, account, and preferences</p>
         </motion.div>
 
         <div className="flex flex-col lg:flex-row gap-6">
@@ -813,7 +813,7 @@ export default function Settings() {
             transition={{ duration: 0.5, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
           >
             {/* Mobile: horizontal scroll */}
-            <div className="flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0 bg-white/[0.03] lg:bg-white/[0.03] border border-white/[0.06] rounded-2xl p-2 lg:border-r lg:border-white/[0.06] lg:bg-white/[0.03] lg:rounded-2xl lg:p-2">
+            <div className="flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0 bg-ink/[0.03] lg:bg-ink/[0.03] border border-rule rounded-2xl p-2 lg:border-r lg:border-rule lg:bg-ink/[0.03] lg:rounded-2xl lg:p-2">
               {TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -823,19 +823,19 @@ export default function Settings() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`relative flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0 lg:w-full ${
                       isActive
-                        ? 'text-[#C6FF34] bg-[#C6FF34]/10'
-                        : 'text-white/50 hover:text-white hover:bg-white/[0.05]'
+                        ? 'text-[#8A4316] bg-[#A8541F]/10'
+                        : 'text-ink/65 hover:text-ink hover:bg-ink/[0.05]'
                     }`}
                   >
                     {/* Active indicator - left border on desktop */}
                     {isActive && (
                       <motion.div
                         layoutId="activeTabIndicator"
-                        className="hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-[#C6FF34] rounded-r-full"
+                        className="hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-[#A8541F] rounded-r-full"
                         transition={{ duration: 0.2, ease: [0.19, 1, 0.22, 1] }}
                       />
                     )}
-                    <Icon size={18} className={isActive ? 'text-[#C6FF34]' : 'text-white/40'} />
+                    <Icon size={18} className={isActive ? 'text-[#8A4316]' : 'text-ink/65'} />
                     {tab.label}
                   </button>
                 );
@@ -850,7 +850,7 @@ export default function Settings() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: [0.19, 1, 0.22, 1] }}
           >
-            <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sm:p-8">
+            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8">
               <AnimatePresence mode="wait">
                 {tabContent}
               </AnimatePresence>

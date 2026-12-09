@@ -139,7 +139,7 @@ const staggerContainer = {
 const statusConfig = {
   in_escrow: {
     label: 'In Escrow',
-    color: 'text-blue-400',
+    color: 'text-blue-800',
     bg: 'bg-blue-400/10',
     border: 'border-blue-400/20',
     icon: Lock,
@@ -147,15 +147,15 @@ const statusConfig = {
   },
   released: {
     label: 'Released',
-    color: 'text-lime',
-    bg: 'bg-[#C6FF34]/10',
-    border: 'border-[#C6FF34]/20',
+    color: 'text-copper-deep',
+    bg: 'bg-[#A8541F]/10',
+    border: 'border-[#A8541F]/20',
     icon: Unlock,
-    dot: 'bg-lime',
+    dot: 'bg-copper',
   },
   pending: {
     label: 'Pending',
-    color: 'text-gray-400',
+    color: 'text-[#5E584F]',
     bg: 'bg-gray-400/10',
     border: 'border-gray-400/20',
     icon: Clock,
@@ -163,7 +163,7 @@ const statusConfig = {
   },
   disputed: {
     label: 'Disputed',
-    color: 'text-red-400',
+    color: 'text-red-800',
     bg: 'bg-red-400/10',
     border: 'border-red-400/20',
     icon: AlertTriangle,
@@ -344,7 +344,7 @@ export default function MilestonePayments() {
   };
 
   return (
-    <div className="min-h-screen bg-black pt-8 pb-20 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-paper pt-8 pb-20 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* ── Header ── */}
         <motion.div
@@ -355,14 +355,14 @@ export default function MilestonePayments() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-sm text-light-gray mb-1">
+              <div className="flex items-center gap-2 text-sm text-ink-muted mb-1">
                 <Landmark className="h-4 w-4" />
                 <span>Booking #{bookingId || 'N/A'}</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-display font-semibold tracking-tight text-white">
-                Milestone <span className="text-lime">Payments</span>
+              <h1 className="text-3xl sm:text-4xl font-display font-semibold tracking-tight text-ink">
+                Milestone <span className="text-copper-deep">Payments</span>
               </h1>
-              <p className="mt-2 text-light-gray max-w-lg">
+              <p className="mt-2 text-ink-muted max-w-lg">
                 Track escrow deposits, releases, and payment status for each project milestone.
               </p>
             </div>
@@ -374,8 +374,8 @@ export default function MilestonePayments() {
                 className={cn(
                   'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all',
                   userRole === 'employer'
-                    ? 'bg-lime text-black'
-                    : 'text-light-gray hover:text-white'
+                    ? 'bg-copper text-white'
+                    : 'text-ink-muted hover:text-ink'
                 )}
               >
                 <Building2 className="h-4 w-4" />
@@ -386,8 +386,8 @@ export default function MilestonePayments() {
                 className={cn(
                   'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all',
                   userRole === 'talent'
-                    ? 'bg-lime text-black'
-                    : 'text-light-gray hover:text-white'
+                    ? 'bg-copper text-white'
+                    : 'text-ink-muted hover:text-ink'
                 )}
               >
                 <User className="h-4 w-4" />
@@ -406,50 +406,50 @@ export default function MilestonePayments() {
         >
           <GlassCard className="p-6 sm:p-8 mb-8" hover={false}>
             <div className="flex items-center gap-2 mb-6">
-              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#C6FF34]/10">
-                <Wallet className="h-5 w-5 text-lime" />
+              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#A8541F]/10">
+                <Wallet className="h-5 w-5 text-copper-deep" />
               </div>
-              <h2 className="text-xl font-display font-semibold text-white">Payment Overview</h2>
+              <h2 className="text-xl font-display font-semibold text-ink">Payment Overview</h2>
             </div>
 
             {/* Stats Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               <div className="glass rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <CircleDollarSign className="h-4 w-4 text-light-gray" />
-                  <span className="text-xs text-light-gray font-medium uppercase tracking-wider">Total Budget</span>
+                  <CircleDollarSign className="h-4 w-4 text-ink-muted" />
+                  <span className="text-xs text-ink-muted font-medium uppercase tracking-wider">Total Budget</span>
                 </div>
-                <p className="text-2xl font-display font-semibold text-white">
+                <p className="text-2xl font-display font-semibold text-ink">
                   ZMW {stats.totalBudget.toLocaleString()}
                 </p>
               </div>
 
               <div className="glass rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle2 className="h-4 w-4 text-lime" />
-                  <span className="text-xs text-light-gray font-medium uppercase tracking-wider">Paid</span>
+                  <CheckCircle2 className="h-4 w-4 text-copper-deep" />
+                  <span className="text-xs text-ink-muted font-medium uppercase tracking-wider">Paid</span>
                 </div>
-                <p className="text-2xl font-display font-semibold text-lime">
+                <p className="text-2xl font-display font-semibold text-copper-deep">
                   ZMW {stats.totalPaid.toLocaleString()}
                 </p>
               </div>
 
               <div className="glass rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  <span className="text-xs text-light-gray font-medium uppercase tracking-wider">Pending</span>
+                  <Clock className="h-4 w-4 text-[#5E584F]" />
+                  <span className="text-xs text-ink-muted font-medium uppercase tracking-wider">Pending</span>
                 </div>
-                <p className="text-2xl font-display font-semibold text-white">
+                <p className="text-2xl font-display font-semibold text-ink">
                   ZMW {stats.totalPending.toLocaleString()}
                 </p>
               </div>
 
               <div className="glass rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <Shield className="h-4 w-4 text-blue-400" />
-                  <span className="text-xs text-light-gray font-medium uppercase tracking-wider">In Escrow</span>
+                  <Shield className="h-4 w-4 text-blue-800" />
+                  <span className="text-xs text-ink-muted font-medium uppercase tracking-wider">In Escrow</span>
                 </div>
-                <p className="text-2xl font-display font-semibold text-blue-400">
+                <p className="text-2xl font-display font-semibold text-blue-800">
                   ZMW {stats.totalEscrow.toLocaleString()}
                 </p>
               </div>
@@ -458,18 +458,18 @@ export default function MilestonePayments() {
             {/* Progress Bar */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-light-gray">Payment Progress</span>
-                <span className="text-sm font-semibold text-lime">{stats.progressPercent}%</span>
+                <span className="text-sm text-ink-muted">Payment Progress</span>
+                <span className="text-sm font-semibold text-copper-deep">{stats.progressPercent}%</span>
               </div>
-              <div className="h-3 w-full rounded-full bg-white/5 overflow-hidden">
+              <div className="h-3 w-full rounded-full bg-ink/5 overflow-hidden">
                 <motion.div
-                  className="h-full rounded-full bg-lime"
+                  className="h-full rounded-full bg-copper"
                   initial={{ width: 0 }}
                   animate={{ width: `${stats.progressPercent}%` }}
                   transition={{ duration: 1, ease: [0.19, 1, 0.22, 1], delay: 0.3 }}
                 />
               </div>
-              <div className="flex items-center justify-between mt-2 text-xs text-medium-gray">
+              <div className="flex items-center justify-between mt-2 text-xs text-ink-muted">
                 <span>{milestones.filter((m) => m.status === 'released').length} of {milestones.length} milestones paid</span>
                 <span>ZMW {stats.totalPaid.toLocaleString()} / ZMW {stats.totalBudget.toLocaleString()}</span>
               </div>
@@ -485,10 +485,10 @@ export default function MilestonePayments() {
           className="mb-8"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#C6FF34]/10">
-              <Landmark className="h-5 w-5 text-lime" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#A8541F]/10">
+              <Landmark className="h-5 w-5 text-copper-deep" />
             </div>
-            <h2 className="text-xl font-display font-semibold text-white">Milestone Breakdown</h2>
+            <h2 className="text-xl font-display font-semibold text-ink">Milestone Breakdown</h2>
           </div>
 
           <div className="space-y-4">
@@ -515,49 +515,49 @@ export default function MilestonePayments() {
           animate="visible"
         >
           <div className="flex items-center gap-2 mb-6">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#C6FF34]/10">
-              <History className="h-5 w-5 text-lime" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#A8541F]/10">
+              <History className="h-5 w-5 text-copper-deep" />
             </div>
-            <h2 className="text-xl font-display font-semibold text-white">Payment History</h2>
+            <h2 className="text-xl font-display font-semibold text-ink">Payment History</h2>
           </div>
 
           <GlassCard className="overflow-hidden" hover={false}>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-light-gray font-medium">Date</TableHead>
-                    <TableHead className="text-light-gray font-medium">Milestone</TableHead>
-                    <TableHead className="text-light-gray font-medium">Amount</TableHead>
-                    <TableHead className="text-light-gray font-medium">Type</TableHead>
-                    <TableHead className="text-light-gray font-medium">Status</TableHead>
+                  <TableRow className="border-rule hover:bg-transparent">
+                    <TableHead className="text-ink-muted font-medium">Date</TableHead>
+                    <TableHead className="text-ink-muted font-medium">Milestone</TableHead>
+                    <TableHead className="text-ink-muted font-medium">Amount</TableHead>
+                    <TableHead className="text-ink-muted font-medium">Type</TableHead>
+                    <TableHead className="text-ink-muted font-medium">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {transactions.length === 0 ? (
-                    <TableRow className="border-white/5">
-                      <TableCell colSpan={5} className="text-center py-12 text-medium-gray">
+                    <TableRow className="border-rule">
+                      <TableCell colSpan={5} className="text-center py-12 text-ink-muted">
                         <History className="h-8 w-8 mx-auto mb-2 opacity-40" />
                         <p>No payment transactions yet</p>
                       </TableCell>
                     </TableRow>
                   ) : (
                     transactions.map((tx) => (
-                      <TableRow key={tx.id} className="border-white/5">
-                        <TableCell className="text-white">
+                      <TableRow key={tx.id} className="border-rule">
+                        <TableCell className="text-ink">
                           <div className="flex items-center gap-2">
-                            <Clock className="h-3.5 w-3.5 text-medium-gray" />
+                            <Clock className="h-3.5 w-3.5 text-ink-muted" />
                             {formatDate(tx.date)}
                           </div>
                         </TableCell>
-                        <TableCell className="text-white font-medium">{tx.milestone}</TableCell>
-                        <TableCell className="text-lime font-semibold">{tx.amount}</TableCell>
+                        <TableCell className="text-ink font-medium">{tx.milestone}</TableCell>
+                        <TableCell className="text-copper-deep font-semibold">{tx.amount}</TableCell>
                         <TableCell>
                           <span className={cn(
                             'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                            tx.type === 'Release' && 'bg-[#C6FF34]/10 text-lime',
-                            tx.type === 'Escrow' && 'bg-blue-400/10 text-blue-400',
-                            tx.type === 'Dispute' && 'bg-red-400/10 text-red-400',
+                            tx.type === 'Release' && 'bg-[#A8541F]/10 text-copper-deep',
+                            tx.type === 'Escrow' && 'bg-blue-400/10 text-blue-800',
+                            tx.type === 'Dispute' && 'bg-red-400/10 text-red-800',
                           )}>
                             {tx.type === 'Release' && <Unlock className="h-3 w-3" />}
                             {tx.type === 'Escrow' && <Lock className="h-3 w-3" />}
@@ -568,7 +568,7 @@ export default function MilestonePayments() {
                         <TableCell>
                           <span className={cn(
                             'text-xs font-medium',
-                            tx.status === 'Completed' ? 'text-lime' : 'text-amber-400',
+                            tx.status === 'Completed' ? 'text-copper-deep' : 'text-amber-800',
                           )}>
                             {tx.status}
                           </span>
@@ -626,28 +626,28 @@ function MilestoneCard({
               <div className="flex items-center gap-3 mb-1 flex-wrap">
                 <StatusBadge status={milestone.status} />
                 {milestone.date && milestone.status === 'released' && (
-                  <span className="text-xs text-medium-gray">
+                  <span className="text-xs text-ink-muted">
                     Released on {formatDate(milestone.date)}
                   </span>
                 )}
                 {milestone.date && milestone.status === 'in_escrow' && (
-                  <span className="text-xs text-medium-gray">
+                  <span className="text-xs text-ink-muted">
                     Completed on {formatDate(milestone.date)}
                   </span>
                 )}
               </div>
-              <h3 className="text-lg font-display font-semibold text-white mt-2">
+              <h3 className="text-lg font-display font-semibold text-ink mt-2">
                 {milestone.milestone}
               </h3>
-              <p className="text-sm text-light-gray mt-1">{milestone.description}</p>
+              <p className="text-sm text-ink-muted mt-1">{milestone.description}</p>
             </div>
 
             {/* Right: Amount */}
             <div className="text-right flex-shrink-0">
-              <p className="text-2xl sm:text-3xl font-display font-bold text-lime tracking-tight">
+              <p className="text-2xl sm:text-3xl font-display font-bold text-copper-deep tracking-tight">
                 {milestone.amount}
               </p>
-              <p className="text-xs text-medium-gray mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 {milestone.status === 'released' && 'Paid to talent'}
                 {milestone.status === 'in_escrow' && 'Held securely in escrow'}
                 {milestone.status === 'pending' && 'Awaiting milestone completion'}
@@ -657,7 +657,7 @@ function MilestoneCard({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 mt-5 pt-4 border-t border-white/5">
+          <div className="flex flex-wrap items-center gap-3 mt-5 pt-4 border-t border-rule">
             {userRole === 'employer' ? (
               <>
                 <Button
@@ -666,8 +666,8 @@ function MilestoneCard({
                   className={cn(
                     'rounded-full font-semibold text-sm transition-all',
                     milestone.status === 'in_escrow'
-                      ? 'bg-lime text-black hover:bg-[#d4ff5c] hover:shadow-[0_4px_24px_rgba(198,255,52,0.3)]'
-                      : 'bg-white/5 text-medium-gray cursor-not-allowed opacity-50'
+                      ? 'bg-copper text-white hover:bg-[#8A4316] hover:shadow-[0_4px_24px_rgba(168, 84, 31,0.3)]'
+                      : 'bg-ink/5 text-ink-muted cursor-not-allowed opacity-50'
                   )}
                 >
                   <Unlock className="h-4 w-4 mr-1.5" />
@@ -678,7 +678,7 @@ function MilestoneCard({
                   disabled={milestone.status === 'released' || milestone.status === 'disputed'}
                   variant="outline"
                   className={cn(
-                    'rounded-full font-semibold text-sm border-red-400/30 text-red-400 hover:bg-red-400/10 hover:text-red-300 transition-all',
+                    'rounded-full font-semibold text-sm border-red-400/30 text-red-800 hover:bg-red-400/10 hover:text-red-800 transition-all',
                     (milestone.status === 'released' || milestone.status === 'disputed') &&
                       'opacity-30 cursor-not-allowed'
                   )}
@@ -694,8 +694,8 @@ function MilestoneCard({
                 className={cn(
                   'rounded-full font-semibold text-sm transition-all',
                   milestone.status === 'in_escrow'
-                    ? 'bg-lime text-black hover:bg-[#d4ff5c] hover:shadow-[0_4px_24px_rgba(198,255,52,0.3)]'
-                    : 'bg-white/5 text-medium-gray cursor-not-allowed opacity-50'
+                    ? 'bg-copper text-white hover:bg-[#8A4316] hover:shadow-[0_4px_24px_rgba(168, 84, 31,0.3)]'
+                    : 'bg-ink/5 text-ink-muted cursor-not-allowed opacity-50'
                 )}
               >
                 <Send className="h-4 w-4 mr-1.5" />
@@ -707,7 +707,7 @@ function MilestoneCard({
             {milestone.history.length > 0 && (
               <button
                 onClick={() => setShowHistory(!showHistory)}
-                className="flex items-center gap-1 text-sm text-medium-gray hover:text-white transition-colors ml-auto"
+                className="flex items-center gap-1 text-sm text-ink-muted hover:text-ink transition-colors ml-auto"
               >
                 <History className="h-4 w-4" />
                 History
@@ -732,8 +732,8 @@ function MilestoneCard({
               className="overflow-hidden"
             >
               <div className="px-5 sm:px-6 pb-5 pt-0">
-                <div className="border-t border-white/5 pt-4">
-                  <h4 className="text-xs font-semibold text-light-gray uppercase tracking-wider mb-3">
+                <div className="border-t border-rule pt-4">
+                  <h4 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-3">
                     Payment Activity
                   </h4>
                   <div className="space-y-3">
@@ -749,10 +749,10 @@ function MilestoneCard({
                           <div className={cn('w-2 h-2 rounded-full', config.dot)} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white font-medium">{entry.action}</p>
-                          <p className="text-xs text-medium-gray">{entry.note}</p>
+                          <p className="text-sm text-ink font-medium">{entry.action}</p>
+                          <p className="text-xs text-ink-muted">{entry.note}</p>
                         </div>
-                        <span className="text-xs text-medium-gray flex-shrink-0">
+                        <span className="text-xs text-ink-muted flex-shrink-0">
                           {formatDate(entry.date)}
                         </span>
                       </motion.div>

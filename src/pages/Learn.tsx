@@ -50,35 +50,35 @@ const CHAMPIONS = [
     name: "Dr. Amina Okafor",
     role: "Leadership Coach",
     initials: "AO",
-    color: "#C6FF34",
+    color: "#A8541F",
     courseId: "prof-dev-101",
   },
   {
     name: "Amara Nwosu",
     role: "Senior UX Designer",
     initials: "AN",
-    color: "#7E3BED",
+    color: "#0E5A47",
     courseId: "ux-design-101",
   },
   {
     name: "Zara Mensah",
     role: "Data Scientist",
     initials: "ZM",
-    color: "#C6FF34",
+    color: "#A8541F",
     courseId: "data-science-101",
   },
   {
     name: "Kofi Asante",
     role: "Executive Coach",
     initials: "KA",
-    color: "#7E3BED",
+    color: "#0E5A47",
     courseId: "champion-leadership",
   },
   {
     name: "Tendai Moyo",
     role: "Senior Developer",
     initials: "TM",
-    color: "#C6FF34",
+    color: "#A8541F",
     courseId: "web-dev-101",
   },
 ];
@@ -98,8 +98,8 @@ const ENROLLED_COUNTS: Record<string, number> = {
    CATEGORY COLORS
    ═══════════════════════════════════════════════════════════════ */
 const CATEGORY_COLORS: Record<string, string> = {
-  "Professional Development": "#C6FF34",
-  "Skills Development": "#7E3BED",
+  "Professional Development": "#A8541F",
+  "Skills Development": "#0E5A47",
   "Leadership Training": "#3B82F6",
 };
 
@@ -110,10 +110,10 @@ const LESSON_TYPE_CONFIG: Record<
   string,
   { icon: typeof Video; label: string; color: string }
 > = {
-  video: { icon: Video, label: "Video", color: "#C6FF34" },
-  article: { icon: FileText, label: "Article", color: "#7E3BED" },
-  quiz: { icon: HelpCircle, label: "Quiz", color: "#3B82F6" },
-  project: { icon: Code, label: "Project", color: "#F59E0B" },
+  video: { icon: Video, label: "Video", color: "#A8541F" },
+  article: { icon: FileText, label: "Article", color: "#0E5A47" },
+  quiz: { icon: HelpCircle, label: "Quiz", color: "#1D4ED8" },
+  project: { icon: Code, label: "Project", color: "#B45309" },
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -179,7 +179,7 @@ function CourseThumbnail({
     <div
       className="w-full h-40 rounded-t-2xl flex items-center justify-center relative overflow-hidden"
       style={{
-        background: `linear-gradient(135deg, ${color}22 0%, ${color}08 50%, #1a1a2e 100%)`,
+        background: `linear-gradient(135deg, ${color}22 0%, ${color}08 50%, #FFFFFF 100%)`,
       }}
     >
       <div
@@ -223,31 +223,31 @@ function CelebrationToast({
       <div
         className="rounded-2xl px-6 py-4 flex items-start gap-4 min-w-[320px] border"
         style={{
-          background: toast.type === "courseComplete" ? "linear-gradient(135deg, #C6FF34 0%, #7E3BED 100%)" : "#1a1a1a",
-          borderColor: toast.type === "courseComplete" ? "#C6FF34" : "#C6FF3444",
+          background: toast.type === "courseComplete" ? "linear-gradient(135deg, #A8541F 0%, #0E5A47 100%)" : "#FFFFFF",
+          borderColor: toast.type === "courseComplete" ? "#A8541F" : "#A8541F44",
         }}
       >
         <div
           className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
           style={{
-            background: toast.type === "courseComplete" ? "rgba(0,0,0,0.3)" : "#C6FF3422",
+            background: toast.type === "courseComplete" ? "rgba(0,0,0,0.3)" : "#A8541F22",
           }}
         >
           {toast.type === "courseComplete" ? (
-            <Trophy className="w-5 h-5 text-white" />
+            <Trophy className="w-5 h-5 text-ink" />
           ) : (
-            <CheckCircle className="w-5 h-5 text-[#C6FF34]" />
+            <CheckCircle className="w-5 h-5 text-[#8A4316]" />
           )}
         </div>
         <div className="flex-1">
           <p
-            className={`font-semibold text-sm ${toast.type === "courseComplete" ? "text-white" : "text-[#C6FF34]"}`}
+            className={`font-semibold text-sm ${toast.type === "courseComplete" ? "text-ink" : "text-[#8A4316]"}`}
           >
             {toast.message}
           </p>
           {toast.subMessage && (
             <p
-              className={`text-xs mt-0.5 ${toast.type === "courseComplete" ? "text-white/80" : "text-[#A0A0A0]"}`}
+              className={`text-xs mt-0.5 ${toast.type === "courseComplete" ? "text-ink/80" : "text-[#5E584F]"}`}
             >
               {toast.subMessage}
             </p>
@@ -258,7 +258,7 @@ function CelebrationToast({
           className="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity"
         >
           <X
-            className={`w-4 h-4 ${toast.type === "courseComplete" ? "text-white" : "text-[#A0A0A0]"}`}
+            className={`w-4 h-4 ${toast.type === "courseComplete" ? "text-ink" : "text-[#5E584F]"}`}
           />
         </button>
       </div>
@@ -294,36 +294,36 @@ function CatalogView({
       exit="exit"
     >
       {/* ─── Hero ─── */}
-      <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-black pt-20">
+      <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-paper pt-20">
         <div
           className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full opacity-[0.05]"
-          style={{ background: "radial-gradient(circle, #7E3BED 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, #0E5A47 0%, transparent 70%)" }}
         />
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
           <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#7E3BED]/10 border border-[#7E3BED]/20 mb-8"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0E5A47]/10 border border-[#0E5A47]/20 mb-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <Sparkles className="w-4 h-4 text-[#7E3BED]" />
-            <span className="text-[#7E3BED] text-sm font-medium">Learning</span>
+            <Sparkles className="w-4 h-4 text-[#0E5A47]" />
+            <span className="text-[#0E5A47] text-sm font-medium">Learning</span>
           </motion.div>
 
           <motion.h1
-            className="font-display text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.05] mb-6"
+            className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
           >
             Learn for{" "}
-            <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
               Transformation
             </span>
           </motion.h1>
 
           <motion.p
-            className="text-[#A0A0A0] text-lg sm:text-xl max-w-2xl mx-auto"
+            className="text-[#5E584F] text-lg sm:text-xl max-w-2xl mx-auto"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.25, ease: [0.19, 1, 0.22, 1] }}
@@ -335,7 +335,7 @@ function CatalogView({
       </section>
 
       {/* ─── Stats Bar ─── */}
-      <section className="bg-[#0A0A0A] border-y border-white/[0.06]">
+      <section className="bg-[#FFFFFF] border-y border-rule">
         <div className="max-w-6xl mx-auto px-6 py-8">
           <motion.div
             className="grid grid-cols-2 lg:grid-cols-4 gap-6"
@@ -356,12 +356,12 @@ function CatalogView({
                 variants={fadeUp}
                 custom={i}
               >
-                <div className="w-12 h-12 rounded-xl bg-[#C6FF34]/10 border border-[#C6FF34]/20 flex items-center justify-center flex-shrink-0">
-                  <stat.icon className="w-5 h-5 text-[#C6FF34]" />
+                <div className="w-12 h-12 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center flex-shrink-0">
+                  <stat.icon className="w-5 h-5 text-[#8A4316]" />
                 </div>
                 <div>
-                  <p className="text-white text-2xl font-bold">{stat.value}</p>
-                  <p className="text-[#666666] text-sm">{stat.label}</p>
+                  <p className="text-ink text-2xl font-bold">{stat.value}</p>
+                  <p className="text-[#5E584F] text-sm">{stat.label}</p>
                 </div>
               </motion.div>
             ))}
@@ -370,7 +370,7 @@ function CatalogView({
       </section>
 
       {/* ─── Champions Section ─── */}
-      <section className="bg-[#0A0A0A] py-16 lg:py-20">
+      <section className="bg-[#FFFFFF] py-16 lg:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <motion.div
             className="text-center mb-12"
@@ -379,21 +379,21 @@ function CatalogView({
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-[#C6FF34] text-sm font-medium tracking-wider uppercase mb-3 block">
+            <span className="text-[#8A4316] text-sm font-medium tracking-wider uppercase mb-3 block">
               Levav Champions
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl text-white mb-3">
+            <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Learn from the{" "}
-              <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
                 Best
               </span>
             </h2>
-            <p className="text-[#A0A0A0] max-w-xl mx-auto mb-6">
+            <p className="text-[#5E584F] max-w-xl mx-auto mb-6">
               Our Champions are industry leaders who create courses and share their expertise.
             </p>
             <Link
               to="/champion-apply"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)] text-sm"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)] text-sm"
             >
               <Sparkles className="w-4 h-4" />
               Apply to Become a Champion
@@ -411,7 +411,7 @@ function CatalogView({
             {CHAMPIONS.map((champion, i) => (
               <motion.div
                 key={champion.name}
-                className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 text-center hover:border-white/[0.12] transition-all group"
+                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 text-center hover:border-rule transition-all group"
                 variants={fadeUp}
                 custom={i}
               >
@@ -425,8 +425,8 @@ function CatalogView({
                 >
                   {champion.initials}
                 </div>
-                <h3 className="text-white text-sm font-semibold mb-1">{champion.name}</h3>
-                <p className="text-[#666666] text-xs mb-4">{champion.role}</p>
+                <h3 className="text-ink text-sm font-semibold mb-1">{champion.name}</h3>
+                <p className="text-[#5E584F] text-xs mb-4">{champion.role}</p>
                 <button
                   onClick={() => onSelectChampionCourse(champion.courseId)}
                   className="text-xs font-medium px-4 py-2 rounded-lg border transition-all w-full"
@@ -450,7 +450,7 @@ function CatalogView({
       </section>
 
       {/* ─── Course Grid ─── */}
-      <section className="bg-black py-16 lg:py-20">
+      <section className="bg-paper py-16 lg:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <motion.div
             className="text-center mb-12"
@@ -459,16 +459,16 @@ function CatalogView({
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-[#7E3BED] text-sm font-medium tracking-wider uppercase mb-3 block">
+            <span className="text-[#0E5A47] text-sm font-medium tracking-wider uppercase mb-3 block">
               All Courses
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl text-white mb-3">
+            <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Start Your{" "}
-              <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
                 Journey
               </span>
             </h2>
-            <p className="text-[#A0A0A0] max-w-xl mx-auto">
+            <p className="text-[#5E584F] max-w-xl mx-auto">
               Enroll in any course and begin building your skills today.
             </p>
           </motion.div>
@@ -504,11 +504,11 @@ function CourseCard({
   const progress = getCourseProgress(course.id);
   const enrolled = progress.enrolled;
   const enrolledCount = ENROLLED_COUNTS[course.id] || 0;
-  const categoryColor = CATEGORY_COLORS[course.category] || "#C6FF34";
+  const categoryColor = CATEGORY_COLORS[course.category] || "#A8541F";
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden hover:border-white/[0.12] transition-all group cursor-pointer"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group cursor-pointer"
       variants={fadeUp}
       initial="hidden"
       whileInView="visible"
@@ -530,17 +530,17 @@ function CourseCard({
           >
             {course.category}
           </span>
-          <span className="text-[#666666] text-xs flex items-center gap-1">
+          <span className="text-[#5E584F] text-xs flex items-center gap-1">
             <Clock className="w-3 h-3" />
             {course.duration}
           </span>
         </div>
 
         {/* Title & description */}
-        <h3 className="text-white text-lg font-semibold mb-2 group-hover:text-[#C6FF34] transition-colors">
+        <h3 className="text-ink text-lg font-semibold mb-2 group-hover:text-[#8A4316] transition-colors">
           {course.title}
         </h3>
-        <p className="text-[#A0A0A0] text-sm leading-relaxed mb-4 line-clamp-2">
+        <p className="text-[#5E584F] text-sm leading-relaxed mb-4 line-clamp-2">
           {course.description}
         </p>
 
@@ -549,8 +549,8 @@ function CourseCard({
           <div
             className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold"
             style={{
-              background: `linear-gradient(135deg, #7E3BED33, #7E3BED11)`,
-              color: "#7E3BED",
+              background: `linear-gradient(135deg, #0E5A4733, #0E5A4711)`,
+              color: "#0E5A47",
             }}
           >
             {course.instructor
@@ -559,18 +559,18 @@ function CourseCard({
               .join("")
               .slice(0, 2)}
           </div>
-          <span className="text-[#A0A0A0] text-xs">{course.instructor}</span>
-          <span className="text-[#7E3BED] text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#7E3BED]/10 border border-[#7E3BED]/20">
+          <span className="text-[#5E584F] text-xs">{course.instructor}</span>
+          <span className="text-[#0E5A47] text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#0E5A47]/10 border border-[#0E5A47]/20">
             Levav Champion
           </span>
         </div>
 
         {/* Stats row */}
         <div className="flex items-center justify-between mb-4">
-          <span className="text-[#666666] text-xs">
+          <span className="text-[#5E584F] text-xs">
             {course.lessons.length} lessons
           </span>
-          <span className="text-[#666666] text-xs flex items-center gap-1">
+          <span className="text-[#5E584F] text-xs flex items-center gap-1">
             <Users className="w-3 h-3" />
             {enrolledCount.toLocaleString()} enrolled
           </span>
@@ -580,13 +580,13 @@ function CourseCard({
         {enrolled && (
           <div className="mb-4">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[#A0A0A0]">Progress</span>
-              <span className="text-[#C6FF34] font-medium">{progress.progress}%</span>
+              <span className="text-[#5E584F]">Progress</span>
+              <span className="text-[#8A4316] font-medium">{progress.progress}%</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-white/[0.06]">
+            <div className="w-full h-2 rounded-full bg-ink/[0.06]">
               <motion.div
                 className="h-2 rounded-full"
-                style={{ backgroundColor: "#C6FF34" }}
+                style={{ backgroundColor: "#A8541F" }}
                 initial={{ width: 0 }}
                 animate={{ width: `${progress.progress}%` }}
                 transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
@@ -608,8 +608,8 @@ function CourseCard({
           }}
           className={`w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
             enrolled
-              ? "bg-[#C6FF34]/10 text-[#C6FF34] border border-[#C6FF34]/30 hover:bg-[#C6FF34]/20"
-              : "bg-[#C6FF34] text-black hover:bg-[#d4ff5c]"
+              ? "bg-[#A8541F]/10 text-[#8A4316] border border-[#A8541F]/30 hover:bg-[#A8541F]/20"
+              : "bg-[#A8541F] text-white hover:bg-[#8A4316]"
           }`}
         >
           {enrolled ? (
@@ -646,7 +646,7 @@ function CourseDetailView({
     [courseId]
   );
   const progress = getCourseProgress(courseId);
-  const categoryColor = CATEGORY_COLORS[course.category] || "#C6FF34";
+  const categoryColor = CATEGORY_COLORS[course.category] || "#A8541F";
 
   if (!course) return null;
 
@@ -659,7 +659,7 @@ function CourseDetailView({
       exit="exit"
     >
       {/* ─── Course Header ─── */}
-      <section className="relative bg-black pt-24 pb-12 overflow-hidden">
+      <section className="relative bg-paper pt-24 pb-12 overflow-hidden">
         <div
           className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
           style={{ background: `radial-gradient(circle, ${categoryColor} 0%, transparent 70%)` }}
@@ -667,7 +667,7 @@ function CourseDetailView({
         <div className="relative z-10 max-w-5xl mx-auto px-6">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-[#A0A0A0] text-sm mb-6 hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 text-[#5E584F] text-sm mb-6 hover:text-ink transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Courses
@@ -678,7 +678,7 @@ function CourseDetailView({
             <motion.div
               className="w-full lg:w-64 h-40 rounded-2xl flex-shrink-0 flex items-center justify-center"
               style={{
-                background: `linear-gradient(135deg, ${categoryColor}22, ${categoryColor}08, #1a1a2e)`,
+                background: `linear-gradient(135deg, ${categoryColor}22, ${categoryColor}08, #FFFFFF)`,
               }}
               variants={scaleIn}
               initial="hidden"
@@ -703,16 +703,16 @@ function CourseDetailView({
                 >
                   {course.category}
                 </span>
-                <span className="text-[#666666] text-xs flex items-center gap-1">
+                <span className="text-[#5E584F] text-xs flex items-center gap-1">
                   <Clock className="w-3 h-3" />
                   {course.duration}
                 </span>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl text-white mb-3">
+              <h1 className="font-display text-3xl sm:text-4xl text-ink mb-3">
                 {course.title}
               </h1>
-              <p className="text-[#A0A0A0] text-base leading-relaxed mb-4 max-w-2xl">
+              <p className="text-[#5E584F] text-base leading-relaxed mb-4 max-w-2xl">
                 {course.description}
               </p>
 
@@ -721,9 +721,9 @@ function CourseDetailView({
                 <div
                   className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold"
                   style={{
-                    background: `linear-gradient(135deg, #7E3BED33, #7E3BED11)`,
-                    color: "#7E3BED",
-                    border: "2px solid #7E3BED33",
+                    background: `linear-gradient(135deg, #0E5A4733, #0E5A4711)`,
+                    color: "#0E5A47",
+                    border: "2px solid #0E5A4733",
                   }}
                 >
                   {course.instructor
@@ -733,8 +733,8 @@ function CourseDetailView({
                     .slice(0, 2)}
                 </div>
                 <div>
-                  <p className="text-white text-sm font-medium">{course.instructor}</p>
-                  <p className="text-[#666666] text-xs">{course.instructorRole}</p>
+                  <p className="text-ink text-sm font-medium">{course.instructor}</p>
+                  <p className="text-[#5E584F] text-xs">{course.instructorRole}</p>
                 </div>
               </div>
             </motion.div>
@@ -743,16 +743,16 @@ function CourseDetailView({
       </section>
 
       {/* ─── Progress Section ─── */}
-      <section className="bg-[#0A0A0A] border-y border-white/[0.06] py-8">
+      <section className="bg-[#FFFFFF] border-y border-rule py-8">
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-white font-medium">Course Progress</span>
-            <span className="text-[#C6FF34] font-bold text-lg">{progress.progress}%</span>
+            <span className="text-ink font-medium">Course Progress</span>
+            <span className="text-[#8A4316] font-bold text-lg">{progress.progress}%</span>
           </div>
-          <div className="w-full h-3 rounded-full bg-white/[0.06]">
+          <div className="w-full h-3 rounded-full bg-ink/[0.06]">
             <motion.div
               className="h-3 rounded-full relative"
-              style={{ backgroundColor: "#C6FF34" }}
+              style={{ backgroundColor: "#A8541F" }}
               initial={{ width: 0 }}
               animate={{ width: `${progress.progress}%` }}
               transition={{ duration: 1, ease: [0.19, 1, 0.22, 1] }}
@@ -762,7 +762,7 @@ function CourseDetailView({
               )}
             </motion.div>
           </div>
-          <p className="text-[#666666] text-xs mt-2">
+          <p className="text-[#5E584F] text-xs mt-2">
             {Object.values(progress.lessonProgress).filter(Boolean).length} of{" "}
             {course.lessons.length} lessons completed
           </p>
@@ -770,15 +770,15 @@ function CourseDetailView({
       </section>
 
       {/* ─── Lesson List ─── */}
-      <section className="bg-black py-12 lg:py-16">
+      <section className="bg-paper py-12 lg:py-16">
         <div className="max-w-5xl mx-auto px-6">
           <motion.h2
-            className="text-white text-2xl font-semibold mb-8 flex items-center gap-3"
+            className="text-ink text-2xl font-semibold mb-8 flex items-center gap-3"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            <BookOpen className="w-5 h-5 text-[#C6FF34]" />
+            <BookOpen className="w-5 h-5 text-[#8A4316]" />
             Course Content
           </motion.h2>
 
@@ -797,13 +797,13 @@ function CourseDetailView({
       </section>
 
       {/* ─── Certificate Preview ─── */}
-      <section className="bg-[#0A0A0A] py-12 lg:py-16">
+      <section className="bg-[#FFFFFF] py-12 lg:py-16">
         <div className="max-w-5xl mx-auto px-6">
           <motion.div
             className={`rounded-2xl border p-8 text-center ${
               progress.progress === 100
-                ? "bg-[#C6FF34]/5 border-[#C6FF34]/30"
-                : "bg-white/[0.02] border-white/[0.06] opacity-60"
+                ? "bg-[#A8541F]/5 border-[#A8541F]/30"
+                : "bg-ink/[0.02] border-rule opacity-60"
             }`}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -811,21 +811,21 @@ function CourseDetailView({
           >
             <div
               className={`w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center ${
-                progress.progress === 100 ? "bg-[#C6FF34]/20" : "bg-white/[0.06]"
+                progress.progress === 100 ? "bg-[#A8541F]/20" : "bg-ink/[0.06]"
               }`}
             >
               <Award
                 className={`w-8 h-8 ${
-                  progress.progress === 100 ? "text-[#C6FF34]" : "text-[#666666]"
+                  progress.progress === 100 ? "text-[#8A4316]" : "text-[#5E584F]"
                 }`}
               />
             </div>
-            <h3 className="text-white text-xl font-semibold mb-2">
+            <h3 className="text-ink text-xl font-semibold mb-2">
               {progress.progress === 100
                 ? "Certificate Earned!"
                 : "Complete to Earn Certificate"}
             </h3>
-            <p className="text-[#A0A0A0] text-sm max-w-md mx-auto mb-6">
+            <p className="text-[#5E584F] text-sm max-w-md mx-auto mb-6">
               {progress.progress === 100
                 ? "Congratulations! You have completed this course. Download your certificate of completion."
                 : `Finish all ${course.lessons.length} lessons to earn your certificate of completion.`}
@@ -842,15 +842,15 @@ function CourseDetailView({
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="inline-flex items-center gap-2 px-8 py-4 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors"
+                className="inline-flex items-center gap-2 px-8 py-4 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors"
               >
                 <Award className="w-5 h-5" />
                 Download Certificate
               </button>
             ) : (
-              <div className="w-full max-w-xs mx-auto h-2 rounded-full bg-white/[0.06]">
+              <div className="w-full max-w-xs mx-auto h-2 rounded-full bg-ink/[0.06]">
                 <div
-                  className="h-2 rounded-full bg-[#C6FF34]/40"
+                  className="h-2 rounded-full bg-[#A8541F]/40"
                   style={{ width: `${progress.progress}%` }}
                 />
               </div>
@@ -885,10 +885,10 @@ function LessonRow({
     <motion.div
       className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
         completed
-          ? "bg-[#C6FF34]/[0.03] border-[#C6FF34]/20"
+          ? "bg-[#A8541F]/[0.03] border-[#A8541F]/20"
           : unlocked
-          ? "bg-white/[0.03] border-white/[0.06] hover:border-white/[0.12]"
-          : "bg-white/[0.015] border-white/[0.04] opacity-50"
+          ? "bg-ink/[0.03] border-rule hover:border-rule"
+          : "bg-ink/[0.015] border-rule opacity-50"
       }`}
       variants={fadeUp}
       initial="hidden"
@@ -903,12 +903,12 @@ function LessonRow({
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 400, damping: 15 }}
           >
-            <CheckCircle className="w-6 h-6 text-[#C6FF34]" />
+            <CheckCircle className="w-6 h-6 text-[#8A4316]" />
           </motion.div>
         ) : !unlocked ? (
-          <Lock className="w-5 h-5 text-[#666666]" />
+          <Lock className="w-5 h-5 text-[#5E584F]" />
         ) : (
-          <span className="text-[#A0A0A0] text-sm font-medium">{index + 1}</span>
+          <span className="text-[#5E584F] text-sm font-medium">{index + 1}</span>
         )}
       </div>
 
@@ -917,7 +917,7 @@ function LessonRow({
         <div className="flex items-center gap-2 mb-1">
           <h4
             className={`text-sm font-medium truncate ${
-              completed ? "text-[#C6FF34]" : "text-white"
+              completed ? "text-[#8A4316]" : "text-ink"
             }`}
           >
             {lesson.title}
@@ -934,7 +934,7 @@ function LessonRow({
             <TypeIcon className="w-3 h-3" />
             {typeConfig.label}
           </span>
-          <span className="text-[#666666] text-xs flex items-center gap-1">
+          <span className="text-[#5E584F] text-xs flex items-center gap-1">
             <Clock className="w-3 h-3" />
             {lesson.duration}
           </span>
@@ -947,8 +947,8 @@ function LessonRow({
           onClick={onStart}
           className={`flex-shrink-0 px-4 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
             completed
-              ? "bg-[#C6FF34]/10 text-[#C6FF34] border border-[#C6FF34]/20 hover:bg-[#C6FF34]/20"
-              : "bg-[#C6FF34] text-black hover:bg-[#d4ff5c]"
+              ? "bg-[#A8541F]/10 text-[#8A4316] border border-[#A8541F]/20 hover:bg-[#A8541F]/20"
+              : "bg-[#A8541F] text-white hover:bg-[#8A4316]"
           }`}
         >
           {completed ? (
@@ -1044,21 +1044,21 @@ function LessonViewer({
       initial="initial"
       animate="animate"
       exit="exit"
-      className="min-h-screen bg-black"
+      className="min-h-screen bg-paper"
     >
       {/* ─── Breadcrumb Bar ─── */}
-      <div className="bg-[#0A0A0A] border-b border-white/[0.06] pt-20 pb-4">
+      <div className="bg-[#FFFFFF] border-b border-rule pt-20 pb-4">
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center gap-2 text-sm">
             <button
               onClick={onBackToCourse}
-              className="text-[#A0A0A0] hover:text-white transition-colors flex items-center gap-1"
+              className="text-[#5E584F] hover:text-ink transition-colors flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               {course.title}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#666666]" />
-            <span className="text-[#C6FF34] font-medium truncate">{lesson.title}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#5E584F]" />
+            <span className="text-[#8A4316] font-medium truncate">{lesson.title}</span>
           </div>
         </div>
       </div>
@@ -1086,26 +1086,26 @@ function LessonViewer({
                   <TypeIcon className="w-3.5 h-3.5" />
                   {typeConfig.label}
                 </span>
-                <span className="text-[#666666] text-xs flex items-center gap-1">
+                <span className="text-[#5E584F] text-xs flex items-center gap-1">
                   <Clock className="w-3 h-3" />
                   {lesson.duration}
                 </span>
                 {isCompleted && (
-                  <span className="text-[#C6FF34] text-xs font-medium px-2 py-1 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 flex items-center gap-1">
+                  <span className="text-[#8A4316] text-xs font-medium px-2 py-1 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center gap-1">
                     <CheckCircle className="w-3 h-3" />
                     Completed
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl text-white mb-2">
+              <h1 className="font-display text-2xl sm:text-3xl text-ink mb-2">
                 Lesson {lessonIndex + 1}: {lesson.title}
               </h1>
             </motion.div>
 
             {/* Content Card */}
             <motion.div
-              className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sm:p-8 mb-8"
+              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8 mb-8"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.5 }}
@@ -1115,28 +1115,28 @@ function LessonViewer({
                 <div
                   className="w-full h-56 sm:h-72 rounded-xl mb-6 flex items-center justify-center relative overflow-hidden"
                   style={{
-                    background: `linear-gradient(135deg, #1a1a2e 0%, #0f0f1a 100%)`,
+                    background: `linear-gradient(135deg, #FFFFFF 0%, #0f0f1a 100%)`,
                   }}
                 >
                   <div
                     className="absolute inset-0 opacity-10"
                     style={{
-                      background: `radial-gradient(circle at 50% 50%, #C6FF34 0%, transparent 70%)`,
+                      background: `radial-gradient(circle at 50% 50%, #A8541F 0%, transparent 70%)`,
                     }}
                   />
                   <motion.button
-                    className="relative z-10 w-16 h-16 rounded-full bg-[#C6FF34] flex items-center justify-center hover:bg-[#d4ff5c] transition-colors shadow-lg shadow-[#C6FF34]/20"
+                    className="relative z-10 w-16 h-16 rounded-full bg-[#A8541F] flex items-center justify-center hover:bg-[#8A4316] transition-colors shadow-lg shadow-[#A8541F]/20"
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.95 }}
                   >
-                    <Play className="w-6 h-6 text-black ml-1" />
+                    <Play className="w-6 h-6 text-ink ml-1" />
                   </motion.button>
                 </div>
               )}
 
               {/* Lesson text content */}
               <div className="prose-custom">
-                <p className="text-[#A0A0A0] text-base leading-relaxed whitespace-pre-line">
+                <p className="text-[#5E584F] text-base leading-relaxed whitespace-pre-line">
                   {lesson.content}
                 </p>
               </div>
@@ -1144,10 +1144,10 @@ function LessonViewer({
               {/* Additional content sections for longer lessons */}
               {lesson.content.length > 200 && (
                 <div className="mt-8 space-y-6">
-                  <div className="h-px bg-white/[0.06]" />
-                  <div className="bg-white/[0.02] rounded-xl p-5 border border-white/[0.04]">
-                    <h3 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#C6FF34]" />
+                  <div className="h-px bg-ink/[0.06]" />
+                  <div className="bg-ink/[0.02] rounded-xl p-5 border border-rule">
+                    <h3 className="text-ink text-sm font-semibold mb-3 flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#8A4316]" />
                       Key Takeaways
                     </h3>
                     <ul className="space-y-2">
@@ -1156,8 +1156,8 @@ function LessonViewer({
                         .filter((s) => s.trim().length > 20)
                         .slice(0, 3)
                         .map((point, i) => (
-                          <li key={i} className="flex items-start gap-2 text-[#A0A0A0] text-sm">
-                            <CheckCircle className="w-4 h-4 text-[#C6FF34] flex-shrink-0 mt-0.5" />
+                          <li key={i} className="flex items-start gap-2 text-[#5E584F] text-sm">
+                            <CheckCircle className="w-4 h-4 text-[#8A4316] flex-shrink-0 mt-0.5" />
                             <span>{point.trim()}.</span>
                           </li>
                         ))}
@@ -1177,13 +1177,13 @@ function LessonViewer({
               {!isCompleted ? (
                 <button
                   onClick={handleMarkComplete}
-                  className="flex-1 py-4 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all flex items-center justify-center gap-2"
+                  className="flex-1 py-4 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all flex items-center justify-center gap-2"
                 >
                   <CheckCircle className="w-5 h-5" />
                   Mark as Complete
                 </button>
               ) : (
-                <div className="flex-1 py-4 bg-[#C6FF34]/10 border border-[#C6FF34]/30 text-[#C6FF34] font-semibold rounded-xl flex items-center justify-center gap-2">
+                <div className="flex-1 py-4 bg-[#A8541F]/10 border border-[#A8541F]/30 text-[#8A4316] font-semibold rounded-xl flex items-center justify-center gap-2">
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
@@ -1211,7 +1211,7 @@ function LessonViewer({
                         key={i}
                         className="absolute w-3 h-3 rounded-full"
                         style={{
-                          backgroundColor: i % 2 === 0 ? "#C6FF34" : "#7E3BED",
+                          backgroundColor: i % 2 === 0 ? "#A8541F" : "#0E5A47",
                         }}
                         initial={{ x: 0, y: 0, opacity: 1 }}
                         animate={{
@@ -1227,9 +1227,9 @@ function LessonViewer({
                       initial={{ scale: 0 }}
                       animate={{ scale: [0, 1.2, 1] }}
                       transition={{ duration: 0.5 }}
-                      className="w-20 h-20 rounded-full bg-[#C6FF34] flex items-center justify-center"
+                      className="w-20 h-20 rounded-full bg-[#A8541F] flex items-center justify-center"
                     >
-                      <CheckCircle className="w-10 h-10 text-black" />
+                      <CheckCircle className="w-10 h-10 text-ink" />
                     </motion.div>
                   </div>
                 </motion.div>
@@ -1241,7 +1241,7 @@ function LessonViewer({
               {prevLesson ? (
                 <button
                   onClick={() => onNavigateLesson(prevLesson.id)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/[0.08] text-[#A0A0A0] text-sm hover:border-white/[0.15] hover:text-white transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-rule text-[#5E584F] text-sm hover:border-ink/[0.15] hover:text-ink transition-all"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Previous
@@ -1252,7 +1252,7 @@ function LessonViewer({
               {nextLesson ? (
                 <button
                   onClick={() => onNavigateLesson(nextLesson.id)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#C6FF34] text-black text-sm font-medium hover:bg-[#d4ff5c] transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#A8541F] text-white text-sm font-medium hover:bg-[#8A4316] transition-all"
                 >
                   Next Lesson
                   <ArrowRight className="w-4 h-4" />
@@ -1260,7 +1260,7 @@ function LessonViewer({
               ) : (
                 <button
                   onClick={onBackToCourse}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#7E3BED] text-white text-sm font-medium hover:bg-[#6b2fd4] transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0E5A47] text-white text-sm font-medium hover:bg-[#0E5A47] transition-all"
                 >
                   Back to Course
                   <ArrowRight className="w-4 h-4" />
@@ -1271,8 +1271,8 @@ function LessonViewer({
 
           {/* Sidebar - Lesson List */}
           <div className="hidden lg:block">
-            <div className="sticky top-24 bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5">
-              <h3 className="text-white text-sm font-semibold mb-4">Course Lessons</h3>
+            <div className="sticky top-24 bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5">
+              <h3 className="text-ink text-sm font-semibold mb-4">Course Lessons</h3>
               <div className="space-y-1 max-h-[500px] overflow-y-auto pr-1 custom-scrollbar">
                 {course.lessons.map((l, i) => {
                   const lCompleted = isLessonCompleted(courseId, l.id);
@@ -1289,32 +1289,32 @@ function LessonViewer({
                       disabled={!lUnlocked || isActive}
                       className={`w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition-all ${
                         isActive
-                          ? "bg-[#C6FF34]/10 border border-[#C6FF34]/20 cursor-default"
+                          ? "bg-[#A8541F]/10 border border-[#A8541F]/20 cursor-default"
                           : lCompleted
-                          ? "hover:bg-white/[0.03]"
+                          ? "hover:bg-ink/[0.03]"
                           : lUnlocked
-                          ? "hover:bg-white/[0.03] opacity-70"
+                          ? "hover:bg-ink/[0.03] opacity-70"
                           : "opacity-30 cursor-not-allowed"
                       }`}
                     >
                       <div className="flex-shrink-0 w-6">
                         {lCompleted ? (
-                          <CheckCircle className="w-4 h-4 text-[#C6FF34]" />
+                          <CheckCircle className="w-4 h-4 text-[#8A4316]" />
                         ) : !lUnlocked ? (
-                          <Lock className="w-3.5 h-3.5 text-[#666666]" />
+                          <Lock className="w-3.5 h-3.5 text-[#5E584F]" />
                         ) : (
-                          <span className="text-[#666666] text-xs">{i + 1}</span>
+                          <span className="text-[#5E584F] text-xs">{i + 1}</span>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p
                           className={`text-xs font-medium truncate ${
-                            isActive ? "text-[#C6FF34]" : lCompleted ? "text-[#A0A0A0]" : "text-white"
+                            isActive ? "text-[#8A4316]" : lCompleted ? "text-[#5E584F]" : "text-ink"
                           }`}
                         >
                           {l.title}
                         </p>
-                        <p className="text-[#666666] text-[10px]">{l.duration}</p>
+                        <p className="text-[#5E584F] text-[10px]">{l.duration}</p>
                       </div>
                     </button>
                   );
@@ -1322,16 +1322,16 @@ function LessonViewer({
               </div>
 
               {/* Mini progress */}
-              <div className="mt-4 pt-4 border-t border-white/[0.06]">
+              <div className="mt-4 pt-4 border-t border-rule">
                 <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-[#666666]">Progress</span>
-                  <span className="text-[#C6FF34] font-medium">
+                  <span className="text-[#5E584F]">Progress</span>
+                  <span className="text-[#8A4316] font-medium">
                     {getCourseProgress(courseId).progress}%
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-white/[0.06]">
+                <div className="w-full h-1.5 rounded-full bg-ink/[0.06]">
                   <div
-                    className="h-1.5 rounded-full bg-[#C6FF34]"
+                    className="h-1.5 rounded-full bg-[#A8541F]"
                     style={{ width: `${getCourseProgress(courseId).progress}%` }}
                   />
                 </div>
@@ -1391,7 +1391,7 @@ export default function Learn() {
   );
 
   return (
-    <main className="bg-black min-h-screen relative">
+    <main className="bg-paper min-h-screen relative">
       <AnimatePresence mode="wait">
         {view.type === "catalog" && (
           <CatalogView

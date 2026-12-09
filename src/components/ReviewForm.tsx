@@ -52,10 +52,10 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
 
   if (submitted) {
     return (
-      <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 text-center">
-        <Star size={40} className="text-[#C6FF34] mx-auto mb-3" fill="#C6FF34" />
-        <h3 className="text-white text-lg font-medium mb-1">Review Submitted!</h3>
-        <p className="text-white/50 text-sm">Thank you for your feedback.</p>
+      <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 text-center">
+        <Star size={40} className="text-[#8A4316] mx-auto mb-3" fill="#A8541F" />
+        <h3 className="text-ink text-lg font-medium mb-1">Review Submitted!</h3>
+        <p className="text-ink/65 text-sm">Thank you for your feedback.</p>
       </div>
     );
   }
@@ -63,13 +63,13 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 space-y-5"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 space-y-5"
     >
       <div>
-        <label className="block text-white/60 text-sm mb-3">Rate your experience</label>
+        <label className="block text-ink/65 text-sm mb-3">Rate your experience</label>
         <StarRating rating={rating} size={32} interactive onRate={setRating} />
         {rating > 0 && (
-          <p className="text-[#C6FF34] text-sm mt-2 font-medium">
+          <p className="text-[#8A4316] text-sm mt-2 font-medium">
             {rating === 1 && 'Poor'}
             {rating === 2 && 'Fair'}
             {rating === 3 && 'Good'}
@@ -80,7 +80,7 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
       </div>
 
       <div>
-        <label htmlFor="comment" className="block text-white/60 text-sm mb-2">
+        <label htmlFor="comment" className="block text-ink/65 text-sm mb-2">
           Comment (optional)
         </label>
         <textarea
@@ -89,20 +89,20 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
           onChange={(e) => setComment(e.target.value)}
           placeholder="Share your experience..."
           rows={4}
-          className="w-full bg-white/[0.05] border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34]/30 resize-none transition-colors"
+          className="w-full bg-ink/[0.05] border border-rule rounded-xl px-4 py-3 text-ink text-sm placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F]/30 resize-none transition-colors"
         />
       </div>
 
       <button
         type="submit"
         disabled={rating === 0 || createReview.isPending}
-        className="w-full bg-[#C6FF34] text-black font-medium py-3 rounded-xl hover:bg-[#b8f030] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+        className="w-full bg-[#A8541F] text-white font-medium py-3 rounded-xl hover:bg-[#8A4316] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
       >
         {createReview.isPending ? 'Submitting...' : 'Submit Review'}
       </button>
 
       {createReview.isError && (
-        <p className="text-red-400 text-sm text-center">
+        <p className="text-red-800 text-sm text-center">
           {createReview.error.message || 'Something went wrong. Please try again.'}
         </p>
       )}

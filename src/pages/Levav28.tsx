@@ -28,7 +28,7 @@ interface PhaseConfig {
 const PHASES: Record<string, PhaseConfig> = {
   CONFRONT: {
     label: "CONFRONT",
-    color: "#EF4444",
+    color: "#B91C1C",
     bg: "bg-red-500",
     border: "border-red-500",
     glow: "shadow-red-500/20",
@@ -36,7 +36,7 @@ const PHASES: Record<string, PhaseConfig> = {
   },
   DISSECT: {
     label: "DISSECT",
-    color: "#F59E0B",
+    color: "#B45309",
     bg: "bg-amber-500",
     border: "border-amber-500",
     glow: "shadow-amber-500/20",
@@ -44,7 +44,7 @@ const PHASES: Record<string, PhaseConfig> = {
   },
   OWN: {
     label: "OWN",
-    color: "#3B82F6",
+    color: "#1D4ED8",
     bg: "bg-blue-500",
     border: "border-blue-500",
     glow: "shadow-blue-500/20",
@@ -52,10 +52,10 @@ const PHASES: Record<string, PhaseConfig> = {
   },
   EXECUTE: {
     label: "EXECUTE",
-    color: "#C6FF34",
-    bg: "bg-[#C6FF34]",
-    border: "border-[#C6FF34]",
-    glow: "shadow-[#C6FF34]/20",
+    color: "#8A4316",
+    bg: "bg-[#A8541F]",
+    border: "border-[#A8541F]",
+    glow: "shadow-[#A8541F]/20",
     days: [22, 28],
   },
 };
@@ -129,7 +129,7 @@ function ConfettiPiece({
 /** ---- Confetti Celebration --------------------------------------- */
 function ConfettiCelebration({ active }: { active: boolean }) {
   if (!active) return null;
-  const colors = ["#C6FF34", "#7E3BED", "#3B82F6", "#EF4444", "#F59E0B", "#EC4899"];
+  const colors = ["#A8541F", "#0E5A47", "#3B82F6", "#EF4444", "#F59E0B", "#EC4899"];
   const pieces = Array.from({ length: 60 }, (_, i) => ({
     id: i,
     delay: Math.random() * 0.8,
@@ -166,33 +166,33 @@ function CompletionModal({
           exit={{ opacity: 0 }}
         >
           <div
-            className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            className="absolute inset-0 bg-ink/80 backdrop-blur-md"
             onClick={onClose}
           />
           <motion.div
-            className="relative bg-gradient-to-b from-[#111] to-[#0A0A0A] border border-[#C6FF34]/30 rounded-3xl p-8 md:p-12 max-w-lg w-full text-center"
+            className="relative bg-gradient-to-b from-paper to-[#FFFFFF] border border-[#A8541F]/30 rounded-3xl p-8 md:p-12 max-w-lg w-full text-center"
             initial={{ scale: 0.6, y: 80, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.6, y: 80, opacity: 0 }}
             transition={{ type: "spring", damping: 12, stiffness: 150 }}
           >
             {/* Glow ring */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-[#C6FF34]/20 via-[#7E3BED]/20 to-[#C6FF34]/20 rounded-3xl blur-xl opacity-50" />
+            <div className="absolute -inset-1 bg-gradient-to-r from-[#A8541F]/20 via-[#0E5A47]/20 to-[#A8541F]/20 rounded-3xl blur-xl opacity-50" />
 
             <div className="relative">
               <motion.div
-                className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center"
+                className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center"
                 animate={{
                   boxShadow: [
-                    "0 0 20px rgba(198,255,52,0.3)",
-                    "0 0 60px rgba(198,255,52,0.5)",
-                    "0 0 20px rgba(198,255,52,0.3)",
+                    "0 0 20px rgba(168, 84, 31,0.3)",
+                    "0 0 60px rgba(168, 84, 31,0.5)",
+                    "0 0 20px rgba(168, 84, 31,0.3)",
                   ],
                 }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
                 <svg
-                  className="w-12 h-12 text-black"
+                  className="w-12 h-12 text-ink"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -206,26 +206,26 @@ function CompletionModal({
                 </svg>
               </motion.div>
 
-              <h2 className="text-3xl md:text-4xl font-black text-white mb-2">
+              <h2 className="text-3xl md:text-4xl font-black text-ink mb-2">
                 You are a Levav Graduate!
               </h2>
-              <p className="text-white/50 mb-8">
+              <p className="text-ink/65 mb-8">
                 28 days of transformation. One unstoppable you.
               </p>
 
               {/* Stats grid */}
               <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
-                  <p className="text-3xl font-black text-[#C6FF34]">
+                <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4">
+                  <p className="text-3xl font-black text-[#8A4316]">
                     {stats.daysCompleted}/28
                   </p>
-                  <p className="text-white/40 text-sm">Days Completed</p>
+                  <p className="text-ink/65 text-sm">Days Completed</p>
                 </div>
-                <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
-                  <p className="text-3xl font-black text-[#7E3BED]">
+                <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4">
+                  <p className="text-3xl font-black text-[#0E5A47]">
                     {stats.tasksCompleted}/84
                   </p>
-                  <p className="text-white/40 text-sm">Tasks Crushed</p>
+                  <p className="text-ink/65 text-sm">Tasks Crushed</p>
                 </div>
               </div>
 
@@ -234,14 +234,14 @@ function CompletionModal({
                   onClick={() => {
                     alert("Certificate download coming soon!");
                   }}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#C6FF34] to-[#a8e600] text-black font-bold hover:from-[#d4ff5c] hover:to-[#b8f030] transition-all"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#A8541F] to-[#8A4316] text-white font-bold hover:from-[#8A4316] hover:to-[#8A4316] transition-all"
                 >
                   Download Certificate
                 </button>
                 <Link
                   to="/opportunities"
                   onClick={onClose}
-                  className="w-full py-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white font-semibold hover:bg-white/[0.1] transition-all text-center block"
+                  className="w-full py-3.5 rounded-xl bg-ink/[0.05] border border-rule text-ink font-semibold hover:bg-ink/[0.1] transition-all text-center block"
                 >
                   Continue Your Journey →
                 </Link>
@@ -367,7 +367,7 @@ export default function Levav28() {
   /* ================================================================== */
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[#FFFFFF] text-ink">
       <ConfettiCelebration active={confettiActive} />
 
       <CompletionModal
@@ -381,7 +381,7 @@ export default function Levav28() {
       {/* ============================================================ */}
       <section className="relative pt-12 pb-8 px-4 md:px-8">
         {/* Background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-[#7E3BED]/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-[#0E5A47]/10 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-6xl mx-auto relative">
           {/* Header */}
@@ -391,7 +391,7 @@ export default function Levav28() {
             transition={{ duration: 0.6 }}
             className="text-center mb-10"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 text-[#C6FF34] text-xs font-bold tracking-wider uppercase mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 text-[#8A4316] text-xs font-bold tracking-wider uppercase mb-6">
               <svg
                 className="w-3.5 h-3.5"
                 fill="none"
@@ -409,10 +409,10 @@ export default function Levav28() {
             </div>
 
             <h1 className="text-5xl md:text-7xl font-black tracking-tight mb-3">
-              <span className="text-white">Levav</span>{" "}
-              <span className="text-[#C6FF34]">28™</span>
+              <span className="text-ink">Levav</span>{" "}
+              <span className="text-[#8A4316]">28™</span>
             </h1>
-            <p className="text-lg md:text-xl text-white/50 max-w-lg mx-auto">
+            <p className="text-lg md:text-xl text-ink/65 max-w-lg mx-auto">
               28 days. One transformed professional.
             </p>
           </motion.div>
@@ -435,8 +435,8 @@ export default function Levav28() {
                       className={cn(
                         "flex-1 flex items-center gap-2.5 px-4 py-3 rounded-xl border transition-all duration-300",
                         isActive
-                          ? "bg-white/[0.05] border-white/10"
-                          : "bg-transparent border-white/[0.04] opacity-50"
+                          ? "bg-ink/[0.05] border-rule"
+                          : "bg-transparent border-rule opacity-50"
                       )}
                     >
                       {/* Phase dot */}
@@ -457,7 +457,7 @@ export default function Levav28() {
                         >
                           {p.label}
                         </p>
-                        <p className="text-[10px] text-white/30">
+                        <p className="text-[10px] text-ink/65">
                           Days {p.days[0]}-{p.days[1]}
                         </p>
                       </div>
@@ -479,7 +479,7 @@ export default function Levav28() {
                       )}
                     </div>
                     {idx < 3 && (
-                      <div className="hidden md:block w-6 h-px bg-white/10 shrink-0" />
+                      <div className="hidden md:block w-6 h-px bg-ink/10 shrink-0" />
                     )}
                   </React.Fragment>
                 );
@@ -492,32 +492,32 @@ export default function Levav28() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 md:p-6 max-w-3xl mx-auto"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 md:p-6 max-w-3xl mx-auto"
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
               <div>
-                <p className="text-white/40 text-sm mb-1">Current Progress</p>
-                <p className="text-2xl font-bold text-white">
+                <p className="text-ink/65 text-sm mb-1">Current Progress</p>
+                <p className="text-2xl font-bold text-ink">
                   You are on{" "}
-                  <span className="text-[#C6FF34]">Day {currentDay}</span> of
+                  <span className="text-[#8A4316]">Day {currentDay}</span> of
                   28
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-3xl font-black text-white">
+                <p className="text-3xl font-black text-ink">
                   {Math.round(progressPercent)}%
                 </p>
-                <p className="text-white/40 text-sm">Complete</p>
+                <p className="text-ink/65 text-sm">Complete</p>
               </div>
             </div>
 
             {/* Progress bar */}
-            <div className="h-3 bg-white/[0.06] rounded-full overflow-hidden">
+            <div className="h-3 bg-ink/[0.06] rounded-full overflow-hidden">
               <motion.div
                 className="h-full rounded-full"
                 style={{
                   background:
-                    "linear-gradient(90deg, #EF4444 0%, #F59E0B 25%, #3B82F6 50%, #C6FF34 100%)",
+                    "linear-gradient(90deg, #EF4444 0%, #F59E0B 25%, #3B82F6 50%, #A8541F 100%)",
                 }}
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
@@ -525,7 +525,7 @@ export default function Levav28() {
               />
             </div>
 
-            <div className="flex justify-between mt-2 text-[10px] text-white/30 uppercase tracking-wider">
+            <div className="flex justify-between mt-2 text-[10px] text-ink/65 uppercase tracking-wider">
               <span>Day 1</span>
               <span>Day 7</span>
               <span>Day 14</span>
@@ -563,12 +563,12 @@ export default function Levav28() {
                   className={cn(
                     "relative flex-shrink-0 w-14 h-16 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all duration-200",
                     isCurrent
-                      ? "bg-white/[0.08] border-[#C6FF34] shadow-[0_0_20px_rgba(198,255,52,0.15)]"
+                      ? "bg-ink/[0.08] border-[#A8541F] shadow-[0_0_20px_rgba(168, 84, 31,0.15)]"
                       : completed
-                      ? "bg-white/[0.04] border-white/10"
+                      ? "bg-ink/[0.04] border-rule"
                       : unlocked
-                      ? "bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05]"
-                      : "bg-white/[0.01] border-white/[0.03] opacity-40 cursor-not-allowed"
+                      ? "bg-ink/[0.02] border-rule hover:bg-ink/[0.05]"
+                      : "bg-ink/[0.01] border-rule opacity-40 cursor-not-allowed"
                   )}
                 >
                   {/* Phase color indicator (top edge) */}
@@ -597,7 +597,7 @@ export default function Levav28() {
                     </svg>
                   ) : !unlocked ? (
                     <svg
-                      className="w-3.5 h-3.5 text-white/30"
+                      className="w-3.5 h-3.5 text-ink/65"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -613,7 +613,7 @@ export default function Levav28() {
                     <span
                       className="text-[10px] font-bold"
                       style={{
-                        color: isCurrent ? "#C6FF34" : "#555",
+                        color: isCurrent ? "#A8541F" : "#555",
                       }}
                     >
                       {dayPhase.label[0]}
@@ -624,12 +624,12 @@ export default function Levav28() {
                     className={cn(
                       "text-sm font-bold",
                       isCurrent
-                        ? "text-[#C6FF34]"
+                        ? "text-[#8A4316]"
                         : completed
-                        ? "text-white/70"
+                        ? "text-ink/70"
                         : unlocked
-                        ? "text-white/50"
-                        : "text-white/20"
+                        ? "text-ink/65"
+                        : "text-ink/65"
                     )}
                   >
                     {day.day}
@@ -656,7 +656,7 @@ export default function Levav28() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -20, scale: 0.98 }}
                   transition={{ duration: 0.35 }}
-                  className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden"
+                  className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
                 >
                   {/* Day header */}
                   <div
@@ -684,11 +684,11 @@ export default function Levav28() {
                           </span>
                           <PhaseBadge dayNumber={activeDayData.day} />
                         </div>
-                        <h2 className="text-2xl md:text-3xl font-bold text-white mb-1">
+                        <h2 className="text-2xl md:text-3xl font-bold text-ink mb-1">
                           {activeDayData.title}
                         </h2>
                         {activeDayData.subtitle && (
-                          <p className="text-white/50 text-base">
+                          <p className="text-ink/65 text-base">
                             {activeDayData.subtitle}
                           </p>
                         )}
@@ -721,7 +721,7 @@ export default function Levav28() {
                           </div>
                         ) : (
                           <div
-                            className="w-14 h-14 rounded-full flex items-center justify-center border-2 border-white/10"
+                            className="w-14 h-14 rounded-full flex items-center justify-center border-2 border-rule"
                             style={{
                               boxShadow: `0 0 20px ${phase.color}10`,
                             }}
@@ -739,8 +739,8 @@ export default function Levav28() {
 
                     {/* Quote */}
                     {activeDayData.quote && (
-                      <blockquote className="border-l-2 border-white/10 pl-4 py-1">
-                        <p className="text-white/40 italic text-sm">
+                      <blockquote className="border-l-2 border-rule pl-4 py-1">
+                        <p className="text-ink/65 italic text-sm">
                           "{activeDayData.quote}"
                         </p>
                       </blockquote>
@@ -749,7 +749,7 @@ export default function Levav28() {
 
                   {/* Task list */}
                   <div className="px-6 md:px-10 pb-8">
-                    <h3 className="text-xs font-bold text-white/30 uppercase tracking-wider mb-4">
+                    <h3 className="text-xs font-bold text-ink/65 uppercase tracking-wider mb-4">
                       Today&apos;s Challenges
                     </h3>
                     <div className="space-y-3">
@@ -778,8 +778,8 @@ export default function Levav28() {
                             className={cn(
                               "group flex items-start gap-4 p-4 rounded-xl border transition-all duration-300",
                               isCompleted
-                                ? "bg-white/[0.02] border-white/[0.04]"
-                                : "bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04] hover:border-white/10"
+                                ? "bg-ink/[0.02] border-rule"
+                                : "bg-ink/[0.02] border-rule hover:bg-ink/[0.04] hover:border-rule"
                             )}
                           >
                             {/* Checkbox */}
@@ -794,8 +794,8 @@ export default function Levav28() {
                               className={cn(
                                 "mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all duration-200",
                                 isCompleted
-                                  ? "border-[#C6FF34] bg-[#C6FF34]"
-                                  : "border-white/20 hover:border-[#C6FF34]/50"
+                                  ? "border-[#A8541F] bg-[#A8541F]"
+                                  : "border-ink/[0.2] hover:border-[#A8541F]/50"
                               )}
                             >
                               <AnimatePresence>
@@ -804,7 +804,7 @@ export default function Levav28() {
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    className="w-4 h-4 text-black"
+                                    className="w-4 h-4 text-ink"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -826,8 +826,8 @@ export default function Levav28() {
                                 className={cn(
                                   "font-semibold text-sm transition-all",
                                   isCompleted
-                                    ? "text-white/40 line-through"
-                                    : "text-white"
+                                    ? "text-ink/65 line-through"
+                                    : "text-ink"
                                 )}
                               >
                                 {task.title}
@@ -837,8 +837,8 @@ export default function Levav28() {
                                   className={cn(
                                     "text-sm mt-0.5 transition-all",
                                     isCompleted
-                                      ? "text-white/20"
-                                      : "text-white/40"
+                                      ? "text-ink/65"
+                                      : "text-ink/65"
                                   )}
                                 >
                                   {task.description}
@@ -852,7 +852,7 @@ export default function Levav28() {
                                 to={task.actionUrl}
                                 className={cn(
                                   "shrink-0 px-4 py-1.5 rounded-lg text-xs font-bold transition-all",
-                                  "bg-white/[0.05] border border-white/10 text-white/70 hover:bg-[#C6FF34] hover:text-black hover:border-[#C6FF34]"
+                                  "bg-ink/[0.05] border border-rule text-ink/70 hover:bg-[#A8541F] hover:text-white hover:border-[#A8541F]"
                                 )}
                               >
                                 Go →
@@ -867,7 +867,7 @@ export default function Levav28() {
                                 className="shrink-0"
                               >
                                 <svg
-                                  className="w-5 h-5 text-[#C6FF34]"
+                                  className="w-5 h-5 text-[#8A4316]"
                                   fill="currentColor"
                                   viewBox="0 0 20 20"
                                 >
@@ -882,7 +882,7 @@ export default function Levav28() {
 
                     {/* Day completion status */}
                     <div className="mt-6 flex items-center justify-between">
-                      <p className="text-sm text-white/30">
+                      <p className="text-sm text-ink/65">
                         {
                           activeDayData.tasks.filter(
                             (t) =>
@@ -895,7 +895,7 @@ export default function Levav28() {
                         <motion.span
                           initial={{ opacity: 0, scale: 0.8 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 text-[#C6FF34] text-xs font-bold"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 text-[#8A4316] text-xs font-bold"
                         >
                           <svg
                             className="w-3.5 h-3.5"
@@ -917,7 +917,7 @@ export default function Levav28() {
                   </div>
 
                   {/* Day footer with navigation */}
-                  <div className="px-6 md:px-10 py-4 border-t border-white/[0.04] flex items-center justify-between">
+                  <div className="px-6 md:px-10 py-4 border-t border-rule flex items-center justify-between">
                     <button
                       onClick={() => {
                         if (selectedDay > 1) handleSelectDay(selectedDay - 1);
@@ -926,8 +926,8 @@ export default function Levav28() {
                       className={cn(
                         "text-sm font-medium transition-colors",
                         selectedDay > 1
-                          ? "text-white/40 hover:text-white"
-                          : "text-white/10 cursor-not-allowed"
+                          ? "text-ink/65 hover:text-ink"
+                          : "text-ink/65 cursor-not-allowed"
                       )}
                     >
                       ← Previous Day
@@ -940,8 +940,8 @@ export default function Levav28() {
                           className={cn(
                             "w-1.5 h-1.5 rounded-full",
                             progress[activeDayData.day]?.[t.id]?.completed
-                              ? "bg-[#C6FF34]"
-                              : "bg-white/10"
+                              ? "bg-[#A8541F]"
+                              : "bg-ink/10"
                           )}
                         />
                       ))}
@@ -957,8 +957,8 @@ export default function Levav28() {
                       className={cn(
                         "text-sm font-medium transition-colors",
                         selectedDay < 28 && isDayUnlocked(selectedDay + 1)
-                          ? "text-white/40 hover:text-white"
-                          : "text-white/10 cursor-not-allowed"
+                          ? "text-ink/65 hover:text-ink"
+                          : "text-ink/65 cursor-not-allowed"
                       )}
                     >
                       Next Day →
@@ -973,30 +973,30 @@ export default function Levav28() {
           <aside className="hidden lg:block w-80 shrink-0">
             <div className="sticky top-6 space-y-4">
               {/* Overall stats card */}
-              <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5">
-                <h3 className="text-xs font-bold text-white/30 uppercase tracking-wider mb-4">
+              <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5">
+                <h3 className="text-xs font-bold text-ink/65 uppercase tracking-wider mb-4">
                   Your Journey
                 </h3>
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-white/50">Days Done</span>
-                    <span className="text-lg font-bold text-white">
+                    <span className="text-sm text-ink/65">Days Done</span>
+                    <span className="text-lg font-bold text-ink">
                       {stats.daysCompleted}
-                      <span className="text-white/30">/28</span>
+                      <span className="text-ink/65">/28</span>
                     </span>
                   </div>
-                  <div className="h-px bg-white/[0.04]" />
+                  <div className="h-px bg-ink/[0.04]" />
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-white/50">Tasks Crushed</span>
-                    <span className="text-lg font-bold text-white">
+                    <span className="text-sm text-ink/65">Tasks Crushed</span>
+                    <span className="text-lg font-bold text-ink">
                       {stats.tasksCompleted}
-                      <span className="text-white/30">/84</span>
+                      <span className="text-ink/65">/84</span>
                     </span>
                   </div>
-                  <div className="h-px bg-white/[0.04]" />
+                  <div className="h-px bg-ink/[0.04]" />
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-white/50">Current Phase</span>
+                    <span className="text-sm text-ink/65">Current Phase</span>
                     <span
                       className="text-sm font-bold"
                       style={{
@@ -1020,7 +1020,7 @@ export default function Levav28() {
                 <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: phase.color }}>
                   {phase.label} Phase
                 </p>
-                <p className="text-sm text-white/50 leading-relaxed">
+                <p className="text-sm text-ink/65 leading-relaxed">
                   {phase.label === "CONFRONT" &&
                     "Face your reality head-on. No filters, no excuses."}
                   {phase.label === "DISSECT" &&
@@ -1043,7 +1043,7 @@ export default function Levav28() {
         {/* Toggle button */}
         <button
           onClick={() => setMobileSheetOpen(!mobileSheetOpen)}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#C6FF34] text-black flex items-center justify-center shadow-lg shadow-[#C6FF34]/20"
+          className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#A8541F] text-white flex items-center justify-center shadow-lg shadow-[#A8541F]/20"
         >
           <svg
             className="w-6 h-6"
@@ -1076,7 +1076,7 @@ export default function Levav28() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+                className="fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"
                 onClick={() => setMobileSheetOpen(false)}
               />
               <motion.div
@@ -1084,34 +1084,34 @@ export default function Levav28() {
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="fixed bottom-0 left-0 right-0 z-50 bg-[#111] border-t border-white/[0.06] rounded-t-3xl p-6 max-h-[70vh] overflow-y-auto"
+                className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-rule rounded-t-3xl p-6 max-h-[70vh] overflow-y-auto"
               >
                 {/* Handle */}
-                <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-6" />
+                <div className="w-10 h-1 bg-ink/20 rounded-full mx-auto mb-6" />
 
-                <h3 className="text-lg font-bold text-white mb-4">
+                <h3 className="text-lg font-bold text-ink mb-4">
                   Your Journey
                 </h3>
 
                 <div className="grid grid-cols-2 gap-3 mb-6">
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 text-center">
-                    <p className="text-2xl font-black text-[#C6FF34]">
+                  <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 text-center">
+                    <p className="text-2xl font-black text-[#8A4316]">
                       {stats.daysCompleted}
-                      <span className="text-white/30">/28</span>
+                      <span className="text-ink/65">/28</span>
                     </p>
-                    <p className="text-white/40 text-xs mt-1">Days Done</p>
+                    <p className="text-ink/65 text-xs mt-1">Days Done</p>
                   </div>
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 text-center">
-                    <p className="text-2xl font-black text-[#7E3BED]">
+                  <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 text-center">
+                    <p className="text-2xl font-black text-[#0E5A47]">
                       {stats.tasksCompleted}
-                      <span className="text-white/30">/84</span>
+                      <span className="text-ink/65">/84</span>
                     </p>
-                    <p className="text-white/40 text-xs mt-1">Tasks Crushed</p>
+                    <p className="text-ink/65 text-xs mt-1">Tasks Crushed</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between mb-4 py-3 border-y border-white/[0.04]">
-                  <span className="text-sm text-white/50">Current Phase</span>
+                <div className="flex items-center justify-between mb-4 py-3 border-y border-rule">
+                  <span className="text-sm text-ink/65">Current Phase</span>
                   <span
                     className="text-sm font-bold"
                     style={{
@@ -1136,7 +1136,7 @@ export default function Levav28() {
                   >
                     {phase.label}
                   </p>
-                  <p className="text-xs text-white/50">
+                  <p className="text-xs text-ink/65">
                     {phase.label === "CONFRONT" &&
                       "Face your reality head-on."}
                     {phase.label === "DISSECT" && "Break it all down."}
@@ -1160,8 +1160,8 @@ export default function Levav28() {
           className="px-4 md:px-8 pb-20"
         >
           <div className="max-w-6xl mx-auto">
-            <div className="relative bg-gradient-to-r from-[#C6FF34]/10 via-[#7E3BED]/10 to-[#C6FF34]/10 border border-[#C6FF34]/20 rounded-3xl p-8 md:p-12 text-center overflow-hidden">
-              <div className="absolute inset-0 bg-[#C6FF34]/5" />
+            <div className="relative bg-gradient-to-r from-[#A8541F]/10 via-[#0E5A47]/10 to-[#A8541F]/10 border border-[#A8541F]/20 rounded-3xl p-8 md:p-12 text-center overflow-hidden">
+              <div className="absolute inset-0 bg-[#A8541F]/5" />
               <div className="relative">
                 <motion.div
                   animate={{ rotate: [0, 10, -10, 0] }}
@@ -1170,23 +1170,23 @@ export default function Levav28() {
                 >
                   🎓
                 </motion.div>
-                <h2 className="text-3xl md:text-4xl font-black text-white mb-3">
+                <h2 className="text-3xl md:text-4xl font-black text-ink mb-3">
                   Levav 28™ Graduate
                 </h2>
-                <p className="text-white/50 max-w-md mx-auto mb-6">
+                <p className="text-ink/65 max-w-md mx-auto mb-6">
                   You have completed all 28 days of transformation. Your
                   professional journey has been forever changed.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
                   <button
                     onClick={() => setShowCompletionModal(true)}
-                    className="px-8 py-3.5 rounded-xl bg-[#C6FF34] text-black font-bold hover:bg-[#d4ff5c] transition-colors"
+                    className="px-8 py-3.5 rounded-xl bg-[#A8541F] text-white font-bold hover:bg-[#8A4316] transition-colors"
                   >
                     View Certificate
                   </button>
                   <Link
                     to="/opportunities"
-                    className="px-8 py-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-white font-semibold hover:bg-white/[0.1] transition-all"
+                    className="px-8 py-3.5 rounded-xl bg-ink/[0.05] border border-rule text-ink font-semibold hover:bg-ink/[0.1] transition-all"
                   >
                     Explore Opportunities →
                   </Link>
