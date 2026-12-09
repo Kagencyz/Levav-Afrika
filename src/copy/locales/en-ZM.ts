@@ -791,7 +791,7 @@ export const enZM = {
   "jobs.error.PROFILE_REQUIRED": "Save your profile details first.",
   "jobs.error.NO_LONGER_PENDING": "Someone has already dealt with this. Refresh to see the latest.",
   "jobs.error.INVALID_PHONE": "Enter a valid phone number, for example +260 97 1234567.",
-  "jobs.error.INVALID_LINK": "Enter a link that starts with https://",
+  "jobs.error.INVALID_LINK": "Enter a link that starts with http:// or https://",
   "jobs.error.END_BEFORE_START": "The end year must be the same as or after the start year.",
   "jobs.admin.tab.vetting": "Vetting ({count})",
   "jobs.admin.tab.orgs": "Organisations ({count})",
