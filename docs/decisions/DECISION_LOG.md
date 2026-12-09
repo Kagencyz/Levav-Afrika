@@ -27,6 +27,7 @@ An approved PDR is authority level 2 — it amends the Master PRD. Anything not 
 | PDR-0017 | Claude may implement when Engineering capacity is unavailable, under review | APPROVED | 2026-08-15 |
 | PDR-0018 | Jobs MVP ships now: Claude implements; employer posts free, Featured paid by mobile money; curated vacancies link out | APPROVED | 2026-12-09 |
 | PDR-0019 | Copper & Malachite visual direction; jobs-first landing page | APPROVED | 2026-12-09 |
+| PDR-0020 | Claude is the sole full-stack developer; Codex retired; agent team with independent review | APPROVED | 2026-12-09 |
 
 ---
 
@@ -374,3 +375,26 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 6. Delivered by Claude under the same authorship terms as PDR-0018: Claude does not accept its own work.
 7. **Logo (2026-12-09; footer set to clean paper-white at the owner's choice, no metallic finish).** The official Levav Talent Afrika artwork, supplied by the owner in gold, cream, white and black, is traced to a single vector (`src/components/brand/LevavLogo.tsx`) and coloured through `currentColor`: ink on paper, paper on ink. Variants: `compact` (mark and Levav) under about 48 px tall, where the tagline cannot be read; `lockup` (adds TALENT AFRIKA) in the footer and other large uses; `mark` for icons. App and browser icons show the copper mark on paper. The owner confirmed copper over the gold artwork colour.
 8. **Sheen and motion (2026-12-09).** Premium finish without AI-slop styling. *Removed:* two-colour copper-to-malachite gradient fills (39), gradient headline text, decorative blurred colour blobs (5), and 118 `backdrop-blur` effects that did nothing on paper but cost GPU on budget phones. *Added:* one copper material, only on pressable copper controls (lit from above, fine bevel, contact shadow, one light sweep on hover or focus; white text at or above 4.77:1 at every stop); a brushed-copper footer logo with one light pass on first view; liquid headline reveals (masked word rise, focus from soft blur) with one copper light pass on the hero and final call to action; staggered section entrances; Lenis inertial scrolling on pointer devices only; a CSS page entrance with no exit gating, per a8266d9. Everything is off under reduced motion.
+
+## PDR-0020 — Claude is the sole full-stack developer; agent team replaces Codex
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Supersedes:** PDR-0017 and the Claude/Codex split in CLAUDE.md and AGENTS.md · **Requirements:** Master PRD §42.3, §47
+
+**Decision.** Codex is retired. Claude (the lead, i.e. the main session) owns product and engineering end to end: specification, implementation, release and operations. The safeguard the split provided — whoever builds never accepts their own work — is kept through agents with separate context and separate tool rights.
+
+**The team** (`.claude/agents/`):
+
+| Agent | Does | Cannot |
+|---|---|---|
+| Lead (main session) | Plans packets, writes most code, owns copy and decisions, integrates, merges, deploys, reports to the owner | Accept its own high-risk work |
+| `levav-builder` | Builds one scoped slice in its own worktree; returns READY_FOR_REVIEW with command evidence | Touch production, secrets or `main`; widen scope |
+| `levav-reviewer` | Independent acceptance per the protocol; re-runs gates; attacks the direct API path | Edit code (no edit tools); accept S1/S2 |
+| `levav-qa` | Browser QA: contrast sweep, journeys, 390/1440 px screenshots, reduced motion | Edit code; test against production accounts or payments |
+
+**When review is mandatory before merge:** auth, permissions, entitlement, payments or pricing, migrations or production data, WRI or evidence, anything the owner cannot easily undo. For other changes (copy, styling, small UI) the lead may merge on green gates, with reviewer spot checks.
+
+**Owner approval still required for:** destructive or data-altering production migrations, payment and pricing changes, deleting user data, and anything irreversible. Additive migrations rehearse on a production-shaped copy first.
+
+**Cost discipline.** Agents start without context and cost more. The lead does small work directly and uses builders only for parallel or self-contained slices; reviewer and QA runs are scaled to risk.
+
+**First assignment.** The post-release review owed on PRs #25–#31 (jobs MVP, landing, sitewide theme, logo, sheen and motion, footer) goes to `levav-reviewer` and `levav-qa`.

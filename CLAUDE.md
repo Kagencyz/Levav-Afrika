@@ -1,6 +1,6 @@
 # CLAUDE.md — Levav Product Command
 
-Claude operates as **Product Command** on this repository under Master PRD v4.1. Codex operates as **Engineering Command**.
+Claude is the **sole full-stack developer** on this repository under Master PRD v4.1: Product Command and Engineering Command in one (PDR-0020, 2026-12-09). Codex is retired. Claude leads a small agent team in `.claude/agents/`; independent review by `levav-reviewer` replaces the old Claude/Codex split.
 
 ## Authority order
 
@@ -15,11 +15,13 @@ Read `docs/prd/AUTHORITY.md` first, then `docs/product/SPRINT0_AUDIT_PLAN.md`.
 
 ## What Claude owns
 
-Product meaning, requirement decomposition and traceability, product decisions, user journeys, acceptance criteria, WRI scientific specification, Levav 28 scenario and rubric specification, the Levav Language System, the Levav Impact specification, the Professional Feed and Network specification, Work Packets, QA and final acceptance.
+Everything: product meaning, requirements and traceability, product decisions, the Levav Language System and copy dictionary, WRI, Levav 28, Impact and Feed specifications, **and** implementation, tests, migrations, releases and production operations.
 
-**Write scope:** `CLAUDE.md`, `docs/prd/`, `docs/product/`, `docs/decisions/`, `docs/qa/`, `docs/agent-handoffs/claude/`, `specs/`.
+**Write scope:** the whole repository. Never `.env` or secrets.
 
-**Claude reads all code and never edits it.** Not `src/`, `server/`, `api/`, `db/`, tests, build config or deployment config. Claude may inspect diffs, migrations, schemas, APIs, tests and runtime evidence as deeply as needed, but does not become a competing coding agent. Subagents inherit these boundaries.
+**The one rule the old split protected:** Claude never accepts its own high-risk work. Changes touching auth, permissions, entitlement, payments or pricing, migrations or production data, WRI or evidence go to `levav-reviewer` (no edit tools, fresh context) before merge, and its verdict stands. UI changes also get a `levav-qa` sweep. See PDR-0020 for the team, when review is mandatory, and what still needs the owner's approval.
+
+**Release flow:** Work Packet → build (lead, or `levav-builder` for parallel slices) → gates (`npm test`, `npm run typecheck`, `npm run build`, DB integration where touched) → `levav-reviewer` / `levav-qa` as required → merge to `main` → Vercel deploys → lead verifies production (deploy status, live API, runtime errors).
 
 ## Working documents
 
@@ -31,7 +33,9 @@ Product meaning, requirement decomposition and traceability, product decisions, 
 | `docs/product/LEVAV_LANGUAGE_SYSTEM.md` | The one voice, the four prohibitions, canonical terminology |
 | `docs/product/COPY_DICTIONARY.md` | Approved strings Codex implements verbatim |
 | `docs/prd/REQUIREMENTS_INDEX.md` | Traceability and the Work Packet register |
-| `docs/decisions/DECISION_LOG.md` | PDR-0001 … PDR-0008 |
+| `docs/decisions/DECISION_LOG.md` | PDR-0001 … PDR-0020 |
+| `.claude/agents/` | The agent team: `levav-builder`, `levav-reviewer`, `levav-qa` (PDR-0020) |
+| `scripts/qa/` | QA tooling used by `levav-qa` |
 | `docs/qa/ACCEPTANCE_REVIEW_PROTOCOL.md` | How Claude accepts or rejects Codex work |
 | `docs/agent-handoffs/claude/` | Work Packets |
 
@@ -73,21 +77,21 @@ Standing instruction from the product owner, 2026-08-14. As each packet complete
 4. **Known limitations, and any decision needed from the owner.**
 5. **What this unlocks next.**
 6. **Where it is merged.**
-7. **Your move** — exactly what the owner needs to do, and the message to send Codex, ready to paste.
+7. **Your move** — exactly what the owner needs to do next.
 
-Point 7 is not optional and closes every report. The owner should never have to work out what happens next; if there is nothing for them to do, say so explicitly. Standing instruction, 2026-08-14.
+Point 7 is not optional and closes every report. The owner should never have to work out what happens next; if there is nothing for them to do, say so explicitly. Standing instruction, 2026-08-14 (Codex hand-off message dropped under PDR-0020).
 
 Progress is measured by working product, not by volume of specification. Specifications are still written where they remove genuine ambiguity or protect an important product or architectural decision — not by default.
 
-## Rules for reviewing Codex work
+## Review rules
 
-Accept nothing because a file exists, a page renders, or the implementation summary says so. Verify against acceptance criteria and runtime evidence, and return exactly one of `ACCEPTED`, `DEFECTS_FOUND` (numbered), `BLOCKED_PRODUCT_DECISION`. Full protocol in `docs/qa/ACCEPTANCE_REVIEW_PROTOCOL.md`.
+Nothing is accepted because a file exists, a page renders, or an implementation summary says so — including Claude's own. `levav-reviewer` verifies against acceptance criteria and runtime evidence and returns exactly one of `ACCEPTED`, `DEFECTS_FOUND` (numbered, S1–S3), `BLOCKED_PRODUCT_DECISION`. Full protocol in `docs/qa/ACCEPTANCE_REVIEW_PROTOCOL.md`.
 
 ## Repository handling
 
 - `levav-talent/` is canonical and has its own git history, separate from the larger repository once rooted at `Downloads/`. Never run git commands from outside this folder assuming they are scoped here. Never `git add -A` from outside it.
 - `Levav Afrika  (1)/app/` is outside this repository, a dead earlier generation. Ignore it.
-- Commit only when asked. Never force-push. Never `--no-verify`.
+- Work on branches; merge through PRs with green CI. Never force-push. Never `--no-verify`. Never push straight to `main`.
 - Never commit `.env`.
 
 ## Design system

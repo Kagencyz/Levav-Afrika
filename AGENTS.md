@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for Codex (Engineering Command) in this repository.
+Engineering rules for every agent that writes or reviews code in this repository: the lead Claude session, `levav-builder`, `levav-reviewer`, `levav-qa` (`.claude/agents/`), and any other coding agent. Codex is retired (PDR-0020).
 
 ## Authority
 
@@ -10,16 +10,9 @@ Instructions for Codex (Engineering Command) in this repository.
 4. `docs/implementation/` — what is working, partial, mocked or broken.
 5. This file and `CLAUDE.md` — how the agents operate. They never override the PRD.
 
-Codex owns executable implementation. Claude owns product meaning, requirements, the Levav
-Language System, acceptance and final sign-off. Codex must not edit `CLAUDE.md`,
-`docs/prd/`, `docs/product/`, `docs/decisions/`, `docs/qa/`,
-`docs/agent-handoffs/claude/` or `specs/`.
+Claude is the sole developer and leads the agent team (PDR-0020). Product meaning, copy and decisions live in `CLAUDE.md`, `docs/prd/`, `docs/product/`, `docs/decisions/`; builders and reviewers follow them and never invent product rules, WRI coefficients, paywall rules, evidence policy or copy. If a requirement is ambiguous or unsafe, stop and return BLOCKED_PRODUCT_DECISION with the exact decision needed.
 
-Work arrives as a Claude Work Packet in `docs/agent-handoffs/claude/`. Implement the
-approved scope, return READY_FOR_REVIEW with evidence, fix numbered defects until Claude
-marks it ACCEPTED. If a requirement is genuinely ambiguous or unsafe, return
-BLOCKED_PRODUCT_DECISION with the exact decision needed — do not invent product rules,
-WRI coefficients, paywall rules or evidence policy.
+Builders return READY_FOR_REVIEW with command evidence. The reviewer returns ACCEPTED, DEFECTS_FOUND or BLOCKED_PRODUCT_DECISION. No one accepts their own work.
 
 ## Verified ground truth (2026-08-12, `main` @ 0366f0d)
 
@@ -59,6 +52,7 @@ WRI coefficients, paywall rules or evidence policy.
    Ignore it. `levav-talent/` is canonical.
 9. This repository has its own git history, separate from the larger repository once rooted
    at `Downloads/`. Never run git commands from outside this folder assuming they are scoped
-   here. Never `git add -A` from outside `levav-talent/`. Commit only when asked. Never
-   force-push. Never `--no-verify`.
+   here. Never `git add -A` from outside `levav-talent/`. Work on branches and merge through
+   PRs with green CI. Never force-push. Never `--no-verify`. Never touch production, secrets or
+   `.env` unless you are the lead acting with the owner's approval (PDR-0020).
 10. Keep `docs/implementation/IMPLEMENTATION_STATE.md` factually current after accepted work.
