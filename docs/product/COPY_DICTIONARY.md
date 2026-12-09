@@ -1180,3 +1180,81 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `jobs.admin.org.verify` | Verify organisation |
 | `jobs.admin.org.reject` | Reject |
 | `jobs.admin.hireCredit.line` | {credits} hire credit(s) · {org} |
+
+## 21. CV and cover letters (PDR-0022, WP-0704)
+
+The CV and the cover-letter draft use only what the person put on their Levav profile and what the job says. The draft's sentences below are the only sentences Levav writes into a letter; the person edits everything before use.
+
+| Key | Value |
+|---|---|
+| `cv.title` | Your CV |
+| `cv.subtitle` | Built from your Levav profile. Update your profile and your CV updates with it. |
+| `cv.entry` | Create my CV |
+| `cv.template.label` | Template |
+| `cv.template.classic` | Classic |
+| `cv.template.classic.hint` | Plain and single-column. Easiest for hiring software to read. |
+| `cv.template.levav` | Levav |
+| `cv.template.levav.hint` | Copper headings and an editorial layout. |
+| `cv.save` | Save as PDF |
+| `cv.save.hint` | In the print window, choose Save as PDF as the destination. |
+| `cv.edit` | Edit my profile |
+| `cv.coverLetter` | Write a cover letter |
+| `cv.preview` | Preview |
+| `cv.signin.title` | Sign in to create your CV |
+| `cv.signin.action` | Sign in |
+| `cv.noProfile.title` | Build your profile first |
+| `cv.noProfile.body` | Your CV is made from your Levav profile, so you type your details once and use them for every application. |
+| `cv.noProfile.action` | Build my profile |
+| `cv.check.title` | Make your CV stronger |
+| `cv.check.done` | Your CV has everything it needs. |
+| `cv.check.headline` | Add a headline that says what you do |
+| `cv.check.summary` | Add a short summary about your work |
+| `cv.check.phone` | Add a phone number employers can call |
+| `cv.check.skills` | List at least 5 skills |
+| `cv.check.experience` | Add your work experience |
+| `cv.check.bullets` | Describe what you did in each job, one achievement per line |
+| `cv.check.education` | Add your education or training |
+| `cv.section.summary` | Profile |
+| `cv.section.experience` | Experience |
+| `cv.section.education` | Education and training |
+| `cv.section.skills` | Skills |
+| `cv.section.languages` | Languages |
+| `cv.section.contact` | Contact |
+| `cv.present` | Present |
+| `cv.references` | References available on request |
+| `cv.employer.print` | Download CV |
+| `cv.employer.back` | Back to profile |
+| `cv.employer.footer` | Created by Levav from {name}'s profile. Experience and education are self-declared. Vetted means Levav checked that the profile belongs to a real person. |
+| `letter.title` | Cover letter |
+| `letter.subtitle` | A first draft from your profile and the job. Read it, make it yours, then save it. |
+| `letter.entry` | Write a cover letter for this job |
+| `letter.job.heading` | The job |
+| `letter.job.levav` | {role} at {employer} |
+| `letter.job.employer` | Employer |
+| `letter.job.role` | Job title |
+| `letter.job.typed` | Not on Levav? Type the employer and job title. |
+| `letter.draft` | Draft my letter |
+| `letter.redraft` | Replace with a fresh draft |
+| `letter.body.label` | Your letter |
+| `letter.body.hint` | Edit freely. Levav does not store this letter, so save it as a PDF or copy it before you leave. |
+| `letter.copy` | Copy text |
+| `letter.copied` | Copied |
+| `letter.save` | Save as PDF |
+| `letter.matched` | Skills this job lists that are on your profile: {skills} |
+| `letter.matched.none` | None of this job's listed skills are on your profile. If you have them, add them to your profile first. |
+| `letter.needJob` | Add the employer and job title to draft your letter. |
+| `letter.and` | and |
+| `letter.d.greeting.org` | Dear {employer} hiring team, |
+| `letter.d.greeting` | Dear hiring manager, |
+| `letter.d.open` | I am writing to apply for the {role} role at {employer}. |
+| `letter.d.experience.current` | I currently work as {title} at {organisation}, where I have been since {startYear}. |
+| `letter.d.experience.past` | Most recently, I worked as {title} at {organisation} from {startYear} to {endYear}. |
+| `letter.d.achievement` | One example of my work there: {line} |
+| `letter.d.skills.matched` | You are looking for {skills}, and these are skills I use in my work. |
+| `letter.d.skills.general` | My skills include {skills}. |
+| `letter.d.education` | My qualifications include {qualification} from {institution}. |
+| `letter.d.availability.now` | I am available to start immediately. |
+| `letter.d.availability.within_month` | I can start within a month. |
+| `letter.d.close` | Thank you for considering my application. I would welcome the chance to discuss how I can contribute. You can reach me on {phone} or at {email}. |
+| `letter.d.close.email` | Thank you for considering my application. I would welcome the chance to discuss how I can contribute. You can reach me at {email}. |
+| `letter.d.signoff` | Yours faithfully, |

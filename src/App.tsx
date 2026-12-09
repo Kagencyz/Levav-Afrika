@@ -5,6 +5,9 @@ import Home from '@/pages/Home';
 import TalentDirectory from '@/pages/TalentDirectory';
 import TalentProfile from '@/pages/TalentProfile';
 import TalentRequests from '@/pages/TalentRequests';
+import CvBuilder from '@/pages/CvBuilder';
+import CoverLetter from '@/pages/CoverLetter';
+import EmployerCv from '@/pages/EmployerCv';
 import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
@@ -63,6 +66,9 @@ function AnimatedRoutes() {
             <Route path="/talent" element={<TalentDirectory />} />
             <Route path="/talent/requests" element={<TalentRequests />} />
             <Route path="/talent/:id" element={<TalentProfile />} />
+            <Route path="/talent/:id/cv" element={<EmployerCv />} />
+            <Route path="/cv" element={<CvBuilder />} />
+            <Route path="/cv/cover-letter" element={<CoverLetter />} />
             <Route path="/booking/:talentId" element={<Booking />} />
             <Route path="/employers" element={<Employers />} />
             <Route path="/opportunities" element={<Opportunities />} />

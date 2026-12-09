@@ -588,7 +588,10 @@ export default function ProfileCreate() {
 
   return (
     <PageShell narrow>
-      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('talent.edit.title')}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('talent.edit.title')}</h1>
+        {data && <Link to="/cv" className={secondaryButton}>{t('cv.entry')}</Link>}
+      </div>
       <p className="mt-2 max-w-2xl text-ink/75">{t('talent.edit.subtitle')}</p>
 
       <div className="mt-8 space-y-12">

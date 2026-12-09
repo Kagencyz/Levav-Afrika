@@ -497,3 +497,39 @@ html.lenis body {
     scroll-behavior: auto !important;
   }
 }
+
+/* WP-0704: printing a CV or cover letter. A page that mounts a .print-portal
+   prints that element alone, on A4, with no app chrome. */
+.print-portal {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 16mm;
+  }
+
+  body:has(> .print-portal) > :not(.print-portal) {
+    display: none !important;
+  }
+
+  body:has(> .print-portal) {
+    background: #ffffff !important;
+  }
+
+  .print-portal {
+    display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-portal .cv-block,
+  .print-portal li {
+    break-inside: avoid;
+  }
+
+  .print-portal h2 {
+    break-after: avoid;
+  }
+}
