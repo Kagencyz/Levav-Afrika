@@ -411,3 +411,17 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 4. **Contact by consent.** An employer requests contact with a message. The person accepts or declines. Phone and email leave the server only after they accept, or once the person has applied to that employer's job, since applying already shares them.
 5. **Vetting** means Levav checked that the profile belongs to a real, complete person. It does not verify skills or employers: experience and education stay labelled *self-declared* (PROF-001). Changing the name or phone on a vetted profile sends it back for vetting.
 6. **Admin.** Vetting, organisation verification and hire-credit confirmation are admin actions, recorded in `admin_audit_log` (or `job_audit_log` for payments). The application role has no DELETE on any of the new tables.
+
+## PDR-0022 — CV and cover letters: free basics, paid extras, no AI in v1
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Work Packet:** WP-0704
+
+The owner chose *"Start without AI, add next"* and *"Free basic, paid extras"*.
+
+1. **Free for every member:**
+   - a CV generated from their Levav profile, in two templates, saved as PDF by the browser;
+   - a cover-letter draft built from their profile and a job, which they edit;
+   - a checklist of gaps.
+2. **Paid extras arrive with the payment gateway (Techpay):** tailored copies per job, saved versions, more templates, AI assistance. They are not shown as locked features before they can be bought.
+3. **No score.** CV quality is a checklist, never a number, so it cannot be confused with WRI.
+4. **Drafts state only what the person declared.** AI, when added, must follow AI-004 and AI-007: every change is shown and accepted by the person.
