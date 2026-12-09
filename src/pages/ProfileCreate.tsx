@@ -154,7 +154,7 @@ function SkillsInput({ value, onChange }: { value: string[]; onChange: (next: st
               {skill}
               <button
                 type="button"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink/65 hover:bg-ink/[0.08] hover:text-ink"
+                className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/65 hover:bg-ink/[0.08] hover:text-ink"
                 aria-label={t('talent.field.skills.remove', { skill })}
                 onClick={() => onChange(value.filter((s) => s !== skill))}
               >

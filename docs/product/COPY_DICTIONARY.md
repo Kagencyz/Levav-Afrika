@@ -1173,6 +1173,8 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `jobs.admin.vetting.check` | Before vetting, call the number and check the profile describes a real person. Vetting does not confirm skills or employers. |
 | `jobs.admin.vetting.vet` | Vet profile |
 | `jobs.admin.vetting.reject` | Do not vet |
+| `jobs.admin.vetting.note` | Reason shown to the person |
+| `jobs.admin.org.note` | Note kept in the audit log |
 | `jobs.admin.org.check` | Before verifying, check the registration number with PACRA and that the contact answers for this organisation. |
 | `jobs.admin.org.reg` | Registration: {number} |
 | `jobs.admin.org.verify` | Verify organisation |

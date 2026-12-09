@@ -1,6 +1,6 @@
 // WP-0701 Be found: one vetted person's profile, as a verified employer sees it.
 // Contact details arrive from the server only after the person accepts (PDR-0021).
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, BadgeCheck, ExternalLink, Loader2, Mail, MapPin, Phone } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
@@ -28,7 +28,7 @@ function SelfDeclared() {
   );
 }
 
-function ContactDialog({ open, onClose, talentId, name }: { open: boolean; onClose: () => void; talentId: string; name: string }) {
+function ContactDialog({ open, onClose, talentId, name, returnFocusTo }: { open: boolean; onClose: () => void; talentId: string; name: string; returnFocusTo: React.RefObject<HTMLHeadingElement | null> }) {
   const utils = trpc.useUtils();
   const mine = trpc.jobs.listMine.useQuery(undefined, { enabled: open });
   const [message, setMessage] = useState('');
@@ -48,7 +48,14 @@ function ContactDialog({ open, onClose, talentId, name }: { open: boolean; onClo
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink"
+        onCloseAutoFocus={(event) => {
+          // The trigger may be gone once the request is sent; land on the panel.
+          event.preventDefault();
+          returnFocusTo.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('talent.contact.dialog.title', { name })}</DialogTitle>
           <DialogDescription className="text-ink/65">{t('talent.contact.dialog.body')}</DialogDescription>
@@ -89,6 +96,7 @@ export default function TalentProfile() {
   const profile = trpc.talent.getForEmployer.useQuery({ id }, { enabled: isUuid && isAuthenticated, retry: false });
   const withdraw = trpc.talent.withdrawContactRequest.useMutation({ onSuccess: () => utils.talent.getForEmployer.invalidate({ id }) });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const contactHeading = useRef<HTMLHeadingElement>(null);
   const isAdmin = user?.role === 'admin';
 
   const data = profile.data;
@@ -100,7 +108,7 @@ export default function TalentProfile() {
   }, [data]);
 
   const back = (
-    <Link to="/talent" className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-ink/65 hover:text-ink">
+    <Link to="/talent" className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-ink/65 hover:text-ink">
       <ArrowLeft size={16} aria-hidden="true" /> {t('talent.view.back')}
     </Link>
   );
@@ -260,7 +268,7 @@ export default function TalentProfile() {
         </div>
 
         <aside className="h-fit rounded-2xl border border-rule bg-ink/[0.02] p-5 lg:sticky lg:top-28" aria-labelledby="tp-contact">
-          <h2 id="tp-contact" className={heading}>{t('talent.view.contact.title')}</h2>
+          <h2 id="tp-contact" ref={contactHeading} tabIndex={-1} className={`${heading} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]`}>{t('talent.view.contact.title')}</h2>
           <div className="mt-3">{contactPanel}</div>
           {data.cvLink && (
             <a href={data.cvLink} target="_blank" rel="noopener noreferrer nofollow" className={`${secondaryButton} mt-3 w-full`}>
@@ -270,7 +278,7 @@ export default function TalentProfile() {
         </aside>
       </div>
 
-      <ContactDialog open={dialogOpen} onClose={() => setDialogOpen(false)} talentId={data.id} name={data.name} />
+      <ContactDialog open={dialogOpen} onClose={() => setDialogOpen(false)} talentId={data.id} name={data.name} returnFocusTo={contactHeading} />
     </PageShell>
   );
 }

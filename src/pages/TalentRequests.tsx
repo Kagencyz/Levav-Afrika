@@ -14,7 +14,7 @@ export default function TalentRequests() {
 
   return (
     <PageShell narrow>
-      <Link to="/talent" className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-ink/65 hover:text-ink">
+      <Link to="/talent" className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-ink/65 hover:text-ink">
         <ArrowLeft size={16} aria-hidden="true" /> {t('talent.view.back')}
       </Link>
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('talent.sent.title')}</h1>
@@ -42,7 +42,7 @@ export default function TalentRequests() {
               <li key={req.id} className="rounded-2xl border border-rule p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <Link to={`/talent/${req.talentId}`} className="font-display text-lg text-ink hover:text-[#8A4316]">{req.talentName}</Link>
+                    <Link to={`/talent/${req.talentId}`} className="inline-flex min-h-11 items-center font-display text-lg text-ink hover:text-[#8A4316]">{req.talentName}</Link>
                     {req.talentHeadline && <p className="text-sm text-ink/75">{req.talentHeadline}</p>}
                     <p className="mt-1 text-xs text-ink/65">{formatDate(req.createdAt)}</p>
                   </div>

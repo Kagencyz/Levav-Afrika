@@ -151,7 +151,7 @@ export default function TalentDirectory() {
             <form role="search" onSubmit={onSubmit} className="flex gap-2">
               <label htmlFor="ts-q" className="sr-only">{t('talent.search.placeholder')}</label>
               <input id="ts-q" type="search" className={fieldClass} placeholder={t('talent.search.placeholder')} value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} />
-              <button type="submit" className={primaryButton}>
+              <button type="submit" className={primaryButton} aria-label={t('jobs.search.action')}>
                 <Search size={16} aria-hidden="true" /> <span className="hidden sm:inline">{t('jobs.search.action')}</span>
               </button>
             </form>
@@ -178,7 +178,7 @@ export default function TalentDirectory() {
                 {data?.total === 1 ? t('talent.search.results.one') : t('talent.search.results', { count: data?.total ?? 0 })}
               </p>
               {hasFilters && (
-                <button type="button" className="min-h-10 text-sm text-[#8A4316] underline underline-offset-4" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+                <button type="button" className="min-h-11 text-sm text-[#8A4316] underline underline-offset-4" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
                   {t('jobs.search.clear')}
                 </button>
               )}

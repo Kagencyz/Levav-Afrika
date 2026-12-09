@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ExternalLink, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
-import { t } from '@/copy';
+import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { JobForm } from '@/components/jobs/JobForm';
 import {
@@ -18,10 +18,10 @@ import {
   secondaryButton,
 } from '@/components/jobs/jobUi';
 
-function ReviewNote({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+function ReviewNote({ id, value, onChange, labelKey = 'jobs.admin.note' }: { id: string; value: string; onChange: (v: string) => void; labelKey?: CopyKey }) {
   return (
     <div className="mt-3">
-      <label htmlFor={id} className="text-xs text-ink/65">{t('jobs.admin.note')}</label>
+      <label htmlFor={id} className="text-xs text-ink/65">{t(labelKey)}</label>
       <input id={id} maxLength={500} className={`${fieldClass} mt-1 text-sm`} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
@@ -75,13 +75,13 @@ export default function AdminJobs() {
       ) : (
         <Tabs defaultValue="review" className="mt-6">
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-ink/[0.04] p-1">
-            <TabsTrigger value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
-            <TabsTrigger value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
-            <TabsTrigger value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
-            <TabsTrigger value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
-            <TabsTrigger value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
-            <TabsTrigger value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
-            <TabsTrigger value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="review" className="mt-6">
@@ -156,9 +156,9 @@ export default function AdminJobs() {
                   <p className="font-display text-lg text-ink">{person.name}</p>
                   <p className="text-sm text-ink/75">{person.headline} · {[person.town, person.province].filter(Boolean).join(', ')}</p>
                   <p className="mt-1 text-sm text-ink/75">
-                    {person.phone && <a href={`tel:${person.phone.replace(/\s/g, '')}`} className="hover:text-ink">{person.phone}</a>}
+                    {person.phone && <a href={`tel:${person.phone.replace(/\s/g, '')}`} className="inline-flex min-h-11 items-center hover:text-ink">{person.phone}</a>}
                     {' · '}
-                    <a href={`mailto:${person.email}`} className="hover:text-ink">{person.email}</a>
+                    <a href={`mailto:${person.email}`} className="inline-flex min-h-11 items-center hover:text-ink">{person.email}</a>
                     {' · '}{formatDate(person.submittedAt)}
                   </p>
                   {person.bio && <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm text-ink/75">{person.bio}</p>}
@@ -172,7 +172,7 @@ export default function AdminJobs() {
                       {t('talent.view.cv')} <ExternalLink size={14} aria-hidden="true" />
                     </a>
                   )}
-                  <ReviewNote id={`vn-${person.id}`} value={notes[person.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [person.id]: v }))} />
+                  <ReviewNote labelKey="jobs.admin.vetting.note" id={`vn-${person.id}`} value={notes[person.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [person.id]: v }))} />
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className={primaryButton} disabled={vetTalent.isPending} onClick={() => vetTalent.mutate({ talentId: person.id, decision: 'vet' })}>
                       {t('jobs.admin.vetting.vet')}
@@ -198,7 +198,7 @@ export default function AdminJobs() {
                   <p className="mt-1 text-sm text-ink/75">{[org.contactName, org.contactEmail, org.contactPhone].filter(Boolean).join(' · ')}</p>
                   {org.website && <p className="mt-1 break-all text-sm text-ink/75">{org.website}</p>}
                   {org.description && <p className="mt-3 line-clamp-4 text-sm text-ink/75">{org.description}</p>}
-                  <ReviewNote id={`on-${org.id}`} value={notes[org.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [org.id]: v }))} />
+                  <ReviewNote labelKey="jobs.admin.org.note" id={`on-${org.id}`} value={notes[org.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [org.id]: v }))} />
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className={primaryButton} disabled={reviewOrg.isPending} onClick={() => reviewOrg.mutate({ organizationId: org.id, decision: 'verify' })}>
                       {t('jobs.admin.org.verify')}

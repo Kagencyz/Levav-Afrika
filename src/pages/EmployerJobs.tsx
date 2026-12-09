@@ -423,7 +423,7 @@ export default function EmployerJobs() {
       )}
       {verified && (
         <p className="mt-6 text-sm">
-          <Link to="/talent" className="text-[#8A4316] underline underline-offset-4">{t('talent.search.title')}</Link>
+          <Link to="/talent" className="inline-flex min-h-11 items-center text-[#8A4316] underline underline-offset-4">{t('talent.search.title')}</Link>
         </p>
       )}
       <HiresPanel onBuy={() => setBuyCredits(true)} />

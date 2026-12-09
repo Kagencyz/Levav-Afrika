@@ -68,7 +68,7 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-10 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
+        'min-h-11 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
         active
           ? 'border-[#A8541F] bg-[#A8541F] font-medium text-white'
           : 'border-rule bg-ink/[0.04] text-ink/70 hover:bg-ink/[0.08] hover:text-ink',
