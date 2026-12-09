@@ -1,0 +1,1009 @@
+import { TRPCError } from '@trpc/server';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../../db/connection.js';
+import {
+  jobApplicationEvents,
+  jobApplications,
+  jobAuditLog,
+  jobBoosts,
+  jobs,
+  jobTracker,
+  organizationMembers,
+  organizations,
+  talents,
+  users,
+} from '../../db/schema.js';
+import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
+import {
+  EMPLOYER_SETTABLE_STATUSES,
+  EMPLOYMENT_TYPES,
+  FEATURED_STRIP_SIZE,
+  JOB_CATEGORIES,
+  LISTING_LIFETIME_DAYS,
+  MOMO_PROVIDERS,
+  POSTED_WITHIN_DAYS,
+  SALARY_PERIODS,
+  SEARCH_PAGE_SIZE,
+  SENIORITIES,
+  TRACKER_STAGES,
+  WORK_MODES,
+  ZAMBIA_PROVINCES,
+} from '../lib/jobsCatalog.js';
+import { featuredPlans, payeeConfig } from '../lib/jobsConfig.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const EMPLOYER_ROLES = ['owner', 'admin', 'recruiter'] as const;
+
+// ───────────────────────── Input schemas ─────────────────────────
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(1000)
+  .refine((value) => /^https?:\/\//i.test(value), 'Link must start with http:// or https://');
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9][0-9 ]{7,18}$/, 'Enter a valid phone number');
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+const jobFields = z.object({
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().min(80).max(12000),
+  requirements: optionalText(8000),
+  skills: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  category: z.enum(JOB_CATEGORIES),
+  employmentType: z.enum(EMPLOYMENT_TYPES),
+  workMode: z.enum(WORK_MODES),
+  seniority: z.enum(SENIORITIES),
+  province: z.enum(ZAMBIA_PROVINCES).optional(),
+  city: optionalText(120),
+  salaryMin: z.number().int().min(0).max(100_000_000).optional(),
+  salaryMax: z.number().int().min(0).max(100_000_000).optional(),
+  salaryPeriod: z.enum(SALARY_PERIODS).optional(),
+  applyMethod: z.enum(['levav', 'external_url', 'email']),
+  applyUrl: httpsUrl.optional(),
+  applyEmail: z.string().trim().email().max(320).optional(),
+  closesAt: z.coerce.date().optional(),
+});
+
+type JobFields = z.infer<typeof jobFields>;
+
+function refineJob(value: JobFields, ctx: z.RefinementCtx) {
+  if (value.applyMethod === 'external_url' && !value.applyUrl) {
+    ctx.addIssue({ code: 'custom', path: ['applyUrl'], message: 'Add the application link' });
+  }
+  if (value.applyMethod === 'email' && !value.applyEmail) {
+    ctx.addIssue({ code: 'custom', path: ['applyEmail'], message: 'Add the application email' });
+  }
+  const hasSalary = value.salaryMin !== undefined || value.salaryMax !== undefined;
+  if (hasSalary && !value.salaryPeriod) {
+    ctx.addIssue({ code: 'custom', path: ['salaryPeriod'], message: 'Choose how often the pay is given' });
+  }
+  if (value.salaryMin !== undefined && value.salaryMax !== undefined && value.salaryMax < value.salaryMin) {
+    ctx.addIssue({ code: 'custom', path: ['salaryMax'], message: 'Maximum must be at least the minimum' });
+  }
+  if (value.closesAt && value.closesAt.getTime() < Date.now() - DAY_MS) {
+    ctx.addIssue({ code: 'custom', path: ['closesAt'], message: 'Closing date is in the past' });
+  }
+}
+
+const employerJobInput = jobFields
+  .extend({
+    // The poster confirms the listing asks applicants for no money (PDR-0018 §5).
+    noFeeAttestation: z.literal(true),
+  })
+  .superRefine(refineJob);
+
+const curatedJobInput = jobFields
+  .extend({
+    employerName: z.string().trim().min(2).max(255),
+    sourceName: z.string().trim().min(2).max(255),
+    sourceUrl: httpsUrl,
+    applyMethod: z.enum(['external_url', 'email']),
+  })
+  .superRefine(refineJob);
+
+const searchInput = z
+  .object({
+    q: z.string().trim().max(120).optional(),
+    provinces: z.array(z.enum(ZAMBIA_PROVINCES)).max(10).optional(),
+    workModes: z.array(z.enum(WORK_MODES)).max(3).optional(),
+    employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)).max(5).optional(),
+    seniorities: z.array(z.enum(SENIORITIES)).max(5).optional(),
+    categories: z.array(z.enum(JOB_CATEGORIES)).max(19).optional(),
+    minMonthlySalary: z.number().int().min(0).max(100_000_000).optional(),
+    salaryDisclosedOnly: z.boolean().optional(),
+    applyOnLevavOnly: z.boolean().optional(),
+    postedWithinDays: z
+      .number()
+      .int()
+      .refine((value) => (POSTED_WITHIN_DAYS as readonly number[]).includes(value))
+      .optional(),
+    sort: z.enum(['newest', 'salary']).default('newest'),
+    page: z.number().int().min(1).max(500).default(1),
+  })
+  .default({});
+
+const idInput = z.object({ id: z.string().uuid() });
+const jobIdInput = z.object({ jobId: z.string().uuid() });
+
+// ───────────────────────── Helpers ─────────────────────────
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (match) => `\\${match}`);
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const candidates = [error, (error as { cause?: unknown })?.cause];
+  return candidates.some((c) => (c as { code?: string } | undefined)?.code === '23505');
+}
+
+function salaryColumns(input: JobFields) {
+  const hasSalary = input.salaryMin !== undefined || input.salaryMax !== undefined;
+  return {
+    salaryMin: input.salaryMin ?? null,
+    salaryMax: input.salaryMax ?? null,
+    salaryPeriod: hasSalary ? (input.salaryPeriod ?? null) : null,
+  };
+}
+
+function applyColumns(input: JobFields) {
+  return {
+    applyMethod: input.applyMethod,
+    applyUrl: input.applyMethod === 'external_url' ? (input.applyUrl ?? null) : null,
+    applyEmail: input.applyMethod === 'email' ? (input.applyEmail ?? null) : null,
+  };
+}
+
+function commonColumns(input: JobFields) {
+  return {
+    title: input.title,
+    description: input.description,
+    requirements: input.requirements ?? null,
+    skills: [...new Set(input.skills)],
+    category: input.category,
+    employmentType: input.employmentType,
+    workMode: input.workMode,
+    seniority: input.seniority,
+    province: input.province ?? null,
+    city: input.city ?? null,
+    closesAt: input.closesAt ?? null,
+    ...salaryColumns(input),
+    ...applyColumns(input),
+  };
+}
+
+/** Conditions every publicly visible listing satisfies. */
+function publiclyVisible(now: Date): SQL {
+  return and(
+    eq(jobs.status, 'open'),
+    gt(jobs.expiresAt, now),
+    or(isNull(jobs.closesAt), gt(jobs.closesAt, now)),
+  ) as SQL;
+}
+
+async function employerMembership(userId: string) {
+  const rows = await db
+    .select({
+      organizationId: organizations.id,
+      organizationName: organizations.name,
+      verificationStatus: organizations.verificationStatus,
+      role: organizationMembers.orgRole,
+    })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+    .where(and(
+      eq(organizationMembers.userId, userId),
+      eq(organizationMembers.status, 'active'),
+      inArray(organizationMembers.orgRole, [...EMPLOYER_ROLES]),
+      isNull(organizations.archivedAt),
+    ))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+async function requireEmployer(userId: string) {
+  const membership = await employerMembership(userId);
+  if (!membership) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Register your organisation before posting jobs.',
+    });
+  }
+  return membership;
+}
+
+async function requireOwnJob(jobId: string, organizationId: string) {
+  const [job] = await db
+    .select({ id: jobs.id, status: jobs.status, organizationId: jobs.organizationId })
+    .from(jobs)
+    .where(eq(jobs.id, jobId))
+    .limit(1);
+  // Same answer for "missing" and "someone else's" — no existence oracle.
+  if (!job || job.organizationId !== organizationId) {
+    throw new TRPCError({ code: 'NOT_FOUND' });
+  }
+  return job;
+}
+
+const cardColumns = {
+  id: jobs.id,
+  title: jobs.title,
+  employerName: jobs.employerName,
+  source: jobs.source,
+  sourceName: jobs.sourceName,
+  category: jobs.category,
+  employmentType: jobs.employmentType,
+  workMode: jobs.workMode,
+  seniority: jobs.seniority,
+  province: jobs.province,
+  city: jobs.city,
+  country: jobs.country,
+  salaryMin: jobs.salaryMin,
+  salaryMax: jobs.salaryMax,
+  salaryCurrency: jobs.salaryCurrency,
+  salaryPeriod: jobs.salaryPeriod,
+  applyMethod: jobs.applyMethod,
+  skills: jobs.skills,
+  publishedAt: jobs.publishedAt,
+  closesAt: jobs.closesAt,
+  featuredUntil: jobs.featuredUntil,
+  employerVerified: sql<boolean>`coalesce(${organizations.verificationStatus} = 'verified', false)`,
+};
+
+// ───────────────────────── Router ─────────────────────────
+
+export const jobsRouter = router({
+  /** Pricing and payee for Featured placement. Payee is null until configured. */
+  meta: publicProcedure.query(() => ({
+    plans: featuredPlans(),
+    payments: payeeConfig(),
+    listingLifetimeDays: LISTING_LIFETIME_DAYS,
+  })),
+
+  search: publicProcedure.input(searchInput).query(async ({ input }) => {
+    const now = new Date();
+    const conditions: SQL[] = [publiclyVisible(now)];
+
+    if (input.q) {
+      const term = `%${escapeLike(input.q)}%`;
+      conditions.push(or(
+        ilike(jobs.title, term),
+        ilike(jobs.employerName, term),
+        ilike(jobs.description, term),
+        ilike(jobs.city, term),
+        sql`${jobs.skills}::text ILIKE ${term}`,
+      ) as SQL);
+    }
+    if (input.provinces?.length) conditions.push(inArray(jobs.province, input.provinces));
+    if (input.workModes?.length) conditions.push(inArray(jobs.workMode, input.workModes));
+    if (input.employmentTypes?.length) conditions.push(inArray(jobs.employmentType, input.employmentTypes));
+    if (input.seniorities?.length) conditions.push(inArray(jobs.seniority, input.seniorities));
+    if (input.categories?.length) conditions.push(inArray(jobs.category, input.categories));
+    if (input.salaryDisclosedOnly) conditions.push(or(isNotNull(jobs.salaryMin), isNotNull(jobs.salaryMax)) as SQL);
+    if (input.minMonthlySalary !== undefined) {
+      conditions.push(and(
+        eq(jobs.salaryPeriod, 'month'),
+        sql`coalesce(${jobs.salaryMax}, ${jobs.salaryMin}) >= ${input.minMonthlySalary}`,
+      ) as SQL);
+    }
+    if (input.applyOnLevavOnly) conditions.push(eq(jobs.applyMethod, 'levav'));
+    if (input.postedWithinDays) {
+      conditions.push(gte(jobs.publishedAt, new Date(now.getTime() - input.postedWithinDays * DAY_MS)));
+    }
+
+    const where = and(...conditions);
+    const order = input.sort === 'salary'
+      ? [sql`coalesce(${jobs.salaryMax}, ${jobs.salaryMin}) DESC NULLS LAST`, desc(jobs.publishedAt)]
+      : [desc(jobs.publishedAt), asc(jobs.id)];
+
+    const [items, totals, featured] = await Promise.all([
+      db
+        .select(cardColumns)
+        .from(jobs)
+        .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+        .where(where)
+        .orderBy(...order)
+        .limit(SEARCH_PAGE_SIZE)
+        .offset((input.page - 1) * SEARCH_PAGE_SIZE),
+      db.select({ total: count() }).from(jobs).where(where),
+      input.page === 1
+        ? db
+            .select(cardColumns)
+            .from(jobs)
+            .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+            .where(and(where, gt(jobs.featuredUntil, now)))
+            .orderBy(desc(jobs.featuredUntil))
+            .limit(FEATURED_STRIP_SIZE)
+        : Promise.resolve([]),
+    ]);
+
+    return {
+      items,
+      featured,
+      total: Number(totals[0]?.total ?? 0),
+      page: input.page,
+      pageSize: SEARCH_PAGE_SIZE,
+    };
+  }),
+
+  getById: publicProcedure.input(idInput).query(async ({ ctx, input }) => {
+    const now = new Date();
+    const [job] = await db
+      .select({
+        ...cardColumns,
+        description: jobs.description,
+        requirements: jobs.requirements,
+        applyUrl: jobs.applyUrl,
+        applyEmail: jobs.applyEmail,
+        sourceUrl: jobs.sourceUrl,
+        status: jobs.status,
+        expiresAt: jobs.expiresAt,
+        organizationId: jobs.organizationId,
+        organizationWebsite: organizations.website,
+        organizationDescription: organizations.description,
+        viewCount: jobs.viewCount,
+        applyClickCount: jobs.applyClickCount,
+      })
+      .from(jobs)
+      .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+      .where(eq(jobs.id, input.id))
+      .limit(1);
+
+    if (!job) throw new TRPCError({ code: 'NOT_FOUND' });
+
+    let canManage = ctx.user?.accessLevel === 'admin';
+    if (!canManage && ctx.user && job.organizationId) {
+      const membership = await employerMembership(ctx.user.userId);
+      canManage = membership?.organizationId === job.organizationId;
+    }
+
+    const isPublic = job.status === 'open'
+      && job.expiresAt > now
+      && (!job.closesAt || job.closesAt > now);
+    if (!isPublic && !canManage) {
+      // A tracked/applied job that has since closed stays readable to that person.
+      const hasHistory = ctx.user
+        ? (await db
+            .select({ id: jobTracker.id })
+            .from(jobTracker)
+            .where(and(eq(jobTracker.userId, ctx.user.userId), eq(jobTracker.jobId, job.id)))
+            .limit(1)).length > 0
+        : false;
+      if (!hasHistory || job.status === 'rejected' || job.status === 'pending_review') {
+        throw new TRPCError({ code: 'NOT_FOUND' });
+      }
+    }
+
+    let viewer: { trackerStage: string | null; applicationStatus: string | null } | null = null;
+    if (ctx.user) {
+      const [tracked] = await db
+        .select({ stage: jobTracker.stage })
+        .from(jobTracker)
+        .where(and(eq(jobTracker.userId, ctx.user.userId), eq(jobTracker.jobId, job.id), isNull(jobTracker.archivedAt)))
+        .limit(1);
+      const [application] = await db
+        .select({ status: jobApplications.status })
+        .from(jobApplications)
+        .where(and(eq(jobApplications.userId, ctx.user.userId), eq(jobApplications.jobId, job.id)))
+        .limit(1);
+      viewer = { trackerStage: tracked?.stage ?? null, applicationStatus: application?.status ?? null };
+    }
+
+    const { viewCount, applyClickCount, organizationId: _organizationId, ...publicJob } = job;
+    return {
+      ...publicJob,
+      isOpen: isPublic,
+      canManage,
+      viewer,
+      stats: canManage ? { viewCount, applyClickCount } : null,
+    };
+  }),
+
+  /** Anonymous engagement counters; employers see them, nothing else uses them. */
+  recordView: publicProcedure.input(idInput).mutation(async ({ input }) => {
+    await db
+      .update(jobs)
+      .set({ viewCount: sql`${jobs.viewCount} + 1` })
+      .where(and(eq(jobs.id, input.id), eq(jobs.status, 'open')));
+    return { ok: true };
+  }),
+
+  recordApplyClick: publicProcedure.input(idInput).mutation(async ({ input }) => {
+    await db
+      .update(jobs)
+      .set({ applyClickCount: sql`${jobs.applyClickCount} + 1` })
+      .where(and(eq(jobs.id, input.id), eq(jobs.status, 'open')));
+    return { ok: true };
+  }),
+
+  // ───────── Seeker ─────────
+
+  submitApplication: authedProcedure
+    .input(z.object({
+      jobId: z.string().uuid(),
+      phone,
+      coverNote: z.string().trim().min(30).max(4000),
+      cvLink: httpsUrl.optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const now = new Date();
+      const [job] = await db
+        .select({ id: jobs.id, applyMethod: jobs.applyMethod })
+        .from(jobs)
+        .where(and(eq(jobs.id, input.jobId), publiclyVisible(now)))
+        .limit(1);
+      if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'This job is no longer open.' });
+      if (job.applyMethod !== 'levav') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Apply for this job on the employer’s own page.' });
+      }
+
+      const [person] = await db
+        .select({ name: users.name, email: users.email })
+        .from(users)
+        .where(eq(users.id, ctx.user.userId))
+        .limit(1);
+      if (!person) throw new TRPCError({ code: 'UNAUTHORIZED' });
+
+      const [profile] = await db
+        .select({ bio: talents.bio, category: talents.category, skills: talents.skills, location: talents.location })
+        .from(talents)
+        .where(eq(talents.userId, ctx.user.userId))
+        .limit(1);
+
+      try {
+        return await db.transaction(async (tx) => {
+          const [application] = await tx
+            .insert(jobApplications)
+            .values({
+              jobId: job.id,
+              userId: ctx.user.userId,
+              applicantName: person.name,
+              applicantEmail: person.email,
+              applicantPhone: input.phone,
+              coverNote: input.coverNote,
+              cvLink: input.cvLink ?? null,
+              profileSnapshot: profile ? { ...profile } : null,
+            })
+            .returning({ id: jobApplications.id, status: jobApplications.status });
+          if (!application) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+
+          await tx.insert(jobApplicationEvents).values({
+            applicationId: application.id,
+            actorUserId: ctx.user.userId,
+            fromStatus: null,
+            toStatus: 'submitted',
+          });
+          await tx
+            .insert(jobTracker)
+            .values({ userId: ctx.user.userId, jobId: job.id, stage: 'applied' })
+            .onConflictDoUpdate({
+              target: [jobTracker.userId, jobTracker.jobId],
+              set: { stage: 'applied', archivedAt: null, updatedAt: now },
+            });
+          return application;
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'You have already applied for this job.' });
+        }
+        throw error;
+      }
+    }),
+
+  withdrawApplication: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    return db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ id: jobApplications.id, status: jobApplications.status })
+        .from(jobApplications)
+        .where(and(eq(jobApplications.id, input.id), eq(jobApplications.userId, ctx.user.userId)))
+        .limit(1);
+      if (!current) throw new TRPCError({ code: 'NOT_FOUND' });
+      if (current.status === 'withdrawn' || current.status === 'hired') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'This application can no longer be withdrawn.' });
+      }
+      await tx
+        .update(jobApplications)
+        .set({ status: 'withdrawn', updatedAt: new Date() })
+        .where(eq(jobApplications.id, current.id));
+      await tx.insert(jobApplicationEvents).values({
+        applicationId: current.id,
+        actorUserId: ctx.user.userId,
+        fromStatus: current.status,
+        toStatus: 'withdrawn',
+      });
+      return { id: current.id, status: 'withdrawn' as const };
+    });
+  }),
+
+  trackerList: authedProcedure.query(async ({ ctx }) => {
+    return db
+      .select({
+        jobId: jobs.id,
+        title: jobs.title,
+        employerName: jobs.employerName,
+        province: jobs.province,
+        city: jobs.city,
+        applyMethod: jobs.applyMethod,
+        jobStatus: jobs.status,
+        expiresAt: jobs.expiresAt,
+        closesAt: jobs.closesAt,
+        stage: jobTracker.stage,
+        note: jobTracker.note,
+        updatedAt: jobTracker.updatedAt,
+        applicationId: jobApplications.id,
+        applicationStatus: jobApplications.status,
+      })
+      .from(jobTracker)
+      .innerJoin(jobs, eq(jobs.id, jobTracker.jobId))
+      .leftJoin(jobApplications, and(
+        eq(jobApplications.jobId, jobTracker.jobId),
+        eq(jobApplications.userId, jobTracker.userId),
+      ))
+      .where(and(eq(jobTracker.userId, ctx.user.userId), isNull(jobTracker.archivedAt)))
+      .orderBy(desc(jobTracker.updatedAt));
+  }),
+
+  trackerSave: authedProcedure
+    .input(z.object({
+      jobId: z.string().uuid(),
+      stage: z.enum(TRACKER_STAGES).default('saved'),
+      note: z.string().trim().max(1000).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const [job] = await db
+        .select({ id: jobs.id, status: jobs.status })
+        .from(jobs)
+        .where(eq(jobs.id, input.jobId))
+        .limit(1);
+      if (!job || job.status === 'pending_review' || job.status === 'rejected') {
+        throw new TRPCError({ code: 'NOT_FOUND' });
+      }
+      const now = new Date();
+      const [row] = await db
+        .insert(jobTracker)
+        .values({ userId: ctx.user.userId, jobId: job.id, stage: input.stage, note: input.note ?? null })
+        .onConflictDoUpdate({
+          target: [jobTracker.userId, jobTracker.jobId],
+          set: {
+            stage: input.stage,
+            ...(input.note !== undefined ? { note: input.note || null } : {}),
+            archivedAt: null,
+            updatedAt: now,
+          },
+        })
+        .returning({ jobId: jobTracker.jobId, stage: jobTracker.stage });
+      return row;
+    }),
+
+  trackerRemove: authedProcedure.input(jobIdInput).mutation(async ({ ctx, input }) => {
+    await db
+      .update(jobTracker)
+      .set({ archivedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(jobTracker.userId, ctx.user.userId), eq(jobTracker.jobId, input.jobId)));
+    return { ok: true };
+  }),
+
+  // ───────── Employer ─────────
+
+  employerContext: authedProcedure.query(async ({ ctx }) => {
+    const membership = await employerMembership(ctx.user.userId);
+    return { membership, plans: featuredPlans(), payments: payeeConfig() };
+  }),
+
+  listMine: authedProcedure.query(async ({ ctx }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    const rows = await db
+      .select({
+        id: jobs.id,
+        title: jobs.title,
+        status: jobs.status,
+        reviewNote: jobs.reviewNote,
+        applyMethod: jobs.applyMethod,
+        publishedAt: jobs.publishedAt,
+        expiresAt: jobs.expiresAt,
+        closesAt: jobs.closesAt,
+        featuredUntil: jobs.featuredUntil,
+        viewCount: jobs.viewCount,
+        applyClickCount: jobs.applyClickCount,
+        createdAt: jobs.createdAt,
+      })
+      .from(jobs)
+      .where(eq(jobs.organizationId, membership.organizationId))
+      .orderBy(desc(jobs.createdAt));
+
+    const ids = rows.map((r) => r.id);
+    const [applicantCounts, boosts] = ids.length
+      ? await Promise.all([
+          db
+            .select({ jobId: jobApplications.jobId, total: count() })
+            .from(jobApplications)
+            .where(inArray(jobApplications.jobId, ids))
+            .groupBy(jobApplications.jobId),
+          db
+            .select({
+              id: jobBoosts.id,
+              jobId: jobBoosts.jobId,
+              planCode: jobBoosts.planCode,
+              amount: jobBoosts.amount,
+              status: jobBoosts.status,
+              reviewNote: jobBoosts.reviewNote,
+              createdAt: jobBoosts.createdAt,
+            })
+            .from(jobBoosts)
+            .where(inArray(jobBoosts.jobId, ids))
+            .orderBy(desc(jobBoosts.createdAt)),
+        ])
+      : [[], []];
+
+    const countByJob = new Map(applicantCounts.map((c) => [c.jobId, Number(c.total)]));
+    return rows.map((row) => ({
+      ...row,
+      applicantCount: countByJob.get(row.id) ?? 0,
+      latestBoost: boosts.find((b) => b.jobId === row.id) ?? null,
+    }));
+  }),
+
+  getForEdit: authedProcedure.input(idInput).query(async ({ ctx, input }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    await requireOwnJob(input.id, membership.organizationId);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, input.id)).limit(1);
+    if (!job) throw new TRPCError({ code: 'NOT_FOUND' });
+    return job;
+  }),
+
+  create: authedProcedure.input(employerJobInput).mutation(async ({ ctx, input }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    const now = new Date();
+    const verified = membership.verificationStatus === 'verified';
+    const [job] = await db
+      .insert(jobs)
+      .values({
+        source: 'employer',
+        organizationId: membership.organizationId,
+        postedByUserId: ctx.user.userId,
+        employerName: membership.organizationName,
+        ...commonColumns(input),
+        status: verified ? 'open' : 'pending_review',
+        publishedAt: verified ? now : null,
+        expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
+      })
+      .returning({ id: jobs.id, status: jobs.status });
+    return job;
+  }),
+
+  update: authedProcedure
+    .input(z.object({ id: z.string().uuid(), job: employerJobInput }))
+    .mutation(async ({ ctx, input }) => {
+      const membership = await requireEmployer(ctx.user.userId);
+      const existing = await requireOwnJob(input.id, membership.organizationId);
+      if (existing.status === 'closed') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Closed jobs cannot be edited.' });
+      }
+      const verified = membership.verificationStatus === 'verified';
+      // Unverified organisations go back through review after an edit, so an
+      // approved listing cannot be rewritten into something else.
+      const nextStatus = verified && existing.status === 'open' ? 'open' : 'pending_review';
+      const [job] = await db
+        .update(jobs)
+        .set({
+          ...commonColumns(input.job),
+          status: nextStatus,
+          ...(nextStatus === 'pending_review' ? { publishedAt: null } : {}),
+          reviewNote: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(jobs.id, input.id))
+        .returning({ id: jobs.id, status: jobs.status });
+      return job;
+    }),
+
+  close: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    await requireOwnJob(input.id, membership.organizationId);
+    await db.update(jobs).set({ status: 'closed', updatedAt: new Date() }).where(eq(jobs.id, input.id));
+    return { id: input.id, status: 'closed' as const };
+  }),
+
+  applicants: authedProcedure.input(jobIdInput).query(async ({ ctx, input }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    await requireOwnJob(input.jobId, membership.organizationId);
+    return db
+      .select({
+        id: jobApplications.id,
+        applicantName: jobApplications.applicantName,
+        applicantEmail: jobApplications.applicantEmail,
+        applicantPhone: jobApplications.applicantPhone,
+        coverNote: jobApplications.coverNote,
+        cvLink: jobApplications.cvLink,
+        profileSnapshot: jobApplications.profileSnapshot,
+        status: jobApplications.status,
+        createdAt: jobApplications.createdAt,
+        talentId: talents.id,
+      })
+      .from(jobApplications)
+      .leftJoin(talents, eq(talents.userId, jobApplications.userId))
+      .where(eq(jobApplications.jobId, input.jobId))
+      .orderBy(desc(jobApplications.createdAt));
+  }),
+
+  setApplicationStatus: authedProcedure
+    .input(z.object({ applicationId: z.string().uuid(), status: z.enum(EMPLOYER_SETTABLE_STATUSES) }))
+    .mutation(async ({ ctx, input }) => {
+      const membership = await requireEmployer(ctx.user.userId);
+      return db.transaction(async (tx) => {
+        const [current] = await tx
+          .select({ id: jobApplications.id, status: jobApplications.status, organizationId: jobs.organizationId })
+          .from(jobApplications)
+          .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
+          .where(eq(jobApplications.id, input.applicationId))
+          .limit(1);
+        if (!current || current.organizationId !== membership.organizationId) {
+          throw new TRPCError({ code: 'NOT_FOUND' });
+        }
+        if (current.status === 'withdrawn') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'The applicant withdrew this application.' });
+        }
+        if (current.status === input.status) return { id: current.id, status: current.status };
+        await tx
+          .update(jobApplications)
+          .set({ status: input.status, updatedAt: new Date() })
+          .where(eq(jobApplications.id, current.id));
+        await tx.insert(jobApplicationEvents).values({
+          applicationId: current.id,
+          actorUserId: ctx.user.userId,
+          fromStatus: current.status,
+          toStatus: input.status,
+        });
+        return { id: current.id, status: input.status };
+      });
+    }),
+
+  requestFeatured: authedProcedure
+    .input(z.object({
+      jobId: z.string().uuid(),
+      planCode: z.enum(['featured_7', 'featured_30']),
+      provider: z.enum(MOMO_PROVIDERS),
+      payerPhone: phone,
+      transactionRef: z.string().trim().regex(/^[A-Za-z0-9.\-]{4,80}$/, 'Enter the transaction ID from your SMS'),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const membership = await requireEmployer(ctx.user.userId);
+      const job = await requireOwnJob(input.jobId, membership.organizationId);
+      if (job.status !== 'open' && job.status !== 'pending_review') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Only live or in-review jobs can be featured.' });
+      }
+      const payments = payeeConfig();
+      if (!payments.enabled) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Featured payments are not available yet.' });
+      }
+      const plan = featuredPlans().find((p) => p.code === input.planCode);
+      if (!plan) throw new TRPCError({ code: 'BAD_REQUEST' });
+
+      const [pending] = await db
+        .select({ id: jobBoosts.id })
+        .from(jobBoosts)
+        .where(and(eq(jobBoosts.jobId, job.id), eq(jobBoosts.status, 'pending')))
+        .limit(1);
+      if (pending) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'A payment for this job is already awaiting confirmation.' });
+      }
+
+      try {
+        const [boost] = await db
+          .insert(jobBoosts)
+          .values({
+            jobId: job.id,
+            organizationId: membership.organizationId,
+            requestedByUserId: ctx.user.userId,
+            planCode: plan.code,
+            days: plan.days,
+            amount: plan.amount,
+            provider: input.provider,
+            payerPhone: input.payerPhone,
+            transactionRef: input.transactionRef.toUpperCase(),
+          })
+          .returning({ id: jobBoosts.id, status: jobBoosts.status });
+        return boost;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+        }
+        throw error;
+      }
+    }),
+
+  // ───────── Admin ─────────
+
+  adminQueue: adminProcedure.query(async () => {
+    const [pendingJobs, pendingBoosts, curated] = await Promise.all([
+      db
+        .select({
+          id: jobs.id,
+          title: jobs.title,
+          employerName: jobs.employerName,
+          description: jobs.description,
+          applyMethod: jobs.applyMethod,
+          applyUrl: jobs.applyUrl,
+          applyEmail: jobs.applyEmail,
+          createdAt: jobs.createdAt,
+          verificationStatus: organizations.verificationStatus,
+          contactEmail: organizations.contactEmail,
+          contactPhone: organizations.contactPhone,
+        })
+        .from(jobs)
+        .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+        .where(eq(jobs.status, 'pending_review'))
+        .orderBy(asc(jobs.createdAt)),
+      db
+        .select({
+          id: jobBoosts.id,
+          jobId: jobBoosts.jobId,
+          jobTitle: jobs.title,
+          employerName: jobs.employerName,
+          planCode: jobBoosts.planCode,
+          days: jobBoosts.days,
+          amount: jobBoosts.amount,
+          currency: jobBoosts.currency,
+          provider: jobBoosts.provider,
+          payerPhone: jobBoosts.payerPhone,
+          transactionRef: jobBoosts.transactionRef,
+          createdAt: jobBoosts.createdAt,
+        })
+        .from(jobBoosts)
+        .innerJoin(jobs, eq(jobs.id, jobBoosts.jobId))
+        .where(eq(jobBoosts.status, 'pending'))
+        .orderBy(asc(jobBoosts.createdAt)),
+      db
+        .select({
+          id: jobs.id,
+          title: jobs.title,
+          employerName: jobs.employerName,
+          sourceName: jobs.sourceName,
+          status: jobs.status,
+          expiresAt: jobs.expiresAt,
+          applyClickCount: jobs.applyClickCount,
+        })
+        .from(jobs)
+        .where(eq(jobs.source, 'curated'))
+        .orderBy(desc(jobs.createdAt))
+        .limit(100),
+    ]);
+    return { pendingJobs, pendingBoosts, curated };
+  }),
+
+  adminReviewJob: adminProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      decision: z.enum(['approve', 'reject']),
+      note: z.string().trim().max(500).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return db.transaction(async (tx) => {
+        const now = new Date();
+        const [job] = await tx
+          .update(jobs)
+          .set(input.decision === 'approve'
+            ? {
+                status: 'open',
+                publishedAt: now,
+                expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
+                reviewNote: null,
+                updatedAt: now,
+              }
+            : { status: 'rejected', reviewNote: input.note ?? null, updatedAt: now })
+          .where(and(eq(jobs.id, input.id), eq(jobs.status, 'pending_review')))
+          .returning({ id: jobs.id, status: jobs.status });
+        if (!job) throw new TRPCError({ code: 'CONFLICT', message: 'This job is no longer awaiting review.' });
+        await tx.insert(jobAuditLog).values({
+          actorUserId: ctx.user.userId,
+          action: `job.${input.decision}`,
+          entityType: 'job',
+          entityId: job.id,
+          detail: input.note ? { note: input.note } : null,
+        });
+        return job;
+      });
+    }),
+
+  adminReviewBoost: adminProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      decision: z.enum(['confirm', 'reject']),
+      note: z.string().trim().max(500).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return db.transaction(async (tx) => {
+        const now = new Date();
+        const [boost] = await tx
+          .update(jobBoosts)
+          .set({
+            status: input.decision === 'confirm' ? 'confirmed' : 'rejected',
+            reviewedByUserId: ctx.user.userId,
+            reviewedAt: now,
+            reviewNote: input.note ?? null,
+            updatedAt: now,
+          })
+          .where(and(eq(jobBoosts.id, input.id), eq(jobBoosts.status, 'pending')))
+          .returning({ id: jobBoosts.id, jobId: jobBoosts.jobId, days: jobBoosts.days, status: jobBoosts.status });
+        if (!boost) throw new TRPCError({ code: 'CONFLICT', message: 'This payment is no longer pending.' });
+
+        if (boost.status === 'confirmed') {
+          // Stack on any remaining Featured time rather than overwrite it.
+          await tx
+            .update(jobs)
+            .set({
+              featuredUntil: sql`greatest(coalesce(${jobs.featuredUntil}, now()), now()) + make_interval(days => ${boost.days})`,
+              updatedAt: now,
+            })
+            .where(eq(jobs.id, boost.jobId));
+        }
+        await tx.insert(jobAuditLog).values({
+          actorUserId: ctx.user.userId,
+          action: `boost.${input.decision}`,
+          entityType: 'job_boost',
+          entityId: boost.id,
+          detail: input.note ? { note: input.note } : null,
+        });
+        return boost;
+      });
+    }),
+
+  adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(async ({ ctx, input }) => {
+    const now = new Date();
+    return db.transaction(async (tx) => {
+      const [job] = await tx
+        .insert(jobs)
+        .values({
+          source: 'curated',
+          organizationId: null,
+          postedByUserId: ctx.user.userId,
+          employerName: input.employerName,
+          sourceName: input.sourceName,
+          sourceUrl: input.sourceUrl,
+          ...commonColumns(input),
+          status: 'open',
+          publishedAt: now,
+          expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
+        })
+        .returning({ id: jobs.id, status: jobs.status });
+      if (!job) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+      await tx.insert(jobAuditLog).values({
+        actorUserId: ctx.user.userId,
+        action: 'job.curate',
+        entityType: 'job',
+        entityId: job.id,
+        detail: { sourceUrl: input.sourceUrl },
+      });
+      return job;
+    });
+  }),
+
+  adminClose: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    return db.transaction(async (tx) => {
+      const [job] = await tx
+        .update(jobs)
+        .set({ status: 'closed', updatedAt: new Date() })
+        .where(eq(jobs.id, input.id))
+        .returning({ id: jobs.id, status: jobs.status });
+      if (!job) throw new TRPCError({ code: 'NOT_FOUND' });
+      await tx.insert(jobAuditLog).values({
+        actorUserId: ctx.user.userId,
+        action: 'job.close',
+        entityType: 'job',
+        entityId: job.id,
+        detail: null,
+      });
+      return job;
+    });
+  }),
+});

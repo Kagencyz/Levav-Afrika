@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, LayoutDashboard, Sparkles, ShieldCheck, LogOut } from 'lucide-react';
+import { Menu, X, ChevronDown, LayoutDashboard, Sparkles, ShieldCheck, LogOut, Bookmark, Briefcase } from 'lucide-react';
+import { t } from '@/copy';
 import { useAuth } from '@/hooks/useAuth';
 import NotificationBell from './NotificationBell';
 import {
@@ -209,6 +210,20 @@ export default function Navbar() {
                     <LayoutDashboard size={15} className="mr-1" />
                     Dashboard
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-white/80">
+                    <Bookmark size={15} className="mr-1" />
+                    {t('jobs.nav.mine')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleNavigate('/employer/jobs')} className="font-body cursor-pointer text-white/80">
+                    <Briefcase size={15} className="mr-1" />
+                    {t('jobs.nav.employer')}
+                  </DropdownMenuItem>
+                  {user.role === 'admin' && (
+                    <DropdownMenuItem onSelect={() => handleNavigate('/admin/jobs')} className="font-body cursor-pointer text-white/80">
+                      <ShieldCheck size={15} className="mr-1" />
+                      {t('jobs.admin.title')}
+                    </DropdownMenuItem>
+                  )}
                   {user.role === 'champion' && (
                     <DropdownMenuItem onSelect={() => handleNavigate('/content-studio')} className="font-body cursor-pointer text-white/80">
                       <Sparkles size={15} className="mr-1" />
@@ -384,6 +399,25 @@ export default function Navbar() {
                     About
                   </Link>
                 </motion.div>
+
+                {isAuthenticated && (
+                  <div className="mt-2">
+                    {[
+                      { to: '/my-jobs', text: t('jobs.nav.mine') },
+                      { to: '/employer/jobs', text: t('jobs.nav.employer') },
+                      ...(user?.role === 'admin' ? [{ to: '/admin/jobs', text: t('jobs.admin.title') }] : []),
+                    ].map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMobileOpen(false)}
+                        className="block py-3 text-lg font-medium text-white/60 active:text-[#C6FF34] font-body border-b border-white/[0.1]"
+                      >
+                        {item.text}
+                      </Link>
+                    ))}
+                  </div>
+                )}
 
                 {isAuthenticated && (user?.role === 'admin' || user?.role === 'champion') && (
                   <motion.div

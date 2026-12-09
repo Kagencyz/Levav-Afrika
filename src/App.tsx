@@ -20,6 +20,8 @@ import ProfileCreate from '@/pages/ProfileCreate';
 import JobApply from '@/pages/JobApply';
 import Messages from '@/pages/Messages';
 import EmployerJobs from '@/pages/EmployerJobs';
+import MyJobs from '@/pages/MyJobs';
+import AdminJobs from '@/pages/AdminJobs';
 import ShaderDemo from '@/pages/ShaderDemo';
 import Admin from '@/pages/Admin';
 import EmployerAnalytics from '@/pages/EmployerAnalytics';
@@ -86,6 +88,22 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-jobs"
+              element={
+                <ProtectedRoute>
+                  <MyJobs />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/jobs"
+              element={
+                <ProtectedRoute>
+                  <AdminJobs />
                 </ProtectedRoute>
               }
             />

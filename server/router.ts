@@ -7,6 +7,7 @@ import { onboardingRouter } from './routes/onboarding.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { organizationRouter } from './routes/organization.js';
 import { taxonomyRouter } from './routes/taxonomy.js';
+import { jobsRouter } from './routes/jobs.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -14,6 +15,7 @@ export const appRouter = router({
   onboarding: onboardingRouter,
   organization: organizationRouter,
   taxonomy: taxonomyRouter,
+  jobs: jobsRouter,
   talent: router({
     createOwnProfile: talentRouter.create,
     updateOwnProfile: talentRouter.update,
