@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { LevavLogo } from '@/components/brand/LevavLogo';
 import { t } from '@/copy';
 
 // Copper & Malachite footer (PDR-0019). The previous newsletter form saved
@@ -59,12 +60,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <p
-          aria-hidden="true"
-          className="mt-16 select-none font-display text-[clamp(5rem,26vw,22rem)] font-semibold leading-[0.8] tracking-[-0.06em] text-paper"
-        >
-          Levav
-        </p>
+        <LevavLogo variant="lockup" className="mt-16 h-auto w-full max-w-[1100px] text-paper" />
         <p className="label-mono mt-8 text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
       </div>
     </footer>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ChevronDown, LayoutDashboard, Sparkles, ShieldCheck, LogOut, Bookmark, Briefcase } from 'lucide-react';
@@ -116,13 +117,12 @@ export default function Navbar() {
       <nav className="fixed top-0 left-0 right-0 z-[70] h-[72px] bg-paper/95 backdrop-blur-md border-b border-rule">
         <div className="mx-auto flex h-full w-full max-w-[1400px] items-center justify-between px-5 sm:px-8">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <span className="text-xl font-bold text-ink tracking-tight font-display">
-              Levav&#8482;
-            </span>
-            <span className="hidden sm:inline text-sm font-medium text-ink-muted font-body">
-              Talent Afrika
-            </span>
+          <Link
+            to="/"
+            aria-label="Levav Talent Afrika, home"
+            className="flex shrink-0 items-center rounded-md text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper"
+          >
+            <LevavLogo variant="compact" decorative className="h-7 w-auto sm:h-8" />
           </Link>
 
           {/* Desktop Nav Links — hidden on mobile, flex on md+ */}

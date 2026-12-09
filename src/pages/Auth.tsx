@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { LevavLogo } from '@/components/brand/LevavLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router';
-import { Eye, EyeOff, ArrowRight, Sparkles, Loader2, MailCheck } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Loader2, MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeInput, isValidEmail } from '@/lib/safeJSON';
 import { StableInput } from '@/components/StableInputs';
@@ -242,9 +243,7 @@ export default function Auth() {
       >
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] mb-4">
-            <Sparkles size={20} className="text-ink" />
-          </div>
+          <LevavLogo variant="mark" decorative className="mx-auto mb-5 h-12 w-auto text-ink" />
           <h1 className="text-2xl font-bold text-ink mb-2">
             {mode === 'login' ? t('auth.talent.signin.title') : intent === 'employer' ? t('auth.employer.signup.title') : t('auth.talent.signup.title')}
           </h1>
