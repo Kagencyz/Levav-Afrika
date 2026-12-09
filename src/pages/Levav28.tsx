@@ -166,7 +166,7 @@ function CompletionModal({
           exit={{ opacity: 0 }}
         >
           <div
-            className="absolute inset-0 bg-ink/80 backdrop-blur-md"
+            className="absolute inset-0 bg-ink/80"
             onClick={onClose}
           />
           <motion.div
@@ -177,11 +177,10 @@ function CompletionModal({
             transition={{ type: "spring", damping: 12, stiffness: 150 }}
           >
             {/* Glow ring */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-[#A8541F]/20 via-[#0E5A47]/20 to-[#A8541F]/20 rounded-3xl blur-xl opacity-50" />
 
             <div className="relative">
               <motion.div
-                className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center"
+                className="w-24 h-24 mx-auto mb-6 rounded-full bg-[#A8541F] flex items-center justify-center"
                 animate={{
                   boxShadow: [
                     "0 0 20px rgba(168, 84, 31,0.3)",
@@ -234,7 +233,7 @@ function CompletionModal({
                   onClick={() => {
                     alert("Certificate download coming soon!");
                   }}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#A8541F] to-[#8A4316] text-white font-bold hover:from-[#8A4316] hover:to-[#8A4316] transition-all"
+                  className="w-full py-3.5 rounded-xl bg-[#A8541F] text-white font-bold hover:from-[#8A4316] hover:to-[#8A4316] transition-all"
                 >
                   Download Certificate
                 </button>
@@ -381,7 +380,6 @@ export default function Levav28() {
       {/* ============================================================ */}
       <section className="relative pt-12 pb-8 px-4 md:px-8">
         {/* Background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-[#0E5A47]/10 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-6xl mx-auto relative">
           {/* Header */}
@@ -492,7 +490,7 @@ export default function Levav28() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 md:p-6 max-w-3xl mx-auto"
+            className="bg-ink/[0.03] border border-rule rounded-2xl p-5 md:p-6 max-w-3xl mx-auto"
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
               <div>
@@ -656,7 +654,7 @@ export default function Levav28() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -20, scale: 0.98 }}
                   transition={{ duration: 0.35 }}
-                  className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
+                  className="bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden"
                 >
                   {/* Day header */}
                   <div
@@ -973,7 +971,7 @@ export default function Levav28() {
           <aside className="hidden lg:block w-80 shrink-0">
             <div className="sticky top-6 space-y-4">
               {/* Overall stats card */}
-              <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5">
+              <div className="bg-ink/[0.03] border border-rule rounded-2xl p-5">
                 <h3 className="text-xs font-bold text-ink/65 uppercase tracking-wider mb-4">
                   Your Journey
                 </h3>
@@ -1160,7 +1158,7 @@ export default function Levav28() {
           className="px-4 md:px-8 pb-20"
         >
           <div className="max-w-6xl mx-auto">
-            <div className="relative bg-gradient-to-r from-[#A8541F]/10 via-[#0E5A47]/10 to-[#A8541F]/10 border border-[#A8541F]/20 rounded-3xl p-8 md:p-12 text-center overflow-hidden">
+            <div className="relative bg-[#A8541F]/10 border border-[#A8541F]/20 rounded-3xl p-8 md:p-12 text-center overflow-hidden">
               <div className="absolute inset-0 bg-[#A8541F]/5" />
               <div className="relative">
                 <motion.div

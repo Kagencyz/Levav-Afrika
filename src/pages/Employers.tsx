@@ -171,7 +171,7 @@ function Hero() {
         <motion.h1 className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.1 }}>
-          Hire <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">Verified</span>{" "}
+          Hire <span className="text-[#8A4316]">Verified</span>{" "}
           African Talent
         </motion.h1>
 
@@ -196,9 +196,9 @@ function Hero() {
         >
           <Link
             to="/market-intel"
-            className="inline-flex items-center gap-3 px-6 py-3.5 bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl hover:border-[#A8541F]/30 hover:bg-ink/[0.06] transition-all group"
+            className="inline-flex items-center gap-3 px-6 py-3.5 bg-ink/[0.03] border border-rule rounded-2xl hover:border-[#A8541F]/30 hover:bg-ink/[0.06] transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
               <LineChart className="w-5 h-5 text-[#8A4316]" />
             </div>
             <div className="text-left">
@@ -235,7 +235,7 @@ function VerifiedEmployers() {
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center text-lg font-bold text-[#8A4316] shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#A8541F]/10 flex items-center justify-center text-lg font-bold text-[#8A4316] shrink-0">
                   {emp.logo}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -282,7 +282,7 @@ function Features() {
         <div className="grid sm:grid-cols-2 gap-5">
           {features.map((f, i) => (
             <motion.div key={f.title}
-              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8 hover:border-rule transition-all"
+              className="bg-ink/[0.03] border border-rule rounded-2xl p-8 hover:border-rule transition-all"
               initial={{ opacity: 0, scale: 0.92 }} whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
               <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-6" style={{ backgroundColor: `${f.color}15` }}>
@@ -321,7 +321,7 @@ function HowItWorks() {
             <motion.div key={step.title} className="text-center"
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-              <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 border border-rule flex items-center justify-center mx-auto mb-5">
+              <div className="relative w-16 h-16 rounded-2xl bg-[#A8541F]/10 border border-rule flex items-center justify-center mx-auto mb-5">
                 <step.icon className="w-7 h-7 text-[#8A4316]" />
                 <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#A8541F] text-white text-xs font-bold flex items-center justify-center">
                   {i + 1}
@@ -344,7 +344,7 @@ function CTALogin() {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full opacity-[0.06]"
         style={{ background: "radial-gradient(circle, #A8541F 0%, #0E5A47 50%, transparent 70%)" }} />
       <div className="relative z-10 max-w-xl mx-auto px-6 text-center">
-        <motion.div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-3xl p-10"
+        <motion.div className="bg-ink/[0.03] border border-rule rounded-3xl p-10"
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <ShieldCheck className="w-12 h-12 text-[#8A4316] mx-auto mb-4" />
           <h2 className="font-display text-3xl text-ink mb-3">Become a Verified Employer</h2>
@@ -477,7 +477,7 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
         </div>
 
         {/* Form Card */}
-        <motion.div className="form-container bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8"
+        <motion.div className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <AnimatePresence mode="wait">
             {step === 1 ? (
@@ -681,7 +681,7 @@ function StatusView({ status, organizationName }: { status: 'pending' | 'verifie
   return (
     <section className="py-24 bg-paper">
       <div className="max-w-lg mx-auto px-6">
-        <motion.div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8 text-center"
+        <motion.div className="bg-ink/[0.03] border border-rule rounded-2xl p-8 text-center"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <motion.div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
             style={{ backgroundColor: `${config.color}15` }}

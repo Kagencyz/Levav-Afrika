@@ -325,7 +325,7 @@ export default function SmartMatchWidget({
 
   if (matches.length === 0) {
     return (
-      <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6">
+      <div className="bg-ink/[0.03] border border-rule rounded-2xl p-6">
         <div className="flex items-center gap-2 mb-4">
           <Sparkles className="w-5 h-5 text-[#8A4316]" />
           <h3 className="text-ink font-semibold">Smart Matches</h3>
@@ -340,7 +340,7 @@ export default function SmartMatchWidget({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}

@@ -145,7 +145,7 @@ function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
         >
-          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+          <span className="text-[#8A4316]">
             Contribution
           </span>{" "}
           Matters
@@ -177,7 +177,7 @@ function OpportunityCard({
 }) {
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 sm:p-6 hover:border-rule transition-all duration-300"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-5 sm:p-6 hover:border-rule transition-all duration-300"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
@@ -482,7 +482,7 @@ function OpportunityHub({
                   return (
                     <div
                       key={applicant.id}
-                      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5"
+                      className="bg-ink/[0.03] border border-rule rounded-2xl p-5"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <h3 className="text-ink font-semibold font-display">{opportunity.organization}</h3>
@@ -664,7 +664,7 @@ function OpportunityHub({
                   const oppApplicants = applicants.filter((a) => a.opportunityId === o.id);
                   const isExpanded = expandedOpportunityId === o.id;
                   return (
-                    <div key={o.id} className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden">
+                    <div key={o.id} className="bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden">
                       <div className="p-5 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-10 h-10 rounded-xl bg-ink/[0.05] flex items-center justify-center text-lg shrink-0">
@@ -916,7 +916,7 @@ function Pillars() {
           {pillars.map((pillar, i) => (
             <motion.div
               key={pillar.title}
-              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8 hover:border-rule transition-all group"
+              className="bg-ink/[0.03] border border-rule rounded-2xl p-8 hover:border-rule transition-all group"
               variants={scaleUp}
               custom={i}
             >
@@ -964,7 +964,7 @@ function ImpactPartner({ onPartnerClick }: { onPartnerClick: () => void }) {
             </span>
             <h2 className="font-display text-4xl sm:text-5xl text-ink mb-6">
               Become an{" "}
-              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+              <span className="text-[#8A4316]">
                 Impact Partner
               </span>
             </h2>
@@ -989,7 +989,7 @@ function ImpactPartner({ onPartnerClick }: { onPartnerClick: () => void }) {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-8">
               <h3 className="text-ink text-lg font-semibold mb-6">
                 We Partner With
               </h3>

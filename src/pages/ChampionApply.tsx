@@ -232,7 +232,7 @@ const stepVariants = {
    ═══════════════════════════════════════════════════════════════ */
 
 const glassCard =
-  "bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl";
+  "bg-ink/[0.03] border border-rule rounded-2xl";
 
 /* ═══════════════════════════════════════════════════════════════
    STEP INDICATOR
@@ -375,7 +375,7 @@ function HeroSection() {
           }}
         >
           Become a{" "}
-          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+          <span className="text-[#8A4316]">
             Levav Champion
           </span>
         </motion.h1>
@@ -461,7 +461,7 @@ function BenefitsSection() {
           </span>
           <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
             Champion{" "}
-            <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+            <span className="text-[#8A4316]">
               Benefits
             </span>
           </h2>
@@ -1157,7 +1157,7 @@ export default function ChampionApply() {
             </span>
             <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Submit Your{" "}
-              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+              <span className="text-[#8A4316]">
                 Application
               </span>
             </h2>

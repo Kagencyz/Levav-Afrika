@@ -82,7 +82,7 @@ const stepVariants = {
 /* ───────────────────── Card Component ───────────────────── */
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 ${className}`}>
+    <div className={`bg-ink/[0.03] border border-rule rounded-2xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -485,7 +485,7 @@ export default function Booking() {
           >
             <Link
               to={`/talent/${talent.id}`}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to {talent.name}
@@ -501,7 +501,7 @@ export default function Booking() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#A8541F]/10">
+            <div className="w-14 h-14 rounded-2xl bg-[#A8541F] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#A8541F]/10">
               <Briefcase className="w-7 h-7 text-ink" />
             </div>
             <h1 className="font-display text-3xl sm:text-4xl text-ink mb-2">

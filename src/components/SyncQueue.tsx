@@ -78,7 +78,7 @@ export default function SyncQueue() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="bg-white backdrop-blur-xl border border-rule rounded-2xl shadow-2xl overflow-hidden"
+            className="bg-white border border-rule rounded-2xl shadow-2xl overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-rule">

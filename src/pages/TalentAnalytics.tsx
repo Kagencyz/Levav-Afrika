@@ -77,7 +77,7 @@ function KPICard({
 }: KPICardProps) {
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={index}
     >
@@ -128,7 +128,7 @@ function VerticalBarChart({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={4}
       initial="hidden"
@@ -185,7 +185,7 @@ function HorizontalBarChart({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={5}
       initial="hidden"
@@ -241,7 +241,7 @@ function PieChartSimulation({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={6}
       initial="hidden"
@@ -472,7 +472,7 @@ export default function TalentAnalytics() {
           />
           {/* Activity Summary */}
           <motion.div
-            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+            className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
             variants={fadeUp}
             custom={7}
             initial="hidden"

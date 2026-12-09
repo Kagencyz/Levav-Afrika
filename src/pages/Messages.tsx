@@ -237,7 +237,7 @@ export default function Messages() {
     <div className="min-h-[calc(100dvh-72px)] bg-paper flex">
       {/* ─── Left Sidebar ─── */}
       <aside
-        className={`w-full sm:w-[320px] lg:w-[360px] flex-shrink-0 border-r border-rule flex flex-col bg-white backdrop-blur-xl ${
+        className={`w-full sm:w-[320px] lg:w-[360px] flex-shrink-0 border-r border-rule flex flex-col bg-white ${
           showMobileChat ? 'hidden sm:flex' : 'flex'
         }`}
       >
@@ -292,7 +292,7 @@ export default function Messages() {
                   <div
                     className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold ${
                       activeId === conv.id
-                        ? 'bg-gradient-to-br from-[#A8541F] to-[#0E5A47] text-white'
+                        ? 'bg-[#A8541F] text-white'
                         : 'bg-ink/[0.06] text-[#5E584F]'
                     }`}
                   >
@@ -338,7 +338,7 @@ export default function Messages() {
         }`}
       >
         {/* Chat Header */}
-        <div className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-rule bg-ink/[0.01] backdrop-blur-xl">
+        <div className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-rule bg-ink/[0.01]">
           <div className="flex items-center gap-3">
             {/* Mobile back button */}
             <button
@@ -350,7 +350,7 @@ export default function Messages() {
 
             {/* Avatar */}
             <div className="relative">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-xs font-bold text-white">
+              <div className="w-9 h-9 rounded-xl bg-[#A8541F] flex items-center justify-center text-xs font-bold text-white">
                 {activeConversation?.avatar}
               </div>
               {activeConversation?.online && (
@@ -428,7 +428,7 @@ export default function Messages() {
         </div>
 
         {/* Input Area */}
-        <div className="flex-shrink-0 px-4 sm:px-6 py-4 pb-6 sm:pb-4 border-t border-rule bg-ink/[0.01] backdrop-blur-xl">
+        <div className="flex-shrink-0 px-4 sm:px-6 py-4 pb-6 sm:pb-4 border-t border-rule bg-ink/[0.01]">
           <div className="flex items-end gap-3">
             <div className="flex-1 bg-ink/[0.03] border border-rule rounded-2xl flex items-end transition-colors focus-within:border-[#A8541F]/30">
               <StableTextarea

@@ -145,7 +145,7 @@ function ProfileSidebar({ profile }: { profile: Profile }) {
     >
       <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sticky top-24">
         <div className="flex items-center gap-2 mb-5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-[#A8541F] flex items-center justify-center">
             <Target className="w-4 h-4 text-ink" />
           </div>
           <h3 className="text-ink font-semibold text-sm">Your Profile</h3>
@@ -245,7 +245,7 @@ function JobMatchCard({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule hover:bg-ink/[0.05] transition-all group"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule hover:bg-ink/[0.05] transition-all group"
       variants={fadeUp}
       initial="hidden"
       animate="visible"

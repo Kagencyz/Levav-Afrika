@@ -437,7 +437,7 @@ export default function SkillGap() {
             </span>
             <h1 className="font-display text-4xl sm:text-5xl text-ink leading-[1.05] mb-4">
               Skill Gap{" "}
-              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+              <span className="text-[#8A4316]">
                 Analysis
               </span>
             </h1>
@@ -456,7 +456,7 @@ export default function SkillGap() {
       <div className="max-w-6xl mx-auto px-6 pb-20 space-y-8">
         {/* ──────────── Section 1: Target Role Selector + Skills Comparison ──────────── */}
         <motion.section
-          className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+          className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: [0.19, 1, 0.22, 1] }}
@@ -614,7 +614,7 @@ export default function SkillGap() {
 
         {/* ──────────── Section 2: Skill Gap Visualization ──────────── */}
         <motion.section
-          className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+          className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.35, ease: [0.19, 1, 0.22, 1] }}
@@ -768,7 +768,7 @@ export default function SkillGap() {
 
         {/* ──────────── Section 3: 28-Day Improvement Plan ──────────── */}
         <motion.section
-          className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+          className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.5, ease: [0.19, 1, 0.22, 1] }}
@@ -808,7 +808,7 @@ export default function SkillGap() {
           <div className="mb-6">
             <div className="h-2 bg-ink/10 rounded-full overflow-hidden">
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-[#A8541F] to-[#0E5A47]"
+                className="h-full rounded-full bg-[#A8541F]"
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
                 transition={{ duration: 1, ease: [0.19, 1, 0.22, 1] }}
@@ -963,7 +963,7 @@ export default function SkillGap() {
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
-              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 hover:border-rule transition-all"
+              className="bg-ink/[0.03] border border-rule rounded-2xl p-5 hover:border-rule transition-all"
               variants={fadeUp}
               custom={i}
             >

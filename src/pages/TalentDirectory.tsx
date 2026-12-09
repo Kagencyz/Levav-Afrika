@@ -261,7 +261,7 @@ function TalentCard({
       <Link
         to={`/talent/${talent.id}`}
         onClick={() => notifyProfileViewed(talent.name)}
-        className="block bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group"
+        className="block bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group"
       >
         {/* Image */}
         <div className="relative h-48 overflow-hidden">
@@ -272,7 +272,7 @@ function TalentCard({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-paper/80 via-paper/20 to-transparent" />
           {talent.featured && (
-            <div className="absolute top-3 right-3 bg-[#A8541F]/90 backdrop-blur-sm rounded-lg px-2 py-1 flex items-center gap-1">
+            <div className="absolute top-3 right-3 bg-[#A8541F]/90 rounded-lg px-2 py-1 flex items-center gap-1">
               <Star className="w-3.5 h-3.5 text-ink fill-black" />
               <span className="text-ink text-xs font-medium">Featured</span>
             </div>
@@ -504,7 +504,7 @@ function Hero() {
           transition={{ duration: 0.8, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
         >
           Discover{" "}
-          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+          <span className="text-[#8A4316]">
             Exceptional
           </span>{" "}
           Talent

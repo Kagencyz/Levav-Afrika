@@ -7,6 +7,8 @@ import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
+import { RevealText } from '@/components/motion/RevealText';
+import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -17,7 +19,6 @@ import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobU
    ╚══════════════════════════════════════════════════════════════════╝ */
 
 const shell = 'mx-auto w-full max-w-[1400px] px-5 sm:px-8';
-const reveal = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700 motion-safe:fill-mode-both';
 
 const QUICK_SEARCHES = [
   { key: 'landing.quick.remote', to: '/opportunities?mode=remote' },
@@ -38,9 +39,10 @@ function SectionHead({ label, title, action }: { label: string; title: string; a
     <div className="border-t border-ink pt-5">
       <p className="label-mono text-ink-muted">{label}</p>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-        <h2 className="max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">
-          {title}
-        </h2>
+        <RevealText
+          text={title}
+          className="max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance"
+        />
         {action}
       </div>
     </div>
@@ -69,18 +71,21 @@ function Hero({ total }: { total: number | undefined }) {
         )}
       </div>
 
-      <h1
-        className={`${reveal} mt-8 font-display text-[clamp(3.1rem,11.5vw,10.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance`}
-      >
-        {t('landing.hero.title')}
-      </h1>
+      <RevealText
+        as="h1"
+        trigger="mount"
+        sheen
+        delay={0.15}
+        text={t('landing.hero.title')}
+        className="mt-8 font-display text-[clamp(3.1rem,11.5vw,10.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance"
+      />
 
       <div className="mt-10 grid gap-10 border-t border-rule pt-8 lg:mt-14 lg:grid-cols-12 lg:gap-8">
-        <p className={`${reveal} text-lg leading-relaxed text-ink-muted [animation-delay:120ms] lg:col-span-4`}>
-          {t('landing.hero.body')}
-        </p>
+        <Reveal trigger="mount" delay={0.55} className="lg:col-span-4">
+          <p className="text-lg leading-relaxed text-ink-muted">{t('landing.hero.body')}</p>
+        </Reveal>
 
-        <div className={`${reveal} [animation-delay:200ms] lg:col-span-7 lg:col-start-6`}>
+        <Reveal trigger="mount" delay={0.7} className="lg:col-span-7 lg:col-start-6">
           <form onSubmit={onSubmit} role="search" className="flex items-center gap-3 border-b-2 border-ink pb-3 focus-within:border-copper">
             <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
             <Search size={24} aria-hidden="true" className="shrink-0 text-ink-muted" />
@@ -120,7 +125,7 @@ function Hero({ total }: { total: number | undefined }) {
           >
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -159,11 +164,11 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
       )}
 
       {jobs.length > 0 && (
-        <ul className="mt-10 border-b border-rule">
+        <RevealList className="mt-10 border-b border-rule">
           {jobs.map((job) => {
             const salary = formatSalary(job);
             return (
-              <li key={job.id} className="border-t border-rule">
+              <RevealItem key={job.id} className="border-t border-rule">
                 <Link
                   to={`/jobs/${job.id}`}
                   className="group -mx-5 grid gap-x-6 gap-y-2 px-5 py-6 transition-colors duration-300 hover:bg-ink hover:text-paper focus-visible:bg-ink focus-visible:text-paper focus-visible:outline-none sm:-mx-8 sm:px-8 md:grid-cols-12 md:items-center"
@@ -189,10 +194,10 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
                     />
                   </span>
                 </Link>
-              </li>
+              </RevealItem>
             );
           })}
-        </ul>
+        </RevealList>
       )}
     </section>
   );
@@ -213,8 +218,8 @@ function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: nu
     <section className={`${shell} py-16 sm:py-24`}>
       <SectionHead label={t('landing.how.label')} title={t('landing.how.title')} />
       <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
-        {columns.map((column) => (
-          <div key={column.mark} className="border-t border-rule pt-6">
+        {columns.map((column, index) => (
+          <Reveal key={column.mark} delay={index * 0.12} className="border-t border-rule pt-6">
             <p className="font-display text-6xl font-semibold leading-none tracking-[-0.05em] text-copper-deep">{column.mark}</p>
             <h3 className="mt-6 font-display text-3xl font-medium tracking-[-0.03em]">{column.title}</h3>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{column.body}</p>
@@ -222,7 +227,7 @@ function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: nu
             <Link to={column.cta.to} className="btn-outline-ink mt-8 text-ink hover:bg-ink hover:text-paper">
               {column.cta.label} <ArrowRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          </Reveal>
         ))}
       </div>
     </section>
@@ -241,19 +246,20 @@ function Rules() {
       <div className={`${shell} py-20 sm:py-28`}>
         <div className="border-t border-paper/80 pt-5">
           <p className="label-mono text-paper/65">{t('landing.trust.label')}</p>
-          <h2 className="mt-6 max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">
-            {t('landing.trust.title')}
-          </h2>
+          <RevealText
+            text={t('landing.trust.title')}
+            className="mt-6 max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance"
+          />
         </div>
-        <ol className="mt-14 grid gap-x-8 sm:grid-cols-2">
+        <RevealList as="ol" className="mt-14 grid gap-x-8 sm:grid-cols-2">
           {rules.map((rule, index) => (
-            <li key={rule.title} className="border-t border-paper/15 py-8">
+            <RevealItem key={rule.title} className="border-t border-paper/15 py-8">
               <p className="label-mono text-copper-light">{String(index + 1).padStart(2, '0')}</p>
               <h3 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl">{rule.title}</h3>
               <p className="mt-3 max-w-md text-base leading-relaxed text-paper/70">{rule.body}</p>
-            </li>
+            </RevealItem>
           ))}
-        </ol>
+        </RevealList>
       </div>
     </section>
   );
@@ -264,9 +270,9 @@ function InDevelopment() {
     <section className={`${shell} py-16 sm:py-24`}>
       <SectionHead label={t('landing.next.label')} title={t('landing.next.title')} />
       <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.next.body')}</p>
-      <ul className="mt-10 border-b border-rule">
+      <RevealList className="mt-10 border-b border-rule">
         {IN_DEVELOPMENT.map((item) => (
-          <li key={item.name} className="grid gap-2 border-t border-rule py-6 md:grid-cols-12 md:items-center">
+          <RevealItem key={item.name} className="grid gap-2 border-t border-rule py-6 md:grid-cols-12 md:items-center">
             <span className="font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl md:col-span-4">{item.name}</span>
             <span className="text-base text-ink-muted md:col-span-6">{t(item.key)}</span>
             <span className="md:col-span-2 md:text-right">
@@ -274,9 +280,9 @@ function InDevelopment() {
                 {t('landing.next.status')}
               </span>
             </span>
-          </li>
+          </RevealItem>
         ))}
-      </ul>
+      </RevealList>
     </section>
   );
 }
@@ -285,9 +291,11 @@ function FinalCall() {
   return (
     <section className={`${shell} pb-24 pt-8 sm:pb-32`}>
       <div className="border-t border-ink pt-10">
-        <h2 className="font-display text-[clamp(2.75rem,9vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
-          {t('landing.cta.title')}
-        </h2>
+        <RevealText
+          text={t('landing.cta.title')}
+          sheen
+          className="font-display text-[clamp(2.75rem,9vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance"
+        />
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <Link to="/opportunities" className="btn-copper px-8 py-3 text-base">
             {t('landing.cta.seeker')} <ArrowRight size={18} aria-hidden="true" />

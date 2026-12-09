@@ -147,7 +147,7 @@ export default function Levav28Section() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.06, duration: 0.35 }}
-            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+            className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
               <span className="text-[#5E584F] text-sm">{kpi.label}</span>
@@ -168,7 +168,7 @@ export default function Levav28Section() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25, duration: 0.35 }}
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+        className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
       >
         <h2 className="text-lg font-semibold text-ink mb-5">
           Phase Progress
@@ -209,7 +209,7 @@ export default function Levav28Section() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35, duration: 0.35 }}
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+        className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
       >
         <h2 className="text-lg font-semibold text-ink mb-5">
           Recent Completions

@@ -117,7 +117,7 @@ export default function UsersSection(): React.JSX.Element {
           <motion.div
             key={kpi.label}
             variants={staggerItem}
-            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+            className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm text-[#5E584F]">{kpi.label}</span>
@@ -133,7 +133,7 @@ export default function UsersSection(): React.JSX.Element {
       {/* Data Table */}
       <motion.div
         {...animationProps}
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+        className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
         transition={{ ...animationProps.transition, delay: 0.2 }}
       >
         {/* Search */}

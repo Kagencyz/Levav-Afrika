@@ -850,7 +850,7 @@ export default function Settings() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: [0.19, 1, 0.22, 1] }}
           >
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8">
               <AnimatePresence mode="wait">
                 {tabContent}
               </AnimatePresence>

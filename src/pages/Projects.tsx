@@ -193,7 +193,7 @@ function ProjectCard({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 hover:border-rule transition-all flex flex-col gap-4"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-5 hover:border-rule transition-all flex flex-col gap-4"
       variants={fadeUp}
       custom={index}
       initial="hidden"
@@ -223,7 +223,7 @@ function ProjectCard({
       {/* Talent Row */}
       <div className="flex items-center gap-2.5">
         <Avatar className="w-7 h-7">
-          <AvatarFallback className="bg-gradient-to-br from-[#A8541F] to-[#0E5A47] text-white text-[10px] font-bold">
+          <AvatarFallback className="bg-[#A8541F] text-white text-[10px] font-bold">
             {talentInitials(project.talent)}
           </AvatarFallback>
         </Avatar>
@@ -450,7 +450,7 @@ export default function Projects() {
               ease: [0.19, 1, 0.22, 1],
             }}
           >
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 text-center">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4 text-center">
               <p className="text-[#5E584F] text-[10px] uppercase tracking-wider mb-1">
                 Total Projects
               </p>
@@ -458,7 +458,7 @@ export default function Projects() {
                 {mockProjects.length}
               </p>
             </div>
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 text-center">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4 text-center">
               <p className="text-[#5E584F] text-[10px] uppercase tracking-wider mb-1">
                 Active
               </p>
@@ -466,7 +466,7 @@ export default function Projects() {
                 {mockProjects.filter((p) => p.status === "active").length}
               </p>
             </div>
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 text-center">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4 text-center">
               <p className="text-[#5E584F] text-[10px] uppercase tracking-wider mb-1">
                 Completed
               </p>
@@ -474,7 +474,7 @@ export default function Projects() {
                 {mockProjects.filter((p) => p.status === "completed").length}
               </p>
             </div>
-            <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 text-center">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4 text-center">
               <p className="text-[#5E584F] text-[10px] uppercase tracking-wider mb-1">
                 Total Budget
               </p>

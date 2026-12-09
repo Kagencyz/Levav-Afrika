@@ -317,7 +317,7 @@ function CatalogView({
             transition={{ duration: 0.8, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
           >
             Learn for{" "}
-            <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+            <span className="text-[#8A4316]">
               Transformation
             </span>
           </motion.h1>
@@ -384,7 +384,7 @@ function CatalogView({
             </span>
             <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Learn from the{" "}
-              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+              <span className="text-[#8A4316]">
                 Best
               </span>
             </h2>
@@ -411,7 +411,7 @@ function CatalogView({
             {CHAMPIONS.map((champion, i) => (
               <motion.div
                 key={champion.name}
-                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 text-center hover:border-rule transition-all group"
+                className="bg-ink/[0.03] border border-rule rounded-2xl p-5 text-center hover:border-rule transition-all group"
                 variants={fadeUp}
                 custom={i}
               >
@@ -464,7 +464,7 @@ function CatalogView({
             </span>
             <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Start Your{" "}
-              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+              <span className="text-[#8A4316]">
                 Journey
               </span>
             </h2>
@@ -508,7 +508,7 @@ function CourseCard({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group cursor-pointer"
+      className="bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden hover:border-rule transition-all group cursor-pointer"
       variants={fadeUp}
       initial="hidden"
       whileInView="visible"
@@ -1105,7 +1105,7 @@ function LessonViewer({
 
             {/* Content Card */}
             <motion.div
-              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8 mb-8"
+              className="bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8 mb-8"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.5 }}

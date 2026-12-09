@@ -153,7 +153,7 @@ function Header() {
           transition={{ duration: 0.8, delay: 0.1 }}
         >
           Market{" "}
-          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
+          <span className="text-[#8A4316]">
             Intelligence
           </span>
         </motion.h1>
