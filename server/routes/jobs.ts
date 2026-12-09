@@ -8,8 +8,8 @@ import {
   jobAuditLog,
   jobBoosts,
   jobs,
+  hireCreditPurchases,
   jobTracker,
-  organizationMembers,
   organizations,
   talents,
   users,
@@ -30,10 +30,10 @@ import {
   WORK_MODES,
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
-import { featuredPlans, payeeConfig } from '../lib/jobsConfig.js';
+import { featuredPlans, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
+import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const EMPLOYER_ROLES = ['owner', 'admin', 'recruiter'] as const;
 
 // ───────────────────────── Input schemas ─────────────────────────
 
@@ -191,26 +191,6 @@ function publiclyVisible(now: Date): SQL {
   ) as SQL;
 }
 
-async function employerMembership(userId: string) {
-  const rows = await db
-    .select({
-      organizationId: organizations.id,
-      organizationName: organizations.name,
-      verificationStatus: organizations.verificationStatus,
-      role: organizationMembers.orgRole,
-    })
-    .from(organizationMembers)
-    .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
-    .where(and(
-      eq(organizationMembers.userId, userId),
-      eq(organizationMembers.status, 'active'),
-      inArray(organizationMembers.orgRole, [...EMPLOYER_ROLES]),
-      isNull(organizations.archivedAt),
-    ))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
 async function requireEmployer(userId: string) {
   const membership = await employerMembership(userId);
   if (!membership) {
@@ -259,6 +239,36 @@ const cardColumns = {
   featuredUntil: jobs.featuredUntil,
   employerVerified: sql<boolean>`coalesce(${organizations.verificationStatus} = 'verified', false)`,
 };
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Hires used and hires allowed (free + confirmed credits) for an organisation. */
+async function hireUsage(runner: Tx | typeof db, organizationId: string) {
+  const [[hired], [credits]] = await Promise.all([
+    runner
+      .select({ total: count() })
+      .from(jobApplications)
+      .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
+      .where(and(eq(jobs.organizationId, organizationId), eq(jobApplications.status, 'hired'))),
+    runner
+      .select({ total: sql<number>`coalesce(sum(${hireCreditPurchases.credits}), 0)` })
+      .from(hireCreditPurchases)
+      .where(and(eq(hireCreditPurchases.organizationId, organizationId), eq(hireCreditPurchases.status, 'confirmed'))),
+  ]);
+  const used = Number(hired?.total ?? 0);
+  const allowance = FREE_HIRES + Number(credits?.total ?? 0);
+  return { used, allowance, remaining: Math.max(0, allowance - used) };
+}
+
+/** A mobile-money reference can be claimed once across every Levav product. */
+async function momoReferenceUsed(provider: 'mtn_momo' | 'airtel_money', reference: string) {
+  const ref = reference.trim().toUpperCase();
+  const [[boost], [credit]] = await Promise.all([
+    db.select({ id: jobBoosts.id }).from(jobBoosts).where(and(eq(jobBoosts.provider, provider), eq(jobBoosts.transactionRef, ref))).limit(1),
+    db.select({ id: hireCreditPurchases.id }).from(hireCreditPurchases).where(and(eq(hireCreditPurchases.provider, provider), eq(hireCreditPurchases.transactionRef, ref))).limit(1),
+  ]);
+  return Boolean(boost || credit);
+}
 
 // ───────────────────────── Router ─────────────────────────
 
@@ -399,9 +409,15 @@ export const jobsRouter = router({
       viewer = { trackerStage: tracked?.stage ?? null, applicationStatus: application?.status ?? null };
     }
 
-    const { viewCount, applyClickCount, organizationId: _organizationId, ...publicJob } = job;
+    // Only vetted talent may apply (PDR-0021 §2): external routes stay on the server for everyone else.
+    const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
+    const showApplyRoutes = canManage || viewerVetted;
+    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, ...publicJob } = job;
     return {
       ...publicJob,
+      applyUrl: showApplyRoutes ? applyUrl : null,
+      applyEmail: showApplyRoutes ? applyEmail : null,
+      viewerVetted,
       isOpen: isPublic,
       canManage,
       viewer,
@@ -445,6 +461,9 @@ export const jobsRouter = router({
       if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'This job is no longer open.' });
       if (job.applyMethod !== 'levav') {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Apply for this job on the employer’s own page.' });
+      }
+      if (!(await isVettedTalent(ctx.user.userId))) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'VETTING_REQUIRED' });
       }
 
       const [person] = await db
@@ -597,8 +616,52 @@ export const jobsRouter = router({
 
   employerContext: authedProcedure.query(async ({ ctx }) => {
     const membership = await employerMembership(ctx.user.userId);
-    return { membership, plans: featuredPlans(), payments: payeeConfig() };
+    return {
+      membership,
+      plans: featuredPlans(),
+      payments: payeeConfig(),
+      hires: membership ? { ...(await hireUsage(db, membership.organizationId)), freeHires: FREE_HIRES } : null,
+      hireCreditPrice: hireCreditPrice(),
+    };
   }),
+
+  requestHireCredits: authedProcedure
+    .input(z.object({
+      credits: z.number().int().min(1).max(20),
+      provider: z.enum(MOMO_PROVIDERS),
+      payerPhone: phone,
+      transactionRef: z.string().trim().regex(/^[A-Za-z0-9.\-]{4,80}$/, 'Enter the transaction ID from your SMS'),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const membership = await requireEmployer(ctx.user.userId);
+      const price = hireCreditPrice();
+      if (!price || !payeeConfig().enabled) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Hire credits are not on sale yet. Contact Levav.' });
+      }
+      if (await momoReferenceUsed(input.provider, input.transactionRef)) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+      }
+      try {
+        const [row] = await db
+          .insert(hireCreditPurchases)
+          .values({
+            organizationId: membership.organizationId,
+            requestedByUserId: ctx.user.userId,
+            credits: input.credits,
+            amount: input.credits * price,
+            provider: input.provider,
+            payerPhone: input.payerPhone,
+            transactionRef: input.transactionRef.toUpperCase(),
+          })
+          .returning({ id: hireCreditPurchases.id, status: hireCreditPurchases.status, amount: hireCreditPurchases.amount });
+        return row;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+        }
+        throw error;
+      }
+    }),
 
   listMine: authedProcedure.query(async ({ ctx }) => {
     const membership = await requireEmployer(ctx.user.userId);
@@ -754,6 +817,15 @@ export const jobsRouter = router({
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'The applicant withdrew this application.' });
         }
         if (current.status === input.status) return { id: current.id, status: current.status };
+        if (input.status === 'hired') {
+          // PDR-0021 §3: two free hires, then confirmed hire credit. Locked per
+          // organisation so two simultaneous hires cannot both use the last one.
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${membership.organizationId}))`);
+          const usage = await hireUsage(tx, membership.organizationId);
+          if (usage.used >= usage.allowance) {
+            throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'HIRE_LIMIT' });
+          }
+        }
         await tx
           .update(jobApplications)
           .set({ status: input.status, updatedAt: new Date() })
@@ -789,6 +861,9 @@ export const jobsRouter = router({
       const plan = featuredPlans().find((p) => p.code === input.planCode);
       if (!plan) throw new TRPCError({ code: 'BAD_REQUEST' });
 
+      if (await momoReferenceUsed(input.provider, input.transactionRef)) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+      }
       const [pending] = await db
         .select({ id: jobBoosts.id })
         .from(jobBoosts)
@@ -878,7 +953,23 @@ export const jobsRouter = router({
         .orderBy(desc(jobs.createdAt))
         .limit(100),
     ]);
-    return { pendingJobs, pendingBoosts, curated };
+    const pendingHireCredits = await db
+      .select({
+        id: hireCreditPurchases.id,
+        organizationName: organizations.name,
+        credits: hireCreditPurchases.credits,
+        amount: hireCreditPurchases.amount,
+        currency: hireCreditPurchases.currency,
+        provider: hireCreditPurchases.provider,
+        payerPhone: hireCreditPurchases.payerPhone,
+        transactionRef: hireCreditPurchases.transactionRef,
+        createdAt: hireCreditPurchases.createdAt,
+      })
+      .from(hireCreditPurchases)
+      .innerJoin(organizations, eq(organizations.id, hireCreditPurchases.organizationId))
+      .where(eq(hireCreditPurchases.status, 'pending'))
+      .orderBy(asc(hireCreditPurchases.createdAt));
+    return { pendingJobs, pendingBoosts, curated, pendingHireCredits };
   }),
 
   adminReviewJob: adminProcedure
@@ -955,6 +1046,34 @@ export const jobsRouter = router({
           detail: input.note ? { note: input.note } : null,
         });
         return boost;
+      });
+    }),
+
+  adminReviewHireCredit: adminProcedure
+    .input(z.object({ id: z.string().uuid(), decision: z.enum(['confirm', 'reject']), note: z.string().trim().max(500).optional() }))
+    .mutation(async ({ ctx, input }) => {
+      return db.transaction(async (tx) => {
+        const now = new Date();
+        const [row] = await tx
+          .update(hireCreditPurchases)
+          .set({
+            status: input.decision === 'confirm' ? 'confirmed' : 'rejected',
+            reviewedByUserId: ctx.user.userId,
+            reviewedAt: now,
+            reviewNote: input.note ?? null,
+            updatedAt: now,
+          })
+          .where(and(eq(hireCreditPurchases.id, input.id), eq(hireCreditPurchases.status, 'pending')))
+          .returning({ id: hireCreditPurchases.id, status: hireCreditPurchases.status, credits: hireCreditPurchases.credits });
+        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This payment is no longer pending.' });
+        await tx.insert(jobAuditLog).values({
+          actorUserId: ctx.user.userId,
+          action: `hire_credit.${input.decision}`,
+          entityType: 'hire_credit_purchase',
+          entityId: row.id,
+          detail: input.note ? { note: input.note } : null,
+        });
+        return row;
       });
     }),
 

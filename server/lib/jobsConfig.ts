@@ -40,3 +40,13 @@ export function payeeConfig(env: NodeJS.ProcessEnv = process.env): PayeeConfig {
     airtelNumber,
   };
 }
+
+/**
+ * Price of one hire credit (whole ZMW), needed from an organisation's third
+ * hire onwards (PDR-0021 §3). Unset means hire credits are not on sale yet and
+ * employers past their free hires are asked to contact Levav. No default price.
+ */
+export function hireCreditPrice(env: NodeJS.ProcessEnv = process.env): number | null {
+  const value = Number(env.JOBS_HIRE_CREDIT_PRICE_ZMW);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}

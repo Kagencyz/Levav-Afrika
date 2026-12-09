@@ -1,0 +1,227 @@
+/**
+ * WP-0701 Be found (PDR-0021) against a real, fully migrated Postgres as the
+ * restricted `levav_app` role. Covers the privacy rules: who can see talent,
+ * and when contact details leave the server.
+ *
+ * Runs only when JOBS_IT_DATABASE_URL and JOBS_IT_ADMIN_URL are set
+ * (scripts/jobs-db-test.sh).
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Pool } from 'pg';
+
+const appUrl = process.env.JOBS_IT_DATABASE_URL;
+const adminUrl = process.env.JOBS_IT_ADMIN_URL;
+const enabled = Boolean(appUrl && adminUrl);
+
+vi.mock('../../db/connection.js', async () => {
+  const { drizzle } = await import('drizzle-orm/node-postgres');
+  const pg = await import('pg');
+  const schema = await import('../../db/schema.js');
+  const pool = new pg.Pool({ connectionString: process.env.JOBS_IT_DATABASE_URL ?? 'postgres://unused@localhost/unused' });
+  return { db: drizzle(pool, { schema }), __pool: pool };
+});
+
+import { talentRouter } from './talent.js';
+
+type Access = 'standard' | 'admin';
+interface Person { userId: string; email: string; accessLevel: Access }
+
+const admin = enabled ? new Pool({ connectionString: adminUrl }) : null;
+const people: Record<string, Person> = {};
+
+function as(person: Person | null) {
+  return talentRouter.createCaller({ user: person, session: {} });
+}
+
+async function createPerson(key: string, accessLevel: Access = 'standard') {
+  const email = `${key}-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const { rows } = await admin!.query<{ id: string }>(
+    `insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
+    [email, JSON.stringify({ name: `Test ${key}` })],
+  );
+  const id = rows[0]!.id;
+  if (accessLevel === 'admin') await admin!.query(`update public.users set access_level = 'admin' where id = $1`, [id]);
+  people[key] = { userId: id, email, accessLevel };
+  return people[key]!;
+}
+
+async function createOrg(key: string, ownerKey: string, verification: 'pending' | 'verified') {
+  const { rows } = await admin!.query<{ id: string }>(
+    `insert into public.organizations (name, organization_type, verification_status)
+     values ($1, 'company', $2) returning id`,
+    [`${key} Ltd`, verification],
+  );
+  await admin!.query(
+    `insert into public.organization_members (organization_id, user_id, org_role, status, joined_at)
+     values ($1, $2, 'owner', 'active', now())`,
+    [rows[0]!.id, people[ownerKey]!.userId],
+  );
+  return rows[0]!.id;
+}
+
+const profile = {
+  name: 'Mwila Banda',
+  headline: 'Electrician, industrial wiring',
+  bio: 'Eight years on mine sites in Solwezi and Kitwe.',
+  province: 'North-Western' as const,
+  town: 'Solwezi',
+  skills: ['Industrial wiring', 'PLC', 'Fault finding'],
+  languages: ['English' as const, 'Bemba' as const],
+  availability: 'now' as const,
+  phone: '+260 977 555111',
+  openToEmployers: true,
+};
+
+describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
+  let talentId = '';
+  let pendingOrgId = '';
+  let requestId = '';
+
+  beforeAll(async () => {
+    await createPerson('admin', 'admin');
+    await createPerson('mwila');
+    await createPerson('verifiedEmployer');
+    await createPerson('pendingEmployer');
+    await createPerson('stranger');
+    await createOrg('Verified', 'verifiedEmployer', 'verified');
+    pendingOrgId = await createOrg('Pending', 'pendingEmployer', 'pending');
+  });
+
+  afterAll(async () => {
+    await admin?.end();
+  });
+
+  it('lets a member build a profile and refuses vetting until it is complete', async () => {
+    await expect(as(null).getOwnProfile()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(await as(people.mwila!).getOwnProfile()).toBeNull();
+
+    const saved = await as(people.mwila!).saveOwnProfile(profile);
+    expect(saved?.vettingStatus).toBe('draft');
+    talentId = saved!.id;
+
+    await expect(as(people.mwila!).submitForVetting()).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED',
+      message: 'INCOMPLETE:experience',
+    });
+    await as(people.mwila!).saveExperience({
+      title: 'Electrician',
+      organisationName: 'Kansanshi contractor',
+      startYear: 2018,
+      isCurrent: true,
+    });
+    // Someone else cannot edit or archive another person's entries.
+    const own = await as(people.mwila!).getOwnProfile();
+    expect(own?.experience).toHaveLength(1);
+    expect(own?.experience[0]?.selfDeclared).toBe(true);
+    await expect(as(people.stranger!).archiveExperience({ id: own!.experience[0]!.id }))
+      .rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+
+    expect(await as(people.mwila!).submitForVetting()).toEqual({ status: 'pending' });
+  });
+
+  it('hides pending profiles from employers, and talent from anyone not a verified employer', async () => {
+    await expect(as(null).search({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(as(people.stranger!).search({})).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(as(people.pendingEmployer!).search({})).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(as(people.pendingEmployer!).getForEmployer({ id: talentId })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    const before = await as(people.verifiedEmployer!).search({});
+    expect(before.items.map((t) => t.id)).not.toContain(talentId);
+    await expect(as(people.verifiedEmployer!).getForEmployer({ id: talentId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('lets only admins vet, and records the decision', async () => {
+    await expect(as(people.verifiedEmployer!).adminVettingQueue()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const queue = await as(people.admin!).adminVettingQueue();
+    expect(queue.map((t) => t.id)).toContain(talentId);
+
+    await as(people.admin!).adminVetTalent({ talentId, decision: 'vet' });
+    await expect(as(people.admin!).adminVetTalent({ talentId, decision: 'vet' })).rejects.toMatchObject({ code: 'CONFLICT' });
+    const { rows } = await admin!.query(
+      `select action from public.admin_audit_log where entity_id = $1`,
+      [talentId],
+    );
+    expect(rows.map((r) => r.action)).toContain('talent.vet');
+  });
+
+  it('shows vetted talent to verified employers without phone, email or user id', async () => {
+    const results = await as(people.verifiedEmployer!).search({ provinces: ['North-Western'], languages: ['Bemba'] });
+    const card = results.items.find((t) => t.id === talentId);
+    expect(card).toBeDefined();
+    const keys = Object.keys(card!);
+    for (const secret of ['phone', 'email', 'userId', 'vettedByUserId']) expect(keys).not.toContain(secret);
+
+    expect((await as(people.verifiedEmployer!).search({ q: 'PLC' })).items.map((t) => t.id)).toContain(talentId);
+    expect((await as(people.verifiedEmployer!).search({ languages: ['Lozi'] })).items.map((t) => t.id)).not.toContain(talentId);
+    // LIKE wildcards are matched literally.
+    expect((await as(people.verifiedEmployer!).search({ q: '%' })).items).toHaveLength(0);
+
+    const view = await as(people.verifiedEmployer!).getForEmployer({ id: talentId });
+    expect(view.contact).toBeNull();
+    expect(JSON.stringify(view)).not.toContain('977 555111');
+    expect(JSON.stringify(view)).not.toContain(people.mwila!.email);
+  });
+
+  it('releases contact details only after the person accepts', async () => {
+    const request = await as(people.verifiedEmployer!).requestContact({
+      talentId,
+      message: 'We have a shutdown at our Solwezi plant next month and need an industrial electrician.',
+    });
+    requestId = request!.id;
+    await expect(as(people.verifiedEmployer!).requestContact({
+      talentId,
+      message: 'Following up on our earlier message about the Solwezi shutdown.',
+    })).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(as(people.pendingEmployer!).requestContact({
+      talentId,
+      message: 'We would like to talk to you about a role at our company.',
+    })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    expect((await as(people.verifiedEmployer!).sentContactRequests())[0]?.contact).toBeNull();
+
+    const incoming = await as(people.mwila!).incomingContactRequests();
+    expect(incoming.map((r) => r.id)).toContain(requestId);
+    await expect(as(people.stranger!).respondToContactRequest({ id: requestId, accept: true }))
+      .rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+
+    await as(people.mwila!).respondToContactRequest({ id: requestId, accept: true });
+    await expect(as(people.mwila!).respondToContactRequest({ id: requestId, accept: false }))
+      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    const view = await as(people.verifiedEmployer!).getForEmployer({ id: talentId });
+    expect(view.contact).toEqual({ phone: '+260 977 555111', email: people.mwila!.email });
+    const sent = await as(people.verifiedEmployer!).sentContactRequests();
+    expect(sent.find((r) => r.id === requestId)?.contact?.phone).toBe('+260 977 555111');
+  });
+
+  it('removes a profile from search when the person closes it to employers', async () => {
+    await as(people.mwila!).saveOwnProfile({ ...profile, openToEmployers: false });
+    expect((await as(people.verifiedEmployer!).search({})).items.map((t) => t.id)).not.toContain(talentId);
+    await expect(as(people.verifiedEmployer!).getForEmployer({ id: talentId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Admins still see it.
+    expect((await as(people.admin!).getForEmployer({ id: talentId })).id).toBe(talentId);
+  });
+
+  it('lets admins verify a waiting organisation, which then gains talent access', async () => {
+    const queue = await as(people.admin!).adminOrganizationQueue();
+    expect(queue.map((o) => o.id)).toContain(pendingOrgId);
+    await expect(as(people.pendingEmployer!).adminReviewOrganization({ organizationId: pendingOrgId, decision: 'verify' }))
+      .rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await as(people.admin!).adminReviewOrganization({ organizationId: pendingOrgId, decision: 'verify' });
+    await expect(as(people.pendingEmployer!).search({})).resolves.toMatchObject({ page: 1 });
+  });
+
+  it('gives the application role no DELETE on the new tables', async () => {
+    const { rows } = await admin!.query(
+      `select table_name from information_schema.role_table_grants
+       where grantee = 'levav_app' and privilege_type = 'DELETE'
+         and table_name in ('talent_experience','talent_education','contact_requests','hire_credit_purchases','admin_audit_log')`,
+    );
+    expect(rows).toHaveLength(0);
+    const { rows: audit } = await admin!.query(
+      `select privilege_type from information_schema.role_table_grants
+       where grantee = 'levav_app' and table_name = 'admin_audit_log' order by 1`,
+    );
+    expect(audit.map((r) => r.privilege_type)).toEqual(['INSERT', 'SELECT']);
+  });
+});

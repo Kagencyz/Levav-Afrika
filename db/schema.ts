@@ -14,6 +14,7 @@ import {
   index,
   integer,
   boolean,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { anonRole, authUid, authUsers, authenticatedRole } from 'drizzle-orm/supabase';
 
@@ -140,6 +141,10 @@ export const users = pgTable(
   ]
 ).enableRLS();
 
+// WP-0701 Be found (PDR-0021)
+export const talentVettingEnum = pgEnum('talent_vetting_status', ['draft', 'pending', 'vetted', 'rejected']);
+export const talentAvailabilityEnum = pgEnum('talent_availability', ['now', 'within_month', 'open_to_offers', 'not_looking']);
+
 export const talents = pgTable(
   'talents',
   {
@@ -152,10 +157,30 @@ export const talents = pgTable(
     category: varchar('category', { length: 120 }),
     skills: jsonb('skills').$type<string[]>().notNull().default([]),
     location: varchar('location', { length: 255 }),
+    // ── WP-0701 Be found. All self-declared by the member (PROF-001).
+    headline: varchar('headline', { length: 160 }),
+    province: varchar('province', { length: 80 }),
+    town: varchar('town', { length: 120 }),
+    roleId: uuid('role_id').references((): AnyPgColumn => careerRoles.id),
+    seniority: careerSeniorityEnum('seniority'),
+    languages: jsonb('languages').$type<string[]>().notNull().default([]),
+    availability: talentAvailabilityEnum('availability').notNull().default('not_looking'),
+    /** Whole ZMW per month. Shown to verified employers as "from". */
+    expectedPayMin: integer('expected_pay_min'),
+    cvLink: varchar('cv_link', { length: 1000 }),
+    /** Private: released to an employer only when the member accepts a contact request. */
+    phone: varchar('phone', { length: 40 }),
+    openToEmployers: boolean('open_to_employers').notNull().default(false),
+    vettingStatus: talentVettingEnum('vetting_status').notNull().default('draft'),
+    vettingNote: varchar('vetting_note', { length: 500 }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    vettedAt: timestamp('vetted_at', { withTimezone: true }),
+    vettedByUserId: uuid('vetted_by_user_id').references((): AnyPgColumn => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index('talents_discovery_idx').on(table.vettingStatus, table.openToEmployers),
     // Enforces the 1:1 User<->Talent invariant from docs/DOMAIN_MODEL.md.
     // The existence of this row IS the "talent" business capability — see
     // the comment on userAccessLevelEnum above.
@@ -745,5 +770,128 @@ export const jobAuditLog = pgTable(
     index('job_audit_entity_idx').on(table.entityType, table.entityId),
     pgPolicy('job_audit_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('job_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// ─────────────────────────────────────────────────────────────────────
+// WP-0701 Be found (PDR-0021): profile rows, consent-based contact,
+// hire credits, admin audit. Service-path only; no DELETE anywhere —
+// profile rows are archived, requests change status.
+// ─────────────────────────────────────────────────────────────────────
+
+export const contactRequestStatusEnum = pgEnum('contact_request_status', ['pending', 'accepted', 'declined', 'withdrawn']);
+
+export const talentExperience = pgTable(
+  'talent_experience',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    talentId: uuid('talent_id').notNull().references(() => talents.id),
+    title: varchar('title', { length: 160 }).notNull(),
+    organisationName: varchar('organisation_name', { length: 200 }).notNull(),
+    startYear: integer('start_year').notNull(),
+    endYear: integer('end_year'),
+    isCurrent: boolean('is_current').notNull().default(false),
+    description: text('description'),
+    // PROF-001 / DATA-MODEL-003: member-entered claims are marked as such in the data.
+    selfDeclared: boolean('self_declared').notNull().default(true),
+    displayOrder: integer('display_order').notNull().default(0),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('talent_experience_talent_idx').on(table.talentId),
+    check('talent_experience_years', sql`${table.startYear} BETWEEN 1950 AND 2100 AND (${table.endYear} IS NULL OR ${table.endYear} >= ${table.startYear})`),
+    ...servicePolicies('talent_experience'),
+  ],
+).enableRLS();
+
+export const talentEducation = pgTable(
+  'talent_education',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    talentId: uuid('talent_id').notNull().references(() => talents.id),
+    institution: varchar('institution', { length: 200 }).notNull(),
+    qualification: varchar('qualification', { length: 200 }).notNull(),
+    fieldOfStudy: varchar('field_of_study', { length: 160 }),
+    startYear: integer('start_year'),
+    endYear: integer('end_year'),
+    selfDeclared: boolean('self_declared').notNull().default(true),
+    displayOrder: integer('display_order').notNull().default(0),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('talent_education_talent_idx').on(table.talentId),
+    ...servicePolicies('talent_education'),
+  ],
+).enableRLS();
+
+export const contactRequests = pgTable(
+  'contact_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    talentId: uuid('talent_id').notNull().references(() => talents.id),
+    organizationId: uuid('organization_id').notNull().references(() => organizations.id),
+    requestedByUserId: uuid('requested_by_user_id').notNull().references(() => users.id),
+    jobId: uuid('job_id').references(() => jobs.id),
+    message: text('message').notNull(),
+    status: contactRequestStatusEnum('status').notNull().default('pending'),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('contact_requests_talent_idx').on(table.talentId, table.status),
+    index('contact_requests_org_idx').on(table.organizationId),
+    // One open request per organisation and person.
+    uniqueIndex('contact_requests_one_pending').on(table.talentId, table.organizationId).where(sql`status = 'pending'`),
+    ...servicePolicies('contact_requests'),
+  ],
+).enableRLS();
+
+export const hireCreditPurchases = pgTable(
+  'hire_credit_purchases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id').notNull().references(() => organizations.id),
+    requestedByUserId: uuid('requested_by_user_id').notNull().references(() => users.id),
+    credits: integer('credits').notNull(),
+    amount: integer('amount').notNull(),
+    currency: varchar('currency', { length: 3 }).notNull().default('ZMW'),
+    provider: momoProviderEnum('provider').notNull(),
+    payerPhone: varchar('payer_phone', { length: 40 }).notNull(),
+    transactionRef: varchar('transaction_ref', { length: 80 }).notNull(),
+    status: boostStatusEnum('status').notNull().default('pending'),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewNote: varchar('review_note', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('hire_credit_provider_ref_unique').on(table.provider, table.transactionRef),
+    index('hire_credit_org_idx').on(table.organizationId, table.status),
+    check('hire_credit_positive', sql`${table.credits} > 0 AND ${table.amount} > 0`),
+    ...servicePolicies('hire_credit_purchases'),
+  ],
+).enableRLS();
+
+export const adminAuditLog = pgTable(
+  'admin_audit_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actorUserId: uuid('actor_user_id').notNull().references(() => users.id),
+    action: varchar('action', { length: 80 }).notNull(),
+    entityType: varchar('entity_type', { length: 80 }).notNull(),
+    entityId: uuid('entity_id').notNull(),
+    detail: jsonb('detail'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('admin_audit_entity_idx').on(table.entityType, table.entityId),
+    pgPolicy('admin_audit_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('admin_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],
 ).enableRLS();

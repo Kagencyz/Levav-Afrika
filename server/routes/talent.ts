@@ -1,163 +1,561 @@
+// WP-0701 Be found (PDR-0021). Talent profiles are person-owned (AUTH-003),
+// visible only to verified employers and admins, and contact details leave
+// the server only after the person accepts a contact request.
+import { TRPCError } from '@trpc/server';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { eq, like, and, count } from 'drizzle-orm';
-import { router, publicProcedure, authedProcedure, adminProcedure } from '../trpc.js';
 import { db } from '../../db/connection.js';
-import { talents } from '../../db/schema.js';
+import {
+  adminAuditLog,
+  contactRequests,
+  jobs,
+  organizations,
+  talentEducation,
+  talentExperience,
+  talents,
+  users,
+} from '../../db/schema.js';
+import { adminProcedure, authedProcedure, router } from '../trpc.js';
+import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
+import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
+import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
+
+const optionalText = (max: number) =>
+  z.string().trim().max(max).optional().transform((value) => (value ? value : undefined));
+const httpsUrl = z.string().trim().url().max(1000).refine((v) => /^https?:\/\//i.test(v), 'Link must start with http:// or https://');
+const phone = z.string().trim().regex(/^\+?[0-9][0-9 ]{7,18}$/, 'Enter a valid phone number');
+const year = z.number().int().min(1950).max(2100);
+
+const profileInput = z.object({
+  name: z.string().trim().min(2).max(255),
+  headline: z.string().trim().min(3).max(160),
+  bio: optionalText(4000),
+  province: z.enum(ZAMBIA_PROVINCES),
+  town: optionalText(120),
+  roleId: z.string().uuid().optional(),
+  seniority: z.enum(SENIORITIES).optional(),
+  skills: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+  languages: z.array(z.enum(TALENT_LANGUAGES)).max(12).default([]),
+  availability: z.enum(TALENT_AVAILABILITY),
+  expectedPayMin: z.number().int().min(0).max(10_000_000).optional(),
+  cvLink: httpsUrl.optional(),
+  phone: phone.optional(),
+  openToEmployers: z.boolean(),
+});
+
+const experienceInput = z
+  .object({
+    id: z.string().uuid().optional(),
+    title: z.string().trim().min(2).max(160),
+    organisationName: z.string().trim().min(2).max(200),
+    startYear: year,
+    endYear: year.optional(),
+    isCurrent: z.boolean().default(false),
+    description: optionalText(2000),
+  })
+  .refine((v) => v.isCurrent || v.endYear === undefined || v.endYear >= v.startYear, {
+    message: 'End year must be after the start year',
+    path: ['endYear'],
+  });
+
+const educationInput = z
+  .object({
+    id: z.string().uuid().optional(),
+    institution: z.string().trim().min(2).max(200),
+    qualification: z.string().trim().min(2).max(200),
+    fieldOfStudy: optionalText(160),
+    startYear: year.optional(),
+    endYear: year.optional(),
+  })
+  .refine((v) => !v.startYear || !v.endYear || v.endYear >= v.startYear, {
+    message: 'End year must be after the start year',
+    path: ['endYear'],
+  });
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (m) => `\\${m}`);
+}
+
+function isUniqueViolation(error: unknown) {
+  return [error, (error as { cause?: unknown })?.cause].some((e) => (e as { code?: string } | undefined)?.code === '23505');
+}
+
+async function requireOwnTalent(userId: string) {
+  const talent = await talentForUser(userId);
+  if (!talent) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Create your profile first.' });
+  return talent;
+}
+
+async function profileRows(talentId: string) {
+  const [experience, education] = await Promise.all([
+    db
+      .select({
+        id: talentExperience.id,
+        title: talentExperience.title,
+        organisationName: talentExperience.organisationName,
+        startYear: talentExperience.startYear,
+        endYear: talentExperience.endYear,
+        isCurrent: talentExperience.isCurrent,
+        description: talentExperience.description,
+        selfDeclared: talentExperience.selfDeclared,
+      })
+      .from(talentExperience)
+      .where(and(eq(talentExperience.talentId, talentId), isNull(talentExperience.archivedAt)))
+      .orderBy(desc(talentExperience.isCurrent), desc(talentExperience.startYear)),
+    db
+      .select({
+        id: talentEducation.id,
+        institution: talentEducation.institution,
+        qualification: talentEducation.qualification,
+        fieldOfStudy: talentEducation.fieldOfStudy,
+        startYear: talentEducation.startYear,
+        endYear: talentEducation.endYear,
+        selfDeclared: talentEducation.selfDeclared,
+      })
+      .from(talentEducation)
+      .where(and(eq(talentEducation.talentId, talentId), isNull(talentEducation.archivedAt)))
+      .orderBy(desc(talentEducation.endYear)),
+  ]);
+  return { experience, education };
+}
+
+/** Fields a verified employer may see. Never phone, email or user id. */
+const employerCardColumns = {
+  id: talents.id,
+  name: talents.name,
+  headline: talents.headline,
+  province: talents.province,
+  town: talents.town,
+  seniority: talents.seniority,
+  skills: talents.skills,
+  languages: talents.languages,
+  availability: talents.availability,
+  expectedPayMin: talents.expectedPayMin,
+  updatedAt: talents.updatedAt,
+};
+
+const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true)) as SQL;
+
+async function audit(actorUserId: string, action: string, entityType: string, entityId: string, detail?: unknown) {
+  await db.insert(adminAuditLog).values({ actorUserId, action, entityType, entityId, detail: detail ?? null });
+}
 
 export const talentRouter = router({
-  list: publicProcedure
-    .input(
-      z
-        .object({
-          search: z.string().optional(),
-          category: z.string().optional(),
-          page: z.number().min(1).default(1),
-          limit: z.number().min(1).max(100).default(12),
-        })
-        .optional()
-    )
-    .query(async ({ input }) => {
-      const page = input?.page ?? 1;
-      const limit = input?.limit ?? 12;
-      const search = input?.search;
-      const category = input?.category;
-      const offset = (page - 1) * limit;
-
-      const conditions = [];
-      if (search) {
-        conditions.push(like(talents.name, `%${search}%`));
-      }
-      if (category) {
-        conditions.push(eq(talents.category, category));
-      }
-
-      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
-      const [rows, totalResult] = await Promise.all([
-        db
-          .select()
-          .from(talents)
-          .where(whereClause)
-          .limit(limit)
-          .offset(offset)
-          .orderBy(talents.createdAt),
-        db
-          .select({ value: count() })
-          .from(talents)
-          .where(whereClause),
-      ]);
-
-      const total = totalResult[0]?.value ?? 0;
-      const pages = Math.ceil(total / limit);
-
-      return {
-        talents: rows,
-        total,
-        pages,
-      };
-    }),
-
-  getById: publicProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input }) => {
-      const rows = await db
-        .select()
-        .from(talents)
-        .where(eq(talents.id, input.id))
-        .limit(1);
-
-      if (rows.length === 0) {
-        return null;
-      }
-
-      return rows[0];
-    }),
+  // ───────── The member's own profile ─────────
 
   getOwnProfile: authedProcedure.query(async ({ ctx }) => {
-    const rows = await db
-      .select()
-      .from(talents)
-      .where(eq(talents.userId, ctx.user.userId))
-      .limit(1);
-
-    return rows[0] ?? null;
+    const [profile] = await db.select().from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
+    if (!profile) return null;
+    const { userId: _userId, vettedByUserId: _vettedBy, ...own } = profile;
+    return { ...own, ...(await profileRows(profile.id)) };
   }),
 
-  create: authedProcedure
-    .input(
-      z.object({
-        name: z.string().min(1),
-        bio: z.string().min(1),
-        category: z.string().min(1),
-        skills: z.array(z.string()),
-        location: z.string().min(1),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const [newTalent] = await db
-        .insert(talents)
-        .values({
-          userId: ctx.user.userId,
-          name: input.name,
-          bio: input.bio,
-          category: input.category,
-          skills: input.skills,
-          location: input.location,
-        })
-        .returning();
+  saveOwnProfile: authedProcedure.input(profileInput).mutation(async ({ ctx, input }) => {
+    const values = {
+      name: input.name,
+      headline: input.headline,
+      bio: input.bio ?? null,
+      province: input.province,
+      town: input.town ?? null,
+      location: [input.town, input.province].filter(Boolean).join(', '),
+      roleId: input.roleId ?? null,
+      seniority: input.seniority ?? null,
+      skills: [...new Set(input.skills)],
+      languages: [...new Set(input.languages)],
+      availability: input.availability,
+      expectedPayMin: input.expectedPayMin ?? null,
+      cvLink: input.cvLink ?? null,
+      phone: input.phone ?? null,
+      openToEmployers: input.openToEmployers,
+      updatedAt: new Date(),
+    };
+    const [row] = await db
+      .insert(talents)
+      .values({ userId: ctx.user.userId, ...values })
+      .onConflictDoUpdate({ target: talents.userId, set: values })
+      .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
+    return row;
+  }),
 
-      return newTalent;
+  saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
+    const talent = await requireOwnTalent(ctx.user.userId);
+    const values = {
+      title: input.title,
+      organisationName: input.organisationName,
+      startYear: input.startYear,
+      endYear: input.isCurrent ? null : (input.endYear ?? null),
+      isCurrent: input.isCurrent,
+      description: input.description ?? null,
+      updatedAt: new Date(),
+    };
+    if (input.id) {
+      const [row] = await db
+        .update(talentExperience)
+        .set(values)
+        .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id), isNull(talentExperience.archivedAt)))
+        .returning({ id: talentExperience.id });
+      if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+      return row;
+    }
+    const [row] = await db.insert(talentExperience).values({ talentId: talent.id, ...values }).returning({ id: talentExperience.id });
+    return row;
+  }),
+
+  archiveExperience: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+    const talent = await requireOwnTalent(ctx.user.userId);
+    const [row] = await db
+      .update(talentExperience)
+      .set({ archivedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id)))
+      .returning({ id: talentExperience.id });
+    if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+    return row;
+  }),
+
+  saveEducation: authedProcedure.input(educationInput).mutation(async ({ ctx, input }) => {
+    const talent = await requireOwnTalent(ctx.user.userId);
+    const values = {
+      institution: input.institution,
+      qualification: input.qualification,
+      fieldOfStudy: input.fieldOfStudy ?? null,
+      startYear: input.startYear ?? null,
+      endYear: input.endYear ?? null,
+      updatedAt: new Date(),
+    };
+    if (input.id) {
+      const [row] = await db
+        .update(talentEducation)
+        .set(values)
+        .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id), isNull(talentEducation.archivedAt)))
+        .returning({ id: talentEducation.id });
+      if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+      return row;
+    }
+    const [row] = await db.insert(talentEducation).values({ talentId: talent.id, ...values }).returning({ id: talentEducation.id });
+    return row;
+  }),
+
+  archiveEducation: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+    const talent = await requireOwnTalent(ctx.user.userId);
+    const [row] = await db
+      .update(talentEducation)
+      .set({ archivedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id)))
+      .returning({ id: talentEducation.id });
+    if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+    return row;
+  }),
+
+  /** Ask Levav to vet the profile. Minimum: name, headline, province, phone, 3 skills, 1 experience or education. */
+  submitForVetting: authedProcedure.mutation(async ({ ctx }) => {
+    const [profile] = await db.select().from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
+    if (!profile) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Create your profile first.' });
+    if (profile.vettingStatus === 'pending' || profile.vettingStatus === 'vetted') {
+      return { status: profile.vettingStatus };
+    }
+    const { experience, education } = await profileRows(profile.id);
+    const missing: string[] = [];
+    if (!profile.headline) missing.push('headline');
+    if (!profile.province) missing.push('province');
+    if (!profile.phone) missing.push('phone');
+    if ((profile.skills ?? []).length < 3) missing.push('skills');
+    if (experience.length + education.length === 0) missing.push('experience');
+    if (missing.length) {
+      throw new TRPCError({ code: 'PRECONDITION_FAILED', message: `INCOMPLETE:${missing.join(',')}` });
+    }
+    await db
+      .update(talents)
+      .set({ vettingStatus: 'pending', submittedAt: new Date(), vettingNote: null, updatedAt: new Date() })
+      .where(eq(talents.id, profile.id));
+    return { status: 'pending' as const };
+  }),
+
+  incomingContactRequests: authedProcedure.query(async ({ ctx }) => {
+    const talent = await talentForUser(ctx.user.userId);
+    if (!talent) return [];
+    return db
+      .select({
+        id: contactRequests.id,
+        message: contactRequests.message,
+        status: contactRequests.status,
+        createdAt: contactRequests.createdAt,
+        organizationName: organizations.name,
+        organizationVerified: sql<boolean>`${organizations.verificationStatus} = 'verified'`,
+        jobId: jobs.id,
+        jobTitle: jobs.title,
+      })
+      .from(contactRequests)
+      .innerJoin(organizations, eq(organizations.id, contactRequests.organizationId))
+      .leftJoin(jobs, eq(jobs.id, contactRequests.jobId))
+      .where(eq(contactRequests.talentId, talent.id))
+      .orderBy(desc(contactRequests.createdAt));
+  }),
+
+  respondToContactRequest: authedProcedure
+    .input(z.object({ id: z.string().uuid(), accept: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const talent = await requireOwnTalent(ctx.user.userId);
+      const [row] = await db
+        .update(contactRequests)
+        .set({ status: input.accept ? 'accepted' : 'declined', respondedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(contactRequests.id, input.id), eq(contactRequests.talentId, talent.id), eq(contactRequests.status, 'pending')))
+        .returning({ id: contactRequests.id, status: contactRequests.status });
+      // Same answer for missing, someone else's, or already answered.
+      if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+      return row;
     }),
 
-  update: authedProcedure
-    .input(
-      z.object({
-        id: z.string().uuid(),
-        name: z.string().min(1).optional(),
-        bio: z.string().min(1).optional(),
-        category: z.string().min(1).optional(),
-        skills: z.array(z.string()).optional(),
-        location: z.string().min(1).optional(),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const { id, ...updates } = input;
+  // ───────── Verified employers ─────────
 
-      const existing = await db
-        .select()
-        .from(talents)
-        .where(eq(talents.id, id))
+  search: authedProcedure
+    .input(z.object({
+      q: z.string().trim().max(120).optional(),
+      provinces: z.array(z.enum(ZAMBIA_PROVINCES)).max(10).optional(),
+      seniorities: z.array(z.enum(SENIORITIES)).max(5).optional(),
+      availability: z.array(z.enum(TALENT_AVAILABILITY)).max(4).optional(),
+      languages: z.array(z.enum(TALENT_LANGUAGES)).max(12).optional(),
+      page: z.number().int().min(1).max(200).default(1),
+    }).default({}))
+    .query(async ({ ctx, input }) => {
+      if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
+      const conditions: SQL[] = [discoverable];
+      if (input.q) {
+        const term = `%${escapeLike(input.q)}%`;
+        conditions.push(or(
+          ilike(talents.name, term),
+          ilike(talents.headline, term),
+          ilike(talents.town, term),
+          sql`${talents.skills}::text ILIKE ${term}`,
+        ) as SQL);
+      }
+      if (input.provinces?.length) conditions.push(inArray(talents.province, input.provinces));
+      if (input.seniorities?.length) conditions.push(inArray(talents.seniority, input.seniorities));
+      if (input.availability?.length) conditions.push(inArray(talents.availability, input.availability));
+      if (input.languages?.length) {
+        // Any of the chosen languages; values are bound parameters.
+        conditions.push(sql`${talents.languages} ?| ARRAY[${sql.join(input.languages.map((l) => sql`${l}`), sql`, `)}]::text[]`);
+      }
+      const where = and(...conditions);
+      const [items, totals] = await Promise.all([
+        db
+          .select(employerCardColumns)
+          .from(talents)
+          .where(where)
+          .orderBy(
+            sql`CASE ${talents.availability} WHEN 'now' THEN 0 WHEN 'within_month' THEN 1 WHEN 'open_to_offers' THEN 2 ELSE 3 END`,
+            desc(talents.updatedAt),
+            asc(talents.id),
+          )
+          .limit(TALENT_PAGE_SIZE)
+          .offset((input.page - 1) * TALENT_PAGE_SIZE),
+        db.select({ total: count() }).from(talents).where(where),
+      ]);
+      return { items, total: Number(totals[0]?.total ?? 0), page: input.page, pageSize: TALENT_PAGE_SIZE };
+    }),
+
+  getForEmployer: authedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
+    const isAdmin = ctx.user.accessLevel === 'admin';
+    const membership = isAdmin ? null : await requireVerifiedEmployer(ctx.user.userId);
+    const [profile] = await db
+      .select({
+        ...employerCardColumns,
+        bio: talents.bio,
+        cvLink: talents.cvLink,
+        vettingStatus: talents.vettingStatus,
+        openToEmployers: talents.openToEmployers,
+        phone: talents.phone,
+        email: users.email,
+      })
+      .from(talents)
+      .innerJoin(users, eq(users.id, talents.userId))
+      .where(eq(talents.id, input.id))
+      .limit(1);
+    const visible = profile && (isAdmin || (profile.vettingStatus === 'vetted' && profile.openToEmployers));
+    if (!profile || !visible) throw new TRPCError({ code: 'NOT_FOUND' });
+
+    let request: { id: string; status: string } | null = null;
+    if (membership) {
+      const [latest] = await db
+        .select({ id: contactRequests.id, status: contactRequests.status })
+        .from(contactRequests)
+        .where(and(eq(contactRequests.talentId, profile.id), eq(contactRequests.organizationId, membership.organizationId)))
+        .orderBy(desc(contactRequests.createdAt))
         .limit(1);
+      request = latest ?? null;
+    }
+    const released = isAdmin || request?.status === 'accepted';
+    const { phone: privatePhone, email: privateEmail, vettingStatus: _v, openToEmployers: _o, ...rest } = profile;
+    return {
+      ...rest,
+      ...(await profileRows(profile.id)),
+      contactRequest: request,
+      // Contact details leave the server only with the member's consent.
+      contact: released ? { phone: privatePhone, email: privateEmail } : null,
+    };
+  }),
 
-      if (existing.length === 0) {
-        throw new Error('Talent not found');
+  requestContact: authedProcedure
+    .input(z.object({
+      talentId: z.string().uuid(),
+      message: z.string().trim().min(20).max(1000),
+      jobId: z.string().uuid().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const membership = await requireVerifiedEmployer(ctx.user.userId);
+      const [talent] = await db
+        .select({ id: talents.id })
+        .from(talents)
+        .where(and(eq(talents.id, input.talentId), discoverable))
+        .limit(1);
+      if (!talent) throw new TRPCError({ code: 'NOT_FOUND' });
+      if (input.jobId) {
+        const [job] = await db
+          .select({ id: jobs.id })
+          .from(jobs)
+          .where(and(eq(jobs.id, input.jobId), eq(jobs.organizationId, membership.organizationId)))
+          .limit(1);
+        if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'That job is not one of yours.' });
       }
-
-      // Only allow update if admin or owner
-      if (
-        existing[0].userId !== ctx.user.userId &&
-        ctx.user.accessLevel !== 'admin'
-      ) {
-        throw new Error('FORBIDDEN');
+      try {
+        const [row] = await db
+          .insert(contactRequests)
+          .values({
+            talentId: talent.id,
+            organizationId: membership.organizationId,
+            requestedByUserId: ctx.user.userId,
+            jobId: input.jobId ?? null,
+            message: input.message,
+          })
+          .returning({ id: contactRequests.id, status: contactRequests.status });
+        return row;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Your organisation already has a request waiting with this person.' });
+        }
+        throw error;
       }
-
-      const [updated] = await db
-        .update(talents)
-        .set({
-          ...updates,
-          skills: updates.skills ?? existing[0].skills,
-          updatedAt: new Date(),
-        })
-        .where(eq(talents.id, id))
-        .returning();
-
-      return updated;
     }),
 
-  delete: adminProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .mutation(async ({ input }) => {
-      await db.delete(talents).where(eq(talents.id, input.id));
-      return { success: true };
+  sentContactRequests: authedProcedure.query(async ({ ctx }) => {
+    const membership = await requireVerifiedEmployer(ctx.user.userId);
+    const rows = await db
+      .select({
+        id: contactRequests.id,
+        status: contactRequests.status,
+        message: contactRequests.message,
+        createdAt: contactRequests.createdAt,
+        respondedAt: contactRequests.respondedAt,
+        talentId: talents.id,
+        talentName: talents.name,
+        talentHeadline: talents.headline,
+        phone: talents.phone,
+        email: users.email,
+      })
+      .from(contactRequests)
+      .innerJoin(talents, eq(talents.id, contactRequests.talentId))
+      .innerJoin(users, eq(users.id, talents.userId))
+      .where(eq(contactRequests.organizationId, membership.organizationId))
+      .orderBy(desc(contactRequests.createdAt));
+    return rows.map(({ phone: p, email: e, ...row }) => ({
+      ...row,
+      contact: row.status === 'accepted' ? { phone: p, email: e } : null,
+    }));
+  }),
+
+  withdrawContactRequest: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+    const membership = await requireVerifiedEmployer(ctx.user.userId);
+    const [row] = await db
+      .update(contactRequests)
+      .set({ status: 'withdrawn', updatedAt: new Date() })
+      .where(and(
+        eq(contactRequests.id, input.id),
+        eq(contactRequests.organizationId, membership.organizationId),
+        eq(contactRequests.status, 'pending'),
+      ))
+      .returning({ id: contactRequests.id, status: contactRequests.status });
+    if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+    return row;
+  }),
+
+  // ───────── Admin: vetting and organisation verification ─────────
+
+  adminVettingQueue: adminProcedure.query(async () => {
+    const pending = await db
+      .select({
+        id: talents.id,
+        name: talents.name,
+        headline: talents.headline,
+        bio: talents.bio,
+        province: talents.province,
+        town: talents.town,
+        skills: talents.skills,
+        phone: talents.phone,
+        cvLink: talents.cvLink,
+        email: users.email,
+        submittedAt: talents.submittedAt,
+      })
+      .from(talents)
+      .innerJoin(users, eq(users.id, talents.userId))
+      .where(eq(talents.vettingStatus, 'pending'))
+      .orderBy(asc(talents.submittedAt));
+    return Promise.all(pending.map(async (row) => ({ ...row, ...(await profileRows(row.id)) })));
+  }),
+
+  adminVetTalent: adminProcedure
+    .input(z.object({ talentId: z.string().uuid(), decision: z.enum(['vet', 'reject']), note: optionalText(500) }))
+    .mutation(async ({ ctx, input }) => {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(talents)
+          .set(input.decision === 'vet'
+            ? { vettingStatus: 'vetted', vettedAt: new Date(), vettedByUserId: ctx.user.userId, vettingNote: null, updatedAt: new Date() }
+            : { vettingStatus: 'rejected', vettingNote: input.note ?? null, updatedAt: new Date() })
+          .where(and(eq(talents.id, input.talentId), eq(talents.vettingStatus, 'pending')))
+          .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
+        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This profile is no longer waiting for vetting.' });
+        await tx.insert(adminAuditLog).values({
+          actorUserId: ctx.user.userId,
+          action: `talent.${input.decision}`,
+          entityType: 'talent',
+          entityId: row.id,
+          detail: input.note ? { note: input.note } : null,
+        });
+        return row;
+      });
+    }),
+
+  adminOrganizationQueue: adminProcedure.query(async () => {
+    return db
+      .select({
+        id: organizations.id,
+        name: organizations.name,
+        organizationType: organizations.organizationType,
+        industry: organizations.industry,
+        registrationNumber: organizations.registrationNumber,
+        website: organizations.website,
+        description: organizations.description,
+        city: organizations.city,
+        contactName: organizations.contactName,
+        contactEmail: organizations.contactEmail,
+        contactPhone: organizations.contactPhone,
+        verificationStatus: organizations.verificationStatus,
+        createdAt: organizations.createdAt,
+      })
+      .from(organizations)
+      .where(and(inArray(organizations.verificationStatus, ['pending', 'in_review']), isNull(organizations.archivedAt)))
+      .orderBy(asc(organizations.createdAt));
+  }),
+
+  adminReviewOrganization: adminProcedure
+    .input(z.object({ organizationId: z.string().uuid(), decision: z.enum(['verify', 'reject']), note: optionalText(500) }))
+    .mutation(async ({ ctx, input }) => {
+      const [row] = await db
+        .update(organizations)
+        .set({ verificationStatus: input.decision === 'verify' ? 'verified' : 'rejected', updatedAt: new Date() })
+        .where(and(eq(organizations.id, input.organizationId), inArray(organizations.verificationStatus, ['pending', 'in_review'])))
+        .returning({ id: organizations.id, verificationStatus: organizations.verificationStatus });
+      if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This organisation is no longer waiting for review.' });
+      await audit(ctx.user.userId, `organization.${input.decision}`, 'organization', row.id, input.note ? { note: input.note } : undefined);
+      return row;
     }),
 });
