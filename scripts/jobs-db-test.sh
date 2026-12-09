@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Applies every migration to a throwaway Postgres database with minimal
+# Supabase stubs (auth schema, anon/authenticated roles), then runs the jobs
+# integration tests as the restricted levav_app role.
+#
+# Usage: PGADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres scripts/jobs-db-test.sh
+set -euo pipefail
+
+ADMIN_BASE="${PGADMIN_URL:?Set PGADMIN_URL to a superuser connection string}"
+DB_NAME="levav_jobs_it"
+APP_PASSWORD="levav_it_password"
+
+psql "$ADMIN_BASE" -v ON_ERROR_STOP=1 -q -c "drop database if exists $DB_NAME" -c "create database $DB_NAME"
+DB_URL="$(echo "$ADMIN_BASE" | sed -E "s#/[^/?]+(\?|$)#/$DB_NAME\1#")"
+
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
+end $$;
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
+create function auth.uid() returns uuid language sql as $f$ select null::uuid $f$;
+SQL
+
+for migration in db/migrations/0*.sql; do
+  sed 's/--> statement-breakpoint//' "$migration" | psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f -
+done
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter role levav_app password '$APP_PASSWORD'"
+
+APP_URL="$(echo "$DB_URL" | sed -E "s#//[^@]+@#//levav_app:$APP_PASSWORD@#")"
+JOBS_IT_ADMIN_URL="$DB_URL" JOBS_IT_DATABASE_URL="$APP_URL" npx vitest run server/routes/jobs.integration.test.ts

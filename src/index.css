@@ -94,8 +94,8 @@ button, a, [role="button"] {
     --text-muted: #666666;
     --glass-border: rgba(255, 255, 255, 0.06);
     --glass-bg: rgba(255, 255, 255, 0.03);
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+    --font-display: 'Inter Tight Variable', 'Inter Variable', system-ui, sans-serif;
   }
 
   * {
@@ -241,6 +241,51 @@ button, a, [role="button"] {
     background: #d4ff5c;
     transform: scale(1.02) translateY(-1px);
     box-shadow: 0 4px 24px rgba(198, 255, 52, 0.3);
+  }
+
+  .btn-copper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    background: #A8541F;
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 0.625rem 1.5rem;
+    border-radius: 9999px;
+    transition: background-color 0.2s ease;
+  }
+
+  .btn-copper:hover {
+    background: #8A4316;
+  }
+
+  .btn-copper:focus-visible,
+  .btn-outline-ink:focus-visible {
+    outline: 2px solid #A8541F;
+    outline-offset: 3px;
+  }
+
+  .btn-outline-ink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border: 1px solid currentColor;
+    font-weight: 500;
+    padding: 0.625rem 1.5rem;
+    border-radius: 9999px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Small uppercase mono label — the editorial index line above each section. */
+  .label-mono {
+    font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .text-balance {

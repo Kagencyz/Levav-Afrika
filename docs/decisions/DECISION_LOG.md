@@ -25,6 +25,8 @@ An approved PDR is authority level 2 — it amends the Master PRD. Anything not 
 | PDR-0015 | Impact evidence threshold — hours alone never count | APPROVED | 2026-08-14 |
 | PDR-0016 | Understand the person; preserve their own words | APPROVED | 2026-08-14 |
 | PDR-0017 | Claude may implement when Engineering capacity is unavailable, under review | APPROVED | 2026-08-15 |
+| PDR-0018 | Jobs MVP ships now: Claude implements; employer posts free, Featured paid by mobile money; curated vacancies link out | APPROVED | 2026-12-09 |
+| PDR-0019 | Copper & Malachite visual direction; jobs-first landing page | APPROVED | 2026-12-09 |
 
 ---
 
@@ -341,3 +343,32 @@ Levav must understand a person's professional capability without requiring them 
 Generalised: **wherever Levav interprets a person — a title, a CV, a career direction, an experience, a skill — the interpretation is offered for confirmation, never silently applied.** Levav may help a person understand themselves better. It may not define them without their agreement.
 
 Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward (AI-004).
+
+## PDR-0018 — Jobs MVP ships now
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Amends:** PDR-0017 (scope only), Sprint 6 sequencing · **Requirements:** JOB-001 (partial), JOB-003, MON-001, MON-004, COMP-003, TRUST
+
+**Context.** Every jobs surface (Opportunities, JobDetail, JobApply, EmployerJobs) ran on `MOCK_*` arrays and `localStorage`. No real person could find or post a real job. The owner wants Levav earning and placing people now, not after Sprints 3–5.
+
+**Decisions.**
+
+1. **Authorship.** Claude implements the Jobs MVP (WP-0601) as new feature work, explicitly outside PDR-0017's defect-only limit. PDR-0017 condition 3 still holds: Claude does not accept its own work. The PR waits for Codex or owner review.
+2. **Supply.** Two sources, always labelled. *Employer posts*, from members of a registered organisation, and *curated vacancies*, which Levav staff add from public sources, always showing the source and linking to the original application route. Levav never presents a curated vacancy as its own.
+3. **Revenue.** Posting is free. The paid product is **Featured** placement for a fixed period, paid by MTN MoMo or Airtel Money to a Levav merchant number. The employer submits the transaction reference and an admin confirms it before Featured starts. Prices and payee numbers are server configuration, never hard-coded in the client. A payment gateway replaces manual confirmation later under PDR-0008.
+4. **Featured never reorders organic results** (MON-001 spirit). Featured jobs appear in a separate, labelled strip. The main list stays ordered by the seeker's chosen sort.
+5. **Trust.** Employer posts from organisations that are not `verified` enter `pending_review`, and an admin approves them before they become public. Every listing expires (default 45 days) so stale vacancies disappear. Postings may not ask applicants for money, and the posting form states this.
+6. **Freshness and honesty.** Salary is shown only when the employer or source states it. Levav never estimates salary (COMP-003).
+7. **Out of scope:** evidence-based matching (JOB-002), WRI on applications, alerts by email or WhatsApp, CV upload, and the payment gateway.
+
+## PDR-0019 — Copper & Malachite visual direction; jobs-first landing page
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Amends:** `CREATIVE_BRIEF.md` palette and homepage structure, CLAUDE.md "Design system" · **Requirements:** LANG-005, AFR-002, invariant 9
+
+**Decisions.**
+
+1. **Visual direction.** Editorial and type-led, inspired by Awwwards: oversized, tightly tracked display type (Inter Tight, self-hosted), mono index labels, hairline rules, pill buttons and restrained motion that respects reduced-motion settings. Palette: paper `#F3EFE7`, ink `#14120F`, copper `#A8541F`, malachite `#0E5A47`, rule `#D9D2C5`. Copper and malachite are chosen for Zambia. Every text pairing meets WCAG AA.
+2. **Scope now:** the landing page, the shared navbar, the footer and the mobile bottom navigation. Other pages keep the dark theme until each is redesigned. The jobs pages are next.
+3. **Landing leads with jobs,** the one module that works today, using live search and live counts. Levav 28, WRI, QuickWork and Impact are listed only under "In development".
+4. **No marketing figures.** The previous hero statistics (2,500+ talents, 45+ countries, 98% completion, 150+ categories) had no source and are removed (invariant 9). Numbers on the landing page come only from live queries.
+5. **Removed controls that did nothing** (PDR-0009): the footer newsletter form, which stored nothing, and the social icons, which had no destinations.
+6. Delivered by Claude under the same authorship terms as PDR-0018: Claude does not accept its own work.

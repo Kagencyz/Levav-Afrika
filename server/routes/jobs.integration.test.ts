@@ -1,0 +1,293 @@
+/**
+ * Jobs MVP integration tests against a real, fully migrated Postgres,
+ * connecting as the restricted `levav_app` role — so grants, RLS policies,
+ * check constraints and unique indexes are all exercised for real.
+ *
+ * Runs only when JOBS_IT_DATABASE_URL (levav_app) and JOBS_IT_ADMIN_URL
+ * (superuser, for fixtures) are set. See scripts/jobs-db-test.sh.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Pool } from 'pg';
+
+const appUrl = process.env.JOBS_IT_DATABASE_URL;
+const adminUrl = process.env.JOBS_IT_ADMIN_URL;
+const enabled = Boolean(appUrl && adminUrl);
+
+vi.mock('../../db/connection.js', async () => {
+  const { drizzle } = await import('drizzle-orm/node-postgres');
+  const pg = await import('pg');
+  const schema = await import('../../db/schema.js');
+  const pool = new pg.Pool({ connectionString: process.env.JOBS_IT_DATABASE_URL ?? 'postgres://unused@localhost/unused' });
+  return { db: drizzle(pool, { schema }), __pool: pool };
+});
+
+import { jobsRouter } from './jobs.js';
+
+type Access = 'standard' | 'admin';
+interface Person { userId: string; email: string; accessLevel: Access }
+
+const admin = enabled ? new Pool({ connectionString: adminUrl }) : null;
+const people: Record<string, Person> = {};
+const orgs: Record<string, string> = {};
+
+function as(person: Person | null) {
+  return jobsRouter.createCaller({ user: person, session: {} });
+}
+
+async function createPerson(key: string, accessLevel: Access = 'standard') {
+  const email = `${key}-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const { rows } = await admin!.query<{ id: string }>(
+    `insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
+    [email, JSON.stringify({ name: `Test ${key}` })],
+  );
+  const id = rows[0]!.id;
+  if (accessLevel === 'admin') await admin!.query(`update public.users set access_level = 'admin' where id = $1`, [id]);
+  people[key] = { userId: id, email, accessLevel };
+  return people[key]!;
+}
+
+async function createOrg(key: string, ownerKey: string, verification: 'pending' | 'verified') {
+  const { rows } = await admin!.query<{ id: string }>(
+    `insert into public.organizations (name, organization_type, verification_status)
+     values ($1, 'company', $2) returning id`,
+    [`${key} Ltd`, verification],
+  );
+  const orgId = rows[0]!.id;
+  await admin!.query(
+    `insert into public.organization_members (organization_id, user_id, org_role, status, joined_at)
+     values ($1, $2, 'owner', 'active', now())`,
+    [orgId, people[ownerKey]!.userId],
+  );
+  orgs[key] = orgId;
+  return orgId;
+}
+
+const baseJob = {
+  title: 'Senior Accountant',
+  description:
+    'Prepare monthly management accounts, reconcile ledgers and lead the year-end audit for a growing Lusaka distributor. '
+    + 'You will work closely with the finance director.',
+  requirements: 'ZICA or ACCA, five years in practice.',
+  skills: ['IFRS', 'Pastel', 'Excel'],
+  category: 'accounting-finance' as const,
+  employmentType: 'full_time' as const,
+  workMode: 'on_site' as const,
+  seniority: 'senior' as const,
+  province: 'Lusaka' as const,
+  city: 'Lusaka',
+  salaryMin: 18000,
+  salaryMax: 25000,
+  salaryPeriod: 'month' as const,
+  applyMethod: 'levav' as const,
+  noFeeAttestation: true as const,
+};
+
+describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
+  let pendingJobId = '';
+  let verifiedJobId = '';
+  let applicationId = '';
+
+  beforeAll(async () => {
+    await createPerson('admin', 'admin');
+    await createPerson('pendingOwner');
+    await createPerson('verifiedOwner');
+    await createPerson('seeker');
+    await createPerson('stranger');
+    await createOrg('Pending', 'pendingOwner', 'pending');
+    await createOrg('Verified', 'verifiedOwner', 'verified');
+  });
+
+  afterAll(async () => {
+    await admin?.end();
+  });
+
+  it('refuses to post without an organisation, and requires the no-fee attestation', async () => {
+    await expect(as(people.stranger!).create(baseJob)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      as(people.verifiedOwner!).create({ ...baseJob, noFeeAttestation: false as unknown as true }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(as(null).create(baseJob)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('holds unverified employers’ posts for review and hides them from the public', async () => {
+    const job = await as(people.pendingOwner!).create({ ...baseJob, title: 'Stores Clerk', province: 'Copperbelt', city: 'Kitwe' });
+    expect(job?.status).toBe('pending_review');
+    pendingJobId = job!.id;
+
+    const results = await as(null).search({ q: 'Stores Clerk' });
+    expect(results.items.map((j) => j.id)).not.toContain(pendingJobId);
+    await expect(as(null).getById({ id: pendingJobId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(as(people.stranger!).getById({ id: pendingJobId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    const ownerView = await as(people.pendingOwner!).getById({ id: pendingJobId });
+    expect(ownerView.canManage).toBe(true);
+    expect(ownerView.isOpen).toBe(false);
+  });
+
+  it('publishes verified employers’ posts immediately and lets admins approve pending ones', async () => {
+    const job = await as(people.verifiedOwner!).create(baseJob);
+    expect(job?.status).toBe('open');
+    verifiedJobId = job!.id;
+
+    await expect(as(people.stranger!).adminReviewJob({ id: pendingJobId, decision: 'approve' }))
+      .rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const approved = await as(people.admin!).adminReviewJob({ id: pendingJobId, decision: 'approve' });
+    expect(approved.status).toBe('open');
+    await expect(as(people.admin!).adminReviewJob({ id: pendingJobId, decision: 'approve' }))
+      .rejects.toMatchObject({ code: 'CONFLICT' });
+
+    const results = await as(null).search({ provinces: ['Copperbelt'] });
+    expect(results.items.map((j) => j.id)).toContain(pendingJobId);
+  });
+
+  it('filters by keyword, salary, work mode and recency, and hides expired listings', async () => {
+    const byKeyword = await as(null).search({ q: 'pastel' });
+    expect(byKeyword.items.map((j) => j.id)).toContain(verifiedJobId);
+    expect(byKeyword.items.find((j) => j.id === verifiedJobId)?.employerVerified).toBe(true);
+
+    expect((await as(null).search({ minMonthlySalary: 30000 })).items.map((j) => j.id)).not.toContain(verifiedJobId);
+    expect((await as(null).search({ minMonthlySalary: 20000 })).items.map((j) => j.id)).toContain(verifiedJobId);
+    expect((await as(null).search({ workModes: ['remote'] })).items.map((j) => j.id)).not.toContain(verifiedJobId);
+    expect((await as(null).search({ postedWithinDays: 1 })).items.map((j) => j.id)).toContain(verifiedJobId);
+    // LIKE wildcards in a query are literal, not a match-everything.
+    expect((await as(null).search({ q: '%' })).items).toHaveLength(0);
+
+    await admin!.query(`update public.jobs set expires_at = now() - interval '1 day' where id = $1`, [pendingJobId]);
+    expect((await as(null).search({})).items.map((j) => j.id)).not.toContain(pendingJobId);
+  });
+
+  it('takes one application per person, tracks it, and records the pipeline history', async () => {
+    await expect(as(null).submitApplication({ jobId: verifiedJobId, phone: '+260 977 123456', coverNote: 'x'.repeat(40) }))
+      .rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+
+    const application = await as(people.seeker!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 123456',
+      coverNote: 'I have run month-end close for three distributors in Lusaka and led two audits.',
+    });
+    applicationId = application.id;
+    await expect(as(people.seeker!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 123456',
+      coverNote: 'Trying a second time to see what happens here.',
+    })).rejects.toMatchObject({ code: 'CONFLICT' });
+
+    const tracker = await as(people.seeker!).trackerList();
+    expect(tracker.find((t) => t.jobId === verifiedJobId)).toMatchObject({ stage: 'applied', applicationStatus: 'submitted' });
+
+    // Another organisation cannot see or move these applicants.
+    await expect(as(people.pendingOwner!).applicants({ jobId: verifiedJobId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(as(people.pendingOwner!).setApplicationStatus({ applicationId, status: 'shortlisted' }))
+      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    const applicants = await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId });
+    expect(applicants).toHaveLength(1);
+    expect(applicants[0]?.applicantPhone).toBe('+260 977 123456');
+
+    await as(people.verifiedOwner!).setApplicationStatus({ applicationId, status: 'shortlisted' });
+    const { rows } = await admin!.query(
+      `select from_status, to_status from public.job_application_events where application_id = $1 order by created_at`,
+      [applicationId],
+    );
+    expect(rows).toEqual([
+      { from_status: null, to_status: 'submitted' },
+      { from_status: 'submitted', to_status: 'shortlisted' },
+    ]);
+
+    await expect(as(people.stranger!).withdrawApplication({ id: applicationId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const withdrawn = await as(people.seeker!).withdrawApplication({ id: applicationId });
+    expect(withdrawn.status).toBe('withdrawn');
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId, status: 'interview' }))
+      .rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('keeps applications for external listings on the employer’s own page', async () => {
+    const external = await as(people.verifiedOwner!).create({
+      ...baseJob,
+      title: 'Field Sales Representative',
+      applyMethod: 'external_url',
+      applyUrl: 'https://careers.example.com/sales-rep',
+    });
+    await expect(as(people.seeker!).submitApplication({
+      jobId: external!.id,
+      phone: '0977123456',
+      coverNote: 'I would like to apply for this sales role please.',
+    })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('sells Featured only once a payee exists, claims each MoMo reference once, and features on admin confirmation', async () => {
+    const featuredInput = {
+      jobId: verifiedJobId,
+      planCode: 'featured_7' as const,
+      provider: 'mtn_momo' as const,
+      payerPhone: '0961234567',
+      transactionRef: `MP${Date.now()}`,
+    };
+    await expect(as(people.verifiedOwner!).requestFeatured(featuredInput)).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+
+    vi.stubEnv('JOBS_MOMO_ACCOUNT_NAME', 'Levav Test');
+    vi.stubEnv('JOBS_MOMO_MTN_NUMBER', '0960000000');
+    try {
+      await expect(as(people.pendingOwner!).requestFeatured(featuredInput)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      const boost = await as(people.verifiedOwner!).requestFeatured(featuredInput);
+      expect(boost?.status).toBe('pending');
+      await expect(as(people.verifiedOwner!).requestFeatured(featuredInput)).rejects.toMatchObject({ code: 'CONFLICT' });
+
+      const queue = await as(people.admin!).adminQueue();
+      expect(queue.pendingBoosts.map((b) => b.id)).toContain(boost!.id);
+
+      expect((await as(null).search({})).featured.map((j) => j.id)).not.toContain(verifiedJobId);
+      await as(people.admin!).adminReviewBoost({ id: boost!.id, decision: 'confirm' });
+      await expect(as(people.admin!).adminReviewBoost({ id: boost!.id, decision: 'confirm' }))
+        .rejects.toMatchObject({ code: 'CONFLICT' });
+
+      const results = await as(null).search({});
+      expect(results.featured.map((j) => j.id)).toContain(verifiedJobId);
+      const featuredUntil = results.featured.find((j) => j.id === verifiedJobId)!.featuredUntil!;
+      const days = (featuredUntil.getTime() - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(6.9);
+      expect(days).toBeLessThan(7.1);
+
+      // A reference cannot be reused on another job either.
+      const other = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Credit Controller' });
+      await expect(as(people.verifiedOwner!).requestFeatured({ ...featuredInput, jobId: other!.id }))
+        .rejects.toMatchObject({ code: 'CONFLICT' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('publishes curated vacancies with their source and an outbound route only', async () => {
+    const curated = await as(people.admin!).adminCreateCurated({
+      ...baseJob,
+      title: 'Agronomist',
+      category: 'agriculture',
+      employerName: 'Example Farms Zambia',
+      sourceName: 'Example Farms careers page',
+      sourceUrl: 'https://example.com/careers/agronomist',
+      applyMethod: 'external_url',
+      applyUrl: 'https://example.com/careers/agronomist/apply',
+    });
+    const detail = await as(null).getById({ id: curated.id });
+    expect(detail).toMatchObject({ source: 'curated', sourceName: 'Example Farms careers page', canManage: false, stats: null });
+
+    await expect(as(people.admin!).adminCreateCurated({
+      ...baseJob,
+      employerName: 'X',
+      sourceName: 'Y source',
+      sourceUrl: 'https://example.com',
+    } as never)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(as(people.verifiedOwner!).adminCreateCurated({} as never)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('gives the application role no DELETE on jobs tables', async () => {
+    const appPool = new Pool({ connectionString: appUrl });
+    try {
+      await expect(appPool.query(`delete from public.jobs where id = $1`, [verifiedJobId]))
+        .rejects.toThrow(/permission denied/);
+      await expect(appPool.query(`delete from public.job_application_events`)).rejects.toThrow(/permission denied/);
+    } finally {
+      await appPool.end();
+    }
+  });
+});

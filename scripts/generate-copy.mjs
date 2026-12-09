@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const sources = [
-  ['docs/product/COPY_DICTIONARY.md', new Set([0, 1, 3, 12, 13, 14, 15, 16])],
+  ['docs/product/COPY_DICTIONARY.md', new Set([0, 1, 3, 12, 13, 14, 15, 16, 18, 19])],
   ['docs/product/COPY_DICTIONARY_S17_AUTH_WELCOME.md', new Set([17])],
 ];
 

@@ -10,6 +10,9 @@ import RouteLoadingBar from './RouteLoadingBar';
 
 export default function Layout() {
   const location = useLocation();
+  // The landing page uses the Copper & Malachite paper theme (PDR-0019);
+  // other pages keep the dark theme until each is redesigned.
+  const isLanding = location.pathname === '/';
 
   /* Reset scroll position on page change */
   useEffect(() => {
@@ -17,7 +20,7 @@ export default function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="relative min-h-screen bg-midnight font-body">
+    <div className={`relative min-h-screen font-body ${isLanding ? 'bg-paper text-ink' : 'bg-midnight'}`}>
       {/* Slim top progress bar on every route change. Route transitions here
           are plain synchronous renders (no page-transition animation
           wrapper — see git history for why that was removed), and some
@@ -28,7 +31,7 @@ export default function Layout() {
       <RouteLoadingBar />
 
       {/* Ambient particle background */}
-      <ParticleField count={35} density="low" />
+      {!isLanding && <ParticleField count={35} density="low" />}
 
       {/* Offline indicator banner */}
       <OfflineBanner />

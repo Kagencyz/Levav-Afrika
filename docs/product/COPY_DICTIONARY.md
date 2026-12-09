@@ -702,3 +702,299 @@ Present in the codebase today and prohibited from this point. Codex removes them
 | "gig" in all forms (157 occurrences) | §4 canonical terminology |
 | "Share one gap with the community. Vulnerability builds connection." | Not professional voice; not a work task |
 | Any WRI number rendered without confidence and coverage | WRI-001, WRI-003 |
+
+## 18. Jobs (PDR-0018, WP-0601)
+
+Seeker search, job detail, applications, My jobs, employer posting, Featured payments and the admin jobs desk. "Job", "role" and "vacancy" are correct here; this vocabulary never appears on QuickWork or Impact surfaces.
+
+| Key | Value |
+|---|---|
+| `jobs.search.title` | Find work in Zambia |
+| `jobs.search.subtitle` | Vacancies from employers and public sources. Every listing comes down after {days} days, so what you see is current. |
+| `jobs.search.placeholder` | Job title, skill, employer or town |
+| `jobs.search.action` | Search |
+| `jobs.search.results` | {count} open jobs |
+| `jobs.search.results.one` | 1 open job |
+| `jobs.search.empty.title` | No open jobs match these filters |
+| `jobs.search.empty.body` | Remove a filter or search a broader title. |
+| `jobs.search.clear` | Clear filters |
+| `jobs.search.filters` | Filters |
+| `jobs.search.filters.apply` | Show results |
+| `jobs.search.sort` | Sort |
+| `jobs.search.sort.newest` | Newest first |
+| `jobs.search.sort.salary` | Highest pay first |
+| `jobs.search.featured` | Featured |
+| `jobs.search.featured.note` | Employers pay to feature a job here. Featuring does not change the order of your results below. |
+| `jobs.search.page` | Page {page} of {pages} |
+| `jobs.search.next` | Next |
+| `jobs.search.previous` | Previous |
+| `jobs.search.error` | Jobs could not load. Check your connection and try again. |
+| `jobs.filter.province` | Province |
+| `jobs.filter.workMode` | Work mode |
+| `jobs.filter.type` | Job type |
+| `jobs.filter.seniority` | Experience level |
+| `jobs.filter.category` | Field |
+| `jobs.filter.posted` | Posted |
+| `jobs.filter.posted.any` | Any time |
+| `jobs.filter.posted.day` | Last 24 hours |
+| `jobs.filter.posted.days` | Last {days} days |
+| `jobs.filter.salary` | Monthly pay from (ZMW) |
+| `jobs.filter.salaryDisclosed` | Shows pay |
+| `jobs.filter.applyOnLevav` | Apply on Levav |
+| `jobs.workMode.on_site` | On site |
+| `jobs.workMode.hybrid` | Hybrid |
+| `jobs.workMode.remote` | Remote |
+| `jobs.type.full_time` | Full-time |
+| `jobs.type.part_time` | Part-time |
+| `jobs.type.contract` | Contract |
+| `jobs.type.temporary` | Temporary |
+| `jobs.type.internship` | Internship |
+| `jobs.seniority.entry` | Entry level |
+| `jobs.seniority.mid` | Mid level |
+| `jobs.seniority.senior` | Senior |
+| `jobs.seniority.lead` | Lead |
+| `jobs.seniority.executive` | Executive |
+| `jobs.period.hour` | per hour |
+| `jobs.period.day` | per day |
+| `jobs.period.month` | per month |
+| `jobs.period.year` | per year |
+| `jobs.category.accounting-finance` | Accounting and finance |
+| `jobs.category.administration` | Administration |
+| `jobs.category.agriculture` | Agriculture |
+| `jobs.category.construction-engineering` | Construction and engineering |
+| `jobs.category.customer-service` | Customer service |
+| `jobs.category.education` | Education |
+| `jobs.category.healthcare` | Health care |
+| `jobs.category.hospitality-tourism` | Hospitality and tourism |
+| `jobs.category.ict` | ICT |
+| `jobs.category.legal` | Legal |
+| `jobs.category.logistics-transport` | Logistics and transport |
+| `jobs.category.manufacturing` | Manufacturing |
+| `jobs.category.marketing-communications` | Marketing and communications |
+| `jobs.category.mining-energy` | Mining and energy |
+| `jobs.category.ngo-development` | NGO and development |
+| `jobs.category.sales` | Sales |
+| `jobs.category.security` | Security |
+| `jobs.category.skilled-trades` | Skilled trades |
+| `jobs.category.other` | Other |
+| `jobs.status.pending_review` | In review |
+| `jobs.status.open` | Live |
+| `jobs.status.closed` | Closed |
+| `jobs.status.rejected` | Not approved |
+| `jobs.application.status.submitted` | Submitted |
+| `jobs.application.status.reviewing` | Being reviewed |
+| `jobs.application.status.shortlisted` | Shortlisted |
+| `jobs.application.status.interview` | Interview |
+| `jobs.application.status.offered` | Offer made |
+| `jobs.application.status.hired` | Hired |
+| `jobs.application.status.not_selected` | Not selected |
+| `jobs.application.status.withdrawn` | Withdrawn |
+| `jobs.tracker.stage.saved` | Saved |
+| `jobs.tracker.stage.applied` | Applied |
+| `jobs.tracker.stage.interviewing` | Interviewing |
+| `jobs.tracker.stage.offer` | Offer |
+| `jobs.tracker.stage.closed` | Closed |
+| `jobs.card.salary.notStated` | Pay not stated |
+| `jobs.card.verified` | Verified employer |
+| `jobs.card.curated` | Via {source} |
+| `jobs.card.posted.today` | Posted today |
+| `jobs.card.posted.one` | Posted 1 day ago |
+| `jobs.card.posted.days` | Posted {days} days ago |
+| `jobs.card.closes` | Closes {date} |
+| `jobs.card.applyOnLevav` | Apply on Levav |
+| `jobs.detail.back` | All jobs |
+| `jobs.detail.about` | About the job |
+| `jobs.detail.requirements` | What you need |
+| `jobs.detail.skills` | Skills |
+| `jobs.detail.employer` | About the employer |
+| `jobs.detail.apply.levav` | Apply now |
+| `jobs.detail.apply.external` | Apply on the employer's site |
+| `jobs.detail.apply.email` | Apply by email |
+| `jobs.detail.apply.signin` | Sign in to apply |
+| `jobs.detail.applied` | You applied · {status} |
+| `jobs.detail.save` | Save |
+| `jobs.detail.saved` | Saved |
+| `jobs.detail.share` | Share on WhatsApp |
+| `jobs.detail.share.text` | {title} at {employer}: {url} |
+| `jobs.detail.closed.title` | This job is no longer open |
+| `jobs.detail.closed.body` | It has closed or passed its listing date. Search for similar open jobs. |
+| `jobs.detail.notfound.title` | Job not found |
+| `jobs.detail.notfound.body` | It may have been removed, or the link is incomplete. |
+| `jobs.detail.source` | Source: {source} |
+| `jobs.detail.source.note` | Levav lists this vacancy from a public source. Apply through the employer's own route. |
+| `jobs.detail.safety` | Never pay to apply for a job. If an employer asks you for money, report the listing. |
+| `jobs.detail.report` | Report this job |
+| `jobs.detail.manage` | Manage this job |
+| `jobs.detail.stats` | {views} views · {clicks} apply clicks |
+| `jobs.apply.title` | Apply for {title} |
+| `jobs.apply.subtitle` | {employer} will see your name, email, phone number and what you write here. |
+| `jobs.apply.phone` | Phone number |
+| `jobs.apply.phone.hint` | The number the employer should call. A WhatsApp number works best. |
+| `jobs.apply.note` | Why you fit this job |
+| `jobs.apply.note.hint` | Describe work you have done that is relevant. At least 30 characters. |
+| `jobs.apply.cv` | Link to your CV |
+| `jobs.apply.cv.hint` | Optional. A Google Drive or Dropbox link the employer can open. |
+| `jobs.apply.profileHint` | If you have a Levav profile, the employer also sees its summary. |
+| `jobs.apply.submit` | Send application |
+| `jobs.apply.sending` | Sending |
+| `jobs.apply.done.title` | Application sent |
+| `jobs.apply.done.body` | Follow its progress in My jobs. |
+| `jobs.apply.done.action` | Go to My jobs |
+| `jobs.apply.notLevav` | This employer takes applications on their own page. |
+| `jobs.mine.title` | My jobs |
+| `jobs.mine.subtitle` | Saved jobs and applications in one place. Only you can see this list. |
+| `jobs.mine.empty.title` | Nothing saved yet |
+| `jobs.mine.empty.body` | Save jobs while you search, or apply on Levav, and they appear here. |
+| `jobs.mine.empty.action` | Find jobs |
+| `jobs.mine.stage` | Stage |
+| `jobs.mine.note` | Private note |
+| `jobs.mine.note.save` | Save note |
+| `jobs.mine.remove` | Remove |
+| `jobs.mine.withdraw` | Withdraw application |
+| `jobs.mine.jobClosed` | No longer open |
+| `jobs.mine.employerStatus` | Employer status: {status} |
+| `jobs.employer.title` | Your jobs |
+| `jobs.employer.subtitle` | Posting is free. Feature a job to place it above search results. |
+| `jobs.employer.post` | Post a job |
+| `jobs.employer.noOrg.title` | Register your organisation first |
+| `jobs.employer.noOrg.body` | Jobs are posted by organisations. Registration takes about three minutes. |
+| `jobs.employer.noOrg.action` | Register organisation |
+| `jobs.employer.review.note` | Levav checks jobs from newly registered organisations before they go live, usually within one working day. |
+| `jobs.employer.empty.title` | No jobs posted yet |
+| `jobs.employer.empty.body` | Your first job takes about five minutes to post. |
+| `jobs.employer.stats` | {views} views · {clicks} apply clicks · {applicants} applicants |
+| `jobs.employer.expires` | Listed until {date} |
+| `jobs.employer.featuredUntil` | Featured until {date} |
+| `jobs.employer.edit` | Edit |
+| `jobs.employer.view` | View listing |
+| `jobs.employer.close` | Close job |
+| `jobs.employer.close.confirm` | Close this job? It leaves search immediately and cannot be reopened. |
+| `jobs.employer.applicants` | Applicants |
+| `jobs.employer.applicants.empty` | No applications yet. |
+| `jobs.employer.applicants.cv` | Open CV |
+| `jobs.employer.applicants.profile` | View profile |
+| `jobs.employer.applicants.status` | Move to |
+| `jobs.employer.feature` | Feature this job |
+| `jobs.employer.feature.pending` | Payment awaiting confirmation |
+| `jobs.employer.feature.rejected` | Payment not confirmed: {note} |
+| `jobs.employer.reviewNote` | Not approved: {note} |
+| `jobs.form.title.create` | Post a job |
+| `jobs.form.title.edit` | Edit job |
+| `jobs.form.jobTitle` | Job title |
+| `jobs.form.description` | Job description |
+| `jobs.form.description.hint` | What the person will do day to day. At least 80 characters. |
+| `jobs.form.requirements` | Requirements |
+| `jobs.form.skills` | Skills |
+| `jobs.form.skills.hint` | Separate skills with commas. Up to 20. |
+| `jobs.form.category` | Field |
+| `jobs.form.type` | Job type |
+| `jobs.form.workMode` | Work mode |
+| `jobs.form.seniority` | Experience level |
+| `jobs.form.province` | Province |
+| `jobs.form.city` | Town or city |
+| `jobs.form.salaryMin` | Pay from (ZMW) |
+| `jobs.form.salaryMax` | Pay up to (ZMW) |
+| `jobs.form.salaryPeriod` | Paid |
+| `jobs.form.salary.hint` | Jobs that show pay receive more applications. Leave blank to keep pay private. |
+| `jobs.form.applyMethod` | How people apply |
+| `jobs.form.applyMethod.levav` | On Levav, with applications in this dashboard |
+| `jobs.form.applyMethod.external_url` | On our website |
+| `jobs.form.applyMethod.email` | By email |
+| `jobs.form.applyUrl` | Application link |
+| `jobs.form.applyEmail` | Application email |
+| `jobs.form.closesAt` | Closing date |
+| `jobs.form.noFee` | This job does not ask applicants to pay any fee, deposit or charge. |
+| `jobs.form.submit.create` | Post job |
+| `jobs.form.submit.edit` | Save changes |
+| `jobs.form.employerName` | Employer |
+| `jobs.form.sourceName` | Source name |
+| `jobs.form.sourceUrl` | Source link |
+| `jobs.form.optional` | Optional |
+| `jobs.form.select` | Select |
+| `jobs.featured.title` | Feature this job |
+| `jobs.featured.body` | Featured jobs appear in a labelled strip above search results for the period you choose. |
+| `jobs.featured.plan` | {days} days · K{amount} |
+| `jobs.featured.step1` | Send K{amount} to {name} |
+| `jobs.featured.mtn` | MTN MoMo: {number} |
+| `jobs.featured.airtel` | Airtel Money: {number} |
+| `jobs.featured.step2` | Then enter the transaction ID from your confirmation SMS. |
+| `jobs.featured.provider` | Paid with |
+| `jobs.featured.provider.mtn_momo` | MTN MoMo |
+| `jobs.featured.provider.airtel_money` | Airtel Money |
+| `jobs.featured.payerPhone` | Number you paid from |
+| `jobs.featured.ref` | Transaction ID |
+| `jobs.featured.submit` | Submit payment |
+| `jobs.featured.done` | Payment submitted. Featuring starts once Levav confirms it, usually within a few working hours. |
+| `jobs.featured.unavailable` | Featured placement is not available yet. |
+| `jobs.admin.title` | Jobs desk |
+| `jobs.admin.tab.review` | Review ({count}) |
+| `jobs.admin.tab.payments` | Payments ({count}) |
+| `jobs.admin.tab.curate` | Add vacancy |
+| `jobs.admin.tab.curated` | Curated |
+| `jobs.admin.approve` | Approve |
+| `jobs.admin.reject` | Reject |
+| `jobs.admin.confirm` | Confirm payment |
+| `jobs.admin.rejectPayment` | Reject payment |
+| `jobs.admin.note` | Reason shown to the employer |
+| `jobs.admin.empty` | Nothing waiting. |
+| `jobs.admin.curate.body` | Add a vacancy from a public source. Always name the source and link the original. |
+| `jobs.admin.curate.done` | Vacancy published. |
+| `jobs.admin.close` | Close |
+| `jobs.admin.forbidden` | This desk is for Levav administrators. |
+| `jobs.admin.payment.check` | Confirm only after {amount} {currency}, reference {ref}, has arrived from {phone}. |
+| `jobs.nav.mine` | My jobs |
+| `jobs.nav.employer` | Your jobs |
+
+## 19. Landing page (PDR-0019)
+
+Jobs-first landing page. It states only what the product does today; unbuilt modules appear under "In development" and are never presented as available. No statistics appear unless a live query returns them (invariant 9).
+
+| Key | Value |
+|---|---|
+| `landing.eyebrow` | Levav · Jobs in Zambia |
+| `landing.hero.title` | Work that fits what you can do. |
+| `landing.hero.body` | Search open vacancies from Zambian employers and public sources. You never pay to apply, and every listing is still open. |
+| `landing.hero.count` | {count} open jobs right now |
+| `landing.hero.count.one` | 1 open job right now |
+| `landing.hero.quick` | Popular searches |
+| `landing.quick.remote` | Remote |
+| `landing.quick.lusaka` | Lusaka |
+| `landing.quick.copperbelt` | Copperbelt |
+| `landing.quick.internship` | Internships |
+| `landing.hero.employer` | Hiring? Post a job free |
+| `landing.latest.label` | 01 — Latest |
+| `landing.latest.title` | Just posted |
+| `landing.latest.all` | See all jobs |
+| `landing.latest.empty` | The first vacancies are being added. Check back soon, or post one if you are hiring. |
+| `landing.how.label` | 02 — How it works |
+| `landing.how.title` | One place for the whole search |
+| `landing.how.seekers.title` | For job seekers |
+| `landing.how.seekers.body` | Search without an account. Apply on Levav or on the employer's own page, then track every application in My jobs. |
+| `landing.how.employers.title` | For employers |
+| `landing.how.employers.body` | Post a job for free and review applicants in one dashboard. Feature a job to place it above search results. |
+| `landing.how.employers.price` | Featuring starts at K{amount} for {days} days. |
+| `landing.trust.label` | 03 — Our rules |
+| `landing.trust.title` | Rules we keep for every listing |
+| `landing.trust.fees.title` | You never pay to apply |
+| `landing.trust.fees.body` | Every employer confirms their job asks applicants for no fee, deposit or charge. |
+| `landing.trust.fresh.title` | Nothing stale |
+| `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
+| `landing.trust.pay.title` | Pay as stated |
+| `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
+| `landing.trust.verified.title` | Verified employers marked |
+| `landing.trust.verified.body` | Organisations Levav has verified carry a clear mark. Jobs from new organisations are checked before they go live. |
+| `landing.next.label` | 04 — In development |
+| `landing.next.title` | More of Levav is on the way |
+| `landing.next.body` | These parts of Levav are specified and being built. They are not available yet. |
+| `landing.next.levav28` | A structured programme that builds evidence of what you can do. |
+| `landing.next.wri` | A readiness profile built from evidence, never from likes or followers. |
+| `landing.next.quickwork` | Short, paid assignments. |
+| `landing.next.impact` | Professional contribution to organisations doing work that matters. |
+| `landing.next.status` | In development |
+| `landing.cta.title` | Start with the next job. |
+| `landing.cta.seeker` | Find jobs |
+| `landing.cta.employer` | Post a job free |
+| `landing.footer.jobs` | Jobs |
+| `landing.footer.ecosystem` | Ecosystem |
+| `landing.footer.company` | Company |
+| `landing.footer.rights` | © {year} Levav Talent Afrika. |

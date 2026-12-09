@@ -8,6 +8,16 @@ const migratedSurfaces = [
   'src/pages/Welcome.tsx',
   'src/lib/onboardingRouting.ts',
   'src/pages/SkillGap.tsx',
+  'src/pages/Opportunities.tsx',
+  'src/pages/JobDetail.tsx',
+  'src/pages/JobApply.tsx',
+  'src/pages/MyJobs.tsx',
+  'src/pages/EmployerJobs.tsx',
+  'src/pages/AdminJobs.tsx',
+  'src/components/jobs/jobUi.tsx',
+  'src/components/jobs/JobForm.tsx',
+  'src/pages/Home.tsx',
+  'src/components/Footer.tsx',
 ];
 
 const prohibited = [

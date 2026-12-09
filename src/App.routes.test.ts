@@ -31,6 +31,8 @@ describe('application route map', () => {
     '/messages',
     '/settings',
     '/employer/jobs',
+    '/my-jobs',
+    '/admin/jobs',
     '/employer/analytics',
     '/talent/analytics',
     '/quickwork',

@@ -516,3 +516,234 @@ export const taxonomyAuditLog = pgTable(
     }),
   ],
 ).enableRLS();
+
+// ─────────────────────────────────────────────────────────────────────
+// Jobs MVP (PDR-0018, WP-0601)
+// ─────────────────────────────────────────────────────────────────────
+// Service-path-only tables, same conservative model as organizations:
+// levav_app is the only grantee; authorization lives in server/routes/jobs.ts.
+// No DELETE policy or grant on any of them — lifecycle is status, not deletion.
+
+const servicePolicies = (name: string) => [
+  pgPolicy(`${name}_service_select`, { for: 'select' as const, to: levavAppRole, using: sql`true` }),
+  pgPolicy(`${name}_service_insert`, { for: 'insert' as const, to: levavAppRole, withCheck: sql`true` }),
+  pgPolicy(`${name}_service_update`, {
+    for: 'update' as const,
+    to: levavAppRole,
+    using: sql`true`,
+    withCheck: sql`true`,
+  }),
+];
+
+export const jobSourceEnum = pgEnum('job_source', ['employer', 'curated']);
+export const jobStatusEnum = pgEnum('job_status', ['pending_review', 'open', 'closed', 'rejected']);
+export const employmentTypeEnum = pgEnum('employment_type', [
+  'full_time',
+  'part_time',
+  'contract',
+  'temporary',
+  'internship',
+]);
+export const workModeEnum = pgEnum('work_mode', ['on_site', 'hybrid', 'remote']);
+export const salaryPeriodEnum = pgEnum('salary_period', ['hour', 'day', 'month', 'year']);
+export const applyMethodEnum = pgEnum('apply_method', ['levav', 'external_url', 'email']);
+export const applicationStatusEnum = pgEnum('application_status', [
+  'submitted',
+  'reviewing',
+  'shortlisted',
+  'interview',
+  'offered',
+  'hired',
+  'not_selected',
+  'withdrawn',
+]);
+export const trackerStageEnum = pgEnum('job_tracker_stage', [
+  'saved',
+  'applied',
+  'interviewing',
+  'offer',
+  'closed',
+]);
+export const boostStatusEnum = pgEnum('job_boost_status', ['pending', 'confirmed', 'rejected']);
+export const momoProviderEnum = pgEnum('momo_provider', ['mtn_momo', 'airtel_money']);
+
+export const jobs = pgTable(
+  'jobs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    source: jobSourceEnum('source').notNull(),
+    // Null for curated vacancies — the employer is not a Levav organisation.
+    organizationId: uuid('organization_id').references(() => organizations.id),
+    postedByUserId: uuid('posted_by_user_id').notNull().references(() => users.id),
+    employerName: varchar('employer_name', { length: 255 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    description: text('description').notNull(),
+    requirements: text('requirements'),
+    skills: jsonb('skills').$type<string[]>().notNull().default([]),
+    category: varchar('category', { length: 80 }).notNull(),
+    roleId: uuid('role_id').references(() => careerRoles.id),
+    employmentType: employmentTypeEnum('employment_type').notNull(),
+    workMode: workModeEnum('work_mode').notNull(),
+    seniority: careerSeniorityEnum('seniority').notNull(),
+    country: varchar('country', { length: 80 }).notNull().default('Zambia'),
+    province: varchar('province', { length: 80 }),
+    city: varchar('city', { length: 120 }),
+    // Whole currency units. Null when the employer/source states no salary —
+    // Levav never estimates one (COMP-003).
+    salaryMin: integer('salary_min'),
+    salaryMax: integer('salary_max'),
+    salaryCurrency: varchar('salary_currency', { length: 3 }).notNull().default('ZMW'),
+    salaryPeriod: salaryPeriodEnum('salary_period'),
+    applyMethod: applyMethodEnum('apply_method').notNull(),
+    applyUrl: varchar('apply_url', { length: 1000 }),
+    applyEmail: varchar('apply_email', { length: 320 }),
+    // Curated provenance — required for source = 'curated' (DB check below).
+    sourceName: varchar('source_name', { length: 255 }),
+    sourceUrl: varchar('source_url', { length: 1000 }),
+    status: jobStatusEnum('status').notNull().default('pending_review'),
+    reviewNote: varchar('review_note', { length: 500 }),
+    closesAt: timestamp('closes_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    featuredUntil: timestamp('featured_until', { withTimezone: true }),
+    viewCount: integer('view_count').notNull().default(0),
+    applyClickCount: integer('apply_click_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('jobs_status_published_idx').on(table.status, table.publishedAt),
+    index('jobs_org_idx').on(table.organizationId),
+    index('jobs_featured_idx').on(table.featuredUntil),
+    check(
+      'jobs_source_shape',
+      sql`(${table.source} = 'employer' AND ${table.organizationId} IS NOT NULL)
+        OR (${table.source} = 'curated' AND ${table.sourceUrl} IS NOT NULL AND ${table.sourceName} IS NOT NULL)`,
+    ),
+    check(
+      'jobs_apply_shape',
+      sql`(${table.applyMethod} = 'levav' AND ${table.source} = 'employer')
+        OR (${table.applyMethod} = 'external_url' AND ${table.applyUrl} IS NOT NULL)
+        OR (${table.applyMethod} = 'email' AND ${table.applyEmail} IS NOT NULL)`,
+    ),
+    check(
+      'jobs_salary_shape',
+      sql`(${table.salaryMin} IS NULL OR ${table.salaryMin} >= 0)
+        AND (${table.salaryMax} IS NULL OR ${table.salaryMin} IS NULL OR ${table.salaryMax} >= ${table.salaryMin})
+        AND ((${table.salaryMin} IS NULL AND ${table.salaryMax} IS NULL) OR ${table.salaryPeriod} IS NOT NULL)`,
+    ),
+    ...servicePolicies('jobs'),
+  ],
+).enableRLS();
+
+export const jobApplications = pgTable(
+  'job_applications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    jobId: uuid('job_id').notNull().references(() => jobs.id),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    // Snapshot at submission so the employer sees what the person sent,
+    // even if the profile changes later (JOB-001 evidence snapshot spirit).
+    applicantName: varchar('applicant_name', { length: 255 }).notNull(),
+    applicantEmail: varchar('applicant_email', { length: 320 }).notNull(),
+    applicantPhone: varchar('applicant_phone', { length: 40 }).notNull(),
+    coverNote: text('cover_note').notNull(),
+    cvLink: varchar('cv_link', { length: 1000 }),
+    profileSnapshot: jsonb('profile_snapshot').$type<Record<string, unknown>>(),
+    status: applicationStatusEnum('status').notNull().default('submitted'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('job_applications_job_user_unique').on(table.jobId, table.userId),
+    index('job_applications_user_idx').on(table.userId),
+    ...servicePolicies('job_applications'),
+  ],
+).enableRLS();
+
+// Append-only pipeline history — JOB-001 "employer pipeline state is auditable".
+export const jobApplicationEvents = pgTable(
+  'job_application_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id').notNull().references(() => jobApplications.id),
+    actorUserId: uuid('actor_user_id').notNull().references(() => users.id),
+    fromStatus: applicationStatusEnum('from_status'),
+    toStatus: applicationStatusEnum('to_status').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_application_events_app_idx').on(table.applicationId),
+    pgPolicy('job_application_events_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('job_application_events_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// The seeker's private tracker — works for external and Levav applications alike.
+export const jobTracker = pgTable(
+  'job_tracker',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    jobId: uuid('job_id').notNull().references(() => jobs.id),
+    stage: trackerStageEnum('stage').notNull().default('saved'),
+    note: varchar('note', { length: 1000 }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('job_tracker_user_job_unique').on(table.userId, table.jobId),
+    ...servicePolicies('job_tracker'),
+  ],
+).enableRLS();
+
+// Featured placement paid by mobile money, confirmed by an admin (PDR-0018 §3).
+export const jobBoosts = pgTable(
+  'job_boosts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    jobId: uuid('job_id').notNull().references(() => jobs.id),
+    organizationId: uuid('organization_id').notNull().references(() => organizations.id),
+    requestedByUserId: uuid('requested_by_user_id').notNull().references(() => users.id),
+    planCode: varchar('plan_code', { length: 40 }).notNull(),
+    days: integer('days').notNull(),
+    // Price captured at request time, in whole ZMW.
+    amount: integer('amount').notNull(),
+    currency: varchar('currency', { length: 3 }).notNull().default('ZMW'),
+    provider: momoProviderEnum('provider').notNull(),
+    payerPhone: varchar('payer_phone', { length: 40 }).notNull(),
+    transactionRef: varchar('transaction_ref', { length: 80 }).notNull(),
+    status: boostStatusEnum('status').notNull().default('pending'),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewNote: varchar('review_note', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // A mobile-money reference can be claimed once.
+    uniqueIndex('job_boosts_provider_ref_unique').on(table.provider, table.transactionRef),
+    index('job_boosts_status_idx').on(table.status),
+    check('job_boosts_amount_positive', sql`${table.amount} > 0 AND ${table.days} > 0`),
+    ...servicePolicies('job_boosts'),
+  ],
+).enableRLS();
+
+export const jobAuditLog = pgTable(
+  'job_audit_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actorUserId: uuid('actor_user_id').notNull().references(() => users.id),
+    action: varchar('action', { length: 80 }).notNull(),
+    entityType: varchar('entity_type', { length: 80 }).notNull(),
+    entityId: uuid('entity_id').notNull(),
+    detail: jsonb('detail'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_audit_entity_idx').on(table.entityType, table.entityId),
+    pgPolicy('job_audit_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('job_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();

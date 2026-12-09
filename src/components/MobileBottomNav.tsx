@@ -17,7 +17,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 glass-nav border-t border-white/[0.08] md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-paper/95 backdrop-blur-md border-t border-rule md:hidden"
     >
       <div className="flex items-center justify-around pt-2 bottom-nav-safe-pad">
         {navItems.map((item) => {
@@ -36,7 +36,7 @@ export default function MobileBottomNav() {
               {isActive && (
                 <motion.div
                   layoutId="bottom-nav-indicator"
-                  className="absolute inset-0.5 rounded-2xl bg-[#C6FF34]/[0.12] border border-[#C6FF34]/20"
+                  className="absolute inset-0.5 rounded-2xl bg-copper/10 border border-copper/25"
                   transition={{
                     type: 'spring',
                     stiffness: 500,
@@ -53,12 +53,12 @@ export default function MobileBottomNav() {
                   size={20}
                   strokeWidth={isActive ? 2.5 : 1.5}
                   className={
-                    isActive ? 'text-[#C6FF34]' : 'text-white/40'
+                    isActive ? 'text-copper' : 'text-ink/40'
                   }
                 />
                 <span
                   className={`text-[10px] font-medium ${
-                    isActive ? 'text-[#C6FF34]' : 'text-white/40'
+                    isActive ? 'text-copper' : 'text-ink/40'
                   }`}
                 >
                   {item.label}

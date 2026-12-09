@@ -96,6 +96,7 @@ These conflict with approved product direction and must not be carried forward:
 | WP-0302 | Scoring and confidence engine (pure) | WRI-001/002/003/004/005, EVD-003, AFR-009 | READY_FOR_BUILD |
 | WP-0303 | Snapshots and recalculation consumer | WRI-004, EVENT-001/002, OBS-002/003/006 | READY_FOR_BUILD |
 | WP-0304 | Trajectory and Role Readiness | WRI-001/002, EMP-TAL-001/002/003 | READY_FOR_BUILD |
+| WP-0601 | Jobs MVP: search, applications, employer posting, Featured payments | JOB-001 (partial), JOB-003, MON-001, MON-004, COMP-003 | READY_FOR_REVIEW |
 | WP-0305 | Member-facing WRI surfaces | WRI-001/003, LANG-003 | Scoped, **not issued** — awaits WP-0303 |
 
 ### Product contracts issued
