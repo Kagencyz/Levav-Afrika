@@ -190,6 +190,8 @@ export function StateMessage({
 export function errorMessage(error: unknown): string {
   const message = (error as { message?: string } | null)?.message;
   if (!message) return t('global.error.generic.title');
+  // Stable server codes (PDR-0021) map to approved copy.
+  if (message === 'VETTING_REQUIRED' || message === 'HIRE_LIMIT') return t(`jobs.error.${message}`);
   // zod issue arrays arrive JSON-encoded from tRPC; show the first human message.
   try {
     const parsed = JSON.parse(message) as Array<{ message?: string }>;

@@ -998,3 +998,173 @@ Jobs-first landing page. It states only what the product does today; unbuilt mod
 | `landing.footer.ecosystem` | Ecosystem |
 | `landing.footer.company` | Company |
 | `landing.footer.rights` | © {year} Levav Talent Afrika. |
+
+## 20. Be found — talent profiles, vetting, contact by consent, hires (PDR-0021, WP-0701)
+
+Talent profiles are seen by verified employers only. Contact details are released by the person, never by Levav. "Vetted" means Levav checked the profile is a real, complete person; it never means skills were verified, and entries the person added are labelled self-declared (PROF-001).
+
+| Key | Value |
+|---|---|
+| `talent.edit.title` | Your profile |
+| `talent.edit.subtitle` | Verified employers in Zambia search these profiles. Your phone number and email stay private until you accept an employer's request. |
+| `talent.edit.section.basics` | About you |
+| `talent.edit.section.experience` | Work experience |
+| `talent.edit.section.education` | Education and training |
+| `talent.edit.section.requests` | Employers who want to talk to you |
+| `talent.edit.save` | Save profile |
+| `talent.edit.saved` | Profile saved |
+| `talent.edit.basicsFirst` | Save your details above first, then add your experience and education. |
+| `talent.edit.signin.title` | Sign in to build your profile |
+| `talent.edit.signin.action` | Sign in |
+| `talent.field.name` | Full name |
+| `talent.field.headline` | Headline |
+| `talent.field.headline.hint` | What you do, in a few words. For example: Electrician, industrial wiring |
+| `talent.field.bio` | Summary |
+| `talent.field.bio.hint` | Optional. A few lines on your work and what you are looking for. |
+| `talent.field.province` | Province |
+| `talent.field.town` | Town |
+| `talent.field.seniority` | Experience level |
+| `talent.field.seniority.none` | Choose a level |
+| `talent.field.skills` | Skills |
+| `talent.field.skills.hint` | Add at least 3. Press Enter after each one. |
+| `talent.field.skills.add` | Add skill |
+| `talent.field.skills.remove` | Remove {skill} |
+| `talent.field.languages` | Languages you work in |
+| `talent.field.availability` | When can you start? |
+| `talent.field.pay` | Lowest monthly pay you would accept (ZMW) |
+| `talent.field.pay.hint` | Optional. Employers see it as a starting point for a conversation. |
+| `talent.field.cv` | Link to your CV |
+| `talent.field.cv.hint` | Optional. A Google Drive or Dropbox link that employers can open. |
+| `talent.field.phone` | Phone number |
+| `talent.field.phone.hint` | Private. Shared only with employers whose request you accept, or who you apply to. |
+| `talent.field.open` | Let verified employers find me |
+| `talent.field.open.hint` | Turn this off to hide your profile from search. Employers you apply to can still see it. |
+| `talent.availability.now` | Available now |
+| `talent.availability.within_month` | Within a month |
+| `talent.availability.open_to_offers` | Open to offers |
+| `talent.availability.not_looking` | Not looking right now |
+| `talent.exp.title` | Job title |
+| `talent.exp.org` | Employer |
+| `talent.exp.start` | Start year |
+| `talent.exp.end` | End year |
+| `talent.exp.current` | I work here now |
+| `talent.exp.description` | What you did |
+| `talent.exp.add` | Add experience |
+| `talent.edu.institution` | School, college or university |
+| `talent.edu.qualification` | Qualification |
+| `talent.edu.field` | Field of study |
+| `talent.edu.add` | Add education |
+| `talent.entry.save` | Save |
+| `talent.entry.cancel` | Cancel |
+| `talent.entry.edit` | Edit |
+| `talent.entry.remove` | Remove |
+| `talent.entry.present` | now |
+| `talent.entry.selfDeclared` | Self-declared |
+| `talent.entry.selfDeclared.hint` | Added by the person. Levav has not checked it with the employer or school. |
+| `talent.vetting.draft.title` | Ask Levav to vet your profile |
+| `talent.vetting.draft.body` | Only vetted profiles can apply for jobs on Levav and appear to employers. Levav checks that the profile belongs to a real person and is complete. |
+| `talent.vetting.submit` | Submit for vetting |
+| `talent.vetting.missing` | Before you submit, add {items}. |
+| `talent.vetting.missing.headline` | a headline |
+| `talent.vetting.missing.province` | your province |
+| `talent.vetting.missing.phone` | a phone number |
+| `talent.vetting.missing.skills` | at least 3 skills |
+| `talent.vetting.missing.experience` | one job or qualification |
+| `talent.vetting.pending.title` | Waiting for vetting |
+| `talent.vetting.pending.body` | Levav is checking your profile. You can keep editing it. Changing your name or phone number after vetting sends it back for checking. |
+| `talent.vetting.vetted.title` | Vetted |
+| `talent.vetting.vetted.body` | You can apply for jobs on Levav, and verified employers can find you. |
+| `talent.vetting.vetted.hidden` | You can apply for jobs on Levav. Your profile is hidden from employer search. |
+| `talent.vetting.rejected.title` | Not vetted yet |
+| `talent.vetting.rejected.body` | Levav could not vet this profile. Update it and submit it again. |
+| `talent.vetting.rejected.note` | Note from Levav: {note} |
+| `talent.requests.empty` | No requests yet. When a verified employer asks to contact you, it appears here. |
+| `talent.requests.accept` | Share my contact details |
+| `talent.requests.decline` | Decline |
+| `talent.requests.accepted` | You shared your phone number and email with {org}. |
+| `talent.requests.declined` | You declined this request. |
+| `talent.requests.withdrawn` | The employer withdrew this request. |
+| `talent.requests.forJob` | About: {title} |
+| `talent.requests.verified` | Verified employer |
+| `talent.search.title` | Find vetted talent in Zambia |
+| `talent.search.subtitle` | Every profile here has been vetted by Levav. Phone numbers and emails are shared only when the person agrees. |
+| `talent.search.placeholder` | Skill, job title, name or town |
+| `talent.search.results` | {count} people |
+| `talent.search.results.one` | 1 person |
+| `talent.search.empty.title` | No vetted talent matches these filters |
+| `talent.search.empty.body` | Remove a filter or search a broader skill. |
+| `talent.search.error` | Talent could not load. Check your connection and try again. |
+| `talent.search.requests` | Your contact requests |
+| `talent.filter.availability` | Availability |
+| `talent.filter.languages` | Languages |
+| `talent.gate.signin.title` | Talent profiles are for verified employers |
+| `talent.gate.signin.body` | Sign in with your organisation account to search vetted talent. Looking for work? Build your own profile. |
+| `talent.gate.signin.action` | Sign in |
+| `talent.gate.profile.action` | Build my profile |
+| `talent.gate.noorg.title` | Register your organisation |
+| `talent.gate.noorg.body` | Levav shows talent profiles to verified employers only. Register your organisation and Levav will review it. |
+| `talent.gate.noorg.action` | Register organisation |
+| `talent.gate.pending.title` | {org} is being reviewed |
+| `talent.gate.pending.body` | You can search talent once Levav verifies your organisation. You can post jobs in the meantime. |
+| `talent.gate.rejected.title` | {org} was not verified |
+| `talent.gate.rejected.body` | Contact Levav if you think this is a mistake. |
+| `talent.gate.contact` | Contact Levav |
+| `talent.card.pay` | From {amount} a month |
+| `talent.view.back` | Back to talent search |
+| `talent.view.notfound.title` | This profile is not available |
+| `talent.view.notfound.body` | It may be hidden or no longer open to employers. |
+| `talent.view.vetted` | Vetted by Levav |
+| `talent.view.appliedToYou` | Applied to one of your jobs |
+| `talent.view.about` | About |
+| `talent.view.skills` | Skills |
+| `talent.view.languages` | Languages |
+| `talent.view.cv` | Open CV |
+| `talent.view.contact.title` | Contact |
+| `talent.view.contact.locked` | Their phone number and email are shared only if {name} accepts your request. |
+| `talent.view.contact.request` | Request contact |
+| `talent.view.contact.pending` | Request sent. Their contact details appear here if they accept. |
+| `talent.view.contact.declined` | {name} declined your last request. |
+| `talent.view.contact.withdraw` | Withdraw request |
+| `talent.view.contact.call` | Call |
+| `talent.view.contact.email` | Email |
+| `talent.contact.dialog.title` | Ask to contact {name} |
+| `talent.contact.dialog.body` | Say who you are and why you are getting in touch. They see your organisation name and this message. |
+| `talent.contact.dialog.message` | Message |
+| `talent.contact.dialog.hint` | At least 20 characters. |
+| `talent.contact.dialog.job` | About one of your jobs |
+| `talent.contact.dialog.noJob` | Not about a specific job |
+| `talent.contact.dialog.send` | Send request |
+| `talent.sent.title` | Your contact requests |
+| `talent.sent.empty` | You have not asked to contact anyone yet. |
+| `talent.status.pending` | Waiting for reply |
+| `talent.status.accepted` | Accepted |
+| `talent.status.declined` | Declined |
+| `talent.status.withdrawn` | Withdrawn |
+| `jobs.detail.apply.vetting.title` | Only vetted Levav profiles can apply |
+| `jobs.detail.apply.vetting.body` | Build your profile and submit it for vetting. Once Levav vets it, you can apply here. |
+| `jobs.detail.apply.vetting.action` | Build my profile |
+| `jobs.detail.apply.vetting.pending` | Your profile is waiting for vetting. You can apply once Levav vets it. |
+| `jobs.hires.summary` | {used} of {allowance} hires used |
+| `jobs.hires.free` | Your first {free} hires on Levav are free. |
+| `jobs.hires.limit.title` | You have used your hires |
+| `jobs.hires.limit.body` | Buy hire credit to mark more people as hired. One credit covers one hire. |
+| `jobs.hires.buy` | Buy hire credit |
+| `jobs.hires.unavailable` | Hire credit is not on sale yet. Contact Levav to arrange more hires. |
+| `jobs.hires.dialog.body` | Each credit costs ZMW {price} and covers one hire. Send the total by mobile money, then enter the transaction ID from your SMS. Levav adds your credit once the payment is confirmed. |
+| `jobs.hires.dialog.credits` | Number of credits |
+| `jobs.hires.dialog.total` | Total: ZMW {total} |
+| `jobs.hires.dialog.done` | Payment sent for checking. Your credit is added once Levav confirms it. |
+| `jobs.hires.dialog.submit` | I have paid, send for checking |
+| `jobs.error.VETTING_REQUIRED` | Only vetted Levav profiles can apply. Submit your profile for vetting first. |
+| `jobs.error.HIRE_LIMIT` | You have used your hires. Buy hire credit to mark more people as hired. |
+| `jobs.admin.tab.vetting` | Vetting ({count}) |
+| `jobs.admin.tab.orgs` | Organisations ({count}) |
+| `jobs.admin.tab.hireCredits` | Hire credit ({count}) |
+| `jobs.admin.vetting.check` | Before vetting, call the number and check the profile describes a real person. Vetting does not confirm skills or employers. |
+| `jobs.admin.vetting.vet` | Vet profile |
+| `jobs.admin.vetting.reject` | Do not vet |
+| `jobs.admin.org.check` | Before verifying, check the registration number with PACRA and that the contact answers for this organisation. |
+| `jobs.admin.org.reg` | Registration: {number} |
+| `jobs.admin.org.verify` | Verify organisation |
+| `jobs.admin.org.reject` | Reject |
+| `jobs.admin.hireCredit.line` | {credits} hire credit(s) · {org} |

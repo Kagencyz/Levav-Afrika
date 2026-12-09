@@ -22,6 +22,7 @@ vi.mock('../../db/connection.js', async () => {
 });
 
 import { talentRouter } from './talent.js';
+import { jobsRouter } from './jobs.js';
 
 type Access = 'standard' | 'admin';
 interface Person { userId: string; email: string; accessLevel: Access }
@@ -209,6 +210,50 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
       .rejects.toMatchObject({ code: 'FORBIDDEN' });
     await as(people.admin!).adminReviewOrganization({ organizationId: pendingOrgId, decision: 'verify' });
     await expect(as(people.pendingEmployer!).search({})).resolves.toMatchObject({ page: 1 });
+  });
+
+  it('sends a vetted profile back for vetting when the name or phone changes', async () => {
+    await createPerson('chanda');
+    const saved = await as(people.chanda!).saveOwnProfile({ ...profile, name: 'Chanda Mulenga', phone: '+260 966 111222' });
+    await admin!.query(`update public.talents set vetting_status = 'vetted' where id = $1`, [saved!.id]);
+    // Editing other fields keeps the vetting.
+    const same = await as(people.chanda!).saveOwnProfile({ ...profile, name: 'Chanda Mulenga', phone: '+260 966 111222', headline: 'Senior electrician' });
+    expect(same?.vettingStatus).toBe('vetted');
+    const changed = await as(people.chanda!).saveOwnProfile({ ...profile, name: 'Someone Else', phone: '+260 966 111222' });
+    expect(changed?.vettingStatus).toBe('pending');
+  });
+
+  it('shows an applicant to the employer they applied to, even when hidden from search', async () => {
+    await createPerson('hidden');
+    const saved = await as(people.hidden!).saveOwnProfile({ ...profile, name: 'Hidden Applicant', openToEmployers: false });
+    await admin!.query(`update public.talents set vetting_status = 'vetted' where id = $1`, [saved!.id]);
+    await expect(as(people.verifiedEmployer!).getForEmployer({ id: saved!.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const asJobs = (p: Person) => jobsRouter.createCaller({ user: p, session: {} });
+    const job = await asJobs(people.verifiedEmployer!).create({
+      title: 'Electrician',
+      description: 'Maintain and repair electrical systems at our Lusaka plant. Shift work, safety-first site with a long-serving team.',
+      skills: ['Wiring'],
+      category: 'skilled-trades',
+      employmentType: 'full_time',
+      workMode: 'on_site',
+      seniority: 'mid',
+      province: 'Lusaka',
+      city: 'Lusaka',
+      applyMethod: 'levav',
+      noFeeAttestation: true,
+    });
+    await asJobs(people.hidden!).submitApplication({
+      jobId: job!.id,
+      phone: '+260 977 555111',
+      coverNote: 'Eight years as an industrial electrician on mine sites.',
+    });
+    const view = await as(people.verifiedEmployer!).getForEmployer({ id: saved!.id });
+    expect(view.appliedToYou).toBe(true);
+    expect(view.contact?.email).toBe(people.hidden!.email);
+    // Another verified employer still cannot see them.
+    await createPerson('otherEmployer');
+    await createOrg('Other', 'otherEmployer', 'verified');
+    await expect(as(people.otherEmployer!).getForEmployer({ id: saved!.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('gives the application role no DELETE on the new tables', async () => {

@@ -4,6 +4,7 @@ import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
 import TalentDirectory from '@/pages/TalentDirectory';
 import TalentProfile from '@/pages/TalentProfile';
+import TalentRequests from '@/pages/TalentRequests';
 import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
@@ -60,6 +61,7 @@ function AnimatedRoutes() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/talent" element={<TalentDirectory />} />
+            <Route path="/talent/requests" element={<TalentRequests />} />
             <Route path="/talent/:id" element={<TalentProfile />} />
             <Route path="/booking/:talentId" element={<Booking />} />
             <Route path="/employers" element={<Employers />} />

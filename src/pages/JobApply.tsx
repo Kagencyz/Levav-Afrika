@@ -75,6 +75,18 @@ export default function JobApply() {
     );
   }
 
+  if (!data.viewerVetted) {
+    return (
+      <PageShell narrow>
+        <StateMessage
+          title={t('jobs.detail.apply.vetting.title')}
+          body={t('jobs.detail.apply.vetting.body')}
+          action={<Link to="/profile/create" className={primaryButton}>{t('jobs.detail.apply.vetting.action')}</Link>}
+        />
+      </PageShell>
+    );
+  }
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     submit.mutate({

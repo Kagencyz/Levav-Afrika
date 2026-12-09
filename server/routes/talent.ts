@@ -8,6 +8,7 @@ import { db } from '../../db/connection.js';
 import {
   adminAuditLog,
   contactRequests,
+  jobApplications,
   jobs,
   organizations,
   talentEducation,
@@ -169,10 +170,19 @@ export const talentRouter = router({
       openToEmployers: input.openToEmployers,
       updatedAt: new Date(),
     };
+    const [existing] = await db
+      .select({ name: talents.name, phone: talents.phone, vettingStatus: talents.vettingStatus })
+      .from(talents)
+      .where(eq(talents.userId, ctx.user.userId))
+      .limit(1);
+    // A vetted identity cannot be swapped out: a new name or phone goes back for vetting.
+    const identityChanged = existing?.vettingStatus === 'vetted'
+      && (existing.name !== values.name || (existing.phone ?? null) !== values.phone);
+    const set = identityChanged ? { ...values, vettingStatus: 'pending' as const, submittedAt: new Date(), vettedAt: null } : values;
     const [row] = await db
       .insert(talents)
       .values({ userId: ctx.user.userId, ...values })
-      .onConflictDoUpdate({ target: talents.userId, set: values })
+      .onConflictDoUpdate({ target: talents.userId, set })
       .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
     return row;
   }),
@@ -365,13 +375,26 @@ export const talentRouter = router({
         openToEmployers: talents.openToEmployers,
         phone: talents.phone,
         email: users.email,
+        userId: talents.userId,
       })
       .from(talents)
       .innerJoin(users, eq(users.id, talents.userId))
       .where(eq(talents.id, input.id))
       .limit(1);
-    const visible = profile && (isAdmin || (profile.vettingStatus === 'vetted' && profile.openToEmployers));
-    if (!profile || !visible) throw new TRPCError({ code: 'NOT_FOUND' });
+    if (!profile) throw new TRPCError({ code: 'NOT_FOUND' });
+    // Applying to a job shares the profile and contact details with that employer.
+    let applied = false;
+    if (membership) {
+      const [application] = await db
+        .select({ id: jobApplications.id })
+        .from(jobApplications)
+        .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
+        .where(and(eq(jobApplications.userId, profile.userId), eq(jobs.organizationId, membership.organizationId)))
+        .limit(1);
+      applied = Boolean(application);
+    }
+    const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers;
+    if (!isAdmin && !discoverableNow && !applied) throw new TRPCError({ code: 'NOT_FOUND' });
 
     let request: { id: string; status: string } | null = null;
     if (membership) {
@@ -383,10 +406,12 @@ export const talentRouter = router({
         .limit(1);
       request = latest ?? null;
     }
-    const released = isAdmin || request?.status === 'accepted';
-    const { phone: privatePhone, email: privateEmail, vettingStatus: _v, openToEmployers: _o, ...rest } = profile;
+    const released = isAdmin || applied || request?.status === 'accepted';
+    const { phone: privatePhone, email: privateEmail, vettingStatus, openToEmployers: _o, userId: _u, ...rest } = profile;
     return {
       ...rest,
+      vetted: vettingStatus === 'vetted',
+      appliedToYou: applied,
       ...(await profileRows(profile.id)),
       contactRequest: request,
       // Contact details leave the server only with the member's consent.

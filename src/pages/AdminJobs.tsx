@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
@@ -32,9 +32,14 @@ export default function AdminJobs() {
   const isAdmin = user?.role === 'admin';
   const utils = trpc.useUtils();
   const queue = trpc.jobs.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const vetting = trpc.talent.adminVettingQueue.useQuery(undefined, { enabled: isAdmin });
+  const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
   const refresh = () => utils.jobs.adminQueue.invalidate();
+  const vetTalent = trpc.talent.adminVetTalent.useMutation({ onSuccess: () => utils.talent.adminVettingQueue.invalidate() });
+  const reviewOrg = trpc.talent.adminReviewOrganization.useMutation({ onSuccess: () => utils.talent.adminOrganizationQueue.invalidate() });
+  const reviewCredit = trpc.jobs.adminReviewHireCredit.useMutation({ onSuccess: refresh });
 
   const reviewJob = trpc.jobs.adminReviewJob.useMutation({ onSuccess: refresh });
   const reviewBoost = trpc.jobs.adminReviewBoost.useMutation({ onSuccess: refresh });
@@ -52,7 +57,9 @@ export default function AdminJobs() {
   }
 
   const data = queue.data;
-  const mutationError = reviewJob.error ?? reviewBoost.error ?? closeJob.error;
+  const mutationError = reviewJob.error ?? reviewBoost.error ?? closeJob.error ?? vetTalent.error ?? reviewOrg.error ?? reviewCredit.error;
+  const vettingRows = vetting.data ?? [];
+  const orgRows = orgQueue.data ?? [];
 
   return (
     <PageShell narrow>
@@ -70,6 +77,9 @@ export default function AdminJobs() {
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-ink/[0.04] p-1">
             <TabsTrigger value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
+            <TabsTrigger value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
+            <TabsTrigger value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
+            <TabsTrigger value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
             <TabsTrigger value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
@@ -129,6 +139,98 @@ export default function AdminJobs() {
                       disabled={reviewBoost.isPending}
                       onClick={() => reviewBoost.mutate({ id: boost.id, decision: 'reject', note: notes[boost.id] || undefined })}
                     >
+                      {t('jobs.admin.rejectPayment')}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="vetting" className="mt-6">
+            <p className="mb-4 text-sm text-ink/75">{t('jobs.admin.vetting.check')}</p>
+            {vettingRows.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
+            <ul className="grid gap-3">
+              {vettingRows.map((person) => (
+                <li key={person.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
+                  <p className="font-display text-lg text-ink">{person.name}</p>
+                  <p className="text-sm text-ink/75">{person.headline} · {[person.town, person.province].filter(Boolean).join(', ')}</p>
+                  <p className="mt-1 text-sm text-ink/75">
+                    {person.phone && <a href={`tel:${person.phone.replace(/\s/g, '')}`} className="hover:text-ink">{person.phone}</a>}
+                    {' · '}
+                    <a href={`mailto:${person.email}`} className="hover:text-ink">{person.email}</a>
+                    {' · '}{formatDate(person.submittedAt)}
+                  </p>
+                  {person.bio && <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm text-ink/75">{person.bio}</p>}
+                  <p className="mt-3 text-sm text-ink/75">{(person.skills ?? []).join(' · ')}</p>
+                  <ul className="mt-3 space-y-1 text-sm text-ink/75">
+                    {person.experience.map((e) => <li key={e.id}>{e.title} · {e.organisationName} · {e.startYear}–{e.isCurrent ? t('talent.entry.present') : (e.endYear ?? '')}</li>)}
+                    {person.education.map((e) => <li key={e.id}>{e.qualification} · {e.institution}</li>)}
+                  </ul>
+                  {person.cvLink && (
+                    <a href={person.cvLink} target="_blank" rel="noopener noreferrer nofollow" className={`${secondaryButton} mt-3`}>
+                      {t('talent.view.cv')} <ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                  )}
+                  <ReviewNote id={`vn-${person.id}`} value={notes[person.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [person.id]: v }))} />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={primaryButton} disabled={vetTalent.isPending} onClick={() => vetTalent.mutate({ talentId: person.id, decision: 'vet' })}>
+                      {t('jobs.admin.vetting.vet')}
+                    </button>
+                    <button type="button" className={secondaryButton} disabled={vetTalent.isPending} onClick={() => vetTalent.mutate({ talentId: person.id, decision: 'reject', note: notes[person.id] || undefined })}>
+                      {t('jobs.admin.vetting.reject')}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="orgs" className="mt-6">
+            <p className="mb-4 text-sm text-ink/75">{t('jobs.admin.org.check')}</p>
+            {orgRows.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
+            <ul className="grid gap-3">
+              {orgRows.map((org) => (
+                <li key={org.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
+                  <p className="font-display text-lg text-ink">{org.name}</p>
+                  <p className="text-sm text-ink/75">{[org.organizationType, org.industry, org.city].filter(Boolean).join(' · ')}</p>
+                  {org.registrationNumber && <p className="mt-1 font-mono text-sm text-ink/80">{t('jobs.admin.org.reg', { number: org.registrationNumber })}</p>}
+                  <p className="mt-1 text-sm text-ink/75">{[org.contactName, org.contactEmail, org.contactPhone].filter(Boolean).join(' · ')}</p>
+                  {org.website && <p className="mt-1 break-all text-sm text-ink/75">{org.website}</p>}
+                  {org.description && <p className="mt-3 line-clamp-4 text-sm text-ink/75">{org.description}</p>}
+                  <ReviewNote id={`on-${org.id}`} value={notes[org.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [org.id]: v }))} />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={primaryButton} disabled={reviewOrg.isPending} onClick={() => reviewOrg.mutate({ organizationId: org.id, decision: 'verify' })}>
+                      {t('jobs.admin.org.verify')}
+                    </button>
+                    <button type="button" className={secondaryButton} disabled={reviewOrg.isPending} onClick={() => reviewOrg.mutate({ organizationId: org.id, decision: 'reject', note: notes[org.id] || undefined })}>
+                      {t('jobs.admin.org.reject')}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="credits" className="mt-6">
+            {data.pendingHireCredits.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}
+            <ul className="grid gap-3">
+              {data.pendingHireCredits.map((credit) => (
+                <li key={credit.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
+                  <p className="font-display text-lg text-ink">{formatMoney(credit.amount, credit.currency)}</p>
+                  <p className="text-sm text-ink/75">{t('jobs.admin.hireCredit.line', { credits: credit.credits, org: credit.organizationName })}</p>
+                  <p className="mt-2 font-mono text-sm text-ink/80">
+                    {label('jobs.featured.provider', credit.provider)} · {credit.transactionRef} · {credit.payerPhone}
+                  </p>
+                  <p className="mt-2 text-sm text-amber-800">
+                    {t('jobs.admin.payment.check', { amount: credit.amount, currency: credit.currency, ref: credit.transactionRef, phone: credit.payerPhone })}
+                  </p>
+                  <ReviewNote id={`cn-${credit.id}`} value={notes[credit.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [credit.id]: v }))} />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={primaryButton} disabled={reviewCredit.isPending} onClick={() => reviewCredit.mutate({ id: credit.id, decision: 'confirm' })}>
+                      {t('jobs.admin.confirm')}
+                    </button>
+                    <button type="button" className={secondaryButton} disabled={reviewCredit.isPending} onClick={() => reviewCredit.mutate({ id: credit.id, decision: 'reject', note: notes[credit.id] || undefined })}>
                       {t('jobs.admin.rejectPayment')}
                     </button>
                   </div>
