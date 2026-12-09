@@ -575,7 +575,7 @@ function TalentPreviewCard({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 hover:border-rule hover:bg-ink/[0.05] transition-all group"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-5 hover:border-rule hover:bg-ink/[0.05] transition-all group"
       variants={fadeUp}
       initial="hidden"
       animate="visible"
@@ -584,7 +584,7 @@ function TalentPreviewCard({
     >
       <div className="flex items-start gap-4">
         {/* Avatar */}
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#A8541F]/30 to-[#0E5A47]/30 flex items-center justify-center text-ink text-sm font-bold border border-rule flex-shrink-0">
+        <div className="w-12 h-12 rounded-xl bg-[#A8541F]/10 flex items-center justify-center text-ink text-sm font-bold border border-rule flex-shrink-0">
           {initials}
         </div>
 
@@ -779,7 +779,7 @@ export default function Screening() {
             <div className="lg:col-span-3 space-y-6">
               {/* Section 1: Criteria Builder */}
               <motion.div
-                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+                className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2, ease: [0.19, 1, 0.22, 1] }}
@@ -994,7 +994,7 @@ export default function Screening() {
 
               {/* Section 3: Save & Apply */}
               <motion.div
-                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+                className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4, ease: [0.19, 1, 0.22, 1] }}

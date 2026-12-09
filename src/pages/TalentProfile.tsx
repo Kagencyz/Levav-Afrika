@@ -339,7 +339,7 @@ const tierConfig: Record<string, { color: string; bg: string; border: string }> 
 /* ───────────────────── Card Component ───────────────────── */
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 ${className}`}>
+    <div className={`bg-ink/[0.03] border border-rule rounded-2xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -492,7 +492,7 @@ export default function TalentProfile() {
           >
             <Link
               to="/talent"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-ink/[0.03] border border-rule rounded-xl text-[#5E584F] text-sm hover:text-ink hover:bg-ink/[0.06] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Directory
@@ -642,7 +642,7 @@ export default function TalentProfile() {
                         href={item.url || "#"}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group bg-ink/[0.03] backdrop-blur-sm border border-rule rounded-xl p-5 hover:border-[#A8541F]/20 transition-all block"
+                        className="group bg-ink/[0.03] border border-rule rounded-xl p-5 hover:border-[#A8541F]/20 transition-all block"
                         whileHover={{ y: -2 }}
                         transition={{ duration: 0.2 }}
                       >

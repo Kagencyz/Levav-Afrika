@@ -116,7 +116,7 @@ const LESSON_TYPE_OPTIONS = [
 ];
 
 const glassCard =
-  'bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl';
+  'bg-ink/[0.03] border border-rule rounded-2xl';
 
 const mockCourses: Course[] = [
   {
@@ -199,7 +199,7 @@ function ChampionsOnlyLocked() {
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
-            className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-gradient-to-br from-[#A8541F]/10 to-[#0E5A47]/10 border border-[#A8541F]/20 mb-8"
+            className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 mb-8"
           >
             <Lock className="w-14 h-14 text-[#8A4316]" strokeWidth={1.5} />
             <motion.div
@@ -980,7 +980,7 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
                   initial={{ height: 0 }}
                   animate={{ height: `${(d.value / maxBar) * 100}%` }}
                   transition={{ duration: 0.8, ease: 'easeOut' }}
-                  className="w-full max-w-[40px] rounded-t-lg bg-gradient-to-t from-[#0E5A47] to-[#A8541F] relative group"
+                  className="w-full max-w-[40px] rounded-t-lg bg-[#A8541F] relative group"
                 >
                   <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] text-ink text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                     {d.value}
@@ -1119,7 +1119,7 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
           ].map((f, i) => (
             <div key={i} className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center text-xs font-bold text-ink">
+                <div className="w-8 h-8 rounded-full bg-[#A8541F]/10 flex items-center justify-center text-xs font-bold text-ink">
                   {f.name.charAt(0)}
                 </div>
                 <span className="text-sm font-medium text-ink">{f.name}</span>

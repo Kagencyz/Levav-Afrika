@@ -60,7 +60,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <LevavLogo variant="lockup" className="mt-16 h-auto w-full max-w-[1100px] text-paper" />
+        <LevavLogo variant="lockup" metallic shine className="mt-14 h-auto w-[78%] max-w-[860px] sm:mt-16 sm:w-[72%]" />
         <p className="label-mono mt-8 text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
       </div>
     </footer>

@@ -1077,7 +1077,7 @@ export default function ProfileCreate() {
 
         {/* Glass Card */}
         <motion.div
-          className="form-container bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8"
+          className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}

@@ -52,7 +52,7 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
 
   if (submitted) {
     return (
-      <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 text-center">
+      <div className="bg-ink/[0.03] border border-rule rounded-2xl p-6 text-center">
         <Star size={40} className="text-[#8A4316] mx-auto mb-3" fill="#A8541F" />
         <h3 className="text-ink text-lg font-medium mb-1">Review Submitted!</h3>
         <p className="text-ink/65 text-sm">Thank you for your feedback.</p>
@@ -63,7 +63,7 @@ export function ReviewForm({ bookingId, revieweeId, onSuccess }: ReviewFormProps
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 space-y-5"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 space-y-5"
     >
       <div>
         <label className="block text-ink/65 text-sm mb-3">Rate your experience</label>

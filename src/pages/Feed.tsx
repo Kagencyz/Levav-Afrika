@@ -108,7 +108,7 @@ function PostCard({
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
+          <div className="w-10 h-10 rounded-full bg-[#A8541F]/10 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
             {post.authorInitials}
           </div>
           <div className="min-w-0">
@@ -297,7 +297,6 @@ export default function Feed() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-ink">
       <section className="relative overflow-hidden pt-12 pb-6 px-4 sm:px-6 lg:px-8">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full bg-[#A8541F]/[0.03] blur-[120px] pointer-events-none" />
         <div className="max-w-4xl mx-auto relative z-10">
           <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A4316] mb-3 font-body">
             <Globe size={14} />
@@ -316,7 +315,7 @@ export default function Feed() {
         {/* Composer */}
         <div className="glass rounded-2xl p-5 mb-6">
           <div className="flex items-start gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
+            <div className="w-10 h-10 rounded-full bg-[#A8541F]/10 flex items-center justify-center text-xs font-bold text-[#8A4316] shrink-0 font-body">
               {myName.charAt(0).toUpperCase()}
             </div>
             <StableTextarea
@@ -431,7 +430,7 @@ export default function Feed() {
                   const isFollowing = following.includes(author.authorId);
                   return (
                     <div key={author.authorId} className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#A8541F]/25 to-[#0E5A47]/25 flex items-center justify-center text-[11px] font-bold text-[#8A4316] shrink-0 font-body">
+                      <div className="w-9 h-9 rounded-full bg-[#A8541F]/10 flex items-center justify-center text-[11px] font-bold text-[#8A4316] shrink-0 font-body">
                         {author.authorInitials}
                       </div>
                       <div className="min-w-0 flex-1">

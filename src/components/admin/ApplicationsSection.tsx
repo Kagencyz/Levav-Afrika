@@ -154,7 +154,7 @@ function Avatar({ name }: { name: string }) {
     .toUpperCase()
     .slice(0, 2);
   return (
-    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0E5A47]/30 to-[#A8541F]/20 border border-rule flex items-center justify-center text-xs font-semibold text-ink">
+    <div className="w-8 h-8 rounded-full bg-[#A8541F]/10 border border-rule flex items-center justify-center text-xs font-semibold text-ink">
       {initials}
     </div>
   );
@@ -251,7 +251,7 @@ export default function ApplicationsSection() {
               delay: i * 0.08,
               ease: [0.19, 1, 0.22, 1],
             }}
-            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+            className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
               <div
@@ -311,7 +311,7 @@ export default function ApplicationsSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.45, ease: [0.19, 1, 0.22, 1] }}
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
+        className="bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left">

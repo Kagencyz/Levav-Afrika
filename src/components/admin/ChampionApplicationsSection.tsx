@@ -106,7 +106,7 @@ const staggerContainer = {
    ═══════════════════════════════════════════════════════════════ */
 
 const glassCard =
-  "bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl";
+  "bg-ink/[0.03] border border-rule rounded-2xl";
 
 /* ═══════════════════════════════════════════════════════════════
    STATUS BADGE
@@ -820,7 +820,7 @@ export default function ChampionApplicationsSection() {
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#A8541F] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                             {app.applicantName
                               .split(" ")
                               .map((n) => n[0])

@@ -286,7 +286,7 @@ function StatCard({
 }) {
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={index}
     >
@@ -564,7 +564,7 @@ function PendingVerifications() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={4}
       initial="hidden"
@@ -620,7 +620,7 @@ function AllEmployers() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={5}
       initial="hidden"
@@ -711,7 +711,7 @@ function RecentApplications() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={6}
       initial="hidden"
@@ -743,7 +743,7 @@ function RecentApplications() {
               transition={{ delay: i * 0.05, duration: 0.3 }}
               className="flex items-center gap-4 bg-ink/[0.02] border border-rule rounded-xl p-4 hover:border-rule transition-all"
             >
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#A8541F] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                 {app.applicant.split(' ').map((n) => n[0]).join('')}
               </div>
               <div className="flex-1 min-w-0">
@@ -779,7 +779,7 @@ function PlatformGrowthChart() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={0}
       initial="hidden"
@@ -869,7 +869,7 @@ function RevenueTracking() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={1}
       initial="hidden"
@@ -893,7 +893,7 @@ function RevenueTracking() {
           <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
             <div className="w-full bg-ink/[0.03] rounded-t-lg relative h-32 overflow-hidden">
               <motion.div
-                className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#A8541F] to-[#A8541F]/60 rounded-t-lg"
+                className="absolute bottom-0 left-0 right-0 bg-[#A8541F] rounded-t-lg"
                 initial={{ height: 0 }}
                 animate={{ height: `${(d.gmv / maxGMV) * 100}%` }}
                 transition={{ delay: i * 0.1 + 0.3, duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
@@ -923,7 +923,7 @@ function TopCountriesChart() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={2}
       initial="hidden"
@@ -980,7 +980,7 @@ function UserRetentionCohort() {
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={3}
       initial="hidden"
@@ -1128,7 +1128,7 @@ function AccessDenied() {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.4 }}
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-8 max-w-md w-full mx-4 text-center"
+        className="bg-ink/[0.03] border border-rule rounded-2xl p-8 max-w-md w-full mx-4 text-center"
       >
         <div className="w-16 h-16 rounded-2xl bg-[#ef4444]/10 flex items-center justify-center mx-auto mb-4">
           <AlertCircle className="w-8 h-8 text-red-800" />

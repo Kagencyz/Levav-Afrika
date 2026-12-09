@@ -1195,7 +1195,7 @@ function SuccessState({
           transition={{ delay: 0.8, duration: 0.5 }}
         >
           <div className="flex items-center gap-3 mb-4 pb-4 border-b border-rule">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center text-lg font-bold text-[#8A4316]">
+            <div className="w-12 h-12 rounded-full bg-[#A8541F]/10 flex items-center justify-center text-lg font-bold text-[#8A4316]">
               {formData.firstName.charAt(0)}{formData.lastName.charAt(0)}
             </div>
             <div>
@@ -1502,7 +1502,7 @@ export default function Onboarding() {
 
         {/* Glass Card */}
         <motion.div
-          className="form-container bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8"
+          className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}

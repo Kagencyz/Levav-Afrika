@@ -546,7 +546,7 @@ export default function ContractWorkspace() {
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Progress Bar */}
-        <div className="mb-6 rounded-2xl bg-ink/[0.03] border border-rule p-4 backdrop-blur-xl">
+        <div className="mb-6 rounded-2xl bg-ink/[0.03] border border-rule p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-ink/80">Project Progress</span>
             <span className="text-sm text-[#8A4316] font-medium">
@@ -555,7 +555,7 @@ export default function ContractWorkspace() {
           </div>
           <div className="h-2.5 w-full rounded-full bg-ink/[0.08]">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#A8541F] to-[#0E5A47]"
+              className="h-full rounded-full bg-[#A8541F]"
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
@@ -570,14 +570,14 @@ export default function ContractWorkspace() {
           <div className="lg:col-span-3">
             <div className="sticky top-6 space-y-4">
               {/* People Card */}
-              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+              <div className="rounded-2xl bg-ink/[0.03] border border-rule p-5">
                 <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Team
                 </h3>
                 <div className="space-y-4">
                   {/* Talent */}
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#A8541F] to-[#0E5A47]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#A8541F]">
                       {booking.talentAvatar ? (
                         <img
                           src={booking.talentAvatar}
@@ -611,7 +611,7 @@ export default function ContractWorkspace() {
               </div>
 
               {/* Budget Card */}
-              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+              <div className="rounded-2xl bg-ink/[0.03] border border-rule p-5">
                 <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Budget
                 </h3>
@@ -622,7 +622,7 @@ export default function ContractWorkspace() {
               </div>
 
               {/* Timeline Card */}
-              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+              <div className="rounded-2xl bg-ink/[0.03] border border-rule p-5">
                 <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Timeline
                 </h3>
@@ -645,7 +645,7 @@ export default function ContractWorkspace() {
               </div>
 
               {/* Terms — Collapsible */}
-              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+              <div className="rounded-2xl bg-ink/[0.03] border border-rule p-5">
                 <button
                   onClick={() => setTermsOpen(!termsOpen)}
                   className="flex w-full items-center justify-between text-left"
@@ -698,7 +698,7 @@ export default function ContractWorkspace() {
                       ease: [0.19, 1, 0.22, 1],
                     }}
                     className={cn(
-                      'rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule border-l-4 p-5 transition-all hover:bg-ink/[0.05]',
+                      'rounded-2xl bg-ink/[0.03] border border-rule border-l-4 p-5 transition-all hover:bg-ink/[0.05]',
                       getMilestoneBorderColor(milestone.status)
                     )}
                   >
@@ -883,7 +883,7 @@ export default function ContractWorkspace() {
                 <span className="text-xs text-ink/65">{booking.activities.length} entries</span>
               </div>
 
-              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-4">
+              <div className="rounded-2xl bg-ink/[0.03] border border-rule p-4">
                 <div className="relative">
                   {/* Timeline line */}
                   <div className="absolute left-[18px] top-2 bottom-2 w-px bg-ink/[0.08]" />

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -6,14 +5,11 @@ import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
 import SyncQueue from './SyncQueue';
 import RouteLoadingBar from './RouteLoadingBar';
+import { SmoothScroll } from './motion/SmoothScroll';
 
 export default function Layout() {
   const location = useLocation();
 
-  /* Reset scroll position on page change */
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
 
   return (
     <div className="relative min-h-screen bg-paper text-ink font-body">
@@ -26,6 +22,9 @@ export default function Layout() {
           "doing something" regardless of how long the render takes. */}
       <RouteLoadingBar />
 
+      {/* Inertial scroll on pointer devices; also resets scroll on page change. */}
+      <SmoothScroll />
+
 
       {/* Offline indicator banner */}
       <OfflineBanner />
@@ -34,7 +33,11 @@ export default function Layout() {
       <Navbar />
 
       <main className="relative z-10 pt-[72px] pb-20 md:pb-0 flex-1 min-h-0 pb-safe">
-        <Outlet />
+        {/* Entrance only, in CSS: no exit gating, so navigation can never wait
+            on an animation (see a8266d9 for why AnimatePresence was removed). */}
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
 
       {/* Footer — extra bottom padding on mobile to avoid bottom nav overlap */}

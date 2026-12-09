@@ -277,8 +277,6 @@ export default function QuickWork() {
           ═══════════════════════════════════ */}
       <section className="relative overflow-hidden pt-16 pb-20 px-4 sm:px-6 lg:px-8">
         {/* Subtle background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-[#A8541F]/[0.03] blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-[#0E5A47]/[0.04] blur-[100px] pointer-events-none" />
 
         <div className="max-w-6xl mx-auto relative z-10">
           <motion.div
@@ -342,7 +340,7 @@ export default function QuickWork() {
             {stats.map((stat, i) => (
               <div
                 key={i}
-                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 sm:p-5 text-center"
+                className="bg-ink/[0.03] border border-rule rounded-2xl p-4 sm:p-5 text-center"
               >
                 <div className="flex justify-center mb-2 text-[#8A4316]">{stat.icon}</div>
                 <div className="text-2xl sm:text-3xl font-bold font-display">
@@ -935,7 +933,7 @@ function GigCard({
 
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 sm:p-6 hover:border-rule transition-all duration-300 group relative"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-5 sm:p-6 hover:border-rule transition-all duration-300 group relative"
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -1133,7 +1131,7 @@ interface EmptyStateProps {
 function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <motion.div
-      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-12 text-center"
+      className="bg-ink/[0.03] border border-rule rounded-2xl p-12 text-center"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.19, 1, 0.22, 1] }}

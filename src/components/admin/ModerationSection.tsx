@@ -79,7 +79,7 @@ export default function ModerationSection() {
           return (
             <motion.div
               key={kpi.label}
-              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
+              className="bg-ink/[0.03] border border-rule rounded-2xl p-6"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.3 }}
@@ -109,7 +109,7 @@ export default function ModerationSection() {
 
       {/* Table */}
       <motion.div
-        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
+        className="bg-ink/[0.03] border border-rule rounded-2xl overflow-hidden"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25, duration: 0.3 }}
