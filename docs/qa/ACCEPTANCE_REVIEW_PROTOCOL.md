@@ -1,30 +1,30 @@
 # Acceptance Review Protocol
 
-**Owner:** Claude (Product Command). **Requirements:** Master PRD §42.3, §47
+**Owner:** Claude, lead (PDR-0020). **Applied by:** `levav-reviewer`, which never reviews work it built. **Requirements:** Master PRD §42.3, §47
 
-Codex returns `READY_FOR_REVIEW`. Claude returns exactly one of `ACCEPTED`, `DEFECTS_FOUND`, `BLOCKED_PRODUCT_DECISION`.
+The builder (the lead or `levav-builder`) returns `READY_FOR_REVIEW`. `levav-reviewer` returns exactly one of `ACCEPTED`, `DEFECTS_FOUND`, `BLOCKED_PRODUCT_DECISION`.
 
 ---
 
 ## The standing rule
 
-> A feature is not accepted because a file exists, a page renders, a test passes or Codex says it is done.
+> A feature is not accepted because a file exists, a page renders, a test passes or the builder says it is done.
 
-Claude verifies against **acceptance criteria and runtime evidence**. Where Claude cannot verify a claim, the claim is a defect until evidence is supplied — not a benefit of the doubt.
+The reviewer verifies against **acceptance criteria and runtime evidence**. Where the reviewer cannot verify a claim, the claim is a defect until evidence is supplied — not a benefit of the doubt.
 
-## What Claude checks, in order
+## What the reviewer checks, in order
 
 1. **Requirement coverage** — every requirement ID in the packet is addressed. Partial coverage is `DEFECTS_FOUND`, not "accepted with follow-up".
 2. **Acceptance criteria** — each criterion checked individually against evidence, not against the implementation summary.
 3. **Product semantics** — does it mean what the PRD says it means? A correct implementation of the wrong concept is a defect.
 4. **Edge and required states** — loading, empty, error, permission, offline, poor network, mobile (§36, §47).
 5. **Evidence and WRI integrity** — no UI path mutates a score; no participation auto-inflates readiness; provenance is recorded; snapshots are versioned.
-6. **Privacy and entitlement** — protected data is enforced **server-side**. Claude specifically checks that the protected surface cannot be reached by direct API call with a non-entitled session. UI hiding is never sufficient.
+6. **Privacy and entitlement** — protected data is enforced **server-side**. The reviewer specifically checks that the protected surface cannot be reached by direct API call with a non-entitled session. UI hiding is never sufficient.
 7. **Language** — copy resolves through the copy module and matches `COPY_DICTIONARY.md`. Invented product copy is a defect (LANG-005).
 8. **Test coverage** — business logic, permissions, transitions and negative security cases have automated tests.
 9. **Regression risk** — auth, organisation membership, identity and deployment behaviour still work.
 
-## Evidence Claude requires before accepting
+## Evidence required before accepting
 
 | Claim | Acceptable evidence |
 |---|---|
@@ -43,7 +43,7 @@ Numbered, each with the requirement ID, what was expected, what was observed, an
 - **S2 Major** — acceptance criterion unmet.
 - **S3 Minor** — quality issue that does not violate a criterion. May be accepted with a recorded follow-up.
 
-Codex fixes S1 and S2 within the same packet and returns `READY_FOR_REVIEW` again. The cycle repeats until `ACCEPTED`.
+The builder fixes S1 and S2 within the same packet and returns `READY_FOR_REVIEW` again. The cycle repeats until `ACCEPTED`.
 
 ## Definition of Done checklist (Master PRD §47)
 

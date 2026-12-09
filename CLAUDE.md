@@ -31,12 +31,12 @@ Everything: product meaning, requirements and traceability, product decisions, t
 | `docs/product/COVERAGE_MATRIX_v1.md` | Every requirement ID classified against verified evidence |
 | `docs/product/STALE_INSTRUCTIONS_REGISTER.md` | Documents that could mislead either agent, and their disposal |
 | `docs/product/LEVAV_LANGUAGE_SYSTEM.md` | The one voice, the four prohibitions, canonical terminology |
-| `docs/product/COPY_DICTIONARY.md` | Approved strings Codex implements verbatim |
+| `docs/product/COPY_DICTIONARY.md` | Approved strings every builder implements verbatim |
 | `docs/prd/REQUIREMENTS_INDEX.md` | Traceability and the Work Packet register |
 | `docs/decisions/DECISION_LOG.md` | PDR-0001 … PDR-0020 |
 | `.claude/agents/` | The agent team: `levav-builder`, `levav-reviewer`, `levav-qa` (PDR-0020) |
 | `scripts/qa/` | QA tooling used by `levav-qa` |
-| `docs/qa/ACCEPTANCE_REVIEW_PROTOCOL.md` | How Claude accepts or rejects Codex work |
+| `docs/qa/ACCEPTANCE_REVIEW_PROTOCOL.md` | How `levav-reviewer` accepts or rejects work |
 | `docs/agent-handoffs/claude/` | Work Packets |
 
 ## Verified ground truth (2026-08-12, `main` @ `0366f0d`)
