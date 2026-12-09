@@ -103,12 +103,12 @@ const slideInLeft = {
 
 // ─── Input Styling Classes ───────────────────────────────
 const inputBaseClass =
-  'w-full px-4 py-3.5 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body';
+  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
 
 const selectBaseClass =
-  'w-full px-4 py-3.5 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
+  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
 
-const labelBaseClass = 'block text-white/70 text-sm font-medium mb-2 font-body';
+const labelBaseClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
 
 // ─── Step Progress Indicator ──────────────────────────────
 // Hoisted to module scope: previously declared inside ProfileCreate()'s
@@ -120,9 +120,9 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
       <div className="flex items-center justify-between relative">
         {/* Connector lines */}
         <div className="absolute top-5 left-0 right-0 flex gap-0 px-5" style={{ zIndex: 0 }}>
-          <div className="flex-1 h-[2px] bg-white/[0.1] rounded-full overflow-hidden">
+          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
             <motion.div
-              className="h-full bg-[#C6FF34] rounded-full"
+              className="h-full bg-[#A8541F] rounded-full"
               initial={{ width: '0%' }}
               animate={{
                 width: currentStep >= 2 ? '100%' : '0%',
@@ -131,9 +131,9 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
             />
           </div>
           <div className="w-8" />
-          <div className="flex-1 h-[2px] bg-white/[0.1] rounded-full overflow-hidden">
+          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
             <motion.div
-              className="h-full bg-[#C6FF34] rounded-full"
+              className="h-full bg-[#A8541F] rounded-full"
               initial={{ width: '0%' }}
               animate={{
                 width: currentStep >= 3 ? '100%' : '0%',
@@ -158,10 +158,10 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
               <motion.div
                 className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${
                   isCompleted
-                    ? 'bg-[#C6FF34] border-[#C6FF34] text-black'
+                    ? 'bg-[#A8541F] border-[#A8541F] text-white'
                     : isActive
-                      ? 'bg-[#C6FF34] border-[#C6FF34] text-black'
-                      : 'bg-white/[0.05] border-white/[0.1] text-white/40'
+                      ? 'bg-[#A8541F] border-[#A8541F] text-white'
+                      : 'bg-ink/[0.05] border-rule text-ink/65'
                 }`}
                 animate={isActive ? { scale: [1, 1.1, 1] } : { scale: 1 }}
                 transition={{ duration: 0.4, ease: [0.19, 1, 0.22, 1] }}
@@ -174,7 +174,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
               </motion.div>
               <span
                 className={`text-xs font-medium transition-colors duration-300 ${
-                  isActive || isCompleted ? 'text-white' : 'text-white/40'
+                  isActive || isCompleted ? 'text-ink' : 'text-ink/65'
                 }`}
               >
                 {step.label}
@@ -194,7 +194,7 @@ function ErrorMessage({ errors, field }: { errors: FormErrors; field: string }) 
     <motion.p
       initial={{ opacity: 0, y: -5 }}
       animate={{ opacity: 1, y: 0 }}
-      className="text-red-400 text-xs mt-1.5"
+      className="text-red-800 text-xs mt-1.5"
     >
       {errors[field]}
     </motion.p>
@@ -221,19 +221,19 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <User size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <User size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">About You</h2>
-          <p className="text-xs text-white/40">Tell the world who you are</p>
+          <h2 className="text-lg font-semibold text-ink font-display">About You</h2>
+          <p className="text-xs text-ink/65">Tell the world who you are</p>
         </div>
       </div>
 
       {/* Name */}
       <div>
         <label className={labelBaseClass}>
-          Full Name <span className="text-[#C6FF34]">*</span>
+          Full Name <span className="text-[#8A4316]">*</span>
         </label>
         <StableInput
           type="text"
@@ -252,7 +252,7 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
       {/* Bio */}
       <div>
         <label className={labelBaseClass}>
-          Bio <span className="text-[#C6FF34]">*</span>
+          Bio <span className="text-[#8A4316]">*</span>
         </label>
         <StableTextarea
           inputMode="text"
@@ -271,10 +271,10 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
       {/* Location */}
       <div>
         <label className={labelBaseClass}>
-          Location <span className="text-[#C6FF34]">*</span>
+          Location <span className="text-[#8A4316]">*</span>
         </label>
         <div className="relative">
-          <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+          <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
           <StableInput
             type="text"
             inputMode="text"
@@ -293,7 +293,7 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
       {/* Category */}
       <div>
         <label className={labelBaseClass}>
-          Category <span className="text-[#C6FF34]">*</span>
+          Category <span className="text-[#8A4316]">*</span>
         </label>
         <div className="relative">
           <StableSelect
@@ -301,16 +301,16 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
             onChange={(e) => updateField('category', e.target.value)}
             className={`${selectBaseClass} ${errors.category ? 'border-red-400/50' : ''}`}
           >
-            <option value="" className="bg-[#0A0A0A] text-white/40">
+            <option value="" className="bg-[#FFFFFF] text-ink/65">
               Select your category
             </option>
             {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat} className="bg-[#0A0A0A] text-white">
+              <option key={cat} value={cat} className="bg-[#FFFFFF] text-ink">
                 {cat}
               </option>
             ))}
           </StableSelect>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
             <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
               <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -322,10 +322,10 @@ function Step1AboutYou({ direction, formData, errors, updateField, handleNext }:
       {/* Rate */}
       <div>
         <label className={labelBaseClass}>
-          Rate <span className="text-[#C6FF34]">*</span>
+          Rate <span className="text-[#8A4316]">*</span>
         </label>
         <div className="relative">
-          <DollarSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+          <DollarSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
           <StableInput
             type="text"
             inputMode="text"
@@ -396,19 +396,19 @@ function Step2SkillsPortfolio({
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <Tag size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <Tag size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">Skills &amp; Portfolio</h2>
-          <p className="text-xs text-white/40">Showcase your expertise</p>
+          <h2 className="text-lg font-semibold text-ink font-display">Skills &amp; Portfolio</h2>
+          <p className="text-xs text-ink/65">Showcase your expertise</p>
         </div>
       </div>
 
       {/* Skills Tag Input */}
       <div>
         <label className={labelBaseClass}>
-          Skills <span className="text-[#C6FF34]">*</span>
+          Skills <span className="text-[#8A4316]">*</span>
         </label>
 
         {/* Skill Tags Display */}
@@ -421,13 +421,13 @@ function Step2SkillsPortfolio({
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C6FF34]/10 border border-[#C6FF34]/30 text-[#C6FF34] text-sm font-medium"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#A8541F]/10 border border-[#A8541F]/30 text-[#8A4316] text-sm font-medium"
                 >
                   {skill}
                   <button
                     type="button"
                     onClick={() => removeSkill(skill)}
-                    className="hover:bg-[#C6FF34]/20 rounded-full p-0.5 transition-colors"
+                    className="hover:bg-[#A8541F]/20 rounded-full p-0.5 transition-colors"
                   >
                     <X size={12} strokeWidth={2.5} />
                   </button>
@@ -451,7 +451,7 @@ function Step2SkillsPortfolio({
             }}
             placeholder="Type a skill and press Enter..."
             maxLength={50}
-            className="flex-1 px-4 py-2.5 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] text-sm"
+            className="flex-1 px-4 py-2.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm"
             inputMode="text"
             enterKeyHint="done"
           />
@@ -459,7 +459,7 @@ function Step2SkillsPortfolio({
             type="button"
             onClick={addSkill}
             disabled={!skillInput.trim()}
-            className="px-4 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
+            className="px-4 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
             whileTap={{ scale: 0.95 }}
           >
             <Plus size={16} />
@@ -467,22 +467,22 @@ function Step2SkillsPortfolio({
           </motion.button>
         </div>
         <ErrorMessage errors={errors} field="skills" />
-        <p className="text-white/30 text-xs mt-1.5">
+        <p className="text-ink/65 text-xs mt-1.5">
           Press Enter or click Add to add a skill. Click the X to remove.
         </p>
       </div>
 
       {/* Divider */}
-      <div className="border-t border-white/[0.06] pt-4">
+      <div className="border-t border-rule pt-4">
         {/* Portfolio Items */}
         <div className="flex items-center gap-2 mb-4">
-          <FolderOpen size={16} className="text-white/40" />
-          <label className="text-white/70 text-sm font-medium font-body">Portfolio Projects</label>
-          <span className="text-white/30 text-xs">(up to 5)</span>
+          <FolderOpen size={16} className="text-ink/65" />
+          <label className="text-ink/70 text-sm font-medium font-body">Portfolio Projects</label>
+          <span className="text-ink/65 text-xs">(up to 5)</span>
         </div>
 
         {formData.portfolio.length === 0 && (
-          <p className="text-white/30 text-sm mb-4">No projects added yet. Add your best work!</p>
+          <p className="text-ink/65 text-sm mb-4">No projects added yet. Add your best work!</p>
         )}
 
         <AnimatePresence>
@@ -492,14 +492,14 @@ function Step2SkillsPortfolio({
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 mb-3"
+              className="bg-ink/[0.03] border border-rule rounded-xl p-4 mb-3"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-white/40 font-medium">Project {index + 1}</span>
+                <span className="text-xs text-ink/65 font-medium">Project {index + 1}</span>
                 <button
                   type="button"
                   onClick={() => removePortfolioItem(index)}
-                  className="text-white/30 hover:text-red-400 transition-colors p-0.5"
+                  className="text-ink/65 hover:text-red-800 transition-colors p-0.5"
                 >
                   <X size={14} />
                 </button>
@@ -512,24 +512,24 @@ function Step2SkillsPortfolio({
                     onChange={(e) => updatePortfolioItem(index, 'title', e.target.value)}
                     placeholder="Project title"
                     maxLength={200}
-                    className={`w-full px-3.5 py-2.5 bg-white/[0.05] border rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] text-sm ${errors[`portfolio_${index}_title`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                    className={`w-full px-3.5 py-2.5 bg-ink/[0.05] border rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm ${errors[`portfolio_${index}_title`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
                   />
                   {errors[`portfolio_${index}_title`] && (
-                    <p className="text-red-400 text-xs mt-1">{errors[`portfolio_${index}_title`]}</p>
+                    <p className="text-red-800 text-xs mt-1">{errors[`portfolio_${index}_title`]}</p>
                   )}
                 </div>
                 <div className="relative">
-                  <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+                  <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
                   <StableInput
                     type="url"
                     value={item.url}
                     onChange={(e) => updatePortfolioItem(index, 'url', e.target.value)}
                     placeholder="https://..."
-                    className={`w-full px-3.5 py-2.5 pl-9 bg-white/[0.05] border rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] text-sm ${errors[`portfolio_${index}_url`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
+                    className={`w-full px-3.5 py-2.5 pl-9 bg-ink/[0.05] border rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm ${errors[`portfolio_${index}_url`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
                   />
                 </div>
                 {errors[`portfolio_${index}_url`] && (
-                  <p className="text-red-400 text-xs mt-1">{errors[`portfolio_${index}_url`]}</p>
+                  <p className="text-red-800 text-xs mt-1">{errors[`portfolio_${index}_url`]}</p>
                 )}
               </div>
             </motion.div>
@@ -540,7 +540,7 @@ function Step2SkillsPortfolio({
           <motion.button
             type="button"
             onClick={addPortfolioItem}
-            className="w-full py-3 border border-dashed border-white/[0.15] rounded-xl text-white/50 hover:text-white hover:border-[#C6FF34]/40 hover:bg-[#C6FF34]/5 transition-all duration-200 inline-flex items-center justify-center gap-2 text-sm"
+            className="w-full py-3 border border-dashed border-ink/[0.15] rounded-xl text-ink/65 hover:text-ink hover:border-[#A8541F]/40 hover:bg-[#A8541F]/5 transition-all duration-200 inline-flex items-center justify-center gap-2 text-sm"
             whileTap={{ scale: 0.98 }}
           >
             <Plus size={16} />
@@ -564,7 +564,7 @@ function Step2SkillsPortfolio({
         <motion.button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors py-2"
+          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
           whileHover={{ x: -3 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -608,12 +608,12 @@ function Step3PhotoReview({
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <Camera size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <Camera size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">Photo &amp; Review</h2>
-          <p className="text-xs text-white/40">Add your avatar and review your profile</p>
+          <h2 className="text-lg font-semibold text-ink font-display">Photo &amp; Review</h2>
+          <p className="text-xs text-ink/65">Add your avatar and review your profile</p>
         </div>
       </div>
 
@@ -622,7 +622,7 @@ function Step3PhotoReview({
         <label className={labelBaseClass}>Profile Photo URL</label>
         <div className="flex items-center gap-4 mb-3">
           {/* Avatar Preview */}
-          <div className="w-16 h-16 rounded-full bg-white/[0.05] border border-white/[0.1] flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-ink/[0.05] border border-rule flex items-center justify-center flex-shrink-0 overflow-hidden">
             {formData.avatar ? (
               <img
                 src={formData.avatar}
@@ -633,12 +633,12 @@ function Step3PhotoReview({
                 }}
               />
             ) : (
-              <User size={24} className="text-white/30" />
+              <User size={24} className="text-ink/65" />
             )}
           </div>
           <div className="flex-1">
             <div className="relative">
-              <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+              <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
               <StableInput
                 type="url"
                 inputMode="url"
@@ -653,27 +653,27 @@ function Step3PhotoReview({
           </div>
         </div>
         {errors.avatar && (
-          <p className="text-red-400 text-xs mt-1.5">{errors.avatar}</p>
+          <p className="text-red-800 text-xs mt-1.5">{errors.avatar}</p>
         )}
-        <p className="text-white/30 text-xs">Paste a direct image URL. S3 upload support coming soon.</p>
+        <p className="text-ink/65 text-xs">Paste a direct image URL. S3 upload support coming soon.</p>
       </div>
 
       {/* Review Card */}
-      <div className="border-t border-white/[0.06] pt-4">
+      <div className="border-t border-rule pt-4">
         <div className="flex items-center gap-2 mb-4">
-          <Sparkles size={16} className="text-[#C6FF34]" />
-          <h3 className="text-sm font-semibold text-white font-display">Profile Preview</h3>
+          <Sparkles size={16} className="text-[#8A4316]" />
+          <h3 className="text-sm font-semibold text-ink font-display">Profile Preview</h3>
         </div>
 
-        <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-5 space-y-4">
+        <div className="bg-ink/[0.03] border border-rule rounded-xl p-5 space-y-4">
           {/* Name & Category */}
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Name</p>
-              <p className="text-white font-medium font-display">{formData.name || 'Not set'}</p>
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Name</p>
+              <p className="text-ink font-medium font-display">{formData.name || 'Not set'}</p>
             </div>
             {formData.category && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#7E3BED]/20 border border-[#7E3BED]/30 text-[#A070F0] text-xs font-medium">
+              <span className="px-2.5 py-1 rounded-lg bg-[#0E5A47]/20 border border-[#0E5A47]/30 text-[#0B4A3A] text-xs font-medium">
                 {formData.category}
               </span>
             )}
@@ -681,23 +681,23 @@ function Step3PhotoReview({
 
           {/* Bio */}
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Bio</p>
-            <p className="text-white/80 text-sm leading-relaxed">{formData.bio || 'Not set'}</p>
+            <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Bio</p>
+            <p className="text-ink/80 text-sm leading-relaxed">{formData.bio || 'Not set'}</p>
           </div>
 
           {/* Location & Rate */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Location</p>
-              <div className="flex items-center gap-1.5 text-white text-sm">
-                <MapPin size={12} className="text-white/40" />
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Location</p>
+              <div className="flex items-center gap-1.5 text-ink text-sm">
+                <MapPin size={12} className="text-ink/65" />
                 {formData.location || 'Not set'}
               </div>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Rate</p>
-              <div className="flex items-center gap-1.5 text-white text-sm">
-                <DollarSign size={12} className="text-white/40" />
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Rate</p>
+              <div className="flex items-center gap-1.5 text-ink text-sm">
+                <DollarSign size={12} className="text-ink/65" />
                 {formData.rate || 'Not set'}
               </div>
             </div>
@@ -705,19 +705,19 @@ function Step3PhotoReview({
 
           {/* Skills */}
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/30 mb-1.5">Skills</p>
+            <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-1.5">Skills</p>
             <div className="flex flex-wrap gap-1.5">
               {formData.skills.length > 0 ? (
                 formData.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="px-2 py-0.5 rounded-md bg-[#C6FF34]/10 border border-[#C6FF34]/20 text-[#C6FF34] text-xs"
+                    className="px-2 py-0.5 rounded-md bg-[#A8541F]/10 border border-[#A8541F]/20 text-[#8A4316] text-xs"
                   >
                     {skill}
                   </span>
                 ))
               ) : (
-                <span className="text-white/30 text-sm">No skills added</span>
+                <span className="text-ink/65 text-sm">No skills added</span>
               )}
             </div>
           </div>
@@ -725,18 +725,18 @@ function Step3PhotoReview({
           {/* Portfolio */}
           {formData.portfolio.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-1.5">Portfolio</p>
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-1.5">Portfolio</p>
               <div className="space-y-1.5">
                 {formData.portfolio.map((item, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
-                    <FolderOpen size={12} className="text-white/30 flex-shrink-0" />
-                    <span className="text-white/80 truncate">{item.title || 'Untitled'}</span>
+                    <FolderOpen size={12} className="text-ink/65 flex-shrink-0" />
+                    <span className="text-ink/80 truncate">{item.title || 'Untitled'}</span>
                     {item.url && (
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#C6FF34]/60 hover:text-[#C6FF34] text-xs flex-shrink-0"
+                        className="text-[#8A4316]/60 hover:text-[#8A4316] text-xs flex-shrink-0"
                       >
                         <Globe size={12} />
                       </a>
@@ -774,7 +774,7 @@ function Step3PhotoReview({
         <motion.button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors py-2"
+          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
           whileHover={{ x: -3 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -1064,10 +1064,10 @@ export default function ProfileCreate() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
-          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display mb-2">
             {ownProfile ? 'Edit Your Profile' : 'Create Your Profile'}
           </h1>
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-ink/65">
             {ownProfile ? 'Keep your talent profile up to date' : 'Showcase your talent to the world'}
           </p>
         </motion.div>
@@ -1077,7 +1077,7 @@ export default function ProfileCreate() {
 
         {/* Glass Card */}
         <motion.div
-          className="form-container bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sm:p-8"
+          className="form-container bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}

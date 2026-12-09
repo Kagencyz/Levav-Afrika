@@ -48,17 +48,17 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 const APPLICATIONS_OVER_TIME = [32, 48, 28, 56, 42, 64];
 
 const TOP_JOB_TYPES = [
-  { label: 'Frontend Developer', value: 42, color: '#C6FF34' },
-  { label: 'UI/UX Designer', value: 36, color: '#7E3BED' },
-  { label: 'Data Analyst', value: 28, color: '#3B82F6' },
-  { label: 'Mobile Developer', value: 22, color: '#F59E0B' },
+  { label: 'Frontend Developer', value: 42, color: '#A8541F' },
+  { label: 'UI/UX Designer', value: 36, color: '#0E5A47' },
+  { label: 'Data Analyst', value: 28, color: '#1D4ED8' },
+  { label: 'Mobile Developer', value: 22, color: '#B45309' },
 ];
 
 const APPLICANT_QUALITY = [
-  { label: 'Excellent', value: 18, color: '#C6FF34' },
-  { label: 'Good', value: 35, color: '#7E3BED' },
-  { label: 'Average', value: 32, color: '#3B82F6' },
-  { label: 'Poor', value: 15, color: '#ef4444' },
+  { label: 'Excellent', value: 18, color: '#A8541F' },
+  { label: 'Good', value: 35, color: '#0E5A47' },
+  { label: 'Average', value: 32, color: '#1D4ED8' },
+  { label: 'Poor', value: 15, color: '#B91C1C' },
 ];
 
 /* ───────────────────── KPI Card ───────────────────── */
@@ -74,7 +74,7 @@ function KPICard({
 }: KPICardProps) {
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={index}
     >
@@ -88,7 +88,7 @@ function KPICard({
         {trend !== 'neutral' && trendLabel && (
           <div
             className={`flex items-center gap-1 text-xs font-medium ${
-              trend === 'up' ? 'text-[#C6FF34]' : 'text-[#ef4444]'
+              trend === 'up' ? 'text-[#8A4316]' : 'text-red-800'
             }`}
           >
             {trend === 'up' ? (
@@ -100,9 +100,9 @@ function KPICard({
           </div>
         )}
       </div>
-      <p className="text-[#666666] text-xs uppercase tracking-wider mb-1">{title}</p>
-      <p className="text-white text-3xl font-semibold mb-1">{value}</p>
-      <p className="text-[#666666] text-xs">{subtitle}</p>
+      <p className="text-[#5E584F] text-xs uppercase tracking-wider mb-1">{title}</p>
+      <p className="text-ink text-3xl font-semibold mb-1">{value}</p>
+      <p className="text-[#5E584F] text-xs">{subtitle}</p>
     </motion.div>
   );
 }
@@ -113,7 +113,7 @@ function VerticalBarChart({
   labels,
   title,
   icon: Icon,
-  color = '#C6FF34',
+  color = '#A8541F',
   maxValue,
 }: {
   data: number[];
@@ -127,7 +127,7 @@ function VerticalBarChart({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={4}
       initial="hidden"
@@ -135,13 +135,13 @@ function VerticalBarChart({
     >
       <div className="flex items-center gap-2 mb-6">
         <Icon className="w-5 h-5" style={{ color }} />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="flex items-end gap-3 h-48 mb-4">
         {data.map((val, i) => (
           <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
-            <div className="w-full bg-white/[0.03] rounded-t-lg relative h-40 overflow-hidden">
+            <div className="w-full bg-ink/[0.03] rounded-t-lg relative h-40 overflow-hidden">
               <motion.div
                 className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all"
                 style={{ backgroundColor: color }}
@@ -150,7 +150,7 @@ function VerticalBarChart({
                 transition={{ delay: i * 0.1 + 0.3, duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
               />
               {/* Tooltip on hover */}
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-white/10 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] border border-rule text-ink text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                 {val} applications
               </div>
             </div>
@@ -162,7 +162,7 @@ function VerticalBarChart({
       <div className="flex gap-3">
         {labels.map((label, i) => (
           <div key={i} className="flex-1 text-center">
-            <span className="text-[#666666] text-xs">{label}</span>
+            <span className="text-[#5E584F] text-xs">{label}</span>
           </div>
         ))}
       </div>
@@ -184,25 +184,25 @@ function HorizontalBarChart({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={5}
       initial="hidden"
       animate="visible"
     >
       <div className="flex items-center gap-2 mb-6">
-        <Icon className="w-5 h-5 text-[#7E3BED]" />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <Icon className="w-5 h-5 text-[#0E5A47]" />
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="space-y-4">
         {data.map((item, i) => (
           <div key={i}>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-white text-sm">{item.label}</span>
-              <span className="text-[#666666] text-xs">{item.value} apps</span>
+              <span className="text-ink text-sm">{item.label}</span>
+              <span className="text-[#5E584F] text-xs">{item.value} apps</span>
             </div>
-            <div className="w-full bg-white/[0.04] rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-ink/[0.04] rounded-full h-2.5 overflow-hidden">
               <motion.div
                 className="h-full rounded-full"
                 style={{ backgroundColor: item.color }}
@@ -232,22 +232,22 @@ function DistributionChart({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       variants={fadeUp}
       custom={6}
       initial="hidden"
       animate="visible"
     >
       <div className="flex items-center gap-2 mb-6">
-        <Icon className="w-5 h-5 text-[#3B82F6]" />
-        <h3 className="text-white text-lg font-semibold">{title}</h3>
+        <Icon className="w-5 h-5 text-blue-800" />
+        <h3 className="text-ink text-lg font-semibold">{title}</h3>
       </div>
 
       <div className="flex items-end gap-2 h-40 mb-4">
         {data.map((item, i) => (
           <div
             key={i}
-            className="flex-1 bg-white/[0.03] rounded-t-lg relative group h-full overflow-hidden"
+            className="flex-1 bg-ink/[0.03] rounded-t-lg relative group h-full overflow-hidden"
           >
             <motion.div
               className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all"
@@ -256,7 +256,7 @@ function DistributionChart({
               animate={{ height: `${(item.value / Math.max(...data.map((d) => d.value))) * 100}%` }}
               transition={{ delay: i * 0.1 + 0.3, duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
             />
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-white/10 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] border border-rule text-ink text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
               {item.value} ({Math.round((item.value / total) * 100)}%)
             </div>
           </div>
@@ -268,7 +268,7 @@ function DistributionChart({
         {data.map((item, i) => (
           <div key={i} className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-            <span className="text-[#666666] text-xs">{item.label}</span>
+            <span className="text-[#5E584F] text-xs">{item.label}</span>
           </div>
         ))}
       </div>
@@ -309,7 +309,7 @@ export default function EmployerAnalytics() {
       value: kpiData.timeToHire,
       subtitle: 'Avg from posting to acceptance',
       icon: Clock,
-      color: '#C6FF34',
+      color: '#A8541F',
       trend: 'down' as const,
       trendLabel: '-2 days',
     },
@@ -318,7 +318,7 @@ export default function EmployerAnalytics() {
       value: kpiData.costPerHire,
       subtitle: 'Average recruitment cost',
       icon: Wallet,
-      color: '#7E3BED',
+      color: '#0E5A47',
       trend: 'down' as const,
       trendLabel: '-12%',
     },
@@ -327,7 +327,7 @@ export default function EmployerAnalytics() {
       value: kpiData.applicantsPerJob,
       subtitle: 'Average per posting',
       icon: Users,
-      color: '#3B82F6',
+      color: '#1D4ED8',
       trend: 'up' as const,
       trendLabel: '+18%',
     },
@@ -336,7 +336,7 @@ export default function EmployerAnalytics() {
       value: kpiData.acceptanceRate,
       subtitle: 'Offer acceptance ratio',
       icon: CheckCircle2,
-      color: '#C6FF34',
+      color: '#A8541F',
       trend: 'up' as const,
       trendLabel: '+5%',
     },
@@ -360,24 +360,24 @@ export default function EmployerAnalytics() {
   };
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-paper">
       {/* Header */}
-      <header className="h-16 bg-black/50 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between px-6 sticky top-0 z-30">
+      <header className="h-16 bg-paper/95 backdrop-blur-xl border-b border-rule flex items-center justify-between px-6 sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
-            className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center hover:bg-white/[0.1] transition-all"
+            className="w-9 h-9 rounded-xl bg-ink/[0.05] border border-rule flex items-center justify-center hover:bg-ink/[0.1] transition-all"
           >
-            <ArrowLeft className="w-4 h-4 text-[#A0A0A0]" />
+            <ArrowLeft className="w-4 h-4 text-[#5E584F]" />
           </Link>
           <div>
-            <h1 className="text-white text-sm font-semibold">Hiring Analytics</h1>
-            <p className="text-[#666666] text-xs">Track your recruitment performance</p>
+            <h1 className="text-ink text-sm font-semibold">Hiring Analytics</h1>
+            <p className="text-[#5E584F] text-xs">Track your recruitment performance</p>
           </div>
         </div>
         <button
           onClick={handleExport}
-          className="flex items-center gap-2 bg-[#C6FF34] text-black px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#d4ff5c] transition-all active:scale-95"
+          className="flex items-center gap-2 bg-[#A8541F] text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#8A4316] transition-all active:scale-95"
         >
           <Download className="w-4 h-4" />
           Export Report
@@ -392,8 +392,8 @@ export default function EmployerAnalytics() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
         >
-          <h1 className="text-white text-2xl font-semibold mb-1">Recruitment Overview</h1>
-          <p className="text-[#666666] text-sm">
+          <h1 className="text-ink text-2xl font-semibold mb-1">Recruitment Overview</h1>
+          <p className="text-[#5E584F] text-sm">
             Monitor your hiring pipeline, costs, and candidate quality.
           </p>
         </motion.div>
@@ -417,7 +417,7 @@ export default function EmployerAnalytics() {
             labels={MONTHS}
             title="Applications Over Time"
             icon={BarChart3}
-            color="#C6FF34"
+            color="#A8541F"
           />
           <HorizontalBarChart
             data={TOP_JOB_TYPES}
@@ -435,15 +435,15 @@ export default function EmployerAnalytics() {
           />
           {/* Summary Card */}
           <motion.div
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
             variants={fadeUp}
             custom={7}
             initial="hidden"
             animate="visible"
           >
             <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="w-5 h-5 text-[#C6FF34]" />
-              <h3 className="text-white text-lg font-semibold">Hiring Insights</h3>
+              <TrendingUp className="w-5 h-5 text-[#8A4316]" />
+              <h3 className="text-ink text-lg font-semibold">Hiring Insights</h3>
             </div>
             <div className="space-y-4">
               {[
@@ -454,13 +454,13 @@ export default function EmployerAnalytics() {
               ].map((insight, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl"
+                  className="flex items-center justify-between p-3 bg-ink/[0.02] border border-rule rounded-xl"
                 >
                   <div>
-                    <p className="text-[#666666] text-xs">{insight.label}</p>
-                    <p className="text-white text-sm font-medium">{insight.value}</p>
+                    <p className="text-[#5E584F] text-xs">{insight.label}</p>
+                    <p className="text-ink text-sm font-medium">{insight.value}</p>
                   </div>
-                  <p className="text-[#666666] text-xs">{insight.sub}</p>
+                  <p className="text-[#5E584F] text-xs">{insight.sub}</p>
                 </div>
               ))}
             </div>

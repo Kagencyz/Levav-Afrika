@@ -58,7 +58,7 @@ export default function RouteLoadingBar() {
       aria-hidden="true"
     >
       <div
-        className="h-full bg-[#C6FF34] shadow-[0_0_8px_rgba(198,255,52,0.6)] transition-[width] duration-200 ease-out"
+        className="h-full bg-[#A8541F] shadow-[0_0_8px_rgba(168, 84, 31,0.6)] transition-[width] duration-200 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

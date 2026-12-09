@@ -15,21 +15,21 @@ export default function NotFound() {
         transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
       >
         {/* 404 Icon */}
-        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-6">
-          <AlertCircle className="w-10 h-10 text-[#666666]" />
+        <div className="w-20 h-20 rounded-full bg-ink/5 flex items-center justify-center mx-auto mb-6">
+          <AlertCircle className="w-10 h-10 text-[#5E584F]" />
         </div>
 
         {/* Error Code */}
-        <h1 className="text-6xl font-bold text-[#C6FF34] font-display mb-2">{t('notfound.code')}</h1>
+        <h1 className="text-6xl font-bold text-[#8A4316] font-display mb-2">{t('notfound.code')}</h1>
 
         {/* Title */}
-        <h2 className="text-white text-2xl font-semibold mb-3">{t('notfound.title')}</h2>
+        <h2 className="text-ink text-2xl font-semibold mb-3">{t('notfound.title')}</h2>
 
         {/* Message */}
-        <p className="text-[#666666] mb-2">
+        <p className="text-[#5E584F] mb-2">
           {t('notfound.body')}
         </p>
-        <p className="text-[#444444] text-sm mb-8 font-mono break-all">
+        <p className="text-[#5E584F] text-sm mb-8 font-mono break-all">
           {t('notfound.path', { path: location.pathname })}
         </p>
 
@@ -37,14 +37,14 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
             onClick={() => window.history.back()}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white/[0.05] border border-white/[0.1] text-[#A0A0A0] font-medium rounded-xl hover:bg-white/10 hover:text-white transition-all text-sm"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-ink/[0.05] border border-rule text-[#5E584F] font-medium rounded-xl hover:bg-ink/10 hover:text-ink transition-all text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             {t('notfound.action.back')}
           </button>
           <Link
             to="/"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-colors text-sm"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-colors text-sm"
           >
             <Home className="w-4 h-4" />
             {t('notfound.action.home')}

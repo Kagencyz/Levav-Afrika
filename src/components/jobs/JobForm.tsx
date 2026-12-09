@@ -74,11 +74,11 @@ function Field({ id, label: text, hint, optional, children }: {
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-white">
+      <label htmlFor={id} className="block text-sm font-medium text-ink">
         {text}
-        {optional && <span className="ml-2 font-normal text-white/40">{t('jobs.form.optional')}</span>}
+        {optional && <span className="ml-2 font-normal text-ink/65">{t('jobs.form.optional')}</span>}
       </label>
-      {hint && <p id={`${id}-hint`} className="mt-1 text-sm text-white/50">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="mt-1 text-sm text-ink/65">{hint}</p>}
       <div className="mt-2">{children}</div>
     </div>
   );
@@ -238,8 +238,8 @@ export function JobForm({
         </Field>
       </div>
 
-      <fieldset className="rounded-2xl border border-white/[0.08] p-4">
-        <legend className="px-1 text-sm text-white/50">{t('jobs.form.salary.hint')}</legend>
+      <fieldset className="rounded-2xl border border-rule p-4">
+        <legend className="px-1 text-sm text-ink/65">{t('jobs.form.salary.hint')}</legend>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field id="jf-min" label={t('jobs.form.salaryMin')}>
             <input id="jf-min" type="number" inputMode="numeric" min={0} className={fieldClass} value={values.salaryMin} onChange={set('salaryMin')} />
@@ -256,17 +256,17 @@ export function JobForm({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium text-white">{t('jobs.form.applyMethod')}</legend>
+        <legend className="text-sm font-medium text-ink">{t('jobs.form.applyMethod')}</legend>
         <div className="mt-2 grid gap-2">
           {applyMethods.map((method) => (
-            <label key={method} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/[0.1] px-4 py-2 text-sm text-white/80 has-[:checked]:border-[#C6FF34]">
+            <label key={method} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-rule px-4 py-2 text-sm text-ink/80 has-[:checked]:border-[#A8541F]">
               <input
                 type="radio"
                 name="applyMethod"
                 value={method}
                 checked={values.applyMethod === method}
                 onChange={set('applyMethod')}
-                className="accent-[#C6FF34]"
+                className="accent-[#A8541F]"
               />
               {t(`jobs.form.applyMethod.${method}`)}
             </label>
@@ -290,14 +290,14 @@ export function JobForm({
       </Field>
 
       {mode === 'employer' && (
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.1] p-4 text-sm text-white/80">
-          <input type="checkbox" required checked={values.noFee} onChange={set('noFee')} className="mt-0.5 h-5 w-5 accent-[#C6FF34]" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-rule p-4 text-sm text-ink/80">
+          <input type="checkbox" required checked={values.noFee} onChange={set('noFee')} className="mt-0.5 h-5 w-5 accent-[#A8541F]" />
           {t('jobs.form.noFee')}
         </label>
       )}
 
       {Boolean(error) && (
-        <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">
+        <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
           {errorMessage(error)}
         </p>
       )}

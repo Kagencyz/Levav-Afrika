@@ -31,8 +31,8 @@ export function StarRating({ rating, size = 24, interactive = false, onRate }: S
             >
               <Star
                 size={size}
-                className={filled ? 'text-[#C6FF34]' : 'text-white/20'}
-                fill={filled ? '#C6FF34' : 'transparent'}
+                className={filled ? 'text-[#8A4316]' : 'text-ink/65'}
+                fill={filled ? '#A8541F' : 'transparent'}
               />
             </button>
           );
@@ -42,8 +42,8 @@ export function StarRating({ rating, size = 24, interactive = false, onRate }: S
           <Star
             key={star}
             size={size}
-            className={filled ? 'text-[#C6FF34]' : 'text-white/20'}
-            fill={filled ? '#C6FF34' : 'transparent'}
+            className={filled ? 'text-[#8A4316]' : 'text-ink/65'}
+            fill={filled ? '#A8541F' : 'transparent'}
           />
         );
       })}

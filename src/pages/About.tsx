@@ -54,14 +54,14 @@ export default function About() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[#C6FF34] mb-4">
+            <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[#8A4316] mb-4">
               About Us
             </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-ink mb-6 leading-tight">
               Building Africa&apos;s{' '}
               <span className="gradient-text">Talent Infrastructure</span>
             </h1>
-            <p className="text-base sm:text-lg text-[#A0A0A0] max-w-2xl mx-auto">
+            <p className="text-base sm:text-lg text-[#5E584F] max-w-2xl mx-auto">
               Levav&trade; Talent Afrika is the operating system for African human potential.
               We combine AI-powered matching, verified credentials, and pan-African connectivity
               to transform how talent and opportunity find each other.
@@ -80,8 +80,8 @@ export default function About() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-2xl font-bold text-white mb-6">Our Story</h2>
-            <div className="space-y-4 text-sm sm:text-base text-[#A0A0A0] leading-relaxed">
+            <h2 className="text-2xl font-bold text-ink mb-6">Our Story</h2>
+            <div className="space-y-4 text-sm sm:text-base text-[#5E584F] leading-relaxed">
               <p>
                 Levav&trade; was born from a simple observation: Africa has the world&apos;s youngest,
                 fastest-growing workforce, yet the infrastructure to connect that talent with
@@ -119,11 +119,11 @@ export default function About() {
                 transition={{ delay: i * 0.08, duration: 0.5 }}
               >
                 <GlassCard className="p-6 h-full" glow>
-                  <div className="mb-4 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#C6FF34]/10 text-[#C6FF34]">
+                  <div className="mb-4 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#A8541F]/10 text-[#8A4316]">
                     <val.icon size={20} />
                   </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">{val.title}</h3>
-                  <p className="text-sm text-[#A0A0A0] leading-relaxed">{val.description}</p>
+                  <h3 className="text-lg font-semibold text-ink mb-2">{val.title}</h3>
+                  <p className="text-sm text-[#5E584F] leading-relaxed">{val.description}</p>
                 </GlassCard>
               </motion.div>
             ))}
@@ -149,11 +149,11 @@ export default function About() {
                 transition={{ delay: i * 0.1, duration: 0.5 }}
                 className="text-center"
               >
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center text-xl font-bold text-black mx-auto mb-4">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center text-xl font-bold text-white mx-auto mb-4">
                   {member.initials}
                 </div>
-                <h3 className="text-base font-semibold text-white">{member.name}</h3>
-                <p className="text-xs text-[#A0A0A0]">{member.role}</p>
+                <h3 className="text-base font-semibold text-ink">{member.name}</h3>
+                <p className="text-xs text-[#5E584F]">{member.role}</p>
               </motion.div>
             ))}
           </div>

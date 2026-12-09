@@ -80,14 +80,14 @@ const CATEGORY_ICON: Record<string, React.ReactNode> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Design: 'bg-[#7E3BED]/20 text-[#7E3BED] border-[#7E3BED]/30',
-  Development: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-  Marketing: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
-  Writing: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-  Creative: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
-  Data: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
-  Translation: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-  Operations: 'bg-[#C6FF34]/20 text-[#C6FF34] border-[#C6FF34]/30',
+  Design: 'bg-[#0E5A47]/20 text-[#0E5A47] border-[#0E5A47]/30',
+  Development: 'bg-blue-500/10 text-blue-800 border-blue-500/30',
+  Marketing: 'bg-orange-500/10 text-orange-800 border-orange-500/30',
+  Writing: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30',
+  Creative: 'bg-pink-500/10 text-pink-800 border-pink-500/30',
+  Data: 'bg-cyan-500/10 text-cyan-800 border-cyan-500/30',
+  Translation: 'bg-yellow-500/10 text-yellow-800 border-yellow-500/30',
+  Operations: 'bg-[#A8541F]/20 text-[#8A4316] border-[#A8541F]/30',
 };
 
 /* ═══════════════════════════════════════════
@@ -271,14 +271,14 @@ export default function QuickWork() {
   );
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[#FFFFFF] text-ink">
       {/* ═══════════════════════════════════
           HERO SECTION
           ═══════════════════════════════════ */}
       <section className="relative overflow-hidden pt-16 pb-20 px-4 sm:px-6 lg:px-8">
         {/* Subtle background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-[#C6FF34]/[0.03] blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-[#7E3BED]/[0.04] blur-[100px] pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-[#A8541F]/[0.03] blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-[#0E5A47]/[0.04] blur-[100px] pointer-events-none" />
 
         <div className="max-w-6xl mx-auto relative z-10">
           <motion.div
@@ -287,16 +287,16 @@ export default function QuickWork() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#C6FF34] mb-4 font-body">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A4316] mb-4 font-body">
               <Zap size={14} />
               QuickWork™
             </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-4 leading-tight font-display">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-ink mb-4 leading-tight font-display">
               Capable and available.
               <br />
               <span className="gradient-text">Not idle.</span>
             </h1>
-            <p className="text-base sm:text-lg text-[#A0A0A0] max-w-xl mx-auto leading-relaxed font-body">
+            <p className="text-base sm:text-lg text-[#5E584F] max-w-xl mx-auto leading-relaxed font-body">
               No one with a working mind and a working body should have to wait around for a formal job offer.
               Lend 3 hours, 2 days, or 2 months — get paid and build your reputation through completed work.
             </p>
@@ -309,24 +309,24 @@ export default function QuickWork() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
           >
-            <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
-              <Timer size={18} className="text-[#C6FF34] mb-2" />
-              <p className="text-sm font-semibold text-white font-display mb-0.5">Your time, your terms</p>
-              <p className="text-xs text-[#888888] leading-relaxed font-body">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4">
+              <Timer size={18} className="text-[#8A4316] mb-2" />
+              <p className="text-sm font-semibold text-ink font-display mb-0.5">Your time, your terms</p>
+              <p className="text-xs text-[#5E584F] leading-relaxed font-body">
                 Hours, days, or months — work in whatever block fits your life right now.
               </p>
             </div>
-            <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
-              <Rocket size={18} className="text-[#7E3BED] mb-2" />
-              <p className="text-sm font-semibold text-white font-display mb-0.5">Built for startups too</p>
-              <p className="text-xs text-[#888888] leading-relaxed font-body">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4">
+              <Rocket size={18} className="text-[#0E5A47] mb-2" />
+              <p className="text-sm font-semibold text-ink font-display mb-0.5">Built for startups too</p>
+              <p className="text-xs text-[#5E584F] leading-relaxed font-body">
                 Need expertise for a week, not a headcount? Hire directly — no long hiring cycle.
               </p>
             </div>
-            <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4">
-              <ShieldCheck size={18} className="text-[#C6FF34] mb-2" />
-              <p className="text-sm font-semibold text-white font-display mb-0.5">Build a work record</p>
-              <p className="text-xs text-[#888888] leading-relaxed font-body">
+            <div className="bg-ink/[0.03] border border-rule rounded-2xl p-4">
+              <ShieldCheck size={18} className="text-[#8A4316] mb-2" />
+              <p className="text-sm font-semibold text-ink font-display mb-0.5">Build a work record</p>
+              <p className="text-xs text-[#5E584F] leading-relaxed font-body">
                 Delivering work and receiving reviews builds a record employers can assess.
               </p>
             </div>
@@ -342,9 +342,9 @@ export default function QuickWork() {
             {stats.map((stat, i) => (
               <div
                 key={i}
-                className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-4 sm:p-5 text-center"
+                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-4 sm:p-5 text-center"
               >
-                <div className="flex justify-center mb-2 text-[#C6FF34]">{stat.icon}</div>
+                <div className="flex justify-center mb-2 text-[#8A4316]">{stat.icon}</div>
                 <div className="text-2xl sm:text-3xl font-bold font-display">
                   {stat.value === 4.7 ? (
                     <span className="gradient-text">{stat.value}{stat.suffix}</span>
@@ -352,7 +352,7 @@ export default function QuickWork() {
                     <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                   )}
                 </div>
-                <div className="text-xs text-[#666666] mt-1 font-body">{stat.label}</div>
+                <div className="text-xs text-[#5E584F] mt-1 font-body">{stat.label}</div>
               </div>
             ))}
           </motion.div>
@@ -388,15 +388,15 @@ export default function QuickWork() {
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 font-body ${
                   isActive
-                    ? 'bg-[#C6FF34] text-black'
-                    : 'bg-white/[0.03] border border-white/[0.06] text-[#A0A0A0] hover:text-white hover:bg-white/[0.06]'
+                    ? 'bg-[#A8541F] text-white'
+                    : 'bg-ink/[0.03] border border-rule text-[#5E584F] hover:text-ink hover:bg-ink/[0.06]'
                 }`}
               >
                 {tab.icon}
                 {tab.label}
                 <span
                   className={`ml-1 text-xs px-2 py-0.5 rounded-full ${
-                    isActive ? 'bg-black/20 text-black' : 'bg-white/10 text-[#666666]'
+                    isActive ? 'bg-ink/25 text-white' : 'bg-ink/10 text-[#5E584F]'
                   }`}
                 >
                   {count}
@@ -410,8 +410,8 @@ export default function QuickWork() {
             onClick={() => setActiveTab('post')}
             className={`ml-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 font-body border ${
               activeTab === 'post'
-                ? 'bg-[#7E3BED] text-white border-[#7E3BED]'
-                : 'bg-[#7E3BED]/[0.08] border-[#7E3BED]/30 text-[#A070F0] hover:bg-[#7E3BED]/[0.15]'
+                ? 'bg-[#0E5A47] text-white border-[#0E5A47]'
+                : 'bg-[#0E5A47]/[0.08] border-[#0E5A47]/30 text-[#0B4A3A] hover:bg-[#0E5A47]/[0.15]'
             }`}
           >
             <PlusCircle size={16} />
@@ -430,25 +430,25 @@ export default function QuickWork() {
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
               {/* Search */}
               <div className="relative flex-1">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#666666]" />
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5E584F]" />
                 <StableInput
                   placeholder="Search gigs by title, skill, or employer..."
                   onValueChange={setSearchQuery}
-                  className="w-full pl-10 pr-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                  className="w-full pl-10 pr-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                 />
               </div>
 
               {/* Category filter chips */}
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                <Filter size={16} className="text-[#666666] shrink-0 mt-2.5" />
+                <Filter size={16} className="text-[#5E584F] shrink-0 mt-2.5" />
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setActiveFilter(cat)}
                     className={`shrink-0 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-300 font-body ${
                       activeFilter === cat
-                        ? 'bg-[#C6FF34] text-black'
-                        : 'bg-white/[0.03] border border-white/[0.06] text-[#A0A0A0] hover:text-white hover:bg-white/[0.06]'
+                        ? 'bg-[#A8541F] text-white'
+                        : 'bg-ink/[0.03] border border-rule text-[#5E584F] hover:text-ink hover:bg-ink/[0.06]'
                     }`}
                   >
                     {cat}
@@ -517,8 +517,8 @@ export default function QuickWork() {
                 {/* In-progress section */}
                 {inProgressGigIds.length > 0 && (
                   <div className="mt-8">
-                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2 font-display">
-                      <Clock size={18} className="text-[#C6FF34]" />
+                    <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2 font-display">
+                      <Clock size={18} className="text-[#8A4316]" />
                       In Progress
                     </h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -547,7 +547,7 @@ export default function QuickWork() {
                 action={
                   <button
                     onClick={() => setActiveTab('available')}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-semibold hover:bg-[#d4ff5c] transition-colors font-body"
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-semibold hover:bg-[#8A4316] transition-colors font-body"
                   >
                     <Briefcase size={16} />
                     Browse Gigs
@@ -601,9 +601,9 @@ export default function QuickWork() {
             transition={{ duration: 0.4 }}
             className="max-w-2xl"
           >
-            <div className="mb-6 p-4 bg-[#7E3BED]/[0.08] border border-[#7E3BED]/20 rounded-xl flex items-start gap-3">
-              <Rocket size={18} className="text-[#A070F0] shrink-0 mt-0.5" />
-              <p className="text-sm text-[#D0C0F5] leading-relaxed font-body">
+            <div className="mb-6 p-4 bg-[#0E5A47]/[0.08] border border-[#0E5A47]/20 rounded-xl flex items-start gap-3">
+              <Rocket size={18} className="text-[#0B4A3A] shrink-0 mt-0.5" />
+              <p className="text-sm text-[#0E5A47] leading-relaxed font-body">
                 Need short-term expertise? Post the work — hours, days, or weeks — and Zambia's
                 capable, available talent will apply. No formal hire required to get real work done.
               </p>
@@ -611,39 +611,39 @@ export default function QuickWork() {
 
             <div className="space-y-5">
               <div>
-                <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
-                  Gig Title <span className="text-[#C6FF34]">*</span>
+                <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
+                  Gig Title <span className="text-[#8A4316]">*</span>
                 </label>
                 <StableInput
                   value={postForm.title}
                   onValueChange={(v) => setPostForm((f) => ({ ...f, title: v }))}
                   placeholder="e.g., Redesign our landing page hero section"
-                  className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                  className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
-                  Description <span className="text-[#C6FF34]">*</span>
+                <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
+                  Description <span className="text-[#8A4316]">*</span>
                 </label>
                 <StableTextarea
                   value={postForm.description}
                   onValueChange={(v) => setPostForm((f) => ({ ...f, description: v }))}
                   placeholder="What needs to get done? Be specific about scope, deliverables, and what a great applicant looks like."
                   rows={4}
-                  className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 resize-none transition-colors font-body"
+                  className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 resize-none transition-colors font-body"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                  <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                     Category
                   </label>
                   <StableSelect
                     value={postForm.category}
                     onValueChange={(v) => setPostForm((f) => ({ ...f, category: v }))}
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body appearance-none"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body appearance-none"
                   >
                     {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -651,58 +651,58 @@ export default function QuickWork() {
                   </StableSelect>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                  <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                     Location
                   </label>
                   <StableInput
                     value={postForm.location}
                     onValueChange={(v) => setPostForm((f) => ({ ...f, location: v }))}
                     placeholder="Remote / Lusaka / Ndola..."
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
-                    Budget <span className="text-[#C6FF34]">*</span>
+                  <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
+                    Budget <span className="text-[#8A4316]">*</span>
                   </label>
                   <StableInput
                     value={postForm.budget}
                     onValueChange={(v) => setPostForm((f) => ({ ...f, budget: v }))}
                     placeholder="e.g., ZMW 3,000"
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
-                    Time Needed <span className="text-[#C6FF34]">*</span>
+                  <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
+                    Time Needed <span className="text-[#8A4316]">*</span>
                   </label>
                   <StableInput
                     value={postForm.duration}
                     onValueChange={(v) => setPostForm((f) => ({ ...f, duration: v }))}
                     placeholder="e.g., 3 hours / 2 days / 2 weeks"
-                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                    className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                   Skills Needed
                 </label>
                 <StableInput
                   value={postForm.skills}
                   onValueChange={(v) => setPostForm((f) => ({ ...f, skills: v }))}
                   placeholder="Comma-separated, e.g., Figma, UI Design, Prototyping"
-                  className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                  className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                 />
               </div>
 
               <button
                 onClick={handlePostGig}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3.5 bg-[#7E3BED] text-white rounded-xl text-sm font-semibold hover:bg-[#8E4CFD] transition-all font-body"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3.5 bg-[#0E5A47] text-white rounded-xl text-sm font-semibold hover:bg-[#0E5A47] transition-all font-body"
               >
                 <PlusCircle size={16} />
                 Post Gig
@@ -718,7 +718,7 @@ export default function QuickWork() {
       <AnimatePresence>
         {isApplyModalOpen && selectedGig && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -728,7 +728,7 @@ export default function QuickWork() {
             }}
           >
             <motion.div
-              className="bg-[#111111] border border-white/[0.08] rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
+              className="bg-[#FFFFFF] border border-rule rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
               initial={{ opacity: 0, y: 40, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 40, scale: 0.95 }}
@@ -736,18 +736,18 @@ export default function QuickWork() {
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="p-6 pb-4 border-b border-white/[0.06]">
+              <div className="p-6 pb-4 border-b border-rule">
                 <div className="flex items-start justify-between">
                   <div>
                     <span
                       className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${
-                        CATEGORY_COLORS[selectedGig.category] || 'bg-white/10 text-[#A0A0A0]'
+                        CATEGORY_COLORS[selectedGig.category] || 'bg-ink/10 text-[#5E584F]'
                       }`}
                     >
                       {CATEGORY_ICON[selectedGig.category]}
                       {selectedGig.category}
                     </span>
-                    <h3 className="text-xl font-bold text-white mt-3 font-display">
+                    <h3 className="text-xl font-bold text-ink mt-3 font-display">
                       {selectedGig.title}
                     </h3>
                   </div>
@@ -756,7 +756,7 @@ export default function QuickWork() {
                       setIsApplyModalOpen(false);
                       setSelectedGig(null);
                     }}
-                    className="p-2 rounded-lg bg-white/[0.03] border border-white/[0.06] text-[#666666] hover:text-white hover:bg-white/[0.08] transition-all"
+                    className="p-2 rounded-lg bg-ink/[0.03] border border-rule text-[#5E584F] hover:text-ink hover:bg-ink/[0.08] transition-all"
                   >
                     <X size={18} />
                   </button>
@@ -764,20 +764,20 @@ export default function QuickWork() {
 
                 {/* Gig quick info */}
                 <div className="flex flex-wrap gap-3 mt-4">
-                  <div className="flex items-center gap-1.5 text-sm text-[#A0A0A0]">
-                    <CircleDollarSign size={14} className="text-[#C6FF34]" />
-                    <span className="font-semibold text-white">{selectedGig.budget}</span>
+                  <div className="flex items-center gap-1.5 text-sm text-[#5E584F]">
+                    <CircleDollarSign size={14} className="text-[#8A4316]" />
+                    <span className="font-semibold text-ink">{selectedGig.budget}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-sm text-[#A0A0A0]">
-                    <Clock size={14} className="text-[#7E3BED]" />
+                  <div className="flex items-center gap-1.5 text-sm text-[#5E584F]">
+                    <Clock size={14} className="text-[#0E5A47]" />
                     {selectedGig.duration}
                   </div>
-                  <div className="flex items-center gap-1.5 text-sm text-[#A0A0A0]">
-                    <MapPin size={14} className="text-[#7E3BED]" />
+                  <div className="flex items-center gap-1.5 text-sm text-[#5E584F]">
+                    <MapPin size={14} className="text-[#0E5A47]" />
                     {selectedGig.location}
                   </div>
-                  <div className="flex items-center gap-1.5 text-sm text-[#A0A0A0]">
-                    <Users size={14} className="text-[#7E3BED]" />
+                  <div className="flex items-center gap-1.5 text-sm text-[#5E584F]">
+                    <Users size={14} className="text-[#0E5A47]" />
                     {selectedGig.applicants} applicants
                   </div>
                 </div>
@@ -785,20 +785,20 @@ export default function QuickWork() {
 
               {/* Modal Body */}
               <div className="p-6 space-y-5">
-                <p className="text-sm text-[#A0A0A0] leading-relaxed font-body">
+                <p className="text-sm text-[#5E584F] leading-relaxed font-body">
                   {selectedGig.description}
                 </p>
 
                 {/* Skills */}
                 <div>
-                  <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                  <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                     Required Skills
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {selectedGig.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.06] rounded-lg text-xs text-[#A0A0A0] font-body"
+                        className="px-2.5 py-1 bg-ink/[0.04] border border-rule rounded-lg text-xs text-[#5E584F] font-body"
                       >
                         {skill}
                       </span>
@@ -809,32 +809,32 @@ export default function QuickWork() {
                 {/* Application Form */}
                 <div className="space-y-4 pt-2">
                   <div>
-                    <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
-                      Why are you right for this gig? <span className="text-[#C6FF34]">*</span>
+                    <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
+                      Why are you right for this gig? <span className="text-[#8A4316]">*</span>
                     </label>
                     <StableTextarea
                       placeholder="Tell the client why you're the perfect fit. Mention relevant experience, skills, and your approach to this project..."
                       rows={4}
-                      className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 resize-none transition-colors font-body"
+                      className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 resize-none transition-colors font-body"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                      <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                         Proposed Rate
                       </label>
                       <StableInput
                         placeholder="e.g., ZMW 2,000"
-                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body"
+                        className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-[#666666] uppercase tracking-wider mb-2 block font-body">
+                      <label className="text-xs font-medium text-[#5E584F] uppercase tracking-wider mb-2 block font-body">
                         Availability
                       </label>
                       <StableSelect
-                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm text-white focus:outline-none focus:border-[#C6FF34]/40 transition-colors font-body appearance-none"
+                        className="w-full px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm text-ink focus:outline-none focus:border-[#A8541F]/40 transition-colors font-body appearance-none"
                       >
                         <option value="">Select...</option>
                         <option value="immediate">Immediate</option>
@@ -848,19 +848,19 @@ export default function QuickWork() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-6 pt-4 border-t border-white/[0.06] flex gap-3">
+              <div className="p-6 pt-4 border-t border-rule flex gap-3">
                 <button
                   onClick={() => {
                     setIsApplyModalOpen(false);
                     setSelectedGig(null);
                   }}
-                  className="flex-1 px-4 py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl text-sm font-medium text-[#A0A0A0] hover:text-white hover:bg-white/[0.06] transition-all font-body"
+                  className="flex-1 px-4 py-3 bg-ink/[0.03] border border-rule rounded-xl text-sm font-medium text-[#5E584F] hover:text-ink hover:bg-ink/[0.06] transition-all font-body"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={submitApplication}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#C6FF34] text-black rounded-xl text-sm font-semibold hover:bg-[#d4ff5c] transition-all font-body"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#A8541F] text-white rounded-xl text-sm font-semibold hover:bg-[#8A4316] transition-all font-body"
                 >
                   <Send size={16} />
                   Submit Application
@@ -881,10 +881,10 @@ export default function QuickWork() {
               key={toast.id}
               className={`flex items-center gap-3 px-5 py-3.5 rounded-xl text-sm font-medium shadow-2xl border font-body ${
                 toast.type === 'success'
-                  ? 'bg-[#C6FF34] text-black border-[#C6FF34]'
+                  ? 'bg-[#A8541F] text-white border-[#A8541F]'
                   : toast.type === 'error'
                   ? 'bg-red-500 text-white border-red-500'
-                  : 'bg-[#7E3BED] text-white border-[#7E3BED]'
+                  : 'bg-[#0E5A47] text-white border-[#0E5A47]'
               }`}
               initial={{ opacity: 0, x: 60, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -935,7 +935,7 @@ function GigCard({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 sm:p-6 hover:border-white/[0.12] transition-all duration-300 group relative"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 sm:p-6 hover:border-rule transition-all duration-300 group relative"
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -947,20 +947,20 @@ function GigCard({
         <div className="flex items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${
-              CATEGORY_COLORS[gig.category] || 'bg-white/10 text-[#A0A0A0]'
+              CATEGORY_COLORS[gig.category] || 'bg-ink/10 text-[#5E584F]'
             }`}
           >
             {CATEGORY_ICON[gig.category]}
             {gig.category}
           </span>
           {isFeatured && !isApplied && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg bg-[#C6FF34]/20 text-[#C6FF34] border border-[#C6FF34]/30">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg bg-[#A8541F]/20 text-[#8A4316] border border-[#A8541F]/30">
               <Sparkles size={10} />
               Featured
             </span>
           )}
           {isUrgent && !isApplied && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg bg-red-500/10 text-red-800 border border-red-500/30">
               <Clock size={10} />
               Urgent
             </span>
@@ -974,34 +974,34 @@ function GigCard({
       </div>
 
       {/* Title */}
-      <h3 className="text-lg font-bold text-white mb-2 font-display group-hover:text-[#C6FF34] transition-colors">
+      <h3 className="text-lg font-bold text-ink mb-2 font-display group-hover:text-[#8A4316] transition-colors">
         {gig.title}
       </h3>
 
       {/* Employer + Rating */}
       <div className="flex items-center gap-3 mb-4">
         <div className="flex items-center gap-1.5">
-          <div className="w-6 h-6 rounded-full bg-[#C6FF34]/20 flex items-center justify-center text-[#C6FF34] text-xs font-bold">
+          <div className="w-6 h-6 rounded-full bg-[#A8541F]/20 flex items-center justify-center text-[#8A4316] text-xs font-bold">
             {gig.employer.charAt(0)}
           </div>
-          <span className="text-sm text-[#A0A0A0] font-body">{gig.employer}</span>
+          <span className="text-sm text-[#5E584F] font-body">{gig.employer}</span>
         </div>
         <div className="flex items-center gap-1">
-          <Star size={13} className="text-[#C6FF34]" fill="#C6FF34" />
-          <span className="text-sm text-white font-medium font-body">{gig.employerRating}</span>
+          <Star size={13} className="text-[#8A4316]" fill="#A8541F" />
+          <span className="text-sm text-ink font-medium font-body">{gig.employerRating}</span>
         </div>
       </div>
 
       {/* Budget */}
       <div className="mb-4">
         <div className="flex items-baseline gap-1">
-          <CircleDollarSign size={18} className="text-[#C6FF34]" />
-          <span className="text-2xl font-bold text-white font-display">{gig.budget}</span>
+          <CircleDollarSign size={18} className="text-[#8A4316]" />
+          <span className="text-2xl font-bold text-ink font-display">{gig.budget}</span>
         </div>
       </div>
 
       {/* Meta row */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-[#666666] mb-4 font-body">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-[#5E584F] mb-4 font-body">
         <div className="flex items-center gap-1">
           <Clock size={12} />
           {gig.duration}
@@ -1025,7 +1025,7 @@ function GigCard({
         {gig.skills.map((skill) => (
           <span
             key={skill}
-            className="px-2 py-0.5 bg-white/[0.04] border border-white/[0.06] rounded-md text-[11px] text-[#A0A0A0] font-body"
+            className="px-2 py-0.5 bg-ink/[0.04] border border-rule rounded-md text-[11px] text-[#5E584F] font-body"
           >
             {skill}
           </span>
@@ -1038,19 +1038,19 @@ function GigCard({
           <>
             <button
               onClick={() => onApply(gig)}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-semibold hover:bg-[#d4ff5c] transition-all font-body"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-semibold hover:bg-[#8A4316] transition-all font-body"
             >
               <Send size={14} />
               Apply Now
             </button>
-            <button className="px-3 py-2.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-[#A0A0A0] hover:text-white hover:bg-white/[0.08] transition-all">
+            <button className="px-3 py-2.5 bg-ink/[0.03] border border-rule rounded-xl text-[#5E584F] hover:text-ink hover:bg-ink/[0.08] transition-all">
               <ChevronRight size={16} />
             </button>
           </>
         ) : myStatus === 'applied' ? (
           <button
             onClick={() => onStartGig?.(gig.id)}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#7E3BED] text-white rounded-xl text-sm font-semibold hover:bg-[#8f55f0] transition-all font-body"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0E5A47] text-white rounded-xl text-sm font-semibold hover:bg-[#0B4A3A] transition-all font-body"
           >
             <Zap size={14} />
             Start Gig
@@ -1058,7 +1058,7 @@ function GigCard({
         ) : myStatus === 'in-progress' ? (
           <button
             onClick={() => onMarkComplete?.(gig.id)}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-semibold hover:bg-[#d4ff5c] transition-all font-body"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-semibold hover:bg-[#8A4316] transition-all font-body"
           >
             <CheckCircle2 size={14} />
             Mark as Complete
@@ -1066,18 +1066,18 @@ function GigCard({
         ) : myStatus === 'completed' ? (
           <button
             onClick={() => onRequestReview?.(gig.id)}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#7E3BED] text-white rounded-xl text-sm font-semibold hover:bg-[#8f55f0] transition-all font-body"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0E5A47] text-white rounded-xl text-sm font-semibold hover:bg-[#0B4A3A] transition-all font-body"
           >
             <Star size={14} />
             Request Review
           </button>
         ) : myStatus === 'reviewed' ? (
-          <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-white/[0.03] border border-[#C6FF34]/20 rounded-xl text-sm text-[#C6FF34] font-body">
+          <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-ink/[0.03] border border-[#A8541F]/20 rounded-xl text-sm text-[#8A4316] font-body">
             <CheckCircle2 size={14} />
             Review Received
             {clientRating !== undefined && (
               <span className="flex items-center gap-1 ml-1">
-                <Star size={12} fill="#C6FF34" className="text-[#C6FF34]" />
+                <Star size={12} fill="#A8541F" className="text-[#8A4316]" />
                 {clientRating}
               </span>
             )}
@@ -1093,10 +1093,10 @@ function GigCard({
    ═══════════════════════════════════════════ */
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    applied: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-    'in-progress': 'bg-[#C6FF34]/20 text-[#C6FF34] border-[#C6FF34]/30',
-    completed: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-    reviewed: 'bg-[#7E3BED]/20 text-[#7E3BED] border-[#7E3BED]/30',
+    applied: 'bg-blue-500/10 text-blue-800 border-blue-500/30',
+    'in-progress': 'bg-[#A8541F]/20 text-[#8A4316] border-[#A8541F]/30',
+    completed: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30',
+    reviewed: 'bg-[#0E5A47]/20 text-[#0E5A47] border-[#0E5A47]/30',
   };
 
   const labels: Record<string, string> = {
@@ -1109,7 +1109,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${
-        styles[status] || 'bg-white/10 text-[#A0A0A0]'
+        styles[status] || 'bg-ink/10 text-[#5E584F]'
       }`}
     >
       {status === 'in-progress' && <Clock size={10} />}
@@ -1133,16 +1133,16 @@ interface EmptyStateProps {
 function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-12 text-center"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-12 text-center"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
     >
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-[#666666] mb-4">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-ink/[0.03] border border-rule text-[#5E584F] mb-4">
         {icon}
       </div>
-      <h3 className="text-lg font-semibold text-white mb-2 font-display">{title}</h3>
-      <p className="text-sm text-[#666666] max-w-md mx-auto leading-relaxed font-body">
+      <h3 className="text-lg font-semibold text-ink mb-2 font-display">{title}</h3>
+      <p className="text-sm text-[#5E584F] max-w-md mx-auto leading-relaxed font-body">
         {description}
       </p>
       {action}

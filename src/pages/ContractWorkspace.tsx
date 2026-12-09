@@ -342,23 +342,23 @@ function getStatusColor(status: string) {
     case 'completed':
     case 'paid':
     case 'Completed':
-      return 'bg-[#C6FF34] text-black';
+      return 'bg-[#A8541F] text-white';
     case 'active':
     case 'Active':
-      return 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30';
+      return 'bg-yellow-500/10 text-yellow-800 border border-yellow-500/30';
     case 'Proposed':
     case 'pending':
     default:
-      return 'bg-white/10 text-white/60 border border-white/10';
+      return 'bg-ink/10 text-ink/65 border border-rule';
   }
 }
 
 function getMilestoneBorderColor(status: string) {
   switch (status) {
     case 'paid':
-      return 'border-l-[#C6FF34]';
+      return 'border-l-[#A8541F]';
     case 'completed':
-      return 'border-l-[#C6FF34]/70';
+      return 'border-l-[#A8541F]/70';
     case 'active':
       return 'border-l-yellow-400';
     default:
@@ -369,15 +369,15 @@ function getMilestoneBorderColor(status: string) {
 function getActivityIcon(type: Activity['type']) {
   switch (type) {
     case 'status_change':
-      return <AlertCircle className="h-3.5 w-3.5 text-yellow-400" />;
+      return <AlertCircle className="h-3.5 w-3.5 text-yellow-800" />;
     case 'deliverable':
-      return <FileText className="h-3.5 w-3.5 text-[#C6FF34]" />;
+      return <FileText className="h-3.5 w-3.5 text-[#8A4316]" />;
     case 'payment':
-      return <CircleDollarSign className="h-3.5 w-3.5 text-[#C6FF34]" />;
+      return <CircleDollarSign className="h-3.5 w-3.5 text-[#8A4316]" />;
     case 'message':
-      return <MessageSquare className="h-3.5 w-3.5 text-[#7E3BED]" />;
+      return <MessageSquare className="h-3.5 w-3.5 text-[#0E5A47]" />;
     case 'milestone':
-      return <CheckCircle2 className="h-3.5 w-3.5 text-[#C6FF34]" />;
+      return <CheckCircle2 className="h-3.5 w-3.5 text-[#8A4316]" />;
   }
 }
 
@@ -488,7 +488,7 @@ export default function ContractWorkspace() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" />
+        <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" />
       </div>
     );
   }
@@ -496,8 +496,8 @@ export default function ContractWorkspace() {
   if (!booking) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <AlertCircle className="h-12 w-12 text-white/30" />
-        <p className="text-lg text-white/60">Booking not found</p>
+        <AlertCircle className="h-12 w-12 text-ink/65" />
+        <p className="text-lg text-ink/65">Booking not found</p>
         <button onClick={() => navigate('/dashboard')} className="btn-lime text-sm">
           Back to Dashboard
         </button>
@@ -511,20 +511,20 @@ export default function ContractWorkspace() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-black pb-20">
+    <div className="min-h-screen bg-paper pb-20">
       {/* Header Bar */}
-      <div className="border-b border-white/[0.06] bg-white/[0.02]">
+      <div className="border-b border-rule bg-ink/[0.02]">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate(-1)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/60 transition-colors hover:border-[#C6FF34]/30 hover:text-[#C6FF34]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-rule text-ink/65 transition-colors hover:border-[#A8541F]/30 hover:text-[#8A4316]"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div className="flex-1">
               <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-xl font-semibold text-white sm:text-2xl font-display">
+                <h1 className="text-xl font-semibold text-ink sm:text-2xl font-display">
                   {booking.projectTitle}
                 </h1>
                 <span
@@ -536,7 +536,7 @@ export default function ContractWorkspace() {
                   {booking.status}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-white/50">
+              <p className="mt-1 text-sm text-ink/65">
                 {booking.userRole === 'talent' ? 'You are the talent' : 'You are the employer'} on this project
               </p>
             </div>
@@ -546,22 +546,22 @@ export default function ContractWorkspace() {
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Progress Bar */}
-        <div className="mb-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4 backdrop-blur-xl">
+        <div className="mb-6 rounded-2xl bg-ink/[0.03] border border-rule p-4 backdrop-blur-xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-white/80">Project Progress</span>
-            <span className="text-sm text-[#C6FF34] font-medium">
+            <span className="text-sm font-medium text-ink/80">Project Progress</span>
+            <span className="text-sm text-[#8A4316] font-medium">
               {completedCount}/{booking.milestones.length} milestones completed
             </span>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-white/[0.08]">
+          <div className="h-2.5 w-full rounded-full bg-ink/[0.08]">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#C6FF34] to-[#7E3BED]"
+              className="h-full rounded-full bg-gradient-to-r from-[#A8541F] to-[#0E5A47]"
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
             />
           </div>
-          <p className="mt-2 text-right text-xs text-white/40">{progress}% complete</p>
+          <p className="mt-2 text-right text-xs text-ink/65">{progress}% complete</p>
         </div>
 
         {/* 3-Column Grid */}
@@ -570,14 +570,14 @@ export default function ContractWorkspace() {
           <div className="lg:col-span-3">
             <div className="sticky top-6 space-y-4">
               {/* People Card */}
-              <div className="rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] p-5">
-                <h3 className="text-sm font-medium text-white/40 uppercase tracking-wider mb-4">
+              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+                <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Team
                 </h3>
                 <div className="space-y-4">
                   {/* Talent */}
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#C6FF34] to-[#7E3BED]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#A8541F] to-[#0E5A47]">
                       {booking.talentAvatar ? (
                         <img
                           src={booking.talentAvatar}
@@ -585,24 +585,24 @@ export default function ContractWorkspace() {
                           className="h-10 w-10 rounded-full object-cover"
                         />
                       ) : (
-                        <User className="h-5 w-5 text-white" />
+                        <User className="h-5 w-5 text-ink" />
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-white">{booking.talentName}</p>
-                      <p className="text-xs text-white/40 flex items-center gap-1">
+                      <p className="text-sm font-medium text-ink">{booking.talentName}</p>
+                      <p className="text-xs text-ink/65 flex items-center gap-1">
                         <User className="h-3 w-3" /> Talent
                       </p>
                     </div>
                   </div>
                   {/* Employer */}
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
-                      <Building2 className="h-5 w-5 text-white/60" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/10">
+                      <Building2 className="h-5 w-5 text-ink/65" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-white">{booking.employerName}</p>
-                      <p className="text-xs text-white/40 flex items-center gap-1">
+                      <p className="text-sm font-medium text-ink">{booking.employerName}</p>
+                      <p className="text-xs text-ink/65 flex items-center gap-1">
                         <Building2 className="h-3 w-3" /> Employer
                       </p>
                     </div>
@@ -611,52 +611,52 @@ export default function ContractWorkspace() {
               </div>
 
               {/* Budget Card */}
-              <div className="rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] p-5">
-                <h3 className="text-sm font-medium text-white/40 uppercase tracking-wider mb-4">
+              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+                <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Budget
                 </h3>
-                <p className="text-3xl font-bold text-[#C6FF34] font-display">
+                <p className="text-3xl font-bold text-[#8A4316] font-display">
                   ₪{booking.totalBudget.toLocaleString()}
                 </p>
-                <p className="mt-1 text-xs text-white/40">Total project budget</p>
+                <p className="mt-1 text-xs text-ink/65">Total project budget</p>
               </div>
 
               {/* Timeline Card */}
-              <div className="rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] p-5">
-                <h3 className="text-sm font-medium text-white/40 uppercase tracking-wider mb-4">
+              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
+                <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider mb-4">
                   Timeline
                 </h3>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <Calendar className="h-4 w-4 text-[#C6FF34]" />
+                    <Calendar className="h-4 w-4 text-[#8A4316]" />
                     <div>
-                      <p className="text-xs text-white/40">Start Date</p>
-                      <p className="text-sm text-white">{formatDate(booking.startDate)}</p>
+                      <p className="text-xs text-ink/65">Start Date</p>
+                      <p className="text-sm text-ink">{formatDate(booking.startDate)}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Calendar className="h-4 w-4 text-[#7E3BED]" />
+                    <Calendar className="h-4 w-4 text-[#0E5A47]" />
                     <div>
-                      <p className="text-xs text-white/40">End Date</p>
-                      <p className="text-sm text-white">{formatDate(booking.endDate)}</p>
+                      <p className="text-xs text-ink/65">End Date</p>
+                      <p className="text-sm text-ink">{formatDate(booking.endDate)}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Terms — Collapsible */}
-              <div className="rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] p-5">
+              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-5">
                 <button
                   onClick={() => setTermsOpen(!termsOpen)}
                   className="flex w-full items-center justify-between text-left"
                 >
-                  <h3 className="text-sm font-medium text-white/40 uppercase tracking-wider">
+                  <h3 className="text-sm font-medium text-ink/65 uppercase tracking-wider">
                     Terms
                   </h3>
                   {termsOpen ? (
-                    <ChevronUp className="h-4 w-4 text-white/40" />
+                    <ChevronUp className="h-4 w-4 text-ink/65" />
                   ) : (
-                    <ChevronDown className="h-4 w-4 text-white/40" />
+                    <ChevronDown className="h-4 w-4 text-ink/65" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -668,7 +668,7 @@ export default function ContractWorkspace() {
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <p className="mt-3 text-xs leading-relaxed text-white/50">
+                      <p className="mt-3 text-xs leading-relaxed text-ink/65">
                         {booking.terms}
                       </p>
                     </motion.div>
@@ -681,8 +681,8 @@ export default function ContractWorkspace() {
           {/* ─── CENTER COLUMN: Milestones ─── */}
           <div className="lg:col-span-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white font-display">Milestones</h2>
-              <span className="text-xs text-white/40">{booking.milestones.length} total</span>
+              <h2 className="text-lg font-semibold text-ink font-display">Milestones</h2>
+              <span className="text-xs text-ink/65">{booking.milestones.length} total</span>
             </div>
 
             <div className="space-y-4">
@@ -698,7 +698,7 @@ export default function ContractWorkspace() {
                       ease: [0.19, 1, 0.22, 1],
                     }}
                     className={cn(
-                      'rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] border-l-4 p-5 transition-all hover:bg-white/[0.05]',
+                      'rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule border-l-4 p-5 transition-all hover:bg-ink/[0.05]',
                       getMilestoneBorderColor(milestone.status)
                     )}
                   >
@@ -706,39 +706,39 @@ export default function ContractWorkspace() {
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-medium text-white">{milestone.name}</h3>
+                          <h3 className="font-medium text-ink">{milestone.name}</h3>
                           <span
                             className={cn(
                               'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize',
                               milestone.status === 'paid'
-                                ? 'bg-[#C6FF34] text-black'
+                                ? 'bg-[#A8541F] text-white'
                                 : milestone.status === 'completed'
-                                  ? 'bg-[#C6FF34]/20 text-[#C6FF34]'
+                                  ? 'bg-[#A8541F]/20 text-[#8A4316]'
                                   : milestone.status === 'active'
-                                    ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-                                    : 'bg-white/10 text-white/50'
+                                    ? 'bg-yellow-500/10 text-yellow-800 border border-yellow-500/30'
+                                    : 'bg-ink/10 text-ink/65'
                             )}
                           >
                             {milestone.status}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm text-white/50">{milestone.description}</p>
+                        <p className="mt-1 text-sm text-ink/65">{milestone.description}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-lg font-semibold text-[#C6FF34] font-display">
+                        <p className="text-lg font-semibold text-[#8A4316] font-display">
                           ₪{milestone.paymentAmount.toLocaleString()}
                         </p>
                       </div>
                     </div>
 
                     {/* Due Date & Deliverables */}
-                    <div className="mt-3 flex items-center gap-4 flex-wrap text-xs text-white/40">
+                    <div className="mt-3 flex items-center gap-4 flex-wrap text-xs text-ink/65">
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         Due {formatDate(milestone.dueDate)}
                       </span>
                       {milestone.completedAt && (
-                        <span className="flex items-center gap-1 text-[#C6FF34]">
+                        <span className="flex items-center gap-1 text-[#8A4316]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Completed {formatDate(milestone.completedAt)}
                         </span>
@@ -752,11 +752,11 @@ export default function ContractWorkspace() {
                           <a
                             key={del.id}
                             href={del.fileUrl}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] px-3 py-1.5 text-xs text-white/70 transition-colors hover:border-[#C6FF34]/30 hover:text-white"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.05] border border-rule px-3 py-1.5 text-xs text-ink/70 transition-colors hover:border-[#A8541F]/30 hover:text-ink"
                           >
-                            <FileText className="h-3.5 w-3.5 text-[#C6FF34]" />
+                            <FileText className="h-3.5 w-3.5 text-[#8A4316]" />
                             {del.name}
-                            <Download className="h-3 w-3 text-white/30" />
+                            <Download className="h-3 w-3 text-ink/65" />
                           </a>
                         ))}
                       </div>
@@ -769,7 +769,7 @@ export default function ContractWorkspace() {
                           {milestone.status === 'active' && (
                             <button
                               onClick={() => updateMilestoneStatus(milestone.id, 'completed')}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#C6FF34] px-4 py-2 text-xs font-semibold text-black transition-all hover:bg-[#d4ff5c] hover:shadow-[0_4px_24px_rgba(198,255,52,0.3)]"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#A8541F] px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-[#8A4316] hover:shadow-[0_4px_24px_rgba(168, 84, 31,0.3)]"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               Mark Complete
@@ -778,7 +778,7 @@ export default function ContractWorkspace() {
                           {milestone.status === 'completed' && (
                             <button
                               onClick={() => updateMilestoneStatus(milestone.id, 'paid')}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#7E3BED] px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-[#6a2fd4] hover:shadow-[0_4px_24px_rgba(126,59,237,0.3)]"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#0E5A47] px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-[#0E5A47] hover:shadow-[0_4px_24px_rgba(14, 90, 71,0.3)]"
                             >
                               <CircleDollarSign className="h-3.5 w-3.5" />
                               Release Payment
@@ -789,7 +789,7 @@ export default function ContractWorkspace() {
                         <>
                           {milestone.status === 'active' && (
                             <>
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 border border-white/10 px-4 py-2 text-xs font-semibold text-white transition-all hover:border-[#C6FF34]/30 hover:bg-white/[0.08]">
+                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink/10 border border-rule px-4 py-2 text-xs font-semibold text-ink transition-all hover:border-[#A8541F]/30 hover:bg-ink/[0.08]">
                                 <Upload className="h-3.5 w-3.5" />
                                 Submit Deliverable
                                 <input
@@ -853,7 +853,7 @@ export default function ContractWorkspace() {
                                   };
                                   setBooking(updatedBooking);
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-[#C6FF34] px-4 py-2 text-xs font-semibold text-black transition-all hover:bg-[#d4ff5c] hover:shadow-[0_4px_24px_rgba(198,255,52,0.3)]"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#A8541F] px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-[#8A4316] hover:shadow-[0_4px_24px_rgba(168, 84, 31,0.3)]"
                               >
                                 <Send className="h-3.5 w-3.5" />
                                 Request Review
@@ -861,7 +861,7 @@ export default function ContractWorkspace() {
                             </>
                           )}
                           {milestone.status === 'pending' && (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-white/30">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-ink/65">
                               <Circle className="h-3.5 w-3.5" />
                               Awaiting start
                             </span>
@@ -879,14 +879,14 @@ export default function ContractWorkspace() {
           <div className="lg:col-span-3">
             <div className="sticky top-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white font-display">Activity</h2>
-                <span className="text-xs text-white/40">{booking.activities.length} entries</span>
+                <h2 className="text-lg font-semibold text-ink font-display">Activity</h2>
+                <span className="text-xs text-ink/65">{booking.activities.length} entries</span>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] p-4">
+              <div className="rounded-2xl bg-ink/[0.03] backdrop-blur-xl border border-rule p-4">
                 <div className="relative">
                   {/* Timeline line */}
-                  <div className="absolute left-[18px] top-2 bottom-2 w-px bg-white/[0.08]" />
+                  <div className="absolute left-[18px] top-2 bottom-2 w-px bg-ink/[0.08]" />
 
                   <div className="space-y-0">
                     <AnimatePresence>
@@ -903,16 +903,16 @@ export default function ContractWorkspace() {
                           className="relative flex gap-3 pb-5 last:pb-0"
                         >
                           {/* Timeline dot */}
-                          <div className="relative z-10 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] border border-white/[0.08]">
+                          <div className="relative z-10 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/[0.06] border border-rule">
                             {getActivityIcon(activity.type)}
                           </div>
 
                           {/* Content */}
                           <div className="min-w-0 flex-1 pt-0.5">
-                            <p className="text-sm text-white/70 leading-snug">
+                            <p className="text-sm text-ink/70 leading-snug">
                               {activity.text}
                             </p>
-                            <div className="mt-1 flex items-center gap-2 text-xs text-white/30">
+                            <div className="mt-1 flex items-center gap-2 text-xs text-ink/65">
                               <span>{activity.actor}</span>
                               <span>&middot;</span>
                               <span>{formatRelativeTime(activity.timestamp)}</span>

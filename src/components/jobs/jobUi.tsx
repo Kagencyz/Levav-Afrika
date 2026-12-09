@@ -47,11 +47,11 @@ export function locationLabel(job: { city: string | null; province: string | nul
 }
 
 export const fieldClass =
-  'w-full rounded-xl border border-white/[0.12] bg-white/[0.04] px-4 py-3 text-base text-white placeholder:text-white/30 outline-none transition-colors focus:border-[#C6FF34] focus-visible:ring-2 focus-visible:ring-[#C6FF34]/30';
+  'w-full rounded-xl border border-rule bg-ink/[0.04] px-4 py-3 text-base text-ink placeholder:text-ink/65 outline-none transition-colors focus:border-[#A8541F] focus-visible:ring-2 focus-visible:ring-[#A8541F]/30';
 export const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#C6FF34] px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#d4ff66] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF34] focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#A8541F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50';
 export const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF34] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink/[0.14] bg-ink/[0.04] px-4 py-2.5 text-sm font-medium text-ink/80 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Chip({
   active,
@@ -68,10 +68,10 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-10 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF34]',
+        'min-h-10 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
         active
-          ? 'border-[#C6FF34] bg-[#C6FF34] font-medium text-black'
-          : 'border-white/[0.12] bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white',
+          ? 'border-[#A8541F] bg-[#A8541F] font-medium text-white'
+          : 'border-rule bg-ink/[0.04] text-ink/70 hover:bg-ink/[0.08] hover:text-ink',
       )}
     >
       {children}
@@ -107,53 +107,53 @@ export function JobCard({ job, featured = false }: { job: JobCardData; featured?
     <Link
       to={`/jobs/${job.id}`}
       className={cn(
-        'group block rounded-2xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF34]',
+        'group block rounded-2xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
         featured
-          ? 'border-[#C6FF34]/40 bg-[#C6FF34]/[0.04] hover:border-[#C6FF34]/70'
-          : 'border-white/[0.08] bg-white/[0.02] hover:border-white/[0.2] hover:bg-white/[0.04]',
+          ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04] hover:border-[#A8541F]/70'
+          : 'border-rule bg-ink/[0.02] hover:border-ink/[0.2] hover:bg-ink/[0.04]',
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {featured && (
-            <span className="mb-2 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[#C6FF34]">
+            <span className="mb-2 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[#8A4316]">
               <Star size={12} aria-hidden="true" /> {t('jobs.search.featured')}
             </span>
           )}
-          <h3 className="font-display text-lg leading-snug text-white group-hover:text-[#C6FF34]">{job.title}</h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/60">
+          <h3 className="font-display text-lg leading-snug text-ink group-hover:text-[#8A4316]">{job.title}</h3>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/65">
             <span className="inline-flex items-center gap-1">
               <Building2 size={14} aria-hidden="true" /> {job.employerName}
             </span>
             {job.employerVerified && (
-              <span className="inline-flex items-center gap-1 text-[#C6FF34]">
+              <span className="inline-flex items-center gap-1 text-[#8A4316]">
                 <BadgeCheck size={14} aria-hidden="true" /> {t('jobs.card.verified')}
               </span>
             )}
             {job.source === 'curated' && job.sourceName && (
-              <span className="text-white/40">{t('jobs.card.curated', { source: job.sourceName })}</span>
+              <span className="text-ink/65">{t('jobs.card.curated', { source: job.sourceName })}</span>
             )}
           </p>
         </div>
       </div>
 
-      <p className="mt-3 text-base font-medium text-white/90">
-        {salary ?? <span className="font-normal text-white/40">{t('jobs.card.salary.notStated')}</span>}
+      <p className="mt-3 text-base font-medium text-ink/90">
+        {salary ?? <span className="font-normal text-ink/65">{t('jobs.card.salary.notStated')}</span>}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2 text-xs text-white/60">
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1">
+      <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink/65">
+        <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-2.5 py-1">
           <MapPin size={12} aria-hidden="true" /> {locationLabel(job)}
         </span>
-        <span className="rounded-full bg-white/[0.06] px-2.5 py-1">{label('jobs.workMode', job.workMode)}</span>
-        <span className="rounded-full bg-white/[0.06] px-2.5 py-1">{label('jobs.type', job.employmentType)}</span>
-        <span className="rounded-full bg-white/[0.06] px-2.5 py-1">{label('jobs.seniority', job.seniority)}</span>
+        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.workMode', job.workMode)}</span>
+        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.type', job.employmentType)}</span>
+        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.seniority', job.seniority)}</span>
         {job.applyMethod === 'levav' && (
-          <span className="rounded-full border border-[#C6FF34]/30 px-2.5 py-1 text-[#C6FF34]">{t('jobs.card.applyOnLevav')}</span>
+          <span className="rounded-full border border-[#A8541F]/30 px-2.5 py-1 text-[#8A4316]">{t('jobs.card.applyOnLevav')}</span>
         )}
       </div>
 
-      <p className="mt-3 text-xs text-white/40">
+      <p className="mt-3 text-xs text-ink/65">
         {postedLabel(job.publishedAt)}
         {job.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(job.closesAt) })}` : ''}
       </p>
@@ -163,7 +163,7 @@ export function JobCard({ job, featured = false }: { job: JobCardData; featured?
 
 export function PageShell({ children, narrow = false }: { children: React.ReactNode; narrow?: boolean }) {
   return (
-    <main className="min-h-screen bg-black pb-24 pt-24 sm:pt-28">
+    <main className="min-h-screen bg-paper pb-24 pt-24 sm:pt-28">
       <div className={cn('mx-auto px-4 sm:px-6', narrow ? 'max-w-3xl' : 'max-w-5xl')}>{children}</div>
     </main>
   );
@@ -179,9 +179,9 @@ export function StateMessage({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] px-6 py-14 text-center">
-      <p className="font-display text-xl text-white">{title}</p>
-      {body && <p className="mx-auto mt-2 max-w-md text-sm text-white/50">{body}</p>}
+    <div className="rounded-2xl border border-rule bg-ink/[0.02] px-6 py-14 text-center">
+      <p className="font-display text-xl text-ink">{title}</p>
+      {body && <p className="mx-auto mt-2 max-w-md text-sm text-ink/65">{body}</p>}
       {action && <div className="mt-6 flex justify-center">{action}</div>}
     </div>
   );

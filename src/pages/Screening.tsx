@@ -137,12 +137,12 @@ const slideUp = {
 
 /* ───────────────────── Input Style Classes ───────────────────── */
 const inputBaseClass =
-  "w-full px-4 py-3 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm";
+  "w-full px-4 py-3 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm";
 
 const selectBaseClass =
-  "w-full px-4 py-3 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm appearance-none cursor-pointer";
+  "w-full px-4 py-3 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm appearance-none cursor-pointer";
 
-const labelBaseClass = "block text-white/70 text-sm font-medium mb-2";
+const labelBaseClass = "block text-ink/70 text-sm font-medium mb-2";
 
 /* ───────────────────── localStorage Helpers ───────────────────── */
 function loadCriteria(): ScreeningCriteria {
@@ -325,15 +325,15 @@ function calculateScreeningMatch(talent: Talent, criteria: ScreeningCriteria): n
 
 /* ───────────────────── Score Color Helpers ───────────────────── */
 function getScoreColor(score: number): string {
-  if (score >= 80) return "#C6FF34";
-  if (score >= 60) return "#7E3BED";
-  return "#666666";
+  if (score >= 80) return "#A8541F";
+  if (score >= 60) return "#0E5A47";
+  return "#5E584F";
 }
 
 function getScoreRingColor(score: number): string {
-  if (score >= 80) return "stroke-[#C6FF34]";
-  if (score >= 60) return "stroke-[#7E3BED]";
-  return "stroke-[#666666]";
+  if (score >= 80) return "stroke-[#A8541F]";
+  if (score >= 60) return "stroke-[#0E5A47]";
+  return "stroke-[#5E584F]";
 }
 
 function getScoreLabel(score: number): string {
@@ -357,7 +357,7 @@ function CircularScore({ score, size = 56 }: { score: number; size?: number }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="rgba(20, 18, 15,0.06)"
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -426,14 +426,14 @@ function SkillsTagInput({
     <div className="space-y-3">
       {/* Tag Input Field */}
       <div
-        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 focus-within:border-[#C6FF34] focus-within:ring-2 focus-within:ring-[#C6FF34]/20 transition-all cursor-text"
+        className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-2.5 focus-within:border-[#A8541F] focus-within:ring-2 focus-within:ring-[#A8541F]/20 transition-all cursor-text"
         onClick={() => setIsOpen(true)}
       >
         <div className="flex flex-wrap gap-2">
           {skills.map((skill, i) => (
             <span
               key={i}
-              className="bg-[#C6FF34]/15 text-[#C6FF34] text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1"
+              className="bg-[#A8541F]/15 text-[#8A4316] text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1"
             >
               {skill}
               <button
@@ -442,7 +442,7 @@ function SkillsTagInput({
                   e.stopPropagation();
                   removeSkill(i);
                 }}
-                className="hover:text-white transition-colors"
+                className="hover:text-ink transition-colors"
               >
                 <X size={12} />
               </button>
@@ -454,7 +454,7 @@ function SkillsTagInput({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={skills.length === 0 ? "Type skill & press Enter..." : ""}
-            className="bg-transparent text-white placeholder:text-white/30 text-sm outline-none min-w-[120px] flex-1 py-1"
+            className="bg-transparent text-ink placeholder:text-ink/65 text-sm outline-none min-w-[120px] flex-1 py-1"
           />
         </div>
       </div>
@@ -464,7 +464,7 @@ function SkillsTagInput({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="text-white/40 text-xs hover:text-[#C6FF34] transition-colors flex items-center gap-1 mb-2"
+          className="text-ink/65 text-xs hover:text-[#8A4316] transition-colors flex items-center gap-1 mb-2"
         >
           {isOpen ? "Hide" : "Show"} suggested skills
           <span
@@ -500,8 +500,8 @@ function SkillsTagInput({
                       onClick={() => togglePresetSkill(skill)}
                       className={`py-1.5 px-2.5 rounded-lg text-xs font-medium border transition-all duration-200 ${
                         isSelected
-                          ? "border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]"
-                          : "border-white/[0.1] text-white/50 hover:border-white/[0.2] hover:text-white/80"
+                          ? "border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]"
+                          : "border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink/80"
                       }`}
                       whileTap={{ scale: 0.95 }}
                     >
@@ -545,8 +545,8 @@ function CategoryMultiSelect({
             onClick={() => toggle(cat)}
             className={`py-2 px-3.5 rounded-xl text-sm font-medium border transition-all duration-200 ${
               isSelected
-                ? "border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]"
-                : "border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white"
+                ? "border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]"
+                : "border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink"
             }`}
             whileTap={{ scale: 0.96 }}
           >
@@ -575,7 +575,7 @@ function TalentPreviewCard({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 hover:border-white/[0.12] hover:bg-white/[0.05] transition-all group"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-5 hover:border-rule hover:bg-ink/[0.05] transition-all group"
       variants={fadeUp}
       initial="hidden"
       animate="visible"
@@ -584,7 +584,7 @@ function TalentPreviewCard({
     >
       <div className="flex items-start gap-4">
         {/* Avatar */}
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#C6FF34]/30 to-[#7E3BED]/30 flex items-center justify-center text-white text-sm font-bold border border-white/[0.08] flex-shrink-0">
+        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#A8541F]/30 to-[#0E5A47]/30 flex items-center justify-center text-ink text-sm font-bold border border-rule flex-shrink-0">
           {initials}
         </div>
 
@@ -592,24 +592,24 @@ function TalentPreviewCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-white font-semibold text-sm group-hover:text-[#C6FF34] transition-colors">
+              <h3 className="text-ink font-semibold text-sm group-hover:text-[#8A4316] transition-colors">
                 {talent.name}
               </h3>
-              <p className="text-white/40 text-xs">{talent.role}</p>
+              <p className="text-ink/65 text-xs">{talent.role}</p>
             </div>
             <CircularScore score={matchPercent} size={48} />
           </div>
 
           {/* Meta */}
-          <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-white/40">
+          <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-ink/65">
             <span className="flex items-center gap-1">
-              <MapPin size={11} className="text-white/30" />
+              <MapPin size={11} className="text-ink/65" />
               {talent.location}
             </span>
             {talent.availability && (
               <>
-                <span className="text-white/20">&#8226;</span>
-                <span className="flex items-center gap-1 text-emerald-400">
+                <span className="text-ink/65">&#8226;</span>
+                <span className="flex items-center gap-1 text-emerald-800">
                   <CheckCircle2 size={11} />
                   Available
                 </span>
@@ -623,13 +623,13 @@ function TalentPreviewCard({
               {talent.skills.slice(0, 4).map((skill, i) => (
                 <span
                   key={skill}
-                  className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.05] text-white/50"
+                  className="text-[10px] px-2 py-0.5 rounded-md bg-ink/[0.05] text-ink/65"
                 >
                   {skill}
                 </span>
               ))}
               {talent.skills.length > 4 && (
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/[0.05] text-white/30">
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-ink/[0.05] text-ink/65">
                   +{talent.skills.length - 4}
                 </span>
               )}
@@ -692,21 +692,21 @@ export default function Screening() {
   }, []);
 
   return (
-    <main className="bg-black min-h-screen">
+    <main className="bg-paper min-h-screen">
       {/* ─── Hero Header ─── */}
       <section className="relative pt-28 pb-12 overflow-hidden">
         <div
           className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full opacity-[0.06]"
           style={{
             background:
-              "radial-gradient(circle, #C6FF34 0%, transparent 70%)",
+              "radial-gradient(circle, #A8541F 0%, transparent 70%)",
           }}
         />
         <div
           className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
           style={{
             background:
-              "radial-gradient(circle, #7E3BED 0%, transparent 70%)",
+              "radial-gradient(circle, #0E5A47 0%, transparent 70%)",
           }}
         />
 
@@ -720,7 +720,7 @@ export default function Screening() {
           >
             <Link
               to="/employer/jobs"
-              className="text-[#A0A0A0] text-sm hover:text-[#C6FF34] transition-colors flex items-center gap-1.5"
+              className="text-[#5E584F] text-sm hover:text-[#8A4316] transition-colors flex items-center gap-1.5"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Jobs
@@ -729,20 +729,20 @@ export default function Screening() {
 
           {/* Badge */}
           <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 mb-6"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <Filter className="w-4 h-4 text-[#C6FF34]" />
-            <span className="text-[#C6FF34] text-sm font-medium">
+            <Filter className="w-4 h-4 text-[#8A4316]" />
+            <span className="text-[#8A4316] text-sm font-medium">
               Auto-Screening
             </span>
           </motion.div>
 
           {/* Heading */}
           <motion.h1
-            className="font-display text-4xl sm:text-5xl text-white leading-[1.05] mb-4"
+            className="font-display text-4xl sm:text-5xl text-ink leading-[1.05] mb-4"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
@@ -756,7 +756,7 @@ export default function Screening() {
 
           {/* Subtitle */}
           <motion.p
-            className="text-white/50 text-lg max-w-2xl"
+            className="text-ink/65 text-lg max-w-2xl"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
@@ -779,20 +779,20 @@ export default function Screening() {
             <div className="lg:col-span-3 space-y-6">
               {/* Section 1: Criteria Builder */}
               <motion.div
-                className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2, ease: [0.19, 1, 0.22, 1] }}
               >
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-                    <Target size={18} className="text-[#C6FF34]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+                    <Target size={18} className="text-[#8A4316]" />
                   </div>
                   <div>
-                    <h2 className="text-white text-lg font-semibold">
+                    <h2 className="text-ink text-lg font-semibold">
                       Criteria Builder
                     </h2>
-                    <p className="text-white/40 text-xs">
+                    <p className="text-ink/65 text-xs">
                       Define what makes a candidate qualified
                     </p>
                   </div>
@@ -823,13 +823,13 @@ export default function Screening() {
                           <option
                             key={opt.value}
                             value={opt.value}
-                            className="bg-[#0A0A0A] text-white"
+                            className="bg-[#FFFFFF] text-ink"
                           >
                             {opt.label}
                           </option>
                         ))}
                       </select>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
                         <svg
                           width="12"
                           height="8"
@@ -854,7 +854,7 @@ export default function Screening() {
                     <div className="relative">
                       <Globe
                         size={16}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none"
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none"
                       />
                       <select
                         value={criteria.location}
@@ -867,13 +867,13 @@ export default function Screening() {
                           <option
                             key={c.value}
                             value={c.value}
-                            className="bg-[#0A0A0A] text-white"
+                            className="bg-[#FFFFFF] text-ink"
                           >
                             {c.label}
                           </option>
                         ))}
                       </select>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
                         <svg
                           width="12"
                           height="8"
@@ -902,29 +902,29 @@ export default function Screening() {
                   </div>
 
                   {/* Availability Toggle */}
-                  <div className="flex items-center justify-between py-2 px-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
+                  <div className="flex items-center justify-between py-2 px-4 bg-ink/[0.02] border border-rule rounded-xl">
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                           criteria.availability
                             ? "bg-emerald-500/15"
-                            : "bg-white/5"
+                            : "bg-ink/5"
                         }`}
                       >
                         <Users
                           size={16}
                           className={
                             criteria.availability
-                              ? "text-emerald-400"
-                              : "text-white/30"
+                              ? "text-emerald-800"
+                              : "text-ink/65"
                           }
                         />
                       </div>
                       <div>
-                        <p className="text-white text-sm font-medium">
+                        <p className="text-ink text-sm font-medium">
                           Available for hire
                         </p>
-                        <p className="text-white/30 text-xs">
+                        <p className="text-ink/65 text-xs">
                           Only show candidates open to work
                         </p>
                       </div>
@@ -939,12 +939,12 @@ export default function Screening() {
                       {criteria.availability ? (
                         <ToggleRight
                           size={36}
-                          className="text-[#C6FF34]"
+                          className="text-[#8A4316]"
                         />
                       ) : (
                         <ToggleLeft
                           size={36}
-                          className="text-white/20"
+                          className="text-ink/65"
                         />
                       )}
                     </button>
@@ -965,13 +965,13 @@ export default function Screening() {
                           <option
                             key={l.value}
                             value={l.value}
-                            className="bg-[#0A0A0A] text-white"
+                            className="bg-[#FFFFFF] text-ink"
                           >
                             {l.label}
                           </option>
                         ))}
                       </select>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
                         <svg
                           width="12"
                           height="8"
@@ -994,45 +994,45 @@ export default function Screening() {
 
               {/* Section 3: Save & Apply */}
               <motion.div
-                className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4, ease: [0.19, 1, 0.22, 1] }}
               >
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#7E3BED]/15 flex items-center justify-center">
-                    <Save size={18} className="text-[#7E3BED]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/15 flex items-center justify-center">
+                    <Save size={18} className="text-[#0E5A47]" />
                   </div>
                   <div>
-                    <h2 className="text-white text-lg font-semibold">
+                    <h2 className="text-ink text-lg font-semibold">
                       Save &amp; Apply
                     </h2>
-                    <p className="text-white/40 text-xs">
+                    <p className="text-ink/65 text-xs">
                       Store criteria and apply to job postings
                     </p>
                   </div>
                 </div>
 
                 {/* Apply to All Toggle */}
-                <div className="flex items-center justify-between py-3 px-4 bg-white/[0.02] border border-white/[0.06] rounded-xl mb-5">
+                <div className="flex items-center justify-between py-3 px-4 bg-ink/[0.02] border border-rule rounded-xl mb-5">
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                        applyToAll ? "bg-[#C6FF34]/15" : "bg-white/5"
+                        applyToAll ? "bg-[#A8541F]/15" : "bg-ink/5"
                       }`}
                     >
                       <Zap
                         size={16}
                         className={
-                          applyToAll ? "text-[#C6FF34]" : "text-white/30"
+                          applyToAll ? "text-[#8A4316]" : "text-ink/65"
                         }
                       />
                     </div>
                     <div>
-                      <p className="text-white text-sm font-medium">
+                      <p className="text-ink text-sm font-medium">
                         Apply to All Job Postings
                       </p>
-                      <p className="text-white/30 text-xs">
+                      <p className="text-ink/65 text-xs">
                         Use this criteria across all your listings
                       </p>
                     </div>
@@ -1045,12 +1045,12 @@ export default function Screening() {
                     {applyToAll ? (
                       <ToggleRight
                         size={36}
-                        className="text-[#C6FF34]"
+                        className="text-[#8A4316]"
                       />
                     ) : (
                       <ToggleLeft
                         size={36}
-                        className="text-white/20"
+                        className="text-ink/65"
                       />
                     )}
                   </button>
@@ -1060,7 +1060,7 @@ export default function Screening() {
                 <div className="mb-5">
                   <Link
                     to="/employer/jobs"
-                    className="inline-flex items-center gap-2 text-[#A0A0A0] text-sm hover:text-[#C6FF34] transition-colors"
+                    className="inline-flex items-center gap-2 text-[#5E584F] text-sm hover:text-[#8A4316] transition-colors"
                   >
                     <Briefcase size={14} />
                     Manage your job postings
@@ -1086,7 +1086,7 @@ export default function Screening() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="mt-4 flex items-center gap-2 text-emerald-400 text-sm justify-center"
+                      className="mt-4 flex items-center gap-2 text-emerald-800 text-sm justify-center"
                     >
                       <CheckCircle2 size={16} />
                       {savedMessage}
@@ -1100,20 +1100,20 @@ export default function Screening() {
             <div className="lg:col-span-2 space-y-6">
               {/* Section 2: Preview Results */}
               <motion.div
-                className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sticky top-24"
+                className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sticky top-24"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.3, ease: [0.19, 1, 0.22, 1] }}
               >
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-                    <Eye size={18} className="text-[#C6FF34]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+                    <Eye size={18} className="text-[#8A4316]" />
                   </div>
                   <div>
-                    <h2 className="text-white text-lg font-semibold">
+                    <h2 className="text-ink text-lg font-semibold">
                       Preview Results
                     </h2>
-                    <p className="text-white/40 text-xs">
+                    <p className="text-ink/65 text-xs">
                       See matching talent in real time
                     </p>
                   </div>
@@ -1122,11 +1122,11 @@ export default function Screening() {
                 {/* Preview Button */}
                 <motion.button
                   onClick={() => setShowPreview(true)}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 border border-white/[0.1] text-white text-sm font-medium hover:bg-white/10 hover:border-[#C6FF34]/30 transition-all mb-5"
+                  className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-ink/5 border border-rule text-ink text-sm font-medium hover:bg-ink/10 hover:border-[#A8541F]/30 transition-all mb-5"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  <Sparkles size={16} className="text-[#C6FF34]" />
+                  <Sparkles size={16} className="text-[#8A4316]" />
                   Preview Matching Talent
                 </motion.button>
 
@@ -1140,9 +1140,9 @@ export default function Screening() {
                       transition={{ duration: 0.3 }}
                       className="overflow-hidden"
                     >
-                      <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/[0.06]">
-                        <Users size={16} className="text-[#C6FF34]" />
-                        <span className="text-white text-sm font-medium">
+                      <div className="flex items-center gap-2 mb-4 pb-4 border-b border-rule">
+                        <Users size={16} className="text-[#8A4316]" />
+                        <span className="text-ink text-sm font-medium">
                           {matchCount} talent{matchCount !== 1 ? "s" : ""} match
                           your criteria
                         </span>
@@ -1172,12 +1172,12 @@ export default function Screening() {
                         >
                           <Users
                             size={36}
-                            className="mx-auto mb-3 text-white/20"
+                            className="mx-auto mb-3 text-ink/65"
                           />
-                          <p className="text-white/40 text-sm">
+                          <p className="text-ink/65 text-sm">
                             No talent matches your criteria
                           </p>
-                          <p className="text-white/25 text-xs mt-1">
+                          <p className="text-ink/65 text-xs mt-1">
                             Try adjusting your filters
                           </p>
                         </motion.div>
@@ -1186,20 +1186,20 @@ export default function Screening() {
                       {/* Summary Stats */}
                       {matches.length > 0 && (
                         <motion.div
-                          className="mt-4 pt-4 border-t border-white/[0.06] space-y-2"
+                          className="mt-4 pt-4 border-t border-rule space-y-2"
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           transition={{ delay: 0.3 }}
                         >
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-white/40">Excellent (80%+)</span>
-                            <span className="text-[#C6FF34] font-medium">
+                            <span className="text-ink/65">Excellent (80%+)</span>
+                            <span className="text-[#8A4316] font-medium">
                               {matches.filter((m) => m.matchPercent >= 80).length}
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-white/40">Good (60-79%)</span>
-                            <span className="text-[#7E3BED] font-medium">
+                            <span className="text-ink/65">Good (60-79%)</span>
+                            <span className="text-[#0E5A47] font-medium">
                               {
                                 matches.filter(
                                   (m) =>
@@ -1209,8 +1209,8 @@ export default function Screening() {
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-white/40">Below 60%</span>
-                            <span className="text-white/30 font-medium">
+                            <span className="text-ink/65">Below 60%</span>
+                            <span className="text-ink/65 font-medium">
                               {matches.filter((m) => m.matchPercent < 60).length}
                             </span>
                           </div>
@@ -1221,15 +1221,15 @@ export default function Screening() {
                 </AnimatePresence>
 
                 {/* Active Criteria Summary */}
-                <div className="mt-5 pt-4 border-t border-white/[0.06]">
-                  <p className="text-white/30 text-xs font-medium uppercase tracking-wider mb-3">
+                <div className="mt-5 pt-4 border-t border-rule">
+                  <p className="text-ink/65 text-xs font-medium uppercase tracking-wider mb-3">
                     Active Filters
                   </p>
                   <div className="space-y-2">
                     {criteria.requiredSkills.length > 0 && (
                       <div className="flex items-center gap-2 text-xs">
-                        <Code2 size={12} className="text-[#C6FF34]" />
-                        <span className="text-white/50">
+                        <Code2 size={12} className="text-[#8A4316]" />
+                        <span className="text-ink/65">
                           {criteria.requiredSkills.length} skill
                           {criteria.requiredSkills.length !== 1 ? "s" : ""}
                         </span>
@@ -1237,38 +1237,38 @@ export default function Screening() {
                     )}
                     {criteria.experience && (
                       <div className="flex items-center gap-2 text-xs">
-                        <Clock size={12} className="text-[#C6FF34]" />
-                        <span className="text-white/50">
+                        <Clock size={12} className="text-[#8A4316]" />
+                        <span className="text-ink/65">
                           {criteria.experience} yrs exp
                         </span>
                       </div>
                     )}
                     {criteria.location && (
                       <div className="flex items-center gap-2 text-xs">
-                        <MapPin size={12} className="text-[#C6FF34]" />
-                        <span className="text-white/50">{criteria.location}</span>
+                        <MapPin size={12} className="text-[#8A4316]" />
+                        <span className="text-ink/65">{criteria.location}</span>
                       </div>
                     )}
                     {criteria.categories.length > 0 && (
                       <div className="flex items-center gap-2 text-xs">
-                        <Layers size={12} className="text-[#C6FF34]" />
-                        <span className="text-white/50">
+                        <Layers size={12} className="text-[#8A4316]" />
+                        <span className="text-ink/65">
                           {criteria.categories.join(", ")}
                         </span>
                       </div>
                     )}
                     {criteria.availability && (
                       <div className="flex items-center gap-2 text-xs">
-                        <Users size={12} className="text-emerald-400" />
-                        <span className="text-emerald-400/70">
+                        <Users size={12} className="text-emerald-800" />
+                        <span className="text-emerald-800/70">
                           Available only
                         </span>
                       </div>
                     )}
                     {criteria.language && (
                       <div className="flex items-center gap-2 text-xs">
-                        <Globe size={12} className="text-[#C6FF34]" />
-                        <span className="text-white/50">
+                        <Globe size={12} className="text-[#8A4316]" />
+                        <span className="text-ink/65">
                           {criteria.language}
                         </span>
                       </div>
@@ -1279,7 +1279,7 @@ export default function Screening() {
                       !criteria.categories.length &&
                       !criteria.availability &&
                       !criteria.language && (
-                        <p className="text-white/25 text-xs">
+                        <p className="text-ink/65 text-xs">
                           No filters applied yet
                         </p>
                       )}

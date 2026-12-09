@@ -31,7 +31,7 @@ type Provider = (typeof MOMO_PROVIDERS)[number];
 function Spinner() {
   return (
     <div className="flex justify-center py-20" role="status">
-      <Loader2 className="h-8 w-8 animate-spin text-[#C6FF34]" aria-hidden="true" />
+      <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
       <span className="sr-only">{t('global.state.loading')}</span>
     </div>
   );
@@ -39,7 +39,7 @@ function Spinner() {
 
 function BackLink({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-white/60 hover:text-white">
+    <button type="button" onClick={onClick} className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-ink/65 hover:text-ink">
       <ArrowLeft size={16} aria-hidden="true" /> {t('jobs.employer.title')}
     </button>
   );
@@ -56,7 +56,7 @@ function CreateJob({ onDone }: { onDone: () => void }) {
   return (
     <>
       <BackLink onClick={onDone} />
-      <h1 className="mb-8 font-display text-3xl text-white">{t('jobs.form.title.create')}</h1>
+      <h1 className="mb-8 font-display text-3xl text-ink">{t('jobs.form.title.create')}</h1>
       <JobForm
         mode="employer"
         submitLabel={t('jobs.form.submit.create')}
@@ -82,7 +82,7 @@ function EditJob({ id, onDone }: { id: string; onDone: () => void }) {
   return (
     <>
       <BackLink onClick={onDone} />
-      <h1 className="mb-8 font-display text-3xl text-white">{t('jobs.form.title.edit')}</h1>
+      <h1 className="mb-8 font-display text-3xl text-ink">{t('jobs.form.title.edit')}</h1>
       <JobForm
         mode="employer"
         initial={job.data}
@@ -105,10 +105,10 @@ function Applicants({ id, title, onDone }: { id: string; title: string; onDone: 
   return (
     <>
       <BackLink onClick={onDone} />
-      <h1 className="font-display text-3xl text-white">{t('jobs.employer.applicants')}</h1>
-      <p className="mt-1 text-white/60">{title}</p>
+      <h1 className="font-display text-3xl text-ink">{t('jobs.employer.applicants')}</h1>
+      <p className="mt-1 text-ink/65">{title}</p>
       {setStatus.isError && (
-        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">
+        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
           {errorMessage(setStatus.error)}
         </p>
       )}
@@ -117,24 +117,24 @@ function Applicants({ id, title, onDone }: { id: string; title: string; onDone: 
         {applicants.data?.length === 0 && <StateMessage title={t('jobs.employer.applicants.empty')} />}
         <ul className="grid gap-3">
           {applicants.data?.map((applicant) => (
-            <li key={applicant.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+            <li key={applicant.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-display text-lg text-white">{applicant.applicantName}</p>
-                  <p className="text-sm text-white/60">
-                    <a href={`tel:${applicant.applicantPhone.replace(/\s/g, '')}`} className="hover:text-white">{applicant.applicantPhone}</a>
+                  <p className="font-display text-lg text-ink">{applicant.applicantName}</p>
+                  <p className="text-sm text-ink/65">
+                    <a href={`tel:${applicant.applicantPhone.replace(/\s/g, '')}`} className="hover:text-ink">{applicant.applicantPhone}</a>
                     {' · '}
-                    <a href={`mailto:${applicant.applicantEmail}`} className="hover:text-white">{applicant.applicantEmail}</a>
+                    <a href={`mailto:${applicant.applicantEmail}`} className="hover:text-ink">{applicant.applicantEmail}</a>
                   </p>
-                  <p className="mt-1 text-xs text-white/40">{formatDate(applicant.createdAt)}</p>
+                  <p className="mt-1 text-xs text-ink/65">{formatDate(applicant.createdAt)}</p>
                 </div>
                 {applicant.status === 'withdrawn' ? (
-                  <span className="rounded-full bg-white/[0.06] px-3 py-1 text-sm text-white/60">{label('jobs.application.status', 'withdrawn')}</span>
+                  <span className="rounded-full bg-ink/[0.06] px-3 py-1 text-sm text-ink/65">{label('jobs.application.status', 'withdrawn')}</span>
                 ) : (
-                  <label className="flex items-center gap-2 text-sm text-white/60">
+                  <label className="flex items-center gap-2 text-sm text-ink/65">
                     {t('jobs.employer.applicants.status')}
                     <select
-                      className="rounded-lg border border-white/[0.12] bg-black px-3 py-2 text-white"
+                      className="rounded-lg border border-rule bg-paper px-3 py-2 text-ink"
                       value={applicant.status === 'submitted' ? '' : applicant.status}
                       disabled={setStatus.isPending}
                       onChange={(event) => event.target.value && setStatus.mutate({ applicationId: applicant.id, status: event.target.value as SettableStatus })}
@@ -147,7 +147,7 @@ function Applicants({ id, title, onDone }: { id: string; title: string; onDone: 
                   </label>
                 )}
               </div>
-              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/75">{applicant.coverNote}</p>
+              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{applicant.coverNote}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {applicant.cvLink && (
                   <a href={applicant.cvLink} target="_blank" rel="noopener noreferrer nofollow" className={secondaryButton}>
@@ -194,35 +194,35 @@ function FeatureDialog({ jobId, onClose }: { jobId: string | null; onClose: () =
 
   return (
     <Dialog open={jobId !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-white/[0.1] bg-[#0A0A0A] text-white">
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink">
         <DialogHeader>
           <DialogTitle>{t('jobs.featured.title')}</DialogTitle>
-          <DialogDescription className="text-white/60">{t('jobs.featured.body')}</DialogDescription>
+          <DialogDescription className="text-ink/65">{t('jobs.featured.body')}</DialogDescription>
         </DialogHeader>
 
         {!payments?.enabled ? (
-          <p className="text-sm text-white/60">{t('jobs.featured.unavailable')}</p>
+          <p className="text-sm text-ink/65">{t('jobs.featured.unavailable')}</p>
         ) : request.isSuccess ? (
-          <p role="status" className="rounded-xl border border-[#C6FF34]/30 p-4 text-sm text-[#C6FF34]">{t('jobs.featured.done')}</p>
+          <p role="status" className="rounded-xl border border-[#A8541F]/30 p-4 text-sm text-[#8A4316]">{t('jobs.featured.done')}</p>
         ) : (
           <form onSubmit={submit} className="space-y-5">
             <fieldset className="grid gap-2">
               {plans.map((p) => (
-                <label key={p.code} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/[0.1] px-4 py-2 text-sm has-[:checked]:border-[#C6FF34]">
-                  <input type="radio" name="plan" value={p.code} checked={planCode === p.code} onChange={() => setPlanCode(p.code)} className="accent-[#C6FF34]" />
+                <label key={p.code} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-rule px-4 py-2 text-sm has-[:checked]:border-[#A8541F]">
+                  <input type="radio" name="plan" value={p.code} checked={planCode === p.code} onChange={() => setPlanCode(p.code)} className="accent-[#A8541F]" />
                   {t('jobs.featured.plan', { days: p.days, amount: p.amount.toLocaleString('en-ZM') })}
                 </label>
               ))}
             </fieldset>
 
             {plan && (
-              <div className="rounded-xl bg-white/[0.04] p-4 text-sm">
-                <p className="font-medium text-white">{t('jobs.featured.step1', { amount: plan.amount.toLocaleString('en-ZM'), name: payments.accountName ?? '' })}</p>
-                <ul className="mt-2 space-y-1 font-mono text-white/80">
+              <div className="rounded-xl bg-ink/[0.04] p-4 text-sm">
+                <p className="font-medium text-ink">{t('jobs.featured.step1', { amount: plan.amount.toLocaleString('en-ZM'), name: payments.accountName ?? '' })}</p>
+                <ul className="mt-2 space-y-1 font-mono text-ink/80">
                   {payments.mtnNumber && <li>{t('jobs.featured.mtn', { number: payments.mtnNumber })}</li>}
                   {payments.airtelNumber && <li>{t('jobs.featured.airtel', { number: payments.airtelNumber })}</li>}
                 </ul>
-                <p className="mt-3 text-white/60">{t('jobs.featured.step2')}</p>
+                <p className="mt-3 text-ink/65">{t('jobs.featured.step2')}</p>
               </div>
             )}
 
@@ -242,7 +242,7 @@ function FeatureDialog({ jobId, onClose }: { jobId: string | null; onClose: () =
             </div>
 
             {request.isError && (
-              <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">{errorMessage(request.error)}</p>
+              <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(request.error)}</p>
             )}
             <button type="submit" className={`${primaryButton} w-full`} disabled={request.isPending}>
               {request.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
@@ -293,9 +293,9 @@ export default function EmployerJobs() {
     <PageShell narrow>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-white/50">{membership.organizationName}</p>
-          <h1 className="font-display text-3xl text-white sm:text-4xl">{t('jobs.employer.title')}</h1>
-          <p className="mt-2 text-white/60">{t('jobs.employer.subtitle')}</p>
+          <p className="text-sm text-ink/65">{membership.organizationName}</p>
+          <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('jobs.employer.title')}</h1>
+          <p className="mt-2 text-ink/65">{t('jobs.employer.subtitle')}</p>
         </div>
         <button type="button" className={primaryButton} onClick={() => setView({ kind: 'create' })}>
           <Plus size={16} aria-hidden="true" /> {t('jobs.employer.post')}
@@ -303,11 +303,11 @@ export default function EmployerJobs() {
       </div>
 
       {!verified && (
-        <p className="mt-6 rounded-xl border border-white/[0.1] bg-white/[0.03] p-4 text-sm text-white/70">{t('jobs.employer.review.note')}</p>
+        <p className="mt-6 rounded-xl border border-rule bg-ink/[0.03] p-4 text-sm text-ink/70">{t('jobs.employer.review.note')}</p>
       )}
 
       {close.isError && (
-        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">{errorMessage(close.error)}</p>
+        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(close.error)}</p>
       )}
 
       <div className="mt-8">
@@ -324,16 +324,16 @@ export default function EmployerJobs() {
             const featured = job.featuredUntil && new Date(job.featuredUntil) > new Date();
             const editable = job.status === 'open' || job.status === 'pending_review';
             return (
-              <li key={job.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+              <li key={job.id} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-display text-lg text-white">{job.title}</p>
+                    <p className="font-display text-lg text-ink">{job.title}</p>
                     <p className="mt-1 flex flex-wrap gap-2 text-xs">
-                      <span className={job.status === 'open' ? 'rounded-full bg-[#C6FF34] px-2.5 py-1 font-medium text-black' : 'rounded-full bg-white/[0.08] px-2.5 py-1 text-white/70'}>
+                      <span className={job.status === 'open' ? 'rounded-full bg-[#A8541F] px-2.5 py-1 font-medium text-white' : 'rounded-full bg-ink/[0.08] px-2.5 py-1 text-ink/70'}>
                         {label('jobs.status', job.status)}
                       </span>
                       {featured && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#C6FF34]/40 px-2.5 py-1 text-[#C6FF34]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#A8541F]/40 px-2.5 py-1 text-[#8A4316]">
                           <Star size={12} aria-hidden="true" /> {t('jobs.employer.featuredUntil', { date: formatDate(job.featuredUntil) })}
                         </span>
                       )}
@@ -341,18 +341,18 @@ export default function EmployerJobs() {
                   </div>
                 </div>
 
-                <p className="mt-3 text-sm text-white/60">
+                <p className="mt-3 text-sm text-ink/65">
                   {t('jobs.employer.stats', { views: job.viewCount, clicks: job.applyClickCount, applicants: job.applicantCount })}
                 </p>
-                {job.status === 'open' && <p className="mt-1 text-xs text-white/40">{t('jobs.employer.expires', { date: formatDate(job.expiresAt) })}</p>}
+                {job.status === 'open' && <p className="mt-1 text-xs text-ink/65">{t('jobs.employer.expires', { date: formatDate(job.expiresAt) })}</p>}
                 {job.status === 'rejected' && job.reviewNote && (
-                  <p className="mt-2 text-sm text-red-200">{t('jobs.employer.reviewNote', { note: job.reviewNote })}</p>
+                  <p className="mt-2 text-sm text-red-800">{t('jobs.employer.reviewNote', { note: job.reviewNote })}</p>
                 )}
                 {job.latestBoost?.status === 'pending' && (
-                  <p className="mt-2 text-sm text-amber-200">{t('jobs.employer.feature.pending')} · {formatMoney(job.latestBoost.amount)}</p>
+                  <p className="mt-2 text-sm text-amber-800">{t('jobs.employer.feature.pending')} · {formatMoney(job.latestBoost.amount)}</p>
                 )}
                 {job.latestBoost?.status === 'rejected' && (
-                  <p className="mt-2 text-sm text-red-200">{t('jobs.employer.feature.rejected', { note: job.latestBoost.reviewNote ?? '' })}</p>
+                  <p className="mt-2 text-sm text-red-800">{t('jobs.employer.feature.rejected', { note: job.latestBoost.reviewNote ?? '' })}</p>
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -373,7 +373,7 @@ export default function EmployerJobs() {
                   {editable && (
                     <button
                       type="button"
-                      className="min-h-11 px-3 text-sm text-white/50 hover:text-red-200"
+                      className="min-h-11 px-3 text-sm text-ink/65 hover:text-red-800"
                       disabled={close.isPending}
                       onClick={() => window.confirm(t('jobs.employer.close.confirm')) && close.mutate({ id: job.id })}
                     >

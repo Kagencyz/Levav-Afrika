@@ -174,12 +174,12 @@ const slideInLeft = {
 
 // ─── Input Styling Classes ───────────────────────────────
 const inputBaseClass =
-  'w-full px-4 py-3.5 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body';
+  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
 
 const selectBaseClass =
-  'w-full px-4 py-3.5 bg-white/[0.05] border border-white/[0.12] rounded-xl text-white focus:outline-none focus:border-[#C6FF34] focus:ring-2 focus:ring-[#C6FF34]/20 focus:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
+  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
 
-const labelBaseClass = 'block text-white/70 text-sm font-medium mb-2 font-body';
+const labelBaseClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
 
 // ─── Field Length Limits ─────────────────────────────────
 const MAX_NAME_LENGTH = 100;
@@ -204,7 +204,7 @@ interface Particle {
 }
 
 function generateParticles(count: number): Particle[] {
-  const colors = ['#C6FF34', '#7E3BED', '#FFFFFF', '#d4ff5c', '#a070f0'];
+  const colors = ['#A8541F', '#0E5A47', '#FFFFFF', '#8A4316', '#0B4A3A'];
   return Array.from({ length: count }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
@@ -290,9 +290,9 @@ function StepIndicator({
       <div className="flex items-center justify-between relative">
         {/* Connector lines */}
         <div className="absolute top-5 left-0 right-0 flex gap-0 px-5" style={{ zIndex: 0 }}>
-          <div className="flex-1 h-[2px] bg-white/[0.1] rounded-full overflow-hidden">
+          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
             <motion.div
-              className="h-full bg-[#C6FF34] rounded-full"
+              className="h-full bg-[#A8541F] rounded-full"
               initial={{ width: '0%' }}
               animate={{
                 width:
@@ -302,9 +302,9 @@ function StepIndicator({
             />
           </div>
           <div className="w-8" />
-          <div className="flex-1 h-[2px] bg-white/[0.1] rounded-full overflow-hidden">
+          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
             <motion.div
-              className="h-full bg-[#C6FF34] rounded-full"
+              className="h-full bg-[#A8541F] rounded-full"
               initial={{ width: '0%' }}
               animate={{
                 width: currentStep >= 3 ? '100%' : '0%',
@@ -329,10 +329,10 @@ function StepIndicator({
               <motion.div
                 className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${
                   isCompleted
-                    ? 'bg-[#C6FF34] border-[#C6FF34] text-black'
+                    ? 'bg-[#A8541F] border-[#A8541F] text-white'
                     : isActive
-                      ? 'bg-[#C6FF34] border-[#C6FF34] text-black'
-                      : 'bg-white/[0.05] border-white/[0.1] text-white/40'
+                      ? 'bg-[#A8541F] border-[#A8541F] text-white'
+                      : 'bg-ink/[0.05] border-rule text-ink/65'
                 }`}
                 animate={
                   isActive
@@ -350,8 +350,8 @@ function StepIndicator({
               <span
                 className={`text-xs font-medium transition-colors duration-300 ${
                   isActive || isCompleted
-                    ? 'text-white'
-                    : 'text-white/40'
+                    ? 'text-ink'
+                    : 'text-ink/65'
                 }`}
               >
                 {step.label}
@@ -371,7 +371,7 @@ function ErrorMessage({ errors, field }: { errors: FormErrors; field: string }) 
     <motion.p
       initial={{ opacity: 0, y: -5 }}
       animate={{ opacity: 1, y: 0 }}
-      className="text-red-400 text-xs mt-1.5"
+      className="text-red-800 text-xs mt-1.5"
     >
       {errors[field]}
     </motion.p>
@@ -406,14 +406,14 @@ const Step1Identity = React.memo(function Step1Identity({
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <User size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <User size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">
+          <h2 className="text-lg font-semibold text-ink font-display">
             Who You Are
           </h2>
-          <p className="text-xs text-white/40">Tell us about yourself</p>
+          <p className="text-xs text-ink/65">Tell us about yourself</p>
         </div>
       </div>
 
@@ -421,7 +421,7 @@ const Step1Identity = React.memo(function Step1Identity({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={labelBaseClass}>
-            First Name <span className="text-[#C6FF34]">*</span>
+            First Name <span className="text-[#8A4316]">*</span>
           </label>
           <StableInput
             type="text"
@@ -438,7 +438,7 @@ const Step1Identity = React.memo(function Step1Identity({
         </div>
         <div>
           <label className={labelBaseClass}>
-            Last Name <span className="text-[#C6FF34]">*</span>
+            Last Name <span className="text-[#8A4316]">*</span>
           </label>
           <StableInput
             type="text"
@@ -465,20 +465,20 @@ const Step1Identity = React.memo(function Step1Identity({
               onChange={(v: string) => updateField('phoneCountryCode', v)}
               className={`${selectBaseClass} w-full pr-8`}
             >
-              <option value="+260" className="bg-[#0A0A0A] text-white">+260</option>
-              <option value="+234" className="bg-[#0A0A0A] text-white">+234</option>
-              <option value="+254" className="bg-[#0A0A0A] text-white">+254</option>
-              <option value="+233" className="bg-[#0A0A0A] text-white">+233</option>
-              <option value="+27" className="bg-[#0A0A0A] text-white">+27</option>
-              <option value="+250" className="bg-[#0A0A0A] text-white">+250</option>
-              <option value="+256" className="bg-[#0A0A0A] text-white">+256</option>
-              <option value="+255" className="bg-[#0A0A0A] text-white">+255</option>
-              <option value="+221" className="bg-[#0A0A0A] text-white">+221</option>
-              <option value="+20" className="bg-[#0A0A0A] text-white">+20</option>
-              <option value="+216" className="bg-[#0A0A0A] text-white">+216</option>
-              <option value="+263" className="bg-[#0A0A0A] text-white">+263</option>
+              <option value="+260" className="bg-[#FFFFFF] text-ink">+260</option>
+              <option value="+234" className="bg-[#FFFFFF] text-ink">+234</option>
+              <option value="+254" className="bg-[#FFFFFF] text-ink">+254</option>
+              <option value="+233" className="bg-[#FFFFFF] text-ink">+233</option>
+              <option value="+27" className="bg-[#FFFFFF] text-ink">+27</option>
+              <option value="+250" className="bg-[#FFFFFF] text-ink">+250</option>
+              <option value="+256" className="bg-[#FFFFFF] text-ink">+256</option>
+              <option value="+255" className="bg-[#FFFFFF] text-ink">+255</option>
+              <option value="+221" className="bg-[#FFFFFF] text-ink">+221</option>
+              <option value="+20" className="bg-[#FFFFFF] text-ink">+20</option>
+              <option value="+216" className="bg-[#FFFFFF] text-ink">+216</option>
+              <option value="+263" className="bg-[#FFFFFF] text-ink">+263</option>
             </StableSelect>
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
               <svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
           </div>
@@ -502,7 +502,7 @@ const Step1Identity = React.memo(function Step1Identity({
       {/* Email */}
       <div>
         <label className={labelBaseClass}>
-          Email <span className="text-[#C6FF34]">*</span>
+          Email <span className="text-[#8A4316]">*</span>
         </label>
         <StableInput
           type="email"
@@ -558,11 +558,11 @@ const Step1Identity = React.memo(function Step1Identity({
           onChange={(v: string) => updateField('country', v)}
           className={selectBaseClass}
         >
-          <option value="" className="bg-[#0A0A0A] text-white/40">
+          <option value="" className="bg-[#FFFFFF] text-ink/65">
             Select your country
           </option>
           {COUNTRIES.map((c) => (
-            <option key={c} value={c} className="bg-[#0A0A0A] text-white">
+            <option key={c} value={c} className="bg-[#FFFFFF] text-ink">
               {c}
             </option>
           ))}
@@ -623,21 +623,21 @@ const Step2Career = React.memo(function Step2Career({
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <Briefcase size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <Briefcase size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">
+          <h2 className="text-lg font-semibold text-ink font-display">
             Your Career
           </h2>
-          <p className="text-xs text-white/40">Build your professional profile</p>
+          <p className="text-xs text-ink/65">Build your professional profile</p>
         </div>
       </div>
 
       {/* Profession */}
       <div>
         <label className={labelBaseClass}>
-          Current Profession <span className="text-[#C6FF34]">*</span>
+          Current Profession <span className="text-[#8A4316]">*</span>
         </label>
         <StableInput
           type="text"
@@ -651,7 +651,7 @@ const Step2Career = React.memo(function Step2Career({
           className={`${inputBaseClass} ${errors.profession ? 'border-red-400/50' : ''}`}
         />
         <ErrorMessage errors={errors} field="profession" />
-        <p className="text-white/30 text-xs mt-1.5">
+        <p className="text-ink/65 text-xs mt-1.5">
           Examples: Software Engineer, Nurse, Pastor, Mechanic, Teacher, Chef, Farmer, Artist, Accountant
         </p>
       </div>
@@ -659,7 +659,7 @@ const Step2Career = React.memo(function Step2Career({
       {/* Years of Experience */}
       <div>
         <label className={labelBaseClass}>
-          Years of Experience <span className="text-[#C6FF34]">*</span>
+          Years of Experience <span className="text-[#8A4316]">*</span>
         </label>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
           {EXPERIENCE_OPTIONS.map((opt) => (
@@ -669,8 +669,8 @@ const Step2Career = React.memo(function Step2Career({
               onClick={() => updateField('yearsOfExperience', opt)}
               className={`py-2.5 px-3 rounded-xl text-sm font-medium border transition-all duration-200 ${
                 formData.yearsOfExperience === opt
-                  ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                  : 'border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white'
+                  ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                  : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink'
               }`}
               whileTap={{ scale: 0.96 }}
             >
@@ -684,7 +684,7 @@ const Step2Career = React.memo(function Step2Career({
       {/* Primary Skills - Multi-select Tags */}
       <div>
         <label className={labelBaseClass}>
-          Primary Skills <span className="text-[#C6FF34]">*</span>
+          Primary Skills <span className="text-[#8A4316]">*</span>
         </label>
         <div className="flex flex-wrap gap-2">
           {SKILLS_OPTIONS.map((skill) => {
@@ -696,8 +696,8 @@ const Step2Career = React.memo(function Step2Career({
                 onClick={() => toggleSkill(skill)}
                 className={`py-2 px-3.5 rounded-xl text-xs font-medium border transition-all duration-200 flex items-center gap-1.5 ${
                   isSelected
-                    ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                    : 'border-white/[0.1] text-white/50 hover:border-white/[0.2] hover:text-white/80'
+                    ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                    : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink/80'
                 }`}
                 whileTap={{ scale: 0.95 }}
               >
@@ -709,8 +709,8 @@ const Step2Career = React.memo(function Step2Career({
         </div>
 
         {/* Custom Skill Input */}
-        <div className="mt-4 pt-4 border-t border-white/[0.06]">
-          <label className="block text-white/50 text-xs mb-2">
+        <div className="mt-4 pt-4 border-t border-rule">
+          <label className="block text-ink/65 text-xs mb-2">
             Don&apos;t see your skill? Add your own:
           </label>
           <div className="flex gap-2">
@@ -725,7 +725,7 @@ const Step2Career = React.memo(function Step2Career({
                 }
               }}
               placeholder="e.g. Tailoring, Driving, Counseling..."
-              className="flex-1 px-4 py-2.5 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C6FF34] text-sm"
+              className="flex-1 px-4 py-2.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm"
               inputMode="text"
               enterKeyHint="done"
             />
@@ -733,7 +733,7 @@ const Step2Career = React.memo(function Step2Career({
               type="button"
               onClick={addCustomSkill}
               disabled={!customSkill.trim()}
-              className="px-4 py-2.5 bg-[#C6FF34] text-black rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed"
+              className="px-4 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed"
               whileTap={{ scale: 0.95 }}
             >
               Add
@@ -747,7 +747,7 @@ const Step2Career = React.memo(function Step2Career({
       {/* Employment Status */}
       <div>
         <label className={labelBaseClass}>
-          Current Employment Status <span className="text-[#C6FF34]">*</span>
+          Current Employment Status <span className="text-[#8A4316]">*</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {EMPLOYMENT_STATUS_OPTIONS.map((status) => (
@@ -757,8 +757,8 @@ const Step2Career = React.memo(function Step2Career({
               onClick={() => updateField('employmentStatus', status)}
               className={`py-2.5 px-3 rounded-xl text-sm font-medium border transition-all duration-200 ${
                 formData.employmentStatus === status
-                  ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                  : 'border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white'
+                  ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                  : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink'
               }`}
               whileTap={{ scale: 0.96 }}
             >
@@ -772,18 +772,18 @@ const Step2Career = React.memo(function Step2Career({
       {/* Highest Education */}
       <div>
         <label className={labelBaseClass}>
-          Highest Education <span className="text-[#C6FF34]">*</span>
+          Highest Education <span className="text-[#8A4316]">*</span>
         </label>
         <StableSelect
           value={formData.highestEducation}
           onChange={(v: string) => updateField('highestEducation', v)}
           className={`${selectBaseClass} ${errors.highestEducation ? 'border-red-400/50' : ''}`}
         >
-          <option value="" className="bg-[#0A0A0A] text-white/40">
+          <option value="" className="bg-[#FFFFFF] text-ink/65">
             Select education level
           </option>
           {EDUCATION_OPTIONS.map((edu) => (
-            <option key={edu} value={edu} className="bg-[#0A0A0A] text-white">
+            <option key={edu} value={edu} className="bg-[#FFFFFF] text-ink">
               {edu}
             </option>
           ))}
@@ -824,7 +824,7 @@ const Step2Career = React.memo(function Step2Career({
         <motion.button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors py-2"
+          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
           whileHover={{ x: -3 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -866,14 +866,14 @@ const Step3Personalization = React.memo(function Step3Personalization({
     >
       {/* Step Title */}
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-9 h-9 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <Target size={18} className="text-[#C6FF34]" />
+        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <Target size={18} className="text-[#8A4316]" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-white font-display">
+          <h2 className="text-lg font-semibold text-ink font-display">
             Personalize Your Levav 28&trade; Journey
           </h2>
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-ink/65">
             This helps us tailor the 28-day transformation to your specific needs.
           </p>
         </div>
@@ -883,7 +883,7 @@ const Step3Personalization = React.memo(function Step3Personalization({
       <div>
         <label className={labelBaseClass}>
           What is your biggest career challenge?{' '}
-          <span className="text-[#C6FF34]">*</span>
+          <span className="text-[#8A4316]">*</span>
         </label>
         <StableTextarea
           inputMode="text"
@@ -903,7 +903,7 @@ const Step3Personalization = React.memo(function Step3Personalization({
       <div>
         <label className={labelBaseClass}>
           What do you want to achieve in the next year?{' '}
-          <span className="text-[#C6FF34]">*</span>
+          <span className="text-[#8A4316]">*</span>
         </label>
         <StableTextarea
           inputMode="text"
@@ -921,7 +921,7 @@ const Step3Personalization = React.memo(function Step3Personalization({
       {/* Motivation */}
       <div>
         <label className={labelBaseClass}>
-          What motivates you most? <span className="text-[#C6FF34]">*</span>
+          What motivates you most? <span className="text-[#8A4316]">*</span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {MOTIVATION_OPTIONS.map((m) => (
@@ -931,8 +931,8 @@ const Step3Personalization = React.memo(function Step3Personalization({
               onClick={() => updateField('motivation', m)}
               className={`py-2.5 px-3 rounded-xl text-sm font-medium border transition-all duration-200 text-left ${
                 formData.motivation === m
-                  ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                  : 'border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white'
+                  ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                  : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink'
               }`}
               whileTap={{ scale: 0.96 }}
             >
@@ -950,9 +950,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
           <div className="flex items-center justify-between mb-2">
             <label className={`${labelBaseClass} mb-0`}>
               Rate your current confidence level{' '}
-              <span className="text-[#C6FF34]">*</span>
+              <span className="text-[#8A4316]">*</span>
             </label>
-            <span className="text-[#C6FF34] font-semibold text-sm min-w-[24px] text-right">
+            <span className="text-[#8A4316] font-semibold text-sm min-w-[24px] text-right">
               {formData.confidenceLevel}
             </span>
           </div>
@@ -964,9 +964,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
             onChange={(e) =>
               updateField('confidenceLevel', parseInt(e.target.value))
             }
-            className="w-full h-2 bg-white/[0.1] rounded-full appearance-none cursor-pointer accent-[#C6FF34] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#C6FF34] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(198,255,52,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#C6FF34] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+            className="w-full h-2 bg-ink/[0.1] rounded-full appearance-none cursor-pointer accent-[#A8541F] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#A8541F] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(168, 84, 31,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#A8541F] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-white/30 mt-1">
+          <div className="flex justify-between text-[10px] text-ink/65 mt-1">
             <span>1</span>
             <span>5</span>
             <span>10</span>
@@ -978,9 +978,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
           <div className="flex items-center justify-between mb-2">
             <label className={`${labelBaseClass} mb-0`}>
               Rate your communication skills{' '}
-              <span className="text-[#C6FF34]">*</span>
+              <span className="text-[#8A4316]">*</span>
             </label>
-            <span className="text-[#C6FF34] font-semibold text-sm min-w-[24px] text-right">
+            <span className="text-[#8A4316] font-semibold text-sm min-w-[24px] text-right">
               {formData.communicationSkills}
             </span>
           </div>
@@ -992,9 +992,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
             onChange={(e) =>
               updateField('communicationSkills', parseInt(e.target.value))
             }
-            className="w-full h-2 bg-white/[0.1] rounded-full appearance-none cursor-pointer accent-[#C6FF34] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#C6FF34] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(198,255,52,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#C6FF34] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+            className="w-full h-2 bg-ink/[0.1] rounded-full appearance-none cursor-pointer accent-[#A8541F] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#A8541F] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(168, 84, 31,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#A8541F] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-white/30 mt-1">
+          <div className="flex justify-between text-[10px] text-ink/65 mt-1">
             <span>1</span>
             <span>5</span>
             <span>10</span>
@@ -1006,9 +1006,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
           <div className="flex items-center justify-between mb-2">
             <label className={`${labelBaseClass} mb-0`}>
               Rate your leadership potential{' '}
-              <span className="text-[#C6FF34]">*</span>
+              <span className="text-[#8A4316]">*</span>
             </label>
-            <span className="text-[#C6FF34] font-semibold text-sm min-w-[24px] text-right">
+            <span className="text-[#8A4316] font-semibold text-sm min-w-[24px] text-right">
               {formData.leadershipPotential}
             </span>
           </div>
@@ -1020,9 +1020,9 @@ const Step3Personalization = React.memo(function Step3Personalization({
             onChange={(e) =>
               updateField('leadershipPotential', parseInt(e.target.value))
             }
-            className="w-full h-2 bg-white/[0.1] rounded-full appearance-none cursor-pointer accent-[#C6FF34] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#C6FF34] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(198,255,52,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#C6FF34] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+            className="w-full h-2 bg-ink/[0.1] rounded-full appearance-none cursor-pointer accent-[#A8541F] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#A8541F] [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(168, 84, 31,0.4)] [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#A8541F] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-white/30 mt-1">
+          <div className="flex justify-between text-[10px] text-ink/65 mt-1">
             <span>1</span>
             <span>5</span>
             <span>10</span>
@@ -1034,7 +1034,7 @@ const Step3Personalization = React.memo(function Step3Personalization({
       <div className="pt-2">
         <label className={labelBaseClass}>
           Are you open to relocating for the right opportunity?{' '}
-          <span className="text-[#C6FF34]">*</span>
+          <span className="text-[#8A4316]">*</span>
         </label>
         <div className="flex items-center gap-4">
           <motion.button
@@ -1042,8 +1042,8 @@ const Step3Personalization = React.memo(function Step3Personalization({
             onClick={() => updateField('openToRelocate', true)}
             className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium border transition-all duration-200 ${
               formData.openToRelocate
-                ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                : 'border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white'
+                ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink'
             }`}
             whileTap={{ scale: 0.97 }}
           >
@@ -1054,8 +1054,8 @@ const Step3Personalization = React.memo(function Step3Personalization({
             onClick={() => updateField('openToRelocate', false)}
             className={`flex-1 py-3 px-4 rounded-xl text-sm font-medium border transition-all duration-200 ${
               !formData.openToRelocate
-                ? 'border-[#C6FF34]/50 bg-[#C6FF34]/10 text-[#C6FF34]'
-                : 'border-white/[0.1] text-white/60 hover:border-white/[0.2] hover:text-white'
+                ? 'border-[#A8541F]/50 bg-[#A8541F]/10 text-[#8A4316]'
+                : 'border-rule text-ink/65 hover:border-ink/[0.2] hover:text-ink'
             }`}
             whileTap={{ scale: 0.97 }}
           >
@@ -1089,7 +1089,7 @@ const Step3Personalization = React.memo(function Step3Personalization({
         <motion.button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors py-2"
+          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
           whileHover={{ x: -3 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -1153,7 +1153,7 @@ function SuccessState({
       <div className="flex flex-col items-center text-center py-8 relative z-10">
         {/* Animated Check Circle */}
         <motion.div
-          className="w-20 h-20 rounded-full bg-[#C6FF34] flex items-center justify-center mb-6"
+          className="w-20 h-20 rounded-full bg-[#A8541F] flex items-center justify-center mb-6"
           initial={{ scale: 0, rotate: -180 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1], delay: 0.2 }}
@@ -1163,13 +1163,13 @@ function SuccessState({
             animate={{ scale: 1 }}
             transition={{ delay: 0.5, duration: 0.3, type: 'spring', stiffness: 200 }}
           >
-            <Check size={36} className="text-black" strokeWidth={3} />
+            <Check size={36} className="text-ink" strokeWidth={3} />
           </motion.div>
         </motion.div>
 
         {/* Title */}
         <motion.h2
-          className="text-2xl sm:text-3xl font-bold text-white font-display mb-2"
+          className="text-2xl sm:text-3xl font-bold text-ink font-display mb-2"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.5 }}
@@ -1178,7 +1178,7 @@ function SuccessState({
         </motion.h2>
 
         <motion.p
-          className="text-white/60 text-sm sm:text-base max-w-sm mb-6"
+          className="text-ink/65 text-sm sm:text-base max-w-sm mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.65, duration: 0.5 }}
@@ -1189,37 +1189,37 @@ function SuccessState({
 
         {/* Profile Summary Card */}
         <motion.div
-          className="w-full mt-2 p-5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-left"
+          className="w-full mt-2 p-5 rounded-xl bg-ink/[0.03] border border-rule text-left"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8, duration: 0.5 }}
         >
-          <div className="flex items-center gap-3 mb-4 pb-4 border-b border-white/[0.06]">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#C6FF34]/20 to-[#7E3BED]/20 flex items-center justify-center text-lg font-bold text-[#C6FF34]">
+          <div className="flex items-center gap-3 mb-4 pb-4 border-b border-rule">
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center text-lg font-bold text-[#8A4316]">
               {formData.firstName.charAt(0)}{formData.lastName.charAt(0)}
             </div>
             <div>
-              <p className="text-white font-semibold font-display">{formData.firstName} {formData.lastName}</p>
-              <p className="text-white/50 text-sm">{formData.profession || 'Professional'}</p>
+              <p className="text-ink font-semibold font-display">{formData.firstName} {formData.lastName}</p>
+              <p className="text-ink/65 text-sm">{formData.profession || 'Professional'}</p>
             </div>
           </div>
-          <div className="mb-4 rounded-xl border border-white/[0.06] p-4">
+          <div className="mb-4 rounded-xl border border-rule p-4">
             {/* TODO(WP-0004): resolve these through wri.confidence.none.* copy keys. */}
-            <p className="text-sm font-semibold text-white">No evidence yet</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/50">You have not created evidence yet. Levav 28 Day 1 is the fastest way to start.</p>
+            <p className="text-sm font-semibold text-ink">No evidence yet</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink/65">You have not created evidence yet. Levav 28 Day 1 is the fastest way to start.</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Experience</p>
-              <p className="text-sm text-white font-medium">{formData.yearsOfExperience || 'N/A'} years</p>
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Experience</p>
+              <p className="text-sm text-ink font-medium">{formData.yearsOfExperience || 'N/A'} years</p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Location</p>
-              <p className="text-sm text-white font-medium">{formData.city}{formData.city && formData.country ? ', ' : ''}{formData.country || 'Not set'}</p>
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Location</p>
+              <p className="text-sm text-ink font-medium">{formData.city}{formData.city && formData.country ? ', ' : ''}{formData.country || 'Not set'}</p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-white/30 mb-0.5">Skills</p>
-              <p className="text-sm text-white font-medium">
+              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Skills</p>
+              <p className="text-sm text-ink font-medium">
                 {formData.primarySkills.slice(0, 3).join(', ')}
                 {formData.primarySkills.length > 3 && ` +${formData.primarySkills.length - 3} more`}
               </p>
@@ -1241,7 +1241,7 @@ function SuccessState({
           <ChevronRight size={18} />
         </motion.button>
         <motion.button
-          className="w-full inline-flex items-center justify-center gap-2 mt-3 py-3.5 rounded-full border border-white/20 text-white hover:bg-white/5 transition-all text-sm"
+          className="w-full inline-flex items-center justify-center gap-2 mt-3 py-3.5 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all text-sm"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.1, duration: 0.5 }}
@@ -1489,10 +1489,10 @@ export default function Onboarding() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
-          <h1 className="text-2xl sm:text-3xl font-bold text-white font-display mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display mb-2">
             Join Levav&trade;
           </h1>
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-ink/65">
             Africa&apos;s Workforce Intelligence Ecosystem&trade;
           </p>
         </motion.div>
@@ -1502,7 +1502,7 @@ export default function Onboarding() {
 
         {/* Glass Card */}
         <motion.div
-          className="form-container bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sm:p-8"
+          className="form-container bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sm:p-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}

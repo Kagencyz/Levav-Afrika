@@ -68,11 +68,11 @@ export function CurrencySelector({ className = "" }: CurrencySelectorProps) {
     <div className={`relative ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white/70 text-sm hover:bg-white/[0.08] hover:text-white hover:border-white/[0.15] transition-all"
+        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-ink/[0.05] border border-rule text-ink/70 text-sm hover:bg-ink/[0.08] hover:text-ink hover:border-ink/[0.15] transition-all"
         aria-label="Select currency"
         aria-expanded={isOpen}
       >
-        <Globe className="w-4 h-4 text-[#C6FF34]" />
+        <Globe className="w-4 h-4 text-[#8A4316]" />
         <span className="font-medium">
           {getSymbol(selected)} {selected}
         </span>
@@ -82,9 +82,9 @@ export function CurrencySelector({ className = "" }: CurrencySelectorProps) {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-[#1a1a1a] border border-white/[0.08] rounded-xl shadow-2xl shadow-black/40 overflow-hidden z-50">
-          <div className="px-3 py-2 border-b border-white/[0.06]">
-            <p className="text-white/40 text-xs font-medium uppercase tracking-wider">
+        <div className="absolute right-0 mt-2 w-64 bg-[#FFFFFF] border border-rule rounded-xl shadow-2xl shadow-black/40 overflow-hidden z-50">
+          <div className="px-3 py-2 border-b border-rule">
+            <p className="text-ink/65 text-xs font-medium uppercase tracking-wider">
               Preferred Currency
             </p>
           </div>
@@ -95,8 +95,8 @@ export function CurrencySelector({ className = "" }: CurrencySelectorProps) {
                 onClick={() => handleSelect(currency)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm transition-colors ${
                   selected === currency
-                    ? "bg-[#C6FF34]/10 text-[#C6FF34]"
-                    : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                    ? "bg-[#A8541F]/10 text-[#8A4316]"
+                    : "text-ink/70 hover:bg-ink/[0.05] hover:text-ink"
                 }`}
               >
                 <span className="font-semibold w-8 text-left">
@@ -106,7 +106,7 @@ export function CurrencySelector({ className = "" }: CurrencySelectorProps) {
                   {CURRENCY_LABELS[currency] || currency}
                 </span>
                 {selected === currency && (
-                  <Check className="w-4 h-4 text-[#C6FF34]" />
+                  <Check className="w-4 h-4 text-[#8A4316]" />
                 )}
               </button>
             ))}

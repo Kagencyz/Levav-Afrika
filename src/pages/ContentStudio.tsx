@@ -116,7 +116,7 @@ const LESSON_TYPE_OPTIONS = [
 ];
 
 const glassCard =
-  'bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl';
+  'bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl';
 
 const mockCourses: Course[] = [
   {
@@ -186,7 +186,7 @@ function ChampionsOnlyLocked() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFFFF] pt-24 pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -199,20 +199,20 @@ function ChampionsOnlyLocked() {
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
-            className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-gradient-to-br from-[#C6FF34]/10 to-[#7E3BED]/10 border border-[#C6FF34]/20 mb-8"
+            className="relative inline-flex items-center justify-center w-28 h-28 rounded-full bg-gradient-to-br from-[#A8541F]/10 to-[#0E5A47]/10 border border-[#A8541F]/20 mb-8"
           >
-            <Lock className="w-14 h-14 text-[#C6FF34]" strokeWidth={1.5} />
+            <Lock className="w-14 h-14 text-[#8A4316]" strokeWidth={1.5} />
             <motion.div
               animate={{ rotate: 360 }}
               transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-0 rounded-full border border-dashed border-[#C6FF34]/20"
+              className="absolute inset-0 rounded-full border border-dashed border-[#A8541F]/20"
             />
           </motion.div>
 
-          <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">
+          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-4">
             Champions Only
           </h1>
-          <p className="text-lg text-[#A0A0A0] max-w-2xl mx-auto leading-relaxed">
+          <p className="text-lg text-[#5E584F] max-w-2xl mx-auto leading-relaxed">
             The Content Studio is an exclusive workspace for Levav Champions — verified
             industry leaders who create world-class courses and mentor the next generation
             of African talent.
@@ -227,8 +227,8 @@ function ChampionsOnlyLocked() {
           className={`${glassCard} p-8 mb-8`}
         >
           <div className="flex items-center gap-3 mb-6">
-            <Trophy className="w-6 h-6 text-[#C6FF34]" />
-            <h2 className="text-xl font-semibold text-white">Champion Benefits</h2>
+            <Trophy className="w-6 h-6 text-[#8A4316]" />
+            <h2 className="text-xl font-semibold text-ink">Champion Benefits</h2>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             {benefits.map((benefit, i) => (
@@ -239,8 +239,8 @@ function ChampionsOnlyLocked() {
                 transition={{ delay: 0.4 + i * 0.08 }}
                 className="flex items-start gap-3"
               >
-                <CheckCircle2 className="w-5 h-5 text-[#C6FF34] mt-0.5 shrink-0" />
-                <span className="text-[#A0A0A0] text-sm">{benefit}</span>
+                <CheckCircle2 className="w-5 h-5 text-[#8A4316] mt-0.5 shrink-0" />
+                <span className="text-[#5E584F] text-sm">{benefit}</span>
               </motion.div>
             ))}
           </div>
@@ -255,13 +255,13 @@ function ChampionsOnlyLocked() {
         >
           <Link
             to="/champion-apply"
-            className="inline-flex items-center gap-3 px-8 py-4 bg-[#C6FF34] text-black font-semibold rounded-2xl hover:bg-[#d4ff5c] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)]"
+            className="inline-flex items-center gap-3 px-8 py-4 bg-[#A8541F] text-white font-semibold rounded-2xl hover:bg-[#8A4316] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)]"
           >
             <Sparkles className="w-5 h-5" />
             Apply to Become a Champion
             <ChevronRight className="w-5 h-5" />
           </Link>
-          <p className="mt-4 text-sm text-[#666666]">
+          <p className="mt-4 text-sm text-[#5E584F]">
             Our team reviews applications within 3-5 business days.
           </p>
         </motion.div>
@@ -273,8 +273,8 @@ function ChampionsOnlyLocked() {
           transition={{ delay: 0.8 }}
           className="mt-16 text-center"
         >
-          <p className="text-[#666666] text-sm mb-4">Trusted by industry leaders across Africa</p>
-          <div className="flex justify-center items-center gap-8 text-[#444444]">
+          <p className="text-[#5E584F] text-sm mb-4">Trusted by industry leaders across Africa</p>
+          <div className="flex justify-center items-center gap-8 text-[#5E584F]">
             <div className="flex items-center gap-2">
               <Globe className="w-5 h-5" />
               <span className="text-sm font-medium">12 Countries</span>
@@ -326,8 +326,8 @@ function StatCard({
           <Icon className="w-5 h-5" style={{ color: accent }} />
         </div>
       </div>
-      <div className="text-3xl font-bold text-white mb-1">{value}</div>
-      <div className="text-sm text-[#A0A0A0]">{label}</div>
+      <div className="text-3xl font-bold text-ink mb-1">{value}</div>
+      <div className="text-sm text-[#5E584F]">{label}</div>
     </motion.div>
   );
 }
@@ -354,7 +354,7 @@ function CourseCard({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.3 }}
-      className={`${glassCard} overflow-hidden group hover:border-white/[0.12] transition-all duration-300`}
+      className={`${glassCard} overflow-hidden group hover:border-rule transition-all duration-300`}
     >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
@@ -363,8 +363,8 @@ function CourseCard({
             <span
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 isPublished
-                  ? 'bg-[#C6FF34]/10 text-[#C6FF34]'
-                  : 'bg-white/5 text-[#666666]'
+                  ? 'bg-[#A8541F]/10 text-[#8A4316]'
+                  : 'bg-ink/5 text-[#5E584F]'
               }`}
             >
               {course.status}
@@ -372,12 +372,12 @@ function CourseCard({
           </div>
         </div>
 
-        <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-[#C6FF34] transition-colors">
+        <h3 className="text-lg font-semibold text-ink mb-2 group-hover:text-[#8A4316] transition-colors">
           {course.title}
         </h3>
-        <p className="text-sm text-[#A0A0A0] mb-4 line-clamp-2">{course.description}</p>
+        <p className="text-sm text-[#5E584F] mb-4 line-clamp-2">{course.description}</p>
 
-        <div className="flex items-center gap-4 text-xs text-[#666666] mb-4">
+        <div className="flex items-center gap-4 text-xs text-[#5E584F] mb-4">
           <span className="flex items-center gap-1">
             <FolderKanban className="w-3.5 h-3.5" />
             {course.category}
@@ -393,17 +393,17 @@ function CourseCard({
         </div>
 
         {isPublished && (
-          <div className="flex items-center gap-4 mb-4 pt-4 border-t border-white/[0.06]">
-            <span className="flex items-center gap-1 text-sm text-[#A0A0A0]">
-              <Users className="w-4 h-4 text-[#7E3BED]" />
+          <div className="flex items-center gap-4 mb-4 pt-4 border-t border-rule">
+            <span className="flex items-center gap-1 text-sm text-[#5E584F]">
+              <Users className="w-4 h-4 text-[#0E5A47]" />
               {course.students} students
             </span>
-            <span className="flex items-center gap-1 text-sm text-[#A0A0A0]">
-              <Star className="w-4 h-4 text-[#C6FF34]" />
+            <span className="flex items-center gap-1 text-sm text-[#5E584F]">
+              <Star className="w-4 h-4 text-[#8A4316]" />
               {course.rating}
             </span>
-            <span className="flex items-center gap-1 text-sm text-[#A0A0A0]">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <span className="flex items-center gap-1 text-sm text-[#5E584F]">
+              <TrendingUp className="w-4 h-4 text-emerald-800" />
               {course.completionRate}%
             </span>
           </div>
@@ -412,14 +412,14 @@ function CourseCard({
         <div className="flex items-center gap-2">
           <button
             onClick={() => onEdit(course)}
-            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-[#A0A0A0] hover:text-white text-sm font-medium transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl bg-ink/[0.05] hover:bg-ink/[0.1] text-[#5E584F] hover:text-ink text-sm font-medium transition-all"
           >
             <Edit3 className="w-4 h-4" />
             Edit
           </button>
           <button
             onClick={() => onDelete(course.id)}
-            className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm font-medium transition-all"
+            className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/10 text-red-800 text-sm font-medium transition-all"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -440,16 +440,16 @@ function EmptyCourses({ onCreate }: { onCreate: () => void }) {
       animate={{ opacity: 1, y: 0 }}
       className={`${glassCard} p-12 text-center`}
     >
-      <div className="w-16 h-16 rounded-2xl bg-[#C6FF34]/10 flex items-center justify-center mx-auto mb-4">
-        <BookOpen className="w-8 h-8 text-[#C6FF34]" />
+      <div className="w-16 h-16 rounded-2xl bg-[#A8541F]/10 flex items-center justify-center mx-auto mb-4">
+        <BookOpen className="w-8 h-8 text-[#8A4316]" />
       </div>
-      <h3 className="text-xl font-semibold text-white mb-2">No courses yet</h3>
-      <p className="text-[#A0A0A0] mb-6 max-w-md mx-auto">
+      <h3 className="text-xl font-semibold text-ink mb-2">No courses yet</h3>
+      <p className="text-[#5E584F] mb-6 max-w-md mx-auto">
         Start creating your first course and share your expertise with thousands of learners across Africa.
       </p>
       <button
         onClick={onCreate}
-        className="inline-flex items-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all hover:scale-[1.02]"
+        className="inline-flex items-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all hover:scale-[1.02]"
       >
         <Plus className="w-5 h-5" />
         Create Your First Course
@@ -583,7 +583,7 @@ function CreateCourseTab({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#C6FF34]/10 border border-[#C6FF34]/20 text-[#C6FF34]"
+            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 text-[#8A4316]"
           >
             <CheckCircle2 className="w-5 h-5" />
             {savedMsg}
@@ -593,8 +593,8 @@ function CreateCourseTab({
 
       {/* Course Details */}
       <div className={`${glassCard} p-6`}>
-        <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-[#7E3BED]" />
+        <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-[#0E5A47]" />
           Course Details
         </h3>
         <div className="grid sm:grid-cols-2 gap-5">
@@ -641,16 +641,16 @@ function CreateCourseTab({
       {/* Lessons Section */}
       <div className={`${glassCard} p-6`}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-[#7E3BED]" />
+          <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-[#0E5A47]" />
             Lessons
             {lessons.length > 0 && (
-              <span className="text-sm text-[#666666] font-normal">({lessons.length})</span>
+              <span className="text-sm text-[#5E584F] font-normal">({lessons.length})</span>
             )}
           </h3>
           <button
             onClick={addLesson}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C6FF34]/10 hover:bg-[#C6FF34]/20 text-[#C6FF34] text-sm font-medium transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#A8541F]/10 hover:bg-[#A8541F]/20 text-[#8A4316] text-sm font-medium transition-all"
           >
             <Plus className="w-4 h-4" />
             Add Lesson
@@ -658,9 +658,9 @@ function CreateCourseTab({
         </div>
 
         {lessons.length === 0 ? (
-          <div className="text-center py-8 border border-dashed border-white/[0.08] rounded-xl">
-            <PlayCircle className="w-10 h-10 text-[#444444] mx-auto mb-3" />
-            <p className="text-[#666666] text-sm">No lessons added yet. Click "Add Lesson" to start.</p>
+          <div className="text-center py-8 border border-dashed border-rule rounded-xl">
+            <PlayCircle className="w-10 h-10 text-[#5E584F] mx-auto mb-3" />
+            <p className="text-[#5E584F] text-sm">No lessons added yet. Click "Add Lesson" to start.</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -672,20 +672,20 @@ function CreateCourseTab({
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="border border-white/[0.08] rounded-xl p-5 hover:border-white/[0.12] transition-all"
+                  className="border border-rule rounded-xl p-5 hover:border-rule transition-all"
                 >
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <span className="w-7 h-7 rounded-lg bg-[#7E3BED]/20 text-[#7E3BED] text-xs font-bold flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-lg bg-[#0E5A47]/20 text-[#0E5A47] text-xs font-bold flex items-center justify-center">
                         {index + 1}
                       </span>
-                      <span className="text-sm text-[#A0A0A0] font-medium">
+                      <span className="text-sm text-[#5E584F] font-medium">
                         Lesson {index + 1}
                       </span>
                     </div>
                     <button
                       onClick={() => removeLesson(lesson.id)}
-                      className="p-1.5 rounded-lg hover:bg-red-500/20 text-[#666666] hover:text-red-400 transition-all"
+                      className="p-1.5 rounded-lg hover:bg-red-500/10 text-[#5E584F] hover:text-red-800 transition-all"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -736,7 +736,7 @@ function CreateCourseTab({
         <button
           onClick={() => handleSave(true)}
           disabled={!isValid}
-          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-[#A0A0A0] hover:text-white font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-ink/[0.05] hover:bg-ink/[0.1] text-[#5E584F] hover:text-ink font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Save className="w-5 h-5" />
           Save as Draft
@@ -744,7 +744,7 @@ function CreateCourseTab({
         <button
           onClick={() => handleSave(false)}
           disabled={!isValid}
-          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C6FF34] text-black font-semibold hover:bg-[#d4ff5c] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)] disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#A8541F] text-white font-semibold hover:bg-[#8A4316] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)] disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Zap className="w-5 h-5" />
           Publish Course
@@ -752,7 +752,7 @@ function CreateCourseTab({
         {editCourse && (
           <button
             onClick={resetForm}
-            className="ml-auto px-6 py-3 rounded-xl text-[#666666] hover:text-white font-medium transition-all"
+            className="ml-auto px-6 py-3 rounded-xl text-[#5E584F] hover:text-ink font-medium transition-all"
           >
             Cancel
           </button>
@@ -795,10 +795,10 @@ function MyCoursesTab({
           {published.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-[#C6FF34]" />
+                <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+                  <Globe className="w-5 h-5 text-[#8A4316]" />
                   Published
-                  <span className="text-sm text-[#666666] font-normal">({published.length})</span>
+                  <span className="text-sm text-[#5E584F] font-normal">({published.length})</span>
                 </h3>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -820,10 +820,10 @@ function MyCoursesTab({
           {drafts.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <Save className="w-5 h-5 text-[#666666]" />
+                <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+                  <Save className="w-5 h-5 text-[#5E584F]" />
                   Drafts
-                  <span className="text-sm text-[#666666] font-normal">({drafts.length})</span>
+                  <span className="text-sm text-[#5E584F] font-normal">({drafts.length})</span>
                 </h3>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -846,14 +846,14 @@ function MyCoursesTab({
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.99 }}
             onClick={onCreateNew}
-            className={`w-full ${glassCard} p-8 border-dashed border-white/[0.12] hover:border-[#C6FF34]/30 hover:bg-[#C6FF34]/[0.02] transition-all group`}
+            className={`w-full ${glassCard} p-8 border-dashed border-rule hover:border-[#A8541F]/30 hover:bg-[#A8541F]/[0.02] transition-all group`}
           >
             <div className="flex flex-col items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#C6FF34]/10 flex items-center justify-center group-hover:bg-[#C6FF34]/20 transition-all">
-                <Plus className="w-6 h-6 text-[#C6FF34]" />
+              <div className="w-12 h-12 rounded-2xl bg-[#A8541F]/10 flex items-center justify-center group-hover:bg-[#A8541F]/20 transition-all">
+                <Plus className="w-6 h-6 text-[#8A4316]" />
               </div>
-              <span className="text-white font-medium">Create New Course</span>
-              <span className="text-sm text-[#666666]">
+              <span className="text-ink font-medium">Create New Course</span>
+              <span className="text-sm text-[#5E584F]">
                 Share your expertise with the world
               </span>
             </div>
@@ -899,7 +899,7 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
   const completionData = published.map((c) => ({
     name: c.title,
     value: c.completionRate || 0,
-    color: c.completionRate && c.completionRate > 70 ? '#C6FF34' : c.completionRate && c.completionRate > 50 ? '#7E3BED' : '#444444',
+    color: c.completionRate && c.completionRate > 70 ? '#A8541F' : c.completionRate && c.completionRate > 50 ? '#0E5A47' : '#444444',
   }));
 
   const feedbackData = [
@@ -925,9 +925,9 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
         animate={{ opacity: 1, y: 0 }}
         className={`${glassCard} p-12 text-center`}
       >
-        <BarChart3 className="w-12 h-12 text-[#444444] mx-auto mb-4" />
-        <h3 className="text-xl font-semibold text-white mb-2">No analytics yet</h3>
-        <p className="text-[#A0A0A0]">
+        <BarChart3 className="w-12 h-12 text-[#5E584F] mx-auto mb-4" />
+        <h3 className="text-xl font-semibold text-ink mb-2">No analytics yet</h3>
+        <p className="text-[#5E584F]">
           Publish your first course to start seeing analytics.
         </p>
       </motion.div>
@@ -945,32 +945,32 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
       <div className="grid sm:grid-cols-3 gap-4">
         <div className={`${glassCard} p-5`}>
           <div className="flex items-center gap-3 mb-3">
-            <Users className="w-5 h-5 text-[#7E3BED]" />
-            <span className="text-sm text-[#A0A0A0]">Total Students</span>
+            <Users className="w-5 h-5 text-[#0E5A47]" />
+            <span className="text-sm text-[#5E584F]">Total Students</span>
           </div>
-          <div className="text-2xl font-bold text-white">{totalStudents.toLocaleString()}</div>
+          <div className="text-2xl font-bold text-ink">{totalStudents.toLocaleString()}</div>
         </div>
         <div className={`${glassCard} p-5`}>
           <div className="flex items-center gap-3 mb-3">
-            <Star className="w-5 h-5 text-[#C6FF34]" />
-            <span className="text-sm text-[#A0A0A0]">Avg. Rating</span>
+            <Star className="w-5 h-5 text-[#8A4316]" />
+            <span className="text-sm text-[#5E584F]">Avg. Rating</span>
           </div>
-          <div className="text-2xl font-bold text-white">{avgRating}</div>
+          <div className="text-2xl font-bold text-ink">{avgRating}</div>
         </div>
         <div className={`${glassCard} p-5`}>
           <div className="flex items-center gap-3 mb-3">
-            <TrendingUp className="w-5 h-5 text-emerald-400" />
-            <span className="text-sm text-[#A0A0A0]">Avg. Completion</span>
+            <TrendingUp className="w-5 h-5 text-emerald-800" />
+            <span className="text-sm text-[#5E584F]">Avg. Completion</span>
           </div>
-          <div className="text-2xl font-bold text-white">{avgCompletion}%</div>
+          <div className="text-2xl font-bold text-ink">{avgCompletion}%</div>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Enrollment Bar Chart */}
         <div className={`${glassCard} p-6`}>
-          <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#7E3BED]" />
+          <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#0E5A47]" />
             Enrollment Growth
           </h3>
           <div className="flex items-end gap-3 h-48">
@@ -980,13 +980,13 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
                   initial={{ height: 0 }}
                   animate={{ height: `${(d.value / maxBar) * 100}%` }}
                   transition={{ duration: 0.8, ease: 'easeOut' }}
-                  className="w-full max-w-[40px] rounded-t-lg bg-gradient-to-t from-[#7E3BED] to-[#C6FF34] relative group"
+                  className="w-full max-w-[40px] rounded-t-lg bg-gradient-to-t from-[#0E5A47] to-[#A8541F] relative group"
                 >
-                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#1A1A1A] text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#FFFFFF] text-ink text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                     {d.value}
                   </div>
                 </motion.div>
-                <span className="text-xs text-[#666666]">{d.month}</span>
+                <span className="text-xs text-[#5E584F]">{d.month}</span>
               </div>
             ))}
           </div>
@@ -994,29 +994,29 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
 
         {/* Rating Distribution */}
         <div className={`${glassCard} p-6`}>
-          <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-            <Star className="w-5 h-5 text-[#C6FF34]" />
+          <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+            <Star className="w-5 h-5 text-[#8A4316]" />
             Rating Distribution
           </h3>
           <div className="space-y-3">
             {feedbackData.map((f) => (
               <div key={f.rating} className="flex items-center gap-3">
-                <span className="text-sm text-[#A0A0A0] w-6">{f.rating}★</span>
-                <div className="flex-1 h-2.5 bg-white/[0.05] rounded-full overflow-hidden">
+                <span className="text-sm text-[#5E584F] w-6">{f.rating}★</span>
+                <div className="flex-1 h-2.5 bg-ink/[0.05] rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${f.pct}%` }}
                     transition={{ duration: 0.8, delay: f.rating * 0.1 }}
-                    className="h-full rounded-full bg-[#C6FF34]"
+                    className="h-full rounded-full bg-[#A8541F]"
                   />
                 </div>
-                <span className="text-xs text-[#666666] w-10 text-right">{f.pct}%</span>
+                <span className="text-xs text-[#5E584F] w-10 text-right">{f.pct}%</span>
               </div>
             ))}
           </div>
-          <div className="mt-4 pt-4 border-t border-white/[0.06] flex items-center justify-between">
-            <span className="text-sm text-[#A0A0A0]">Total Reviews</span>
-            <span className="text-sm font-semibold text-white">
+          <div className="mt-4 pt-4 border-t border-rule flex items-center justify-between">
+            <span className="text-sm text-[#5E584F]">Total Reviews</span>
+            <span className="text-sm font-semibold text-ink">
               {feedbackData.reduce((s, f) => s + f.count, 0).toLocaleString()}
             </span>
           </div>
@@ -1024,20 +1024,20 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
 
         {/* Completion Rates */}
         <div className={`${glassCard} p-6`}>
-          <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+          <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-emerald-800" />
             Completion Rates
           </h3>
           <div className="space-y-4">
             {completionData.map((c) => (
               <div key={c.name}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm text-[#A0A0A0] truncate max-w-[70%]">{c.name}</span>
+                  <span className="text-sm text-[#5E584F] truncate max-w-[70%]">{c.name}</span>
                   <span className="text-sm font-medium" style={{ color: c.color }}>
                     {c.value}%
                   </span>
                 </div>
-                <div className="h-2 bg-white/[0.05] rounded-full overflow-hidden">
+                <div className="h-2 bg-ink/[0.05] rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${c.value}%` }}
@@ -1053,34 +1053,34 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
 
         {/* Top Lessons */}
         <div className={`${glassCard} p-6`}>
-          <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-            <Eye className="w-5 h-5 text-[#7E3BED]" />
+          <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+            <Eye className="w-5 h-5 text-[#0E5A47]" />
             Top Performing Lessons
           </h3>
           <div className="space-y-3">
             {topLessons.map((l, i) => (
               <div
                 key={l.name}
-                className="flex items-center gap-4 p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] transition-all"
+                className="flex items-center gap-4 p-3 rounded-xl bg-ink/[0.02] hover:bg-ink/[0.04] transition-all"
               >
                 <span
                   className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
                     i === 0
-                      ? 'bg-[#C6FF34]/20 text-[#C6FF34]'
+                      ? 'bg-[#A8541F]/20 text-[#8A4316]'
                       : i === 1
-                      ? 'bg-[#7E3BED]/20 text-[#7E3BED]'
+                      ? 'bg-[#0E5A47]/20 text-[#0E5A47]'
                       : i === 2
-                      ? 'bg-emerald-500/20 text-emerald-400'
-                      : 'bg-white/[0.05] text-[#666666]'
+                      ? 'bg-emerald-500/10 text-emerald-800'
+                      : 'bg-ink/[0.05] text-[#5E584F]'
                   }`}
                 >
                   {i + 1}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white truncate">{l.name}</p>
-                  <p className="text-xs text-[#666666]">{l.course}</p>
+                  <p className="text-sm text-ink truncate">{l.name}</p>
+                  <p className="text-xs text-[#5E584F]">{l.course}</p>
                 </div>
-                <div className="flex items-center gap-1 text-sm text-[#A0A0A0]">
+                <div className="flex items-center gap-1 text-sm text-[#5E584F]">
                   <PlayCircle className="w-4 h-4" />
                   {l.views}
                 </div>
@@ -1092,8 +1092,8 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
 
       {/* Student Feedback Summary */}
       <div className={`${glassCard} p-6`}>
-        <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-[#C6FF34]" />
+        <h3 className="text-lg font-semibold text-ink mb-5 flex items-center gap-2">
+          <MessageSquare className="w-5 h-5 text-[#8A4316]" />
           Recent Student Feedback
         </h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1117,20 +1117,20 @@ function AnalyticsTab({ courses }: { courses: Course[] }) {
               course: 'African Leadership Mastery',
             },
           ].map((f, i) => (
-            <div key={i} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+            <div key={i} className="p-4 rounded-xl bg-ink/[0.02] border border-rule">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#C6FF34]/20 to-[#7E3BED]/20 flex items-center justify-center text-xs font-bold text-white">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#A8541F]/20 to-[#0E5A47]/20 flex items-center justify-center text-xs font-bold text-ink">
                   {f.name.charAt(0)}
                 </div>
-                <span className="text-sm font-medium text-white">{f.name}</span>
+                <span className="text-sm font-medium text-ink">{f.name}</span>
                 <div className="ml-auto flex">
                   {Array.from({ length: f.rating }).map((_, j) => (
-                    <Star key={j} className="w-3 h-3 text-[#C6FF34]" />
+                    <Star key={j} className="w-3 h-3 text-[#8A4316]" />
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-[#A0A0A0] mb-2">{f.text}</p>
-              <p className="text-xs text-[#666666]">{f.course}</p>
+              <p className="text-sm text-[#5E584F] mb-2">{f.text}</p>
+              <p className="text-xs text-[#5E584F]">{f.course}</p>
             </div>
           ))}
         </div>
@@ -1206,7 +1206,7 @@ export default function ContentStudio() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFFFF] pt-24 pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
@@ -1215,12 +1215,12 @@ export default function ContentStudio() {
           className="mb-8"
         >
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-[#C6FF34]" />
+            <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+              <Zap className="w-5 h-5 text-[#8A4316]" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white">Content Studio</h1>
-              <p className="text-sm text-[#A0A0A0]">
+              <h1 className="text-3xl font-bold text-ink">Content Studio</h1>
+              <p className="text-sm text-[#5E584F]">
                 Create, manage, and analyze your courses
               </p>
             </div>
@@ -1233,14 +1233,14 @@ export default function ContentStudio() {
             icon={BookOpen}
             label="Total Courses"
             value={String(stats.totalCourses)}
-            accent="#C6FF34"
+            accent="#A8541F"
             delay={0}
           />
           <StatCard
             icon={GraduationCap}
             label="Lessons Published"
             value={String(stats.totalLessons)}
-            accent="#7E3BED"
+            accent="#0E5A47"
             delay={0.1}
           />
           <StatCard
@@ -1264,7 +1264,7 @@ export default function ContentStudio() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="flex items-center gap-1 p-1 rounded-2xl bg-white/[0.03] border border-white/[0.06] mb-8 w-fit"
+          className="flex items-center gap-1 p-1 rounded-2xl bg-ink/[0.03] border border-rule mb-8 w-fit"
         >
           {tabs.map((t) => (
             <button
@@ -1275,14 +1275,14 @@ export default function ContentStudio() {
               }}
               className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                 activeTab === t.key
-                  ? 'text-black'
-                  : 'text-[#A0A0A0] hover:text-white'
+                  ? 'text-ink'
+                  : 'text-[#5E584F] hover:text-ink'
               }`}
             >
               {activeTab === t.key && (
                 <motion.div
                   layoutId="studioTab"
-                  className="absolute inset-0 bg-[#C6FF34] rounded-xl"
+                  className="absolute inset-0 bg-[#A8541F] rounded-xl"
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
                 />
               )}

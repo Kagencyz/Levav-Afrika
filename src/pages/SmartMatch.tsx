@@ -41,21 +41,21 @@ const staggerContainer = {
 
 /* ───────────────────── Score Helpers ───────────────────── */
 function getScoreColor(score: number): string {
-  if (score > 80) return "#C6FF34";
-  if (score >= 60) return "#7E3BED";
-  return "#666666";
+  if (score > 80) return "#A8541F";
+  if (score >= 60) return "#0E5A47";
+  return "#5E584F";
 }
 
 function getScoreBg(score: number): string {
-  if (score > 80) return "bg-[#C6FF34]";
-  if (score >= 60) return "bg-[#7E3BED]";
-  return "bg-white/[0.06]";
+  if (score > 80) return "bg-[#A8541F]";
+  if (score >= 60) return "bg-[#0E5A47]";
+  return "bg-ink/[0.06]";
 }
 
 function getScoreText(score: number): string {
-  if (score > 80) return "text-black";
-  if (score >= 60) return "text-white";
-  return "text-[#666666]";
+  if (score > 80) return "text-ink";
+  if (score >= 60) return "text-ink";
+  return "text-[#5E584F]";
 }
 
 function getScoreLabel(score: number): string {
@@ -65,9 +65,9 @@ function getScoreLabel(score: number): string {
 }
 
 function getScoreRingColor(score: number): string {
-  if (score > 80) return "stroke-[#C6FF34]";
-  if (score >= 60) return "stroke-[#7E3BED]";
-  return "stroke-[#666666]";
+  if (score > 80) return "stroke-[#A8541F]";
+  if (score >= 60) return "stroke-[#0E5A47]";
+  return "stroke-[#5E584F]";
 }
 
 /* ───────────────────── Circular Score ───────────────────── */
@@ -85,7 +85,7 @@ function CircularScore({ score, size = 72 }: { score: number; size?: number }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="rgba(20, 18, 15,0.06)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -129,10 +129,10 @@ function ProfileSidebar({ profile }: { profile: Profile }) {
   const category = profile.category || "engineering";
 
   const skillIcons = [
-    "from-[#C6FF34]/20 to-[#7E3BED]/20",
-    "from-[#7E3BED]/20 to-[#C6FF34]/20",
-    "from-[#C6FF34]/15 to-[#3B82F6]/25",
-    "from-[#7E3BED]/15 to-[#EC4899]/25",
+    "from-[#A8541F]/20 to-[#0E5A47]/20",
+    "from-[#0E5A47]/20 to-[#A8541F]/20",
+    "from-[#A8541F]/15 to-[#3B82F6]/25",
+    "from-[#0E5A47]/15 to-[#EC4899]/25",
     "from-[#3B82F6]/20 to-[#10B981]/20",
   ];
 
@@ -143,22 +143,22 @@ function ProfileSidebar({ profile }: { profile: Profile }) {
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
     >
-      <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 sticky top-24">
+      <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 sticky top-24">
         <div className="flex items-center gap-2 mb-5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center">
-            <Target className="w-4 h-4 text-black" />
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#A8541F] to-[#0E5A47] flex items-center justify-center">
+            <Target className="w-4 h-4 text-ink" />
           </div>
-          <h3 className="text-white font-semibold text-sm">Your Profile</h3>
+          <h3 className="text-ink font-semibold text-sm">Your Profile</h3>
         </div>
 
         {/* Location */}
         <div className="mb-5">
           <div className="flex items-center gap-2 mb-2">
-            <Globe className="w-3.5 h-3.5 text-[#7E3BED]" />
-            <span className="text-[#A0A0A0] text-xs">Location</span>
+            <Globe className="w-3.5 h-3.5 text-[#0E5A47]" />
+            <span className="text-[#5E584F] text-xs">Location</span>
           </div>
-          <p className="text-white text-sm font-medium">{location}</p>
-          <p className="text-[#666666] text-[10px] mt-0.5">
+          <p className="text-ink text-sm font-medium">{location}</p>
+          <p className="text-[#5E584F] text-[10px] mt-0.5">
             Remote jobs also included
           </p>
         </div>
@@ -166,23 +166,23 @@ function ProfileSidebar({ profile }: { profile: Profile }) {
         {/* Category */}
         <div className="mb-5">
           <div className="flex items-center gap-2 mb-2">
-            <Layers className="w-3.5 h-3.5 text-[#C6FF34]" />
-            <span className="text-[#A0A0A0] text-xs">Category</span>
+            <Layers className="w-3.5 h-3.5 text-[#8A4316]" />
+            <span className="text-[#5E584F] text-xs">Category</span>
           </div>
-          <p className="text-white text-sm font-medium capitalize">{category}</p>
+          <p className="text-ink text-sm font-medium capitalize">{category}</p>
         </div>
 
         {/* Skills */}
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <Code2 className="w-3.5 h-3.5 text-[#C6FF34]" />
-            <span className="text-[#A0A0A0] text-xs">Your Skills</span>
+            <Code2 className="w-3.5 h-3.5 text-[#8A4316]" />
+            <span className="text-[#5E584F] text-xs">Your Skills</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {skills.map((skill: string, i: number) => (
               <span
                 key={skill}
-                className={`text-xs px-2 py-1 rounded-lg bg-gradient-to-r ${skillIcons[i % skillIcons.length]} border border-white/[0.06] text-white/80`}
+                className={`text-xs px-2 py-1 rounded-lg bg-gradient-to-r ${skillIcons[i % skillIcons.length]} border border-rule text-ink/80`}
               >
                 {skill}
               </span>
@@ -232,12 +232,12 @@ function JobMatchCard({
     "Levav Partner";
 
   const skillIcons = [
-    "from-[#C6FF34]/30 to-[#7E3BED]/30",
-    "from-[#7E3BED]/30 to-[#C6FF34]/30",
-    "from-[#C6FF34]/20 to-[#3B82F6]/30",
-    "from-[#7E3BED]/20 to-[#EC4899]/30",
+    "from-[#A8541F]/30 to-[#0E5A47]/30",
+    "from-[#0E5A47]/30 to-[#A8541F]/30",
+    "from-[#A8541F]/20 to-[#3B82F6]/30",
+    "from-[#0E5A47]/20 to-[#EC4899]/30",
     "from-[#3B82F6]/30 to-[#10B981]/30",
-    "from-[#F59E0B]/30 to-[#C6FF34]/30",
+    "from-[#F59E0B]/30 to-[#A8541F]/30",
   ];
 
   const initial = job.title.charAt(0).toUpperCase();
@@ -245,7 +245,7 @@ function JobMatchCard({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.12] hover:bg-white/[0.05] transition-all group"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule hover:bg-ink/[0.05] transition-all group"
       variants={fadeUp}
       initial="hidden"
       animate="visible"
@@ -256,7 +256,7 @@ function JobMatchCard({
         {/* Score Circle */}
         <div className="flex flex-col items-center gap-1 flex-shrink-0">
           <CircularScore score={score} size={72} />
-          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.04] text-[#A0A0A0]">
+          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-ink/[0.04] text-[#5E584F]">
             {getScoreLabel(score)}
           </span>
         </div>
@@ -266,33 +266,33 @@ function JobMatchCard({
           {/* Title + Company */}
           <div className="flex items-start gap-3 mb-3">
             <div
-              className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 border border-white/[0.08]`}
+              className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 border border-rule`}
             >
-              <span className="text-white font-semibold">{initial}</span>
+              <span className="text-ink font-semibold">{initial}</span>
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="text-white font-semibold text-base group-hover:text-[#C6FF34] transition-colors">
+              <h3 className="text-ink font-semibold text-base group-hover:text-[#8A4316] transition-colors">
                 {job.title}
               </h3>
-              <p className="text-[#666666] text-sm">{companyName}</p>
+              <p className="text-[#5E584F] text-sm">{companyName}</p>
             </div>
           </div>
 
           {/* Match Reason */}
-          <div className="bg-white/[0.02] border border-white/[0.04] rounded-lg p-3 mb-3">
+          <div className="bg-ink/[0.02] border border-rule rounded-lg p-3 mb-3">
             <div className="flex items-center gap-1.5 mb-1">
-              <Sparkles className="w-3 h-3 text-[#C6FF34]" />
-              <span className="text-[#C6FF34] text-[10px] font-medium uppercase tracking-wider">
+              <Sparkles className="w-3 h-3 text-[#8A4316]" />
+              <span className="text-[#8A4316] text-[10px] font-medium uppercase tracking-wider">
                 Why this matches you
               </span>
             </div>
-            <p className="text-[#A0A0A0] text-xs">{reason}</p>
+            <p className="text-[#5E584F] text-xs">{reason}</p>
             {matchedSkills.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
                 {matchedSkills.map((skill) => (
                   <span
                     key={skill}
-                    className="text-[10px] px-1.5 py-0.5 rounded bg-[#C6FF34]/10 text-[#C6FF34]"
+                    className="text-[10px] px-1.5 py-0.5 rounded bg-[#A8541F]/10 text-[#8A4316]"
                   >
                     {skill}
                   </span>
@@ -302,16 +302,16 @@ function JobMatchCard({
           </div>
 
           {/* Meta Row */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#666666]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#5E584F]">
             <span className="flex items-center gap-1">
-              <MapPin size={12} className="text-white/30" />
+              <MapPin size={12} className="text-ink/65" />
               {job.location}
             </span>
-            <span className="flex items-center gap-1 bg-white/[0.05] rounded px-2 py-0.5">
+            <span className="flex items-center gap-1 bg-ink/[0.05] rounded px-2 py-0.5">
               {formatType(job.type)}
             </span>
             {job.salary && (
-              <span className="text-[#C6FF34] font-medium">
+              <span className="text-[#8A4316] font-medium">
                 {job.salary}
               </span>
             )}
@@ -322,14 +322,14 @@ function JobMatchCard({
         <div className="flex sm:flex-col items-center sm:items-end justify-center gap-2 flex-shrink-0 self-center">
           <button
             onClick={() => onApply(job.id)}
-            className="bg-[#C6FF34] text-black text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-[#d4ff5c] transition-colors flex items-center gap-1.5"
+            className="bg-[#A8541F] text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-[#8A4316] transition-colors flex items-center gap-1.5"
           >
             Apply
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
           <Link
             to={`/jobs/${job.id}`}
-            className="text-[#666666] text-xs hover:text-[#C6FF34] transition-colors"
+            className="text-[#5E584F] text-xs hover:text-[#8A4316] transition-colors"
           >
             View Details
           </Link>
@@ -348,9 +348,9 @@ function EmptyState({ filter }: { filter: FilterOption }) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      <Briefcase size={48} className="mx-auto mb-4 text-white/20" />
-      <p className="text-white/50 text-lg mb-1">No matches found</p>
-      <p className="text-white/30 text-sm">
+      <Briefcase size={48} className="mx-auto mb-4 text-ink/65" />
+      <p className="text-ink/65 text-lg mb-1">No matches found</p>
+      <p className="text-ink/65 text-sm">
         {filter === "80plus"
           ? "Try lowering the filter to see more results"
           : filter === "60plus"
@@ -387,21 +387,21 @@ export default function SmartMatch() {
   };
 
   return (
-    <main className="bg-black min-h-screen">
+    <main className="bg-paper min-h-screen">
       {/* ─── Hero Header ─── */}
       <section className="relative pt-28 pb-10 overflow-hidden">
         <div
           className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full opacity-[0.06]"
           style={{
             background:
-              "radial-gradient(circle, #C6FF34 0%, transparent 70%)",
+              "radial-gradient(circle, #A8541F 0%, transparent 70%)",
           }}
         />
         <div
           className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
           style={{
             background:
-              "radial-gradient(circle, #7E3BED 0%, transparent 70%)",
+              "radial-gradient(circle, #0E5A47 0%, transparent 70%)",
           }}
         />
 
@@ -415,7 +415,7 @@ export default function SmartMatch() {
           >
             <Link
               to="/dashboard"
-              className="text-[#A0A0A0] text-sm hover:text-[#C6FF34] transition-colors flex items-center gap-1.5"
+              className="text-[#5E584F] text-sm hover:text-[#8A4316] transition-colors flex items-center gap-1.5"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Dashboard
@@ -424,20 +424,20 @@ export default function SmartMatch() {
 
           {/* Badge */}
           <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 mb-6"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
-            <Zap className="w-4 h-4 text-[#C6FF34]" />
-            <span className="text-[#C6FF34] text-sm font-medium">
+            <Zap className="w-4 h-4 text-[#8A4316]" />
+            <span className="text-[#8A4316] text-sm font-medium">
               AI-Powered Matching
             </span>
           </motion.div>
 
           {/* Heading */}
           <motion.h1
-            className="font-display text-4xl sm:text-5xl lg:text-6xl text-white leading-[1.05] mb-4"
+            className="font-display text-4xl sm:text-5xl lg:text-6xl text-ink leading-[1.05] mb-4"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
@@ -451,7 +451,7 @@ export default function SmartMatch() {
 
           {/* Subtitle */}
           <motion.p
-            className="text-white/50 text-lg max-w-2xl mb-6"
+            className="text-ink/65 text-lg max-w-2xl mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
@@ -470,24 +470,24 @@ export default function SmartMatch() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] rounded-full px-4 py-1.5">
-              <Award className="w-3.5 h-3.5 text-[#C6FF34]" />
-              <span className="text-white text-sm">
+            <div className="flex items-center gap-2 bg-ink/[0.03] border border-rule rounded-full px-4 py-1.5">
+              <Award className="w-3.5 h-3.5 text-[#8A4316]" />
+              <span className="text-ink text-sm">
                 {matches.length} jobs analyzed
               </span>
             </div>
             {excellentCount > 0 && (
-              <div className="flex items-center gap-2 bg-[#C6FF34]/10 border border-[#C6FF34]/20 rounded-full px-4 py-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#C6FF34]" />
-                <span className="text-[#C6FF34] text-sm font-medium">
+              <div className="flex items-center gap-2 bg-[#A8541F]/10 border border-[#A8541F]/20 rounded-full px-4 py-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#8A4316]" />
+                <span className="text-[#8A4316] text-sm font-medium">
                   {excellentCount} excellent matches
                 </span>
               </div>
             )}
             {goodCount > 0 && (
-              <div className="flex items-center gap-2 bg-[#7E3BED]/10 border border-[#7E3BED]/20 rounded-full px-4 py-1.5">
-                <Target className="w-3.5 h-3.5 text-[#7E3BED]" />
-                <span className="text-[#7E3BED] text-sm font-medium">
+              <div className="flex items-center gap-2 bg-[#0E5A47]/10 border border-[#0E5A47]/20 rounded-full px-4 py-1.5">
+                <Target className="w-3.5 h-3.5 text-[#0E5A47]" />
+                <span className="text-[#0E5A47] text-sm font-medium">
                   {goodCount} good matches
                 </span>
               </div>
@@ -512,7 +512,7 @@ export default function SmartMatch() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
               >
-                <Filter className="w-4 h-4 text-[#666666] flex-shrink-0" />
+                <Filter className="w-4 h-4 text-[#5E584F] flex-shrink-0" />
                 {FILTER_OPTIONS.map((option) => {
                   const isActive = activeFilter === option.value;
                   const count =
@@ -527,8 +527,8 @@ export default function SmartMatch() {
                       onClick={() => setActiveFilter(option.value)}
                       className={
                         isActive
-                          ? "bg-[#C6FF34] text-black rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
-                          : "bg-white/[0.05] border border-white/[0.1] text-white/60 rounded-full px-4 py-2 text-sm whitespace-nowrap flex-shrink-0 hover:bg-white/[0.08] hover:text-white transition-colors flex items-center gap-1.5"
+                          ? "bg-[#A8541F] text-white rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
+                          : "bg-ink/[0.05] border border-rule text-ink/65 rounded-full px-4 py-2 text-sm whitespace-nowrap flex-shrink-0 hover:bg-ink/[0.08] hover:text-ink transition-colors flex items-center gap-1.5"
                       }
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.97 }}
@@ -537,8 +537,8 @@ export default function SmartMatch() {
                       <span
                         className={
                           isActive
-                            ? "text-black/50 text-xs font-semibold"
-                            : "text-[#666666] text-xs"
+                            ? "text-white text-xs font-semibold"
+                            : "text-[#5E584F] text-xs"
                         }
                       >
                         {count}
@@ -550,7 +550,7 @@ export default function SmartMatch() {
 
               {/* Results Count */}
               <div className="mb-4">
-                <span className="text-[#666666] text-xs">
+                <span className="text-[#5E584F] text-xs">
                   Showing {filteredMatches.length} of {matches.length} matches
                 </span>
               </div>

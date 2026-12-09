@@ -29,8 +29,8 @@ interface RecruiterRecord {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  inactive: 'bg-white/5 text-[#666666] border-white/10',
+  active: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/20',
+  inactive: 'bg-ink/5 text-[#5E584F] border-rule',
 };
 
 const MOCK_RECRUITERS: RecruiterRecord[] = [
@@ -58,16 +58,16 @@ export default function RecruitersSection(): React.JSX.Element {
   );
 
   const kpiCards = [
-    { label: 'Total Recruiters', value: totalRecruiters, icon: Users, accent: '#C6FF34' },
-    { label: 'Active Postings', value: activePostings, icon: ClipboardList, accent: '#7E3BED' },
-    { label: 'Avg Time to Hire', value: `${avgTimeToHire}d`, icon: Clock, accent: '#C6FF34' },
-    { label: 'Satisfaction', value: `${satisfaction}/5`, icon: Star, accent: '#7E3BED' },
+    { label: 'Total Recruiters', value: totalRecruiters, icon: Users, accent: '#A8541F' },
+    { label: 'Active Postings', value: activePostings, icon: ClipboardList, accent: '#0E5A47' },
+    { label: 'Avg Time to Hire', value: `${avgTimeToHire}d`, icon: Clock, accent: '#A8541F' },
+    { label: 'Satisfaction', value: `${satisfaction}/5`, icon: Star, accent: '#0E5A47' },
   ];
 
   return (
     <motion.div {...animationProps} className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">Recruiters</h2>
+        <h2 className="text-2xl font-bold text-ink">Recruiters</h2>
       </div>
 
       {/* KPI Cards */}
@@ -81,15 +81,15 @@ export default function RecruitersSection(): React.JSX.Element {
           <motion.div
             key={kpi.label}
             variants={staggerItem}
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-[#A0A0A0]">{kpi.label}</span>
+              <span className="text-sm text-[#5E584F]">{kpi.label}</span>
               <div className="p-2 rounded-lg" style={{ backgroundColor: `${kpi.accent}15` }}>
                 <kpi.icon size={18} style={{ color: kpi.accent }} />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">{kpi.value}</div>
+            <div className="text-3xl font-bold text-ink">{kpi.value}</div>
           </motion.div>
         ))}
       </motion.div>
@@ -97,19 +97,19 @@ export default function RecruitersSection(): React.JSX.Element {
       {/* Data Table */}
       <motion.div
         {...animationProps}
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
         transition={{ ...animationProps.transition, delay: 0.2 }}
       >
         {/* Search */}
         <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1 max-w-sm">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#666666]" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5E584F]" />
             <input
               type="text"
               placeholder="Search recruiters..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors"
             />
           </div>
         </div>
@@ -118,36 +118,36 @@ export default function RecruitersSection(): React.JSX.Element {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/[0.06]">
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Name</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Company</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Email</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Postings</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Hires</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Rating</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Status</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider text-right">Actions</th>
+              <tr className="border-b border-rule">
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Name</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Company</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Email</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Postings</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Hires</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Rating</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Status</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredRecruiters.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#A0A0A0]">
+                  <td colSpan={8} className="py-12 text-center text-[#5E584F]">
                     No recruiters found matching your search.
                   </td>
                 </tr>
               ) : (
                 filteredRecruiters.map((r) => (
-                  <tr key={r.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4 text-sm text-white font-medium">{r.name}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{r.company}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{r.email}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{r.postings}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{r.hires}</td>
+                  <tr key={r.id} className="border-b border-rule hover:bg-ink/[0.02] transition-colors">
+                    <td className="py-3 px-4 text-sm text-ink font-medium">{r.name}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{r.company}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{r.email}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{r.postings}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{r.hires}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1">
-                        <Star size={13} className="text-[#C6FF34] fill-[#C6FF34]" />
-                        <span className="text-sm font-medium text-white">{r.rating}</span>
+                        <Star size={13} className="text-[#8A4316] fill-[#A8541F]" />
+                        <span className="text-sm font-medium text-ink">{r.rating}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4">
@@ -157,13 +157,13 @@ export default function RecruitersSection(): React.JSX.Element {
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="View">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="View">
                           <Eye size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="Edit">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="Edit">
                           <Pencil size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-red-400 transition-colors" title="Remove">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-red-800 transition-colors" title="Remove">
                           <Trash2 size={14} />
                         </button>
                       </div>

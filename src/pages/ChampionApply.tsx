@@ -67,42 +67,42 @@ const BENEFITS = [
     title: "Create courses and educational content",
     description:
       "Build world-class courses that help thousands of African professionals grow their skills and advance their careers.",
-    color: "#C6FF34",
+    color: "#A8541F",
   },
   {
     icon: Users,
     title: "Mentor aspiring African talent",
     description:
       "Guide the next generation of African leaders through structured mentorship programs and live Q&A sessions.",
-    color: "#7E3BED",
+    color: "#0E5A47",
   },
   {
     icon: TrendingUp,
     title: "Build your personal brand",
     description:
       "Get featured across the Levav platform and establish yourself as a thought leader in your industry.",
-    color: "#C6FF34",
+    color: "#A8541F",
   },
   {
     icon: DollarSign,
     title: "Earn revenue from course sales",
     description:
       "Generate income through course enrollments, premium content subscriptions, and mentorship sessions.",
-    color: "#7E3BED",
+    color: "#0E5A47",
   },
   {
     icon: Network,
     title: "Join an exclusive network of leaders",
     description:
       "Connect with fellow industry experts, share knowledge, and collaborate on transformative initiatives.",
-    color: "#C6FF34",
+    color: "#A8541F",
   },
   {
     icon: Rocket,
     title: "Shape the future of African workforce",
     description:
       "Play a pivotal role in developing Africa's talent ecosystem and driving economic transformation.",
-    color: "#7E3BED",
+    color: "#0E5A47",
   },
 ];
 
@@ -232,7 +232,7 @@ const stepVariants = {
    ═══════════════════════════════════════════════════════════════ */
 
 const glassCard =
-  "bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl";
+  "bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl";
 
 /* ═══════════════════════════════════════════════════════════════
    STEP INDICATOR
@@ -258,7 +258,7 @@ function StepIndicator({ currentStep }: { currentStep: FormStep }) {
                 <div
                   className="absolute inset-0 transition-all duration-500"
                   style={{
-                    backgroundColor: isCompleted ? "#C6FF34" : "rgba(255,255,255,0.06)",
+                    backgroundColor: isCompleted ? "#A8541F" : "rgba(20, 18, 15,0.06)",
                   }}
                 />
               </div>
@@ -267,10 +267,10 @@ function StepIndicator({ currentStep }: { currentStep: FormStep }) {
               <motion.div
                 className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
                   isActive
-                    ? "bg-[#C6FF34] text-black"
+                    ? "bg-[#A8541F] text-white"
                     : isCompleted
-                    ? "bg-[#C6FF34]/20 text-[#C6FF34] border border-[#C6FF34]/30"
-                    : "bg-white/[0.04] text-[#666666] border border-white/[0.08]"
+                    ? "bg-[#A8541F]/20 text-[#8A4316] border border-[#A8541F]/30"
+                    : "bg-ink/[0.04] text-[#5E584F] border border-rule"
                 }`}
                 animate={isActive ? { scale: [1, 1.05, 1] } : {}}
                 transition={{ duration: 0.3 }}
@@ -283,7 +283,7 @@ function StepIndicator({ currentStep }: { currentStep: FormStep }) {
               </motion.div>
               <span
                 className={`text-[10px] sm:text-xs font-medium transition-colors ${
-                  isActive ? "text-[#C6FF34]" : "text-[#666666]"
+                  isActive ? "text-[#8A4316]" : "text-[#5E584F]"
                 }`}
               >
                 {s.label}
@@ -310,7 +310,7 @@ function BenefitCard({
   const Icon = benefit.icon;
   return (
     <motion.div
-      className={`${glassCard} p-6 hover:border-white/[0.12] transition-all group`}
+      className={`${glassCard} p-6 hover:border-rule transition-all group`}
       variants={fadeUp}
       custom={index}
     >
@@ -320,10 +320,10 @@ function BenefitCard({
       >
         <Icon className="w-6 h-6" style={{ color: benefit.color }} />
       </div>
-      <h3 className="text-white text-base font-semibold mb-2">
+      <h3 className="text-ink text-base font-semibold mb-2">
         {benefit.title}
       </h3>
-      <p className="text-[#A0A0A0] text-sm leading-relaxed">
+      <p className="text-[#5E584F] text-sm leading-relaxed">
         {benefit.description}
       </p>
     </motion.div>
@@ -336,36 +336,36 @@ function BenefitCard({
 
 function HeroSection() {
   return (
-    <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-black pt-20 pb-12">
+    <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-paper pt-20 pb-12">
       <div
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full opacity-[0.04]"
         style={{
           background:
-            "radial-gradient(circle, #C6FF34 0%, transparent 60%)",
+            "radial-gradient(circle, #A8541F 0%, transparent 60%)",
         }}
       />
       <div className="absolute top-20 right-0 w-[400px] h-[400px] rounded-full opacity-[0.03]"
         style={{
           background:
-            "radial-gradient(circle, #7E3BED 0%, transparent 60%)",
+            "radial-gradient(circle, #0E5A47 0%, transparent 60%)",
         }}
       />
 
       <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
         <motion.div
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 mb-8"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 mb-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <Trophy className="w-4 h-4 text-[#C6FF34]" />
-          <span className="text-[#C6FF34] text-sm font-medium">
+          <Trophy className="w-4 h-4 text-[#8A4316]" />
+          <span className="text-[#8A4316] text-sm font-medium">
             Champions Program
           </span>
         </motion.div>
 
         <motion.h1
-          className="font-display text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.05] mb-6"
+          className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -375,13 +375,13 @@ function HeroSection() {
           }}
         >
           Become a{" "}
-          <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
             Levav Champion
           </span>
         </motion.h1>
 
         <motion.p
-          className="text-[#A0A0A0] text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed mb-8"
+          className="text-[#5E584F] text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed mb-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -403,14 +403,14 @@ function HeroSection() {
         >
           <a
             href="#apply"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-[#C6FF34] text-black font-semibold rounded-2xl hover:bg-[#d4ff5c] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)]"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-[#A8541F] text-white font-semibold rounded-2xl hover:bg-[#8A4316] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)]"
           >
             Apply Now
             <ArrowRight className="w-5 h-5" />
           </a>
           <a
             href="#benefits"
-            className="inline-flex items-center gap-2 px-8 py-4 border border-white/[0.12] text-white font-medium rounded-2xl hover:bg-white/[0.05] transition-all"
+            className="inline-flex items-center gap-2 px-8 py-4 border border-rule text-ink font-medium rounded-2xl hover:bg-ink/[0.05] transition-all"
           >
             Learn More
           </a>
@@ -418,21 +418,21 @@ function HeroSection() {
 
         {/* Social proof */}
         <motion.div
-          className="mt-12 flex items-center justify-center gap-8 text-[#666666]"
+          className="mt-12 flex items-center justify-center gap-8 text-[#5E584F]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
         >
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#C6FF34]" />
+            <Globe className="w-4 h-4 text-[#8A4316]" />
             <span className="text-sm">12 Countries</span>
           </div>
           <div className="flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-[#7E3BED]" />
+            <GraduationCap className="w-4 h-4 text-[#0E5A47]" />
             <span className="text-sm">500+ Champions</span>
           </div>
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#C6FF34]" />
+            <Users className="w-4 h-4 text-[#8A4316]" />
             <span className="text-sm">50K+ Students</span>
           </div>
         </motion.div>
@@ -447,7 +447,7 @@ function HeroSection() {
 
 function BenefitsSection() {
   return (
-    <section id="benefits" className="bg-[#0A0A0A] py-16 lg:py-24">
+    <section id="benefits" className="bg-[#FFFFFF] py-16 lg:py-24">
       <div className="max-w-6xl mx-auto px-6">
         <motion.div
           className="text-center mb-12"
@@ -456,16 +456,16 @@ function BenefitsSection() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <span className="text-[#C6FF34] text-sm font-medium tracking-wider uppercase mb-3 block">
+          <span className="text-[#8A4316] text-sm font-medium tracking-wider uppercase mb-3 block">
             Why Join
           </span>
-          <h2 className="font-display text-3xl sm:text-4xl text-white mb-3">
+          <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
             Champion{" "}
-            <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
               Benefits
             </span>
           </h2>
-          <p className="text-[#A0A0A0] max-w-xl mx-auto">
+          <p className="text-[#5E584F] max-w-xl mx-auto">
             Unlock a world of opportunities as a Levav Champion. Here&apos;s
             what awaits you.
           </p>
@@ -493,7 +493,7 @@ function BenefitsSection() {
 
 function RequirementsSection() {
   return (
-    <section className="bg-black py-16 lg:py-24">
+    <section className="bg-paper py-16 lg:py-24">
       <div className="max-w-4xl mx-auto px-6">
         <motion.div
           className={`${glassCard} p-8 lg:p-12`}
@@ -503,11 +503,11 @@ function RequirementsSection() {
           transition={{ duration: 0.6 }}
         >
           <div className="text-center mb-10">
-            <ShieldCheck className="w-8 h-8 text-[#C6FF34] mx-auto mb-4" />
-            <h2 className="font-display text-2xl sm:text-3xl text-white mb-3">
+            <ShieldCheck className="w-8 h-8 text-[#8A4316] mx-auto mb-4" />
+            <h2 className="font-display text-2xl sm:text-3xl text-ink mb-3">
               Requirements
             </h2>
-            <p className="text-[#A0A0A0] text-sm max-w-md mx-auto">
+            <p className="text-[#5E584F] text-sm max-w-md mx-auto">
               We&apos;re looking for exceptional leaders who meet the following
               criteria.
             </p>
@@ -519,7 +519,7 @@ function RequirementsSection() {
               return (
                 <motion.div
                   key={req.text}
-                  className="flex items-start gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]"
+                  className="flex items-start gap-4 p-4 rounded-xl bg-ink/[0.02] border border-rule"
                   initial={{ opacity: 0, x: -20 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
@@ -529,10 +529,10 @@ function RequirementsSection() {
                     ease: [0.19, 1, 0.22, 1],
                   }}
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[#C6FF34]/10 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-5 h-5 text-[#C6FF34]" />
+                  <div className="w-10 h-10 rounded-lg bg-[#A8541F]/10 flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-5 h-5 text-[#8A4316]" />
                   </div>
-                  <span className="text-[#A0A0A0] text-sm leading-relaxed pt-2">
+                  <span className="text-[#5E584F] text-sm leading-relaxed pt-2">
                     {req.text}
                   </span>
                 </motion.div>
@@ -559,29 +559,29 @@ function Step1PersonalInfo({
   return (
     <motion.div variants={stepVariants} initial="hidden" animate="visible" exit="exit">
       <div className={`${glassCard} p-6 lg:p-8`}>
-        <h3 className="text-xl font-semibold text-white mb-1 flex items-center gap-2">
-          <Users className="w-5 h-5 text-[#7E3BED]" />
+        <h3 className="text-xl font-semibold text-ink mb-1 flex items-center gap-2">
+          <Users className="w-5 h-5 text-[#0E5A47]" />
           Personal Information
         </h3>
-        <p className="text-[#666666] text-sm mb-8">
+        <p className="text-[#5E584F] text-sm mb-8">
           Tell us about yourself so we can get to know you better.
         </p>
 
         <div className="grid sm:grid-cols-2 gap-5">
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Full Name *
             </label>
             <StableInput
               value={data.applicantName || ""}
               onValueChange={(v) => updateData({ applicantName: v })}
               placeholder="e.g., Chioma Okonkwo"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Email Address *
             </label>
             <StableInput
@@ -589,36 +589,36 @@ function Step1PersonalInfo({
               value={data.applicantEmail || ""}
               onValueChange={(v) => updateData({ applicantEmail: v })}
               placeholder="e.g., chioma@example.com"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Profession / Job Title *
             </label>
             <StableInput
               value={data.profession || ""}
               onValueChange={(v) => updateData({ profession: v })}
               placeholder="e.g., Senior Software Engineer"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Years of Experience *
             </label>
             <StableSelect
               value={data.yearsOfExperience || ""}
               onValueChange={(v) => updateData({ yearsOfExperience: v })}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm appearance-none"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm appearance-none"
             >
-              <option value="" className="bg-[#1a1a1a] text-[#666666]">
+              <option value="" className="bg-[#FFFFFF] text-[#5E584F]">
                 Select experience range
               </option>
               {EXPERIENCE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-[#1a1a1a] text-white">
+                <option key={opt.value} value={opt.value} className="bg-[#FFFFFF] text-ink">
                   {opt.label}
                 </option>
               ))}
@@ -644,29 +644,29 @@ function Step2Expertise({
   return (
     <motion.div variants={stepVariants} initial="hidden" animate="visible" exit="exit">
       <div className={`${glassCard} p-6 lg:p-8`}>
-        <h3 className="text-xl font-semibold text-white mb-1 flex items-center gap-2">
-          <Award className="w-5 h-5 text-[#7E3BED]" />
+        <h3 className="text-xl font-semibold text-ink mb-1 flex items-center gap-2">
+          <Award className="w-5 h-5 text-[#0E5A47]" />
           Your Expertise
         </h3>
-        <p className="text-[#666666] text-sm mb-8">
+        <p className="text-[#5E584F] text-sm mb-8">
           Share your area of expertise and professional background.
         </p>
 
         <div className="space-y-5">
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Area of Expertise *
             </label>
             <StableSelect
               value={data.expertise || ""}
               onValueChange={(v) => updateData({ expertise: v })}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm appearance-none"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm appearance-none"
             >
-              <option value="" className="bg-[#1a1a1a] text-[#666666]">
+              <option value="" className="bg-[#FFFFFF] text-[#5E584F]">
                 Select your expertise area
               </option>
               {EXPERTISE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-[#1a1a1a] text-white">
+                <option key={opt.value} value={opt.value} className="bg-[#FFFFFF] text-ink">
                   {opt.label}
                 </option>
               ))}
@@ -674,22 +674,22 @@ function Step2Expertise({
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Bio / About You *
             </label>
             <StableTextarea
               value={data.bio || ""}
               onValueChange={(v) => updateData({ bio: v })}
               placeholder="Tell us about your professional journey, key achievements, and what drives you..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm min-h-[140px] resize-y"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm min-h-[140px] resize-y"
             />
-            <p className="text-[#666666] text-xs mt-1.5">
+            <p className="text-[#5E584F] text-xs mt-1.5">
               {data.bio?.length || 0} characters
             </p>
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               LinkedIn Profile URL *
             </label>
             <StableInput
@@ -697,7 +697,7 @@ function Step2Expertise({
               value={data.linkedinUrl || ""}
               onValueChange={(v) => updateData({ linkedinUrl: v })}
               placeholder="https://linkedin.com/in/your-profile"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
         </div>
@@ -720,57 +720,57 @@ function Step3Proposal({
   return (
     <motion.div variants={stepVariants} initial="hidden" animate="visible" exit="exit">
       <div className={`${glassCard} p-6 lg:p-8`}>
-        <h3 className="text-xl font-semibold text-white mb-1 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-[#7E3BED]" />
+        <h3 className="text-xl font-semibold text-ink mb-1 flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-[#0E5A47]" />
           Content Proposal
         </h3>
-        <p className="text-[#666666] text-sm mb-8">
+        <p className="text-[#5E584F] text-sm mb-8">
           Propose your first course idea. This helps us understand your
           teaching vision.
         </p>
 
         <div className="space-y-5">
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Proposed Course Title *
             </label>
             <StableInput
               value={data.courseTitle || ""}
               onValueChange={(v) => updateData({ courseTitle: v })}
               placeholder="e.g., African Leadership in the Digital Age"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Course Description *
             </label>
             <StableTextarea
               value={data.courseDescription || ""}
               onValueChange={(v) => updateData({ courseDescription: v })}
               placeholder="Describe what your course covers, learning outcomes, and why it's valuable..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm min-h-[120px] resize-y"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm min-h-[120px] resize-y"
             />
-            <p className="text-[#666666] text-xs mt-1.5">
+            <p className="text-[#5E584F] text-xs mt-1.5">
               {data.courseDescription?.length || 0} characters
             </p>
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Target Audience *
             </label>
             <StableSelect
               value={data.targetAudience || ""}
               onValueChange={(v) => updateData({ targetAudience: v })}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm appearance-none"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm appearance-none"
             >
-              <option value="" className="bg-[#1a1a1a] text-[#666666]">
+              <option value="" className="bg-[#FFFFFF] text-[#5E584F]">
                 Select target audience
               </option>
               {AUDIENCE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-[#1a1a1a] text-white">
+                <option key={opt.value} value={opt.value} className="bg-[#FFFFFF] text-ink">
                   {opt.label}
                 </option>
               ))}
@@ -778,16 +778,16 @@ function Step3Proposal({
           </div>
 
           <div>
-            <label className="block text-[#A0A0A0] text-sm font-medium mb-2">
+            <label className="block text-[#5E584F] text-sm font-medium mb-2">
               Why do you want to be a Levav Champion? *
             </label>
             <StableTextarea
               value={data.motivation || ""}
               onValueChange={(v) => updateData({ motivation: v })}
               placeholder="Share your motivation, vision for African talent development, and what you hope to achieve..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors text-sm min-h-[140px] resize-y"
+              className="w-full bg-ink/5 border border-rule rounded-xl px-4 py-3 text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors text-sm min-h-[140px] resize-y"
             />
-            <p className="text-[#666666] text-xs mt-1.5">
+            <p className="text-[#5E584F] text-xs mt-1.5">
               {data.motivation?.length || 0} characters
             </p>
           </div>
@@ -840,11 +840,11 @@ function Step4Review({
       <div className="space-y-6">
         {/* Summary Card */}
         <div className={`${glassCard} p-6 lg:p-8`}>
-          <h3 className="text-xl font-semibold text-white mb-1 flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-[#C6FF34]" />
+          <h3 className="text-xl font-semibold text-ink mb-1 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-[#8A4316]" />
             Review Your Application
           </h3>
-          <p className="text-[#666666] text-sm mb-8">
+          <p className="text-[#5E584F] text-sm mb-8">
             Please review all information before submitting.
           </p>
 
@@ -854,15 +854,15 @@ function Step4Review({
               return (
                 <div
                   key={field.label}
-                  className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]"
+                  className="p-4 rounded-xl bg-ink/[0.02] border border-rule"
                 >
                   <div className="flex items-center gap-2 mb-1.5">
-                    <Icon className="w-3.5 h-3.5 text-[#666666]" />
-                    <span className="text-[#666666] text-xs uppercase tracking-wider">
+                    <Icon className="w-3.5 h-3.5 text-[#5E584F]" />
+                    <span className="text-[#5E584F] text-xs uppercase tracking-wider">
                       {field.label}
                     </span>
                   </div>
-                  <p className="text-white text-sm font-medium">
+                  <p className="text-ink text-sm font-medium">
                     {field.value || "N/A"}
                   </p>
                 </div>
@@ -871,40 +871,40 @@ function Step4Review({
           </div>
 
           {/* Bio */}
-          <div className="mt-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="mt-4 p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <Award className="w-3.5 h-3.5 text-[#666666]" />
-              <span className="text-[#666666] text-xs uppercase tracking-wider">
+              <Award className="w-3.5 h-3.5 text-[#5E584F]" />
+              <span className="text-[#5E584F] text-xs uppercase tracking-wider">
                 Bio
               </span>
             </div>
-            <p className="text-white text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-ink text-sm leading-relaxed whitespace-pre-wrap">
               {data.bio || "N/A"}
             </p>
           </div>
 
           {/* Course Description */}
-          <div className="mt-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="mt-4 p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <BookOpen className="w-3.5 h-3.5 text-[#666666]" />
-              <span className="text-[#666666] text-xs uppercase tracking-wider">
+              <BookOpen className="w-3.5 h-3.5 text-[#5E584F]" />
+              <span className="text-[#5E584F] text-xs uppercase tracking-wider">
                 Course Description
               </span>
             </div>
-            <p className="text-white text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-ink text-sm leading-relaxed whitespace-pre-wrap">
               {data.courseDescription || "N/A"}
             </p>
           </div>
 
           {/* Motivation */}
-          <div className="mt-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+          <div className="mt-4 p-4 rounded-xl bg-ink/[0.02] border border-rule">
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#666666]" />
-              <span className="text-[#666666] text-xs uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-[#5E584F]" />
+              <span className="text-[#5E584F] text-xs uppercase tracking-wider">
                 Motivation
               </span>
             </div>
-            <p className="text-white text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-ink text-sm leading-relaxed whitespace-pre-wrap">
               {data.motivation || "N/A"}
             </p>
           </div>
@@ -923,19 +923,19 @@ function Step4Review({
               <div
                 className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
                   agreed
-                    ? "bg-[#C6FF34] border-[#C6FF34]"
-                    : "border-white/[0.2] group-hover:border-white/[0.3]"
+                    ? "bg-[#A8541F] border-[#A8541F]"
+                    : "border-ink/[0.2] group-hover:border-ink/[0.3]"
                 }`}
               >
-                {agreed && <CheckCircle2 className="w-3.5 h-3.5 text-black" />}
+                {agreed && <CheckCircle2 className="w-3.5 h-3.5 text-ink" />}
               </div>
             </div>
-            <span className="text-[#A0A0A0] text-sm leading-relaxed">
+            <span className="text-[#5E584F] text-sm leading-relaxed">
               I confirm that all information provided is accurate. I agree to
               the Levav Champion terms and commit to creating quality content
               for the platform. I understand that my application will be
               reviewed and I will be notified of the decision within{" "}
-              <span className="text-[#C6FF34] font-medium">
+              <span className="text-[#8A4316] font-medium">
                 5 business days
               </span>
               .
@@ -966,30 +966,30 @@ function SuccessScreen() {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.1 }}
-          className="w-20 h-20 rounded-full bg-[#C6FF34]/10 border border-[#C6FF34]/20 flex items-center justify-center mx-auto mb-6"
+          className="w-20 h-20 rounded-full bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center mx-auto mb-6"
         >
-          <CheckCircle2 className="w-10 h-10 text-[#C6FF34]" />
+          <CheckCircle2 className="w-10 h-10 text-[#8A4316]" />
         </motion.div>
 
-        <h2 className="text-2xl font-semibold text-white mb-3">
+        <h2 className="text-2xl font-semibold text-ink mb-3">
           Application Submitted!
         </h2>
-        <p className="text-[#A0A0A0] text-sm leading-relaxed mb-8">
+        <p className="text-[#5E584F] text-sm leading-relaxed mb-8">
           Thank you for applying to become a Levav Champion. Our team will
           review your application and get back to you within{" "}
-          <span className="text-[#C6FF34] font-medium">5 business days</span>.
+          <span className="text-[#8A4316] font-medium">5 business days</span>.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             to="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all"
           >
             Go Home
           </Link>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-white/[0.12] text-white font-medium rounded-xl hover:bg-white/[0.05] transition-all"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-rule text-ink font-medium rounded-xl hover:bg-ink/[0.05] transition-all"
           >
             View Application
           </button>
@@ -1123,7 +1123,7 @@ export default function ChampionApply() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-black pt-20">
+      <div className="min-h-screen bg-paper pt-20">
         <div className="max-w-4xl mx-auto px-6">
           <SuccessScreen />
         </div>
@@ -1132,7 +1132,7 @@ export default function ChampionApply() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-paper">
       {/* Hero */}
       <HeroSection />
 
@@ -1143,7 +1143,7 @@ export default function ChampionApply() {
       <RequirementsSection />
 
       {/* Application Form */}
-      <section id="apply" className="bg-[#0A0A0A] py-16 lg:py-24">
+      <section id="apply" className="bg-[#FFFFFF] py-16 lg:py-24">
         <div className="max-w-3xl mx-auto px-6">
           <motion.div
             className="text-center mb-10"
@@ -1152,16 +1152,16 @@ export default function ChampionApply() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-[#7E3BED] text-sm font-medium tracking-wider uppercase mb-3 block">
+            <span className="text-[#0E5A47] text-sm font-medium tracking-wider uppercase mb-3 block">
               Get Started
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl text-white mb-3">
+            <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">
               Submit Your{" "}
-              <span className="bg-gradient-to-r from-[#C6FF34] to-[#7E3BED] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#A8541F] to-[#0E5A47] bg-clip-text text-transparent">
                 Application
               </span>
             </h2>
-            <p className="text-[#A0A0A0] text-sm max-w-lg mx-auto">
+            <p className="text-[#5E584F] text-sm max-w-lg mx-auto">
               Complete all four steps to apply. Your application will be
               reviewed by our team.
             </p>
@@ -1177,7 +1177,7 @@ export default function ChampionApply() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm"
+                className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-800 text-sm"
               >
                 <XCircle className="w-4 h-4 flex-shrink-0" />
                 {error}
@@ -1214,7 +1214,7 @@ export default function ChampionApply() {
               className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium transition-all ${
                 step === 1
                   ? "opacity-0 pointer-events-none"
-                  : "border border-white/[0.12] text-white hover:bg-white/[0.05] active:scale-95"
+                  : "border border-rule text-ink hover:bg-ink/[0.05] active:scale-95"
               }`}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1224,7 +1224,7 @@ export default function ChampionApply() {
             {step < 4 ? (
               <button
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-8 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)] active:scale-95"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)] active:scale-95"
               >
                 Continue
                 <ChevronRight className="w-4 h-4" />
@@ -1233,7 +1233,7 @@ export default function ChampionApply() {
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 px-8 py-3 bg-[#C6FF34] text-black font-semibold rounded-xl hover:bg-[#d4ff5c] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(198,255,52,0.2)] active:scale-95 disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-[#A8541F] text-white font-semibold rounded-xl hover:bg-[#8A4316] transition-all hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168, 84, 31,0.2)] active:scale-95 disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <>

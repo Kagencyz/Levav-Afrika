@@ -33,18 +33,18 @@ interface SectionProps {
 function SectionCard({ icon: Icon, title, description, children, delay = 0 }: SectionProps) {
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 space-y-4"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 space-y-4"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.3 }}
     >
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl bg-[#C6FF34]/10 flex items-center justify-center">
-          <Icon className="w-5 h-5 text-[#C6FF34]" />
+        <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
+          <Icon className="w-5 h-5 text-[#8A4316]" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
-          <p className="text-xs text-[#666666]">{description}</p>
+          <h3 className="text-lg font-semibold text-ink">{title}</h3>
+          <p className="text-xs text-[#5E584F]">{description}</p>
         </div>
       </div>
       <div className="space-y-4 pt-2">{children}</div>
@@ -53,14 +53,14 @@ function SectionCard({ icon: Icon, title, description, children, delay = 0 }: Se
 }
 
 function FormLabel({ children }: { children: React.ReactNode }) {
-  return <label className="block text-sm text-[#A0A0A0] mb-1.5">{children}</label>;
+  return <label className="block text-sm text-[#5E584F] mb-1.5">{children}</label>;
 }
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       onClick={() => onChange(!on)}
-      className={`relative w-11 h-6 rounded-full transition-colors ${on ? "bg-[#C6FF34]" : "bg-white/[0.08]"}`}
+      className={`relative w-11 h-6 rounded-full transition-colors ${on ? "bg-[#A8541F]" : "bg-ink/[0.08]"}`}
     >
       <div
         className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
@@ -138,7 +138,7 @@ export default function SettingsSection() {
 
   return (
     <div className="space-y-6">
-      <motion.h2 className="text-2xl font-semibold text-white" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.h2 className="text-2xl font-semibold text-ink" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         Settings
       </motion.h2>
 
@@ -152,7 +152,7 @@ export default function SettingsSection() {
               value={settings.general.platformName}
               onValueChange={(v) => updateField("general", "platformName", v)}
               placeholder="Levav Talent Afrika"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div>
@@ -163,7 +163,7 @@ export default function SettingsSection() {
                 value={settings.general.logoUrl}
                 onValueChange={(v) => updateField("general", "logoUrl", v)}
                 placeholder="https://cdn.levav.afrika/logo-v2.svg"
-                className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+                className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
               />
             </div>
           </div>
@@ -174,7 +174,7 @@ export default function SettingsSection() {
               value={settings.general.contactEmail}
               onValueChange={(v) => updateField("general", "contactEmail", v)}
               placeholder="support@levav.afrika"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div>
@@ -184,7 +184,7 @@ export default function SettingsSection() {
               value={settings.general.supportPhone}
               onValueChange={(v) => updateField("general", "supportPhone", v)}
               placeholder="+260 97X XXX XXX"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
         </SectionCard>
@@ -198,7 +198,7 @@ export default function SettingsSection() {
               value={settings.email.smtpHost}
               onValueChange={(v) => updateField("email", "smtpHost", v)}
               placeholder="smtp.levav.afrika"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -207,12 +207,12 @@ export default function SettingsSection() {
               <StableSelect
                 value={settings.email.smtpPort}
                 onValueChange={(v) => updateField("email", "smtpPort", v)}
-                className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors appearance-none cursor-pointer"
+                className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors appearance-none cursor-pointer"
               >
-                <option value="25" className="bg-[#1A1A1A]">25</option>
-                <option value="465" className="bg-[#1A1A1A]">465</option>
-                <option value="587" className="bg-[#1A1A1A]">587</option>
-                <option value="2525" className="bg-[#1A1A1A]">2525</option>
+                <option value="25" className="bg-[#FFFFFF]">25</option>
+                <option value="465" className="bg-[#FFFFFF]">465</option>
+                <option value="587" className="bg-[#FFFFFF]">587</option>
+                <option value="2525" className="bg-[#FFFFFF]">2525</option>
               </StableSelect>
             </div>
             <div>
@@ -220,11 +220,11 @@ export default function SettingsSection() {
               <StableSelect
                 value={settings.email.enableSsl ? "TLS" : "None"}
                 onValueChange={(v) => updateField("email", "enableSsl", v === "TLS" || v === "SSL")}
-                className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors appearance-none cursor-pointer"
+                className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors appearance-none cursor-pointer"
               >
-                <option value="None" className="bg-[#1A1A1A]">None</option>
-                <option value="SSL" className="bg-[#1A1A1A]">SSL</option>
-                <option value="TLS" className="bg-[#1A1A1A]">TLS</option>
+                <option value="None" className="bg-[#FFFFFF]">None</option>
+                <option value="SSL" className="bg-[#FFFFFF]">SSL</option>
+                <option value="TLS" className="bg-[#FFFFFF]">TLS</option>
               </StableSelect>
             </div>
           </div>
@@ -235,7 +235,7 @@ export default function SettingsSection() {
               value={settings.email.smtpUser}
               onValueChange={(v) => updateField("email", "smtpUser", v)}
               placeholder="apikey"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div>
@@ -245,7 +245,7 @@ export default function SettingsSection() {
               value={settings.email.smtpPassword}
               onValueChange={(v) => updateField("email", "smtpPassword", v)}
               placeholder="SG.xxxxxxxxxxxxxxxxxxxxxxxx"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div>
@@ -255,7 +255,7 @@ export default function SettingsSection() {
               value={settings.email.senderName}
               onValueChange={(v) => updateField("email", "senderName", v)}
               placeholder="Levav Talent Afrika"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
           <div>
@@ -265,7 +265,7 @@ export default function SettingsSection() {
               value={settings.email.senderEmail}
               onValueChange={(v) => updateField("email", "senderEmail", v)}
               placeholder="noreply@levavtalent.afrika"
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30 transition-colors"
             />
           </div>
         </SectionCard>
@@ -274,22 +274,22 @@ export default function SettingsSection() {
         <SectionCard icon={Shield} title="Security" description="Authentication and session policies" delay={0.15}>
           <div className="flex items-center justify-between py-2">
             <div>
-              <div className="text-sm text-white font-medium">Two-Factor Authentication</div>
-              <div className="text-xs text-[#666666]">Require 2FA for all admin accounts</div>
+              <div className="text-sm text-ink font-medium">Two-Factor Authentication</div>
+              <div className="text-xs text-[#5E584F]">Require 2FA for all admin accounts</div>
             </div>
             <Toggle on={settings.security.require2FA} onChange={(v) => updateField("security", "require2FA", v)} />
           </div>
           <div className="flex items-center justify-between py-2">
             <div>
-              <div className="text-sm text-white font-medium">Force Password Reset (90 days)</div>
-              <div className="text-xs text-[#666666]">Auto-expire passwords periodically</div>
+              <div className="text-sm text-ink font-medium">Force Password Reset (90 days)</div>
+              <div className="text-xs text-[#5E584F]">Auto-expire passwords periodically</div>
             </div>
             <Toggle on={forcePasswordReset} onChange={setForcePasswordReset} />
           </div>
           <div className="flex items-center justify-between py-2">
             <div>
-              <div className="text-sm text-white font-medium">Login Notifications</div>
-              <div className="text-xs text-[#666666]">Email alert on new device login</div>
+              <div className="text-sm text-ink font-medium">Login Notifications</div>
+              <div className="text-xs text-[#5E584F]">Email alert on new device login</div>
             </div>
             <Toggle on={loginNotifications} onChange={setLoginNotifications} />
           </div>
@@ -298,13 +298,13 @@ export default function SettingsSection() {
             <StableSelect
               value={String(settings.security.sessionTimeout)}
               onValueChange={(v) => updateField("security", "sessionTimeout", parseInt(v, 10) || 60)}
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors appearance-none cursor-pointer"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors appearance-none cursor-pointer"
             >
-              <option value="15" className="bg-[#1A1A1A]">15 minutes</option>
-              <option value="30" className="bg-[#1A1A1A]">30 minutes</option>
-              <option value="60" className="bg-[#1A1A1A]">1 hour</option>
-              <option value="120" className="bg-[#1A1A1A]">2 hours</option>
-              <option value="240" className="bg-[#1A1A1A]">4 hours</option>
+              <option value="15" className="bg-[#FFFFFF]">15 minutes</option>
+              <option value="30" className="bg-[#FFFFFF]">30 minutes</option>
+              <option value="60" className="bg-[#FFFFFF]">1 hour</option>
+              <option value="120" className="bg-[#FFFFFF]">2 hours</option>
+              <option value="240" className="bg-[#FFFFFF]">4 hours</option>
             </StableSelect>
           </div>
           <div className="pt-2">
@@ -312,12 +312,12 @@ export default function SettingsSection() {
             <StableSelect
               value={String(settings.security.maxLoginAttempts)}
               onValueChange={(v) => updateField("security", "maxLoginAttempts", parseInt(v, 10) || 5)}
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-4 text-sm text-white focus:outline-none focus:border-[#C6FF34]/30 transition-colors appearance-none cursor-pointer"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 px-4 text-sm text-ink focus:outline-none focus:border-[#A8541F]/30 transition-colors appearance-none cursor-pointer"
             >
-              <option value="3" className="bg-[#1A1A1A]">3</option>
-              <option value="5" className="bg-[#1A1A1A]">5</option>
-              <option value="10" className="bg-[#1A1A1A]">10</option>
-              <option value="999" className="bg-[#1A1A1A]">Unlimited</option>
+              <option value="3" className="bg-[#FFFFFF]">3</option>
+              <option value="5" className="bg-[#FFFFFF]">5</option>
+              <option value="10" className="bg-[#FFFFFF]">10</option>
+              <option value="999" className="bg-[#FFFFFF]">Unlimited</option>
             </StableSelect>
           </div>
         </SectionCard>
@@ -326,32 +326,32 @@ export default function SettingsSection() {
         <SectionCard icon={Key} title="API Keys" description="Manage your API credentials" delay={0.2}>
           <div className="space-y-3">
             {apiKeys.map((key) => (
-              <div key={key.env} className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-3">
+              <div key={key.env} className="bg-ink/[0.02] border border-rule rounded-xl p-3">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs text-[#A0A0A0] font-medium">{key.name}</span>
-                  <span className="text-[10px] text-[#666666] font-mono">{key.env}</span>
+                  <span className="text-xs text-[#5E584F] font-medium">{key.name}</span>
+                  <span className="text-[10px] text-[#5E584F] font-mono">{key.env}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-black/30 rounded-lg px-3 py-2 font-mono text-xs text-[#A0A0A0] truncate">
+                  <div className="flex-1 bg-ink/30 rounded-lg px-3 py-2 font-mono text-xs text-[#5E584F] truncate">
                     {showKeys[key.env] ? key.value : "•".repeat(32)}
                   </div>
                   <button
                     onClick={() => toggleKey(key.env)}
-                    className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    className="p-2 rounded-lg hover:bg-ink/[0.06] transition-colors"
                     title={showKeys[key.env] ? "Hide" : "Show"}
                   >
                     {showKeys[key.env] ? (
-                      <EyeOff className="w-4 h-4 text-[#A0A0A0]" />
+                      <EyeOff className="w-4 h-4 text-[#5E584F]" />
                     ) : (
-                      <Eye className="w-4 h-4 text-[#A0A0A0]" />
+                      <Eye className="w-4 h-4 text-[#5E584F]" />
                     )}
                   </button>
                   <button
                     onClick={() => navigator.clipboard?.writeText(key.value)}
-                    className="p-2 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    className="p-2 rounded-lg hover:bg-ink/[0.06] transition-colors"
                     title="Copy"
                   >
-                    <Copy className="w-4 h-4 text-[#A0A0A0]" />
+                    <Copy className="w-4 h-4 text-[#5E584F]" />
                   </button>
                 </div>
               </div>
@@ -371,7 +371,7 @@ export default function SettingsSection() {
               saveSettings(next);
               toast.success("API keys regenerated");
             }}
-            className="w-full py-2.5 text-sm text-[#C6FF34] border border-[#C6FF34]/20 rounded-xl hover:bg-[#C6FF34]/5 transition-colors font-medium"
+            className="w-full py-2.5 text-sm text-[#8A4316] border border-[#A8541F]/20 rounded-xl hover:bg-[#A8541F]/5 transition-colors font-medium"
           >
             Regenerate All Keys
           </button>
@@ -389,7 +389,7 @@ export default function SettingsSection() {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={handleReset}
-          className="inline-flex items-center gap-2 bg-white/[0.03] border border-white/[0.08] text-[#A0A0A0] px-6 py-2.5 rounded-xl text-sm font-medium hover:bg-white/[0.06] hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 bg-ink/[0.03] border border-rule text-[#5E584F] px-6 py-2.5 rounded-xl text-sm font-medium hover:bg-ink/[0.06] hover:text-ink transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
           Reset to Defaults
@@ -398,7 +398,7 @@ export default function SettingsSection() {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={handleSave}
-          className="inline-flex items-center gap-2 bg-[#C6FF34] text-black px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#b8f030] transition-colors"
+          className="inline-flex items-center gap-2 bg-[#A8541F] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#8A4316] transition-colors"
         >
           <Save className="w-4 h-4" />
           {saved ? "Saved!" : "Save All Changes"}

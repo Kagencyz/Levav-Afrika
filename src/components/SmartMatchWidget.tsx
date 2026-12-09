@@ -275,9 +275,9 @@ function getProfile(): Profile {
 
 /* ───────────────────── Score Badge Color ───────────────────── */
 function getScoreColor(score: number): string {
-  if (score > 80) return "bg-[#C6FF34] text-black";
-  if (score >= 60) return "bg-[#7E3BED] text-white";
-  return "bg-white/[0.06] text-[#666666]";
+  if (score > 80) return "bg-[#A8541F] text-white";
+  if (score >= 60) return "bg-[#0E5A47] text-white";
+  return "bg-ink/[0.06] text-[#5E584F]";
 }
 
 function getScoreLabel(score: number): string {
@@ -325,14 +325,14 @@ export default function SmartMatchWidget({
 
   if (matches.length === 0) {
     return (
-      <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6">
+      <div className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="w-5 h-5 text-[#C6FF34]" />
-          <h3 className="text-white font-semibold">Smart Matches</h3>
+          <Sparkles className="w-5 h-5 text-[#8A4316]" />
+          <h3 className="text-ink font-semibold">Smart Matches</h3>
         </div>
         <div className="text-center py-6">
-          <Briefcase className="w-8 h-8 text-[#666666] mx-auto mb-2" />
-          <p className="text-[#666666] text-sm">No jobs available yet</p>
+          <Briefcase className="w-8 h-8 text-[#5E584F] mx-auto mb-2" />
+          <p className="text-[#5E584F] text-sm">No jobs available yet</p>
         </div>
       </div>
     );
@@ -340,7 +340,7 @@ export default function SmartMatchWidget({
 
   return (
     <motion.div
-      className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.1] transition-all"
+      className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6 hover:border-rule transition-all"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
@@ -348,18 +348,18 @@ export default function SmartMatchWidget({
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#C6FF34]/10 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-[#C6FF34]" />
+          <div className="w-8 h-8 rounded-lg bg-[#A8541F]/10 flex items-center justify-center">
+            <Zap className="w-4 h-4 text-[#8A4316]" />
           </div>
           <div>
-            <h3 className="text-white font-semibold text-sm">Smart Matches</h3>
-            <p className="text-[#666666] text-xs">AI-powered job recommendations</p>
+            <h3 className="text-ink font-semibold text-sm">Smart Matches</h3>
+            <p className="text-[#5E584F] text-xs">AI-powered job recommendations</p>
           </div>
         </div>
         {showViewAll && (
           <Link
             to="/smart-match"
-            className="text-[#A0A0A0] text-xs hover:text-[#C6FF34] transition-colors flex items-center gap-1"
+            className="text-[#5E584F] text-xs hover:text-[#8A4316] transition-colors flex items-center gap-1"
           >
             See All
             <ArrowRight className="w-3 h-3" />
@@ -372,7 +372,7 @@ export default function SmartMatchWidget({
         {topMatches.map((match, i) => (
           <motion.div
             key={match.job.id}
-            className="bg-white/[0.02] border border-white/[0.04] rounded-xl p-4 hover:border-white/[0.08] transition-all group"
+            className="bg-ink/[0.02] border border-rule rounded-xl p-4 hover:border-rule transition-all group"
             variants={fadeUp}
             initial="hidden"
             animate="visible"
@@ -380,10 +380,10 @@ export default function SmartMatchWidget({
           >
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1 min-w-0">
-                <h4 className="text-white text-sm font-medium group-hover:text-[#C6FF34] transition-colors truncate">
+                <h4 className="text-ink text-sm font-medium group-hover:text-[#8A4316] transition-colors truncate">
                   {match.job.title}
                 </h4>
-                <p className="text-[#666666] text-xs">
+                <p className="text-[#5E584F] text-xs">
                   {match.job.company || getCompanyName(match.job.title)}
                 </p>
               </div>
@@ -396,26 +396,26 @@ export default function SmartMatchWidget({
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[#666666] text-xs mb-2">
+            <div className="flex items-center gap-2 text-[#5E584F] text-xs mb-2">
               <MapPin className="w-3 h-3" />
               <span>{match.job.location}</span>
-              <span className="text-white/20">&#8226;</span>
-              <span className="bg-white/[0.05] rounded px-1.5 py-0.5">
+              <span className="text-ink/65">&#8226;</span>
+              <span className="bg-ink/[0.05] rounded px-1.5 py-0.5">
                 {match.job.type}
               </span>
             </div>
 
-            <p className="text-[#888888] text-xs mb-3">{match.reason}</p>
+            <p className="text-[#5E584F] text-xs mb-3">{match.reason}</p>
 
             <div className="flex items-center justify-between">
               {match.job.salary && (
-                <span className="text-[#C6FF34] text-xs font-medium">
+                <span className="text-[#8A4316] text-xs font-medium">
                   {match.job.salary}
                 </span>
               )}
               <button
                 onClick={() => handleApply(match.job.id)}
-                className="ml-auto text-[#A0A0A0] text-xs hover:text-[#C6FF34] transition-colors flex items-center gap-1"
+                className="ml-auto text-[#5E584F] text-xs hover:text-[#8A4316] transition-colors flex items-center gap-1"
               >
                 Apply
                 <ArrowRight className="w-3 h-3" />

@@ -29,15 +29,15 @@ interface UserRecord {
 }
 
 const ROLE_STYLES: Record<string, string> = {
-  talent: 'bg-[#C6FF34]/10 text-[#C6FF34] border-[#C6FF34]/20',
-  employer: 'bg-[#7E3BED]/10 text-[#7E3BED] border-[#7E3BED]/20',
-  admin: 'bg-red-500/10 text-red-400 border-red-500/20',
-  champion: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  talent: 'bg-[#A8541F]/10 text-[#8A4316] border-[#A8541F]/20',
+  employer: 'bg-[#0E5A47]/10 text-[#0E5A47] border-[#0E5A47]/20',
+  admin: 'bg-red-500/10 text-red-800 border-red-500/20',
+  champion: 'bg-amber-500/10 text-amber-800 border-amber-500/20',
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  inactive: 'bg-white/5 text-[#666666] border-white/10',
+  active: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/20',
+  inactive: 'bg-ink/5 text-[#5E584F] border-rule',
 };
 
 const MOCK_USERS: UserRecord[] = [
@@ -94,16 +94,16 @@ export default function UsersSection(): React.JSX.Element {
   );
 
   const kpiCards = [
-    { label: 'Total Users', value: totalUsers, icon: Users, accent: '#C6FF34' },
-    { label: 'Active Users', value: activeUsers, icon: UserCheck, accent: '#7E3BED' },
-    { label: 'New This Week', value: newThisWeek, icon: UserPlus, accent: '#C6FF34' },
-    { label: 'Verified Users', value: verifiedUsers, icon: Shield, accent: '#7E3BED' },
+    { label: 'Total Users', value: totalUsers, icon: Users, accent: '#A8541F' },
+    { label: 'Active Users', value: activeUsers, icon: UserCheck, accent: '#0E5A47' },
+    { label: 'New This Week', value: newThisWeek, icon: UserPlus, accent: '#A8541F' },
+    { label: 'Verified Users', value: verifiedUsers, icon: Shield, accent: '#0E5A47' },
   ];
 
   return (
     <motion.div {...animationProps} className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">Users</h2>
+        <h2 className="text-2xl font-bold text-ink">Users</h2>
       </div>
 
       {/* KPI Cards */}
@@ -117,15 +117,15 @@ export default function UsersSection(): React.JSX.Element {
           <motion.div
             key={kpi.label}
             variants={staggerItem}
-            className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+            className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-[#A0A0A0]">{kpi.label}</span>
+              <span className="text-sm text-[#5E584F]">{kpi.label}</span>
               <div className="p-2 rounded-lg" style={{ backgroundColor: `${kpi.accent}15` }}>
                 <kpi.icon size={18} style={{ color: kpi.accent }} />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">{kpi.value}</div>
+            <div className="text-3xl font-bold text-ink">{kpi.value}</div>
           </motion.div>
         ))}
       </motion.div>
@@ -133,19 +133,19 @@ export default function UsersSection(): React.JSX.Element {
       {/* Data Table */}
       <motion.div
         {...animationProps}
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
         transition={{ ...animationProps.transition, delay: 0.2 }}
       >
         {/* Search */}
         <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1 max-w-sm">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#666666]" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5E584F]" />
             <input
               type="text"
               placeholder="Search by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[#666666] focus:outline-none focus:border-[#C6FF34]/40 transition-colors"
+              className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/40 transition-colors"
             />
           </div>
         </div>
@@ -154,28 +154,28 @@ export default function UsersSection(): React.JSX.Element {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/[0.06]">
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Name</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Email</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Role</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Status</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Country</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider">Joined</th>
-                <th className="py-3 px-4 text-xs font-medium text-[#666666] uppercase tracking-wider text-right">Actions</th>
+              <tr className="border-b border-rule">
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Name</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Email</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Role</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Status</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Country</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider">Joined</th>
+                <th className="py-3 px-4 text-xs font-medium text-[#5E584F] uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#A0A0A0]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E584F]">
                     No users found matching your search.
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4 text-sm text-white font-medium">{user.name}</td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{user.email}</td>
+                  <tr key={user.id} className="border-b border-rule hover:bg-ink/[0.02] transition-colors">
+                    <td className="py-3 px-4 text-sm text-ink font-medium">{user.name}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{user.email}</td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${ROLE_STYLES[user.role] || ROLE_STYLES.talent}`}>
                         {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
@@ -186,17 +186,17 @@ export default function UsersSection(): React.JSX.Element {
                         {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-sm text-[#A0A0A0]">{user.country}</td>
-                    <td className="py-3 px-4 text-sm text-[#666666]">{user.joinedDate}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{user.country}</td>
+                    <td className="py-3 px-4 text-sm text-[#5E584F]">{user.joinedDate}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="View">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="View">
                           <Eye size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-white transition-colors" title="Edit">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-ink transition-colors" title="Edit">
                           <Pencil size={14} />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[#A0A0A0] hover:text-red-400 transition-colors" title="Deactivate">
+                        <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] text-[#5E584F] hover:text-red-800 transition-colors" title="Deactivate">
                           <Ban size={14} />
                         </button>
                       </div>

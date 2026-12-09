@@ -39,13 +39,13 @@ const contentData: ContentRow[] = [
 ];
 
 const typeConfig: Record<string, { icon: LucideIcon; color: string }> = {
-  Homepage: { icon: Home, color: "text-blue-400" },
-  Jobs: { icon: Briefcase, color: "text-[#C6FF34]" },
-  Talent: { icon: Users, color: "text-purple-400" },
-  Champions: { icon: Shield, color: "text-orange-400" },
-  About: { icon: FileText, color: "text-pink-400" },
-  Legal: { icon: FileText, color: "text-red-400" },
-  Settings: { icon: Settings, color: "text-[#A0A0A0]" },
+  Homepage: { icon: Home, color: "text-blue-800" },
+  Jobs: { icon: Briefcase, color: "text-[#8A4316]" },
+  Talent: { icon: Users, color: "text-purple-800" },
+  Champions: { icon: Shield, color: "text-orange-800" },
+  About: { icon: FileText, color: "text-pink-800" },
+  Legal: { icon: FileText, color: "text-red-800" },
+  Settings: { icon: Settings, color: "text-[#5E584F]" },
 };
 
 const kpis = [
@@ -67,7 +67,7 @@ export default function ContentMgmtSection() {
 
   return (
     <div className="space-y-6">
-      <motion.h2 className="text-2xl font-semibold text-white" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.h2 className="text-2xl font-semibold text-ink" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         Content Management
       </motion.h2>
 
@@ -78,17 +78,17 @@ export default function ContentMgmtSection() {
           return (
             <motion.div
               key={kpi.label}
-              className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-6"
+              className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl p-6"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05, duration: 0.3 }}
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-[#A0A0A0]">{kpi.label}</span>
-                <Icon className="w-5 h-5 text-[#C6FF34]" />
+                <span className="text-sm text-[#5E584F]">{kpi.label}</span>
+                <Icon className="w-5 h-5 text-[#8A4316]" />
               </div>
-              <div className="text-2xl font-bold text-white">{kpi.value}</div>
-              <div className="text-xs text-[#666666] mt-1">{kpi.change}</div>
+              <div className="text-2xl font-bold text-ink">{kpi.value}</div>
+              <div className="text-xs text-[#5E584F] mt-1">{kpi.change}</div>
             </motion.div>
           );
         })}
@@ -96,19 +96,19 @@ export default function ContentMgmtSection() {
 
       {/* Search */}
       <motion.div className="relative" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E584F]" />
         <input
           type="text"
           placeholder="Search by page, type, or author..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#666666] focus:outline-none focus:border-[#C6FF34]/30"
+          className="w-full bg-ink/[0.03] border border-rule rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder-[#5E584F] focus:outline-none focus:border-[#A8541F]/30"
         />
       </motion.div>
 
       {/* Table */}
       <motion.div
-        className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden"
+        className="bg-ink/[0.03] backdrop-blur-xl border border-rule rounded-2xl overflow-hidden"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25, duration: 0.3 }}
@@ -116,44 +116,44 @@ export default function ContentMgmtSection() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/[0.06]">
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Page / Section</th>
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Type</th>
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Author</th>
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Status</th>
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Last Modified</th>
-                <th className="text-left px-6 py-4 text-[#A0A0A0] font-medium">Actions</th>
+              <tr className="border-b border-rule">
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Page / Section</th>
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Type</th>
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Author</th>
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Status</th>
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Last Modified</th>
+                <th className="text-left px-6 py-4 text-[#5E584F] font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04]">
+            <tbody className="divide-y divide-rule">
               {filtered.map((row) => {
                 const typeCfg = typeConfig[row.type];
                 const TypeIcon = typeCfg?.icon || FileText;
                 return (
-                  <tr key={row.id} className="hover:bg-white/[0.02] transition-colors cursor-pointer">
-                    <td className="px-6 py-4 text-white font-medium">{row.page}</td>
+                  <tr key={row.id} className="hover:bg-ink/[0.02] transition-colors cursor-pointer">
+                    <td className="px-6 py-4 text-ink font-medium">{row.page}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 ${typeCfg?.color || "text-[#A0A0A0]"}`}>
+                      <span className={`inline-flex items-center gap-1.5 ${typeCfg?.color || "text-[#5E584F]"}`}>
                         <TypeIcon className="w-4 h-4" />
                         {row.type}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-[#A0A0A0]">{row.author}</td>
+                    <td className="px-6 py-4 text-[#5E584F]">{row.author}</td>
                     <td className="px-6 py-4">
                       <span
                         className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${
                           row.status === "Published"
-                            ? "bg-[#C6FF34]/10 text-[#C6FF34]"
-                            : "bg-yellow-400/10 text-yellow-400"
+                            ? "bg-[#A8541F]/10 text-[#8A4316]"
+                            : "bg-yellow-400/10 text-yellow-800"
                         }`}
                       >
                         {row.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-[#A0A0A0]">{row.lastModified}</td>
+                    <td className="px-6 py-4 text-[#5E584F]">{row.lastModified}</td>
                     <td className="px-6 py-4">
-                      <button className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors">
-                        <ChevronRight className="w-4 h-4 text-[#A0A0A0]" />
+                      <button className="p-1.5 rounded-lg hover:bg-ink/[0.06] transition-colors">
+                        <ChevronRight className="w-4 h-4 text-[#5E584F]" />
                       </button>
                     </td>
                   </tr>
@@ -163,7 +163,7 @@ export default function ContentMgmtSection() {
           </table>
         </div>
         {filtered.length === 0 && (
-          <div className="px-6 py-12 text-center text-[#666666]">No pages found.</div>
+          <div className="px-6 py-12 text-center text-[#5E584F]">No pages found.</div>
         )}
       </motion.div>
     </div>
