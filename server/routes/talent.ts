@@ -2,7 +2,7 @@
 // visible only to verified employers and admins, and contact details leave
 // the server only after the person accepts a contact request.
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import {
@@ -23,8 +23,8 @@ import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().transform((value) => (value ? value : undefined));
-const httpsUrl = z.string().trim().url().max(1000).refine((v) => /^https?:\/\//i.test(v), 'Link must start with http:// or https://');
-const phone = z.string().trim().regex(/^\+?[0-9][0-9 ]{7,18}$/, 'Enter a valid phone number');
+const httpsUrl = z.string().trim().url().max(1000).refine((v) => /^https?:\/\//i.test(v), 'INVALID_LINK');
+const phone = z.string().trim().regex(/^\+?[0-9][0-9 ]{7,18}$/, 'INVALID_PHONE');
 const year = z.number().int().min(1950).max(2100);
 
 const profileInput = z.object({
@@ -55,7 +55,7 @@ const experienceInput = z
     description: optionalText(2000),
   })
   .refine((v) => v.isCurrent || v.endYear === undefined || v.endYear >= v.startYear, {
-    message: 'End year must be after the start year',
+    message: 'END_BEFORE_START',
     path: ['endYear'],
   });
 
@@ -69,7 +69,7 @@ const educationInput = z
     endYear: year.optional(),
   })
   .refine((v) => !v.startYear || !v.endYear || v.endYear >= v.startYear, {
-    message: 'End year must be after the start year',
+    message: 'END_BEFORE_START',
     path: ['endYear'],
   });
 
@@ -83,7 +83,7 @@ function isUniqueViolation(error: unknown) {
 
 async function requireOwnTalent(userId: string) {
   const talent = await talentForUser(userId);
-  if (!talent) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Create your profile first.' });
+  if (!talent) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
   return talent;
 }
 
@@ -136,10 +136,6 @@ const employerCardColumns = {
 };
 
 const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true)) as SQL;
-
-async function audit(actorUserId: string, action: string, entityType: string, entityId: string, detail?: unknown) {
-  await db.insert(adminAuditLog).values({ actorUserId, action, entityType, entityId, detail: detail ?? null });
-}
 
 export const talentRouter = router({
   // ───────── The member's own profile ─────────
@@ -259,7 +255,7 @@ export const talentRouter = router({
   /** Ask Levav to vet the profile. Minimum: name, headline, province, phone, 3 skills, 1 experience or education. */
   submitForVetting: authedProcedure.mutation(async ({ ctx }) => {
     const [profile] = await db.select().from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
-    if (!profile) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Create your profile first.' });
+    if (!profile) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
     if (profile.vettingStatus === 'pending' || profile.vettingStatus === 'vetted') {
       return { status: profile.vettingStatus };
     }
@@ -382,17 +378,24 @@ export const talentRouter = router({
       .where(eq(talents.id, input.id))
       .limit(1);
     if (!profile) throw new TRPCError({ code: 'NOT_FOUND' });
-    // Applying to a job shares the profile and contact details with that employer.
-    let applied = false;
+    // An active application shares the profile, and the phone and email given
+    // in that application, with that employer only. Withdrawing ends it.
+    let application: { phone: string; email: string } | null = null;
     if (membership) {
-      const [application] = await db
-        .select({ id: jobApplications.id })
+      const [row] = await db
+        .select({ phone: jobApplications.applicantPhone, email: jobApplications.applicantEmail })
         .from(jobApplications)
         .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
-        .where(and(eq(jobApplications.userId, profile.userId), eq(jobs.organizationId, membership.organizationId)))
+        .where(and(
+          eq(jobApplications.userId, profile.userId),
+          eq(jobs.organizationId, membership.organizationId),
+          notInArray(jobApplications.status, ['withdrawn', 'not_selected']),
+        ))
+        .orderBy(desc(jobApplications.createdAt))
         .limit(1);
-      applied = Boolean(application);
+      application = row ?? null;
     }
+    const applied = application !== null;
     const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers;
     if (!isAdmin && !discoverableNow && !applied) throw new TRPCError({ code: 'NOT_FOUND' });
 
@@ -406,8 +409,10 @@ export const talentRouter = router({
         .limit(1);
       request = latest ?? null;
     }
-    const released = isAdmin || applied || request?.status === 'accepted';
     const { phone: privatePhone, email: privateEmail, vettingStatus, openToEmployers: _o, userId: _u, ...rest } = profile;
+    const contact = isAdmin || request?.status === 'accepted'
+      ? { phone: privatePhone, email: privateEmail }
+      : application;
     return {
       ...rest,
       vetted: vettingStatus === 'vetted',
@@ -415,7 +420,7 @@ export const talentRouter = router({
       ...(await profileRows(profile.id)),
       contactRequest: request,
       // Contact details leave the server only with the member's consent.
-      contact: released ? { phone: privatePhone, email: privateEmail } : null,
+      contact,
     };
   }),
 
@@ -439,7 +444,7 @@ export const talentRouter = router({
           .from(jobs)
           .where(and(eq(jobs.id, input.jobId), eq(jobs.organizationId, membership.organizationId)))
           .limit(1);
-        if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'That job is not one of yours.' });
+        if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'NOT_YOUR_JOB' });
       }
       try {
         const [row] = await db
@@ -455,7 +460,7 @@ export const talentRouter = router({
         return row;
       } catch (error) {
         if (isUniqueViolation(error)) {
-          throw new TRPCError({ code: 'CONFLICT', message: 'Your organisation already has a request waiting with this person.' });
+          throw new TRPCError({ code: 'CONFLICT', message: 'CONTACT_REQUEST_PENDING' });
         }
         throw error;
       }
@@ -537,7 +542,7 @@ export const talentRouter = router({
             : { vettingStatus: 'rejected', vettingNote: input.note ?? null, updatedAt: new Date() })
           .where(and(eq(talents.id, input.talentId), eq(talents.vettingStatus, 'pending')))
           .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
-        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This profile is no longer waiting for vetting.' });
+        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'NO_LONGER_PENDING' });
         await tx.insert(adminAuditLog).values({
           actorUserId: ctx.user.userId,
           action: `talent.${input.decision}`,
@@ -573,14 +578,20 @@ export const talentRouter = router({
 
   adminReviewOrganization: adminProcedure
     .input(z.object({ organizationId: z.string().uuid(), decision: z.enum(['verify', 'reject']), note: optionalText(500) }))
-    .mutation(async ({ ctx, input }) => {
-      const [row] = await db
+    .mutation(async ({ ctx, input }) => db.transaction(async (tx) => {
+      const [row] = await tx
         .update(organizations)
         .set({ verificationStatus: input.decision === 'verify' ? 'verified' : 'rejected', updatedAt: new Date() })
         .where(and(eq(organizations.id, input.organizationId), inArray(organizations.verificationStatus, ['pending', 'in_review'])))
         .returning({ id: organizations.id, verificationStatus: organizations.verificationStatus });
-      if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This organisation is no longer waiting for review.' });
-      await audit(ctx.user.userId, `organization.${input.decision}`, 'organization', row.id, input.note ? { note: input.note } : undefined);
+      if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'NO_LONGER_PENDING' });
+      await tx.insert(adminAuditLog).values({
+        actorUserId: ctx.user.userId,
+        action: `organization.${input.decision}`,
+        entityType: 'organization',
+        entityId: row.id,
+        detail: input.note ? { note: input.note } : null,
+      });
       return row;
-    }),
+    })),
 });

@@ -242,14 +242,19 @@ const cardColumns = {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Hires used and hires allowed (free + confirmed credits) for an organisation. */
+/**
+ * Hires used and hires allowed for an organisation (PDR-0021 §3). A hire is an
+ * application that has EVER been moved to `hired` (from the event history), so
+ * moving someone out of `hired` does not give the slot back.
+ */
 async function hireUsage(runner: Tx | typeof db, organizationId: string) {
   const [[hired], [credits]] = await Promise.all([
     runner
-      .select({ total: count() })
-      .from(jobApplications)
+      .select({ total: sql<number>`count(distinct ${jobApplicationEvents.applicationId})` })
+      .from(jobApplicationEvents)
+      .innerJoin(jobApplications, eq(jobApplications.id, jobApplicationEvents.applicationId))
       .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
-      .where(and(eq(jobs.organizationId, organizationId), eq(jobApplications.status, 'hired'))),
+      .where(and(eq(jobs.organizationId, organizationId), eq(jobApplicationEvents.toStatus, 'hired'))),
     runner
       .select({ total: sql<number>`coalesce(sum(${hireCreditPurchases.credits}), 0)` })
       .from(hireCreditPurchases)
@@ -260,14 +265,30 @@ async function hireUsage(runner: Tx | typeof db, organizationId: string) {
   return { used, allowance, remaining: Math.max(0, allowance - used) };
 }
 
-/** A mobile-money reference can be claimed once across every Levav product. */
-async function momoReferenceUsed(provider: 'mtn_momo' | 'airtel_money', reference: string) {
+async function wasEverHired(runner: Tx, applicationId: string) {
+  const [row] = await runner
+    .select({ id: jobApplicationEvents.id })
+    .from(jobApplicationEvents)
+    .where(and(eq(jobApplicationEvents.applicationId, applicationId), eq(jobApplicationEvents.toStatus, 'hired')))
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * A mobile-money reference can be claimed once across every Levav product.
+ * Call inside the transaction that inserts the claim: the advisory lock makes
+ * a simultaneous claim of the same reference in the other product wait, then
+ * see this one.
+ */
+async function claimMomoReference(tx: Tx, provider: 'mtn_momo' | 'airtel_money', reference: string) {
   const ref = reference.trim().toUpperCase();
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`momo:${provider}:${ref}`}))`);
   const [[boost], [credit]] = await Promise.all([
-    db.select({ id: jobBoosts.id }).from(jobBoosts).where(and(eq(jobBoosts.provider, provider), eq(jobBoosts.transactionRef, ref))).limit(1),
-    db.select({ id: hireCreditPurchases.id }).from(hireCreditPurchases).where(and(eq(hireCreditPurchases.provider, provider), eq(hireCreditPurchases.transactionRef, ref))).limit(1),
+    tx.select({ id: jobBoosts.id }).from(jobBoosts).where(and(eq(jobBoosts.provider, provider), eq(jobBoosts.transactionRef, ref))).limit(1),
+    tx.select({ id: hireCreditPurchases.id }).from(hireCreditPurchases).where(and(eq(hireCreditPurchases.provider, provider), eq(hireCreditPurchases.transactionRef, ref))).limit(1),
   ]);
-  return Boolean(boost || credit);
+  if (boost || credit) throw new TRPCError({ code: 'CONFLICT', message: 'MOMO_REF_USED' });
+  return ref;
 }
 
 // ───────────────────────── Router ─────────────────────────
@@ -636,28 +657,28 @@ export const jobsRouter = router({
       const membership = await requireEmployer(ctx.user.userId);
       const price = hireCreditPrice();
       if (!price || !payeeConfig().enabled) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Hire credits are not on sale yet. Contact Levav.' });
-      }
-      if (await momoReferenceUsed(input.provider, input.transactionRef)) {
-        throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'HIRE_CREDIT_UNAVAILABLE' });
       }
       try {
-        const [row] = await db
-          .insert(hireCreditPurchases)
-          .values({
-            organizationId: membership.organizationId,
-            requestedByUserId: ctx.user.userId,
-            credits: input.credits,
-            amount: input.credits * price,
-            provider: input.provider,
-            payerPhone: input.payerPhone,
-            transactionRef: input.transactionRef.toUpperCase(),
-          })
-          .returning({ id: hireCreditPurchases.id, status: hireCreditPurchases.status, amount: hireCreditPurchases.amount });
-        return row;
+        return await db.transaction(async (tx) => {
+          const ref = await claimMomoReference(tx, input.provider, input.transactionRef);
+          const [row] = await tx
+            .insert(hireCreditPurchases)
+            .values({
+              organizationId: membership.organizationId,
+              requestedByUserId: ctx.user.userId,
+              credits: input.credits,
+              amount: input.credits * price,
+              provider: input.provider,
+              payerPhone: input.payerPhone,
+              transactionRef: ref,
+            })
+            .returning({ id: hireCreditPurchases.id, status: hireCreditPurchases.status, amount: hireCreditPurchases.amount });
+          return row;
+        });
       } catch (error) {
         if (isUniqueViolation(error)) {
-          throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+          throw new TRPCError({ code: 'CONFLICT', message: 'MOMO_REF_USED' });
         }
         throw error;
       }
@@ -822,7 +843,8 @@ export const jobsRouter = router({
           // organisation so two simultaneous hires cannot both use the last one.
           await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${membership.organizationId}))`);
           const usage = await hireUsage(tx, membership.organizationId);
-          if (usage.used >= usage.allowance) {
+          // Re-hiring someone already counted costs nothing more.
+          if (!(await wasEverHired(tx, current.id)) && usage.used >= usage.allowance) {
             throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'HIRE_LIMIT' });
           }
         }
@@ -861,9 +883,6 @@ export const jobsRouter = router({
       const plan = featuredPlans().find((p) => p.code === input.planCode);
       if (!plan) throw new TRPCError({ code: 'BAD_REQUEST' });
 
-      if (await momoReferenceUsed(input.provider, input.transactionRef)) {
-        throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
-      }
       const [pending] = await db
         .select({ id: jobBoosts.id })
         .from(jobBoosts)
@@ -874,24 +893,27 @@ export const jobsRouter = router({
       }
 
       try {
-        const [boost] = await db
-          .insert(jobBoosts)
-          .values({
-            jobId: job.id,
-            organizationId: membership.organizationId,
-            requestedByUserId: ctx.user.userId,
-            planCode: plan.code,
-            days: plan.days,
-            amount: plan.amount,
-            provider: input.provider,
-            payerPhone: input.payerPhone,
-            transactionRef: input.transactionRef.toUpperCase(),
-          })
-          .returning({ id: jobBoosts.id, status: jobBoosts.status });
-        return boost;
+        return await db.transaction(async (tx) => {
+          const ref = await claimMomoReference(tx, input.provider, input.transactionRef);
+          const [boost] = await tx
+            .insert(jobBoosts)
+            .values({
+              jobId: job.id,
+              organizationId: membership.organizationId,
+              requestedByUserId: ctx.user.userId,
+              planCode: plan.code,
+              days: plan.days,
+              amount: plan.amount,
+              provider: input.provider,
+              payerPhone: input.payerPhone,
+              transactionRef: ref,
+            })
+            .returning({ id: jobBoosts.id, status: jobBoosts.status });
+          return boost;
+        });
       } catch (error) {
         if (isUniqueViolation(error)) {
-          throw new TRPCError({ code: 'CONFLICT', message: 'This transaction ID has already been used.' });
+          throw new TRPCError({ code: 'CONFLICT', message: 'MOMO_REF_USED' });
         }
         throw error;
       }
@@ -1065,7 +1087,7 @@ export const jobsRouter = router({
           })
           .where(and(eq(hireCreditPurchases.id, input.id), eq(hireCreditPurchases.status, 'pending')))
           .returning({ id: hireCreditPurchases.id, status: hireCreditPurchases.status, credits: hireCreditPurchases.credits });
-        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'This payment is no longer pending.' });
+        if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'NO_LONGER_PENDING' });
         await tx.insert(jobAuditLog).values({
           actorUserId: ctx.user.userId,
           action: `hire_credit.${input.decision}`,

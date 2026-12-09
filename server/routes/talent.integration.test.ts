@@ -242,7 +242,7 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
       applyMethod: 'levav',
       noFeeAttestation: true,
     });
-    await asJobs(people.hidden!).submitApplication({
+    const hiddenApplication = await asJobs(people.hidden!).submitApplication({
       jobId: job!.id,
       phone: '+260 977 555111',
       coverNote: 'Eight years as an industrial electrician on mine sites.',
@@ -250,10 +250,32 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
     const view = await as(people.verifiedEmployer!).getForEmployer({ id: saved!.id });
     expect(view.appliedToYou).toBe(true);
     expect(view.contact?.email).toBe(people.hidden!.email);
+    // The phone released is the one given in the application, not the private profile phone.
+    expect(view.contact?.phone).toBe('+260 977 555111');
     // Another verified employer still cannot see them.
     await createPerson('otherEmployer');
     await createOrg('Other', 'otherEmployer', 'verified');
     await expect(as(people.otherEmployer!).getForEmployer({ id: saved!.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    // Withdrawing ends what the application shared.
+    await asJobs(people.hidden!).withdrawApplication({ id: hiddenApplication.id });
+    await expect(as(people.verifiedEmployer!).getForEmployer({ id: saved!.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('acts for the verified organisation when someone belongs to several', async () => {
+    await createPerson('multi');
+    await createOrg('MultiPending', 'multi', 'pending');
+    const { rows: [verified] } = await admin!.query(
+      `select organization_id from public.organization_members where user_id = $1`, [people.verifiedEmployer!.userId],
+    );
+    await admin!.query(
+      `insert into public.organization_members (organization_id, user_id, org_role, status, joined_at)
+       values ($1, $2, 'recruiter', 'active', now())`,
+      [verified.organization_id, people.multi!.userId],
+    );
+    for (let i = 0; i < 3; i += 1) {
+      await expect(as(people.multi!).search({})).resolves.toMatchObject({ page: 1 });
+    }
   });
 
   it('gives the application role no DELETE on the new tables', async () => {

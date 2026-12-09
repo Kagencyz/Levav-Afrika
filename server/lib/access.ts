@@ -1,7 +1,7 @@
 // Server-side access decisions shared by routers (PDR-0021). Each question is
 // answered in exactly one place so the rules cannot drift between endpoints.
 import { TRPCError } from '@trpc/server';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
 import { organizationMembers, organizations, talents } from '../../db/schema.js';
 
@@ -34,6 +34,13 @@ export async function employerMembership(userId: string): Promise<EmployerMember
       inArray(organizationMembers.orgRole, [...EMPLOYER_ROLES]),
       isNull(organizations.archivedAt),
     ))
+    // Someone in several organisations acts for a verified one first, then the
+    // one they joined earliest, so the choice is stable between calls.
+    .orderBy(
+      sql`CASE ${organizations.verificationStatus} WHEN 'verified' THEN 0 ELSE 1 END`,
+      asc(organizationMembers.joinedAt),
+      asc(organizations.id),
+    )
     .limit(1);
   return rows[0] ?? null;
 }
@@ -47,7 +54,7 @@ export async function requireVerifiedEmployer(userId: string): Promise<EmployerM
   if (!membership || membership.verificationStatus !== 'verified') {
     throw new TRPCError({
       code: 'FORBIDDEN',
-      message: 'Talent profiles are open to verified employers only.',
+      message: 'VERIFIED_EMPLOYER_ONLY',
     });
   }
   return membership;

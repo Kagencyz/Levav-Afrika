@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { BadgeCheck, Building2, MapPin, Star } from 'lucide-react';
-import { t, type CopyKey } from '@/copy';
+import { locales, t, type CopyKey } from '@/copy';
 import { cn } from '@/lib/utils';
 
 /** Dynamic dictionary lookup for enum-backed labels (keys exist in §18). */
@@ -187,15 +187,22 @@ export function StateMessage({
   );
 }
 
+/** Stable server error codes (PDR-0021) map to approved copy in §20. */
+function codedMessage(message: string): string | null {
+  if (!/^[A-Z][A-Z_]+$/.test(message)) return null;
+  const key = `jobs.error.${message}`;
+  return key in locales['en-ZM'] ? t(key as CopyKey) : null;
+}
+
 export function errorMessage(error: unknown): string {
   const message = (error as { message?: string } | null)?.message;
   if (!message) return t('global.error.generic.title');
-  // Stable server codes (PDR-0021) map to approved copy.
-  if (message === 'VETTING_REQUIRED' || message === 'HIRE_LIMIT') return t(`jobs.error.${message}`);
+  const coded = codedMessage(message);
+  if (coded) return coded;
   // zod issue arrays arrive JSON-encoded from tRPC; show the first human message.
   try {
     const parsed = JSON.parse(message) as Array<{ message?: string }>;
-    if (Array.isArray(parsed) && parsed[0]?.message) return parsed[0].message;
+    if (Array.isArray(parsed) && parsed[0]?.message) return codedMessage(parsed[0].message) ?? parsed[0].message;
   } catch {
     /* plain message */
   }

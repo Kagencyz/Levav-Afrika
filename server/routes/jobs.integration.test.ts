@@ -343,11 +343,43 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       const hired = await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[2]!, status: 'hired' });
       expect(hired.status).toBe('hired');
 
+      // Moving someone out of hired does not give the hire back.
+      await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[0]!, status: 'not_selected' });
+      await createPerson('hireD');
+      await makeTalent('hireD', 'vetted');
+      const appD = await as(people.hireD!).submitApplication({
+        jobId: job!.id,
+        phone: '+260 966 000001',
+        coverNote: 'Three years driving delivery trucks across Lusaka.',
+      });
+      await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: appD.id, status: 'hired' }))
+        .rejects.toMatchObject({ message: 'HIRE_LIMIT' });
+      // Re-hiring someone already counted costs nothing more.
+      await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[0]!, status: 'hired' });
+      expect((await as(people.verifiedOwner!).employerContext()).hires).toMatchObject({ used: 3, allowance: 3 });
+
       // The same MoMo reference cannot then be used for Featured.
       const openJob = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Clerk' });
       await expect(as(people.verifiedOwner!).requestFeatured({
         jobId: openJob!.id, planCode: 'featured_7', provider: 'airtel_money', payerPhone: '0971234567', transactionRef: creditInput.transactionRef,
-      })).rejects.toMatchObject({ code: 'CONFLICT' });
+      })).rejects.toMatchObject({ code: 'CONFLICT', message: 'MOMO_REF_USED' });
+
+      // Claimed by both products at the same moment: exactly one wins.
+      vi.stubEnv('JOBS_MOMO_MTN_NUMBER', '0960000000');
+      for (let round = 0; round < 5; round += 1) {
+        const ref = `RACE${round}${Date.now()}`;
+        const results = await Promise.allSettled([
+          as(people.verifiedOwner!).requestFeatured({
+            jobId: openJob!.id, planCode: 'featured_7', provider: 'mtn_momo', payerPhone: '0961234567', transactionRef: ref,
+          }),
+          as(people.verifiedOwner!).requestHireCredits({
+            credits: 1, provider: 'mtn_momo', payerPhone: '0961234567', transactionRef: ` ${ref.toLowerCase()} `.trim(),
+          }),
+        ]);
+        expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        // Clear the pending Featured request so the next round can try again.
+        await admin!.query(`update public.job_boosts set status = 'rejected' where job_id = $1 and status = 'pending'`, [openJob!.id]);
+      }
     } finally {
       vi.unstubAllEnvs();
     }

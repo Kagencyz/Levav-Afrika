@@ -1157,6 +1157,16 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `jobs.hires.dialog.submit` | I have paid, send for checking |
 | `jobs.error.VETTING_REQUIRED` | Only vetted Levav profiles can apply. Submit your profile for vetting first. |
 | `jobs.error.HIRE_LIMIT` | You have used your hires. Buy hire credit to mark more people as hired. |
+| `jobs.error.HIRE_CREDIT_UNAVAILABLE` | Hire credit is not on sale yet. Contact Levav to arrange more hires. |
+| `jobs.error.MOMO_REF_USED` | This transaction ID has already been used. Check the SMS from your mobile money provider. |
+| `jobs.error.CONTACT_REQUEST_PENDING` | Your organisation already has a request waiting with this person. |
+| `jobs.error.VERIFIED_EMPLOYER_ONLY` | Talent profiles are open to verified employers only. |
+| `jobs.error.NOT_YOUR_JOB` | Choose one of your own open jobs. |
+| `jobs.error.PROFILE_REQUIRED` | Save your profile details first. |
+| `jobs.error.NO_LONGER_PENDING` | Someone has already dealt with this. Refresh to see the latest. |
+| `jobs.error.INVALID_PHONE` | Enter a valid phone number, for example +260 97 1234567. |
+| `jobs.error.INVALID_LINK` | Enter a link that starts with https:// |
+| `jobs.error.END_BEFORE_START` | The end year must be the same as or after the start year. |
 | `jobs.admin.tab.vetting` | Vetting ({count}) |
 | `jobs.admin.tab.orgs` | Organisations ({count}) |
 | `jobs.admin.tab.hireCredits` | Hire credit ({count}) |
