@@ -16,17 +16,9 @@ export const appRouter = router({
   organization: organizationRouter,
   taxonomy: taxonomyRouter,
   jobs: jobsRouter,
-  talent: router({
-    createOwnProfile: talentRouter.create,
-    updateOwnProfile: talentRouter.update,
-    getOwnProfile: talentRouter.getOwnProfile,
-    // list/getById are plain public reads (no auth, no known issues) —
-    // needed so TalentDirectory/TalentProfile can show real profiles to
-    // every visitor, not just the browser that created them. `delete`
-    // stays unregistered; nothing calls it yet.
-    list: talentRouter.list,
-    getById: talentRouter.getById,
-  }),
+  // WP-0701 (PDR-0021): the whole talent router. The old public list/getById
+  // reads were removed: talent profiles are for verified employers only.
+  talent: talentRouter,
 });
 
 export type AppRouter = typeof appRouter;

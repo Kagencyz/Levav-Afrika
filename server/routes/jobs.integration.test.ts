@@ -46,6 +46,14 @@ async function createPerson(key: string, accessLevel: Access = 'standard') {
   return people[key]!;
 }
 
+async function makeTalent(key: string, vetting: 'draft' | 'pending' | 'vetted' = 'vetted') {
+  await admin!.query(
+    `insert into public.talents (user_id, name, headline, province, phone, skills, vetting_status, open_to_employers)
+     values ($1, $2, 'Test headline', 'Lusaka', '+260 977 000000', '["a","b","c"]', $3, true)`,
+    [people[key]!.userId, `Test ${key}`, vetting],
+  );
+}
+
 async function createOrg(key: string, ownerKey: string, verification: 'pending' | 'verified') {
   const { rows } = await admin!.query<{ id: string }>(
     `insert into public.organizations (name, organization_type, verification_status)
@@ -93,6 +101,9 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     await createPerson('verifiedOwner');
     await createPerson('seeker');
     await createPerson('stranger');
+    await createPerson('unvetted');
+    await makeTalent('seeker', 'vetted');
+    await makeTalent('unvetted', 'pending');
     await createOrg('Pending', 'pendingOwner', 'pending');
     await createOrg('Verified', 'verifiedOwner', 'verified');
   });
@@ -160,6 +171,12 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     await expect(as(null).submitApplication({ jobId: verifiedJobId, phone: '+260 977 123456', coverNote: 'x'.repeat(40) }))
       .rejects.toMatchObject({ code: 'UNAUTHORIZED' });
 
+    await expect(as(people.unvetted!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 123456',
+      coverNote: 'I have run month-end close for three distributors in Lusaka and led two audits.',
+    })).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'VETTING_REQUIRED' });
+
     const application = await as(people.seeker!).submitApplication({
       jobId: verifiedJobId,
       phone: '+260 977 123456',
@@ -208,6 +225,12 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       applyMethod: 'external_url',
       applyUrl: 'https://careers.example.com/sales-rep',
     });
+    // External apply routes stay on the server for anyone who is not vetted talent.
+    expect((await as(null).getById({ id: external!.id })).applyUrl).toBeNull();
+    expect((await as(people.unvetted!).getById({ id: external!.id })).applyUrl).toBeNull();
+    expect((await as(people.seeker!).getById({ id: external!.id })).applyUrl).toBe('https://careers.example.com/sales-rep');
+    expect((await as(people.verifiedOwner!).getById({ id: external!.id })).applyUrl).toBe('https://careers.example.com/sales-rep');
+
     await expect(as(people.seeker!).submitApplication({
       jobId: external!.id,
       phone: '0977123456',
@@ -278,6 +301,88 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       sourceUrl: 'https://example.com',
     } as never)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(as(people.verifiedOwner!).adminCreateCurated({} as never)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('allows two free hires, then requires confirmed hire credit', async () => {
+    const job = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Driver' });
+    const hirees = ['hireA', 'hireB', 'hireC'];
+    const appIds: string[] = [];
+    for (const key of hirees) {
+      await createPerson(key);
+      await makeTalent(key, 'vetted');
+      const app = await as(people[key]!).submitApplication({
+        jobId: job!.id,
+        phone: '+260 966 000000',
+        coverNote: 'Five years driving for a Lusaka logistics firm, clean licence.',
+      });
+      appIds.push(app.id);
+    }
+    // The verified org has made 0 hires so far in this suite.
+    await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[0]!, status: 'hired' });
+    await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[1]!, status: 'hired' });
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[2]!, status: 'hired' }))
+      .rejects.toMatchObject({ code: 'PRECONDITION_FAILED', message: 'HIRE_LIMIT' });
+    const ctx = await as(people.verifiedOwner!).employerContext();
+    expect(ctx.hires).toMatchObject({ used: 2, allowance: 2, remaining: 0, freeHires: 2 });
+
+    const creditInput = { credits: 1, provider: 'airtel_money' as const, payerPhone: '0971234567', transactionRef: `AM${Date.now()}` };
+    // No price configured: not on sale.
+    await expect(as(people.verifiedOwner!).requestHireCredits(creditInput)).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+    vi.stubEnv('JOBS_HIRE_CREDIT_PRICE_ZMW', '300');
+    vi.stubEnv('JOBS_MOMO_ACCOUNT_NAME', 'Levav Test');
+    vi.stubEnv('JOBS_MOMO_AIRTEL_NUMBER', '0970000000');
+    try {
+      const purchase = await as(people.verifiedOwner!).requestHireCredits(creditInput);
+      expect(purchase).toMatchObject({ status: 'pending', amount: 300 });
+      // Pending credit does not count yet.
+      await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[2]!, status: 'hired' }))
+        .rejects.toMatchObject({ message: 'HIRE_LIMIT' });
+      await expect(as(people.verifiedOwner!).adminReviewHireCredit({ id: purchase!.id, decision: 'confirm' }))
+        .rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await as(people.admin!).adminReviewHireCredit({ id: purchase!.id, decision: 'confirm' });
+      const hired = await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[2]!, status: 'hired' });
+      expect(hired.status).toBe('hired');
+
+      // Moving someone out of hired does not give the hire back.
+      await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[0]!, status: 'not_selected' });
+      await createPerson('hireD');
+      await makeTalent('hireD', 'vetted');
+      const appD = await as(people.hireD!).submitApplication({
+        jobId: job!.id,
+        phone: '+260 966 000001',
+        coverNote: 'Three years driving delivery trucks across Lusaka.',
+      });
+      await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: appD.id, status: 'hired' }))
+        .rejects.toMatchObject({ message: 'HIRE_LIMIT' });
+      // Re-hiring someone already counted costs nothing more.
+      await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[0]!, status: 'hired' });
+      expect((await as(people.verifiedOwner!).employerContext()).hires).toMatchObject({ used: 3, allowance: 3 });
+
+      // The same MoMo reference cannot then be used for Featured.
+      const openJob = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Clerk' });
+      await expect(as(people.verifiedOwner!).requestFeatured({
+        jobId: openJob!.id, planCode: 'featured_7', provider: 'airtel_money', payerPhone: '0971234567', transactionRef: creditInput.transactionRef,
+      })).rejects.toMatchObject({ code: 'CONFLICT', message: 'MOMO_REF_USED' });
+
+      // Claimed by both products at the same moment: exactly one wins.
+      vi.stubEnv('JOBS_MOMO_MTN_NUMBER', '0960000000');
+      for (let round = 0; round < 5; round += 1) {
+        const ref = `RACE${round}${Date.now()}`;
+        const results = await Promise.allSettled([
+          as(people.verifiedOwner!).requestFeatured({
+            jobId: openJob!.id, planCode: 'featured_7', provider: 'mtn_momo', payerPhone: '0961234567', transactionRef: ref,
+          }),
+          as(people.verifiedOwner!).requestHireCredits({
+            credits: 1, provider: 'mtn_momo', payerPhone: '0961234567', transactionRef: ` ${ref.toLowerCase()} `.trim(),
+          }),
+        ]);
+        expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        // Clear the pending Featured request so the next round can try again.
+        await admin!.query(`update public.job_boosts set status = 'rejected' where job_id = $1 and status = 'pending'`, [openJob!.id]);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('gives the application role no DELETE on jobs tables', async () => {

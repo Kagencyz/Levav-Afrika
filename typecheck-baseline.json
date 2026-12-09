@@ -2,7 +2,7 @@
   "version": 1,
   "project": "tsconfig.app.json",
   "identity": "file + TypeScript error code + flattened message; occurrences preserve duplicates",
-  "count": 129,
+  "count": 113,
   "diagnostics": [
     {
       "key": "server/lib/s3.ts | TS2307 | Cannot find module '@aws-sdk/client-s3' or its corresponding type declarations.",
@@ -201,42 +201,6 @@
       "occurrences": 1
     },
     {
-      "key": "src/pages/ProfileCreate.tsx | TS2322 | Type '{ initial: { opacity: number; x: number; }; animate: { opacity: number; x: number; transition: { duration: number; ease: number[]; }; }; exit: { opacity: number; x: number; transition: { duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'animate' is incompatible with index signature. Type '{ opacity: number; x: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '{ opacity: number; x: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; x: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
-      "occurrences": 3
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2322 | Type '{ initial: { opacity: number; y: number; }; animate: { opacity: number; y: number; transition: { duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'animate' is incompatible with index signature. Type '{ opacity: number; y: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '{ opacity: number; y: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; y: number; transition: { duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'city' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'country' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'firstName' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'goals' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'lastName' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'primarySkills' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/ProfileCreate.tsx | TS2339 | Property 'profession' does not exist on type 'never'.",
-      "occurrences": 1
-    },
-    {
       "key": "src/pages/Projects.tsx | TS2322 | Type '{ hidden: { opacity: number; y: number; }; visible: (i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'visible' is incompatible with index signature. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetResolver'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'string | TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
       "occurrences": 1
     },
@@ -259,14 +223,6 @@
     {
       "key": "src/pages/TalentAnalytics.tsx | TS2322 | Type '{ hidden: { opacity: number; y: number; }; visible: (i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'visible' is incompatible with index signature. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetResolver'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'string | TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
       "occurrences": 5
-    },
-    {
-      "key": "src/pages/TalentDirectory.tsx | TS2322 | Type '{ hidden: { opacity: number; y: number; }; visible: (i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'visible' is incompatible with index signature. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetResolver'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'string | TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
-      "occurrences": 1
-    },
-    {
-      "key": "src/pages/TalentProfile.tsx | TS2322 | Type '{ hidden: { opacity: number; y: number; }; visible: (i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }; }' is not assignable to type 'Variants'. Property 'visible' is incompatible with index signature. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'Variant'. Type '(i: number) => { opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetResolver'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'string | TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type 'TargetAndTransition'. Type '{ opacity: number; y: number; transition: { delay: number; duration: number; ease: number[]; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'. Types of property 'transition' are incompatible. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'Transition<any> | undefined'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'TransitionWithValueOverrides<any>'. Type '{ delay: number; duration: number; ease: number[]; }' is not assignable to type 'ValueAnimationTransition<any>'. Types of property 'ease' are incompatible. Type 'number[]' is not assignable to type 'Easing | Easing[] | undefined'. Type 'number[]' is not assignable to type 'EasingFunction | Easing[]'. Type 'number[]' is not assignable to type 'Easing[]'. Type 'number' is not assignable to type 'Easing'.",
-      "occurrences": 4
     }
   ]
 }

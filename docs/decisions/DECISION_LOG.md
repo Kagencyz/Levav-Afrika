@@ -398,3 +398,16 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 **Cost discipline.** Agents start without context and cost more. The lead does small work directly and uses builders only for parallel or self-contained slices; reviewer and QA runs are scaled to risk.
 
 **First assignment.** The post-release review owed on PRs #25–#31 (jobs MVP, landing, sitewide theme, logo, sheen and motion, footer) goes to `levav-reviewer` and `levav-qa`.
+
+## PDR-0021 — Be found: vetted talent, verified employers, contact by consent, two free hires
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Work Packet:** WP-0701 · **Requirements:** Master PRD §47, SEC-004, PROF-001, AUTH-003, COMP-003
+
+**Decision.** The owner's answers: talent visibility is *"Verified employers only"*; *"Jobs should be public but only the registered and vetted talents can apply, Free for two hires at sign up"*; scope *"build all"*.
+
+1. **Who sees talent.** Talent profiles are visible only to members of a *verified* organisation and to Levav admins, and only when the profile is vetted and the person has chosen to be found. Search results never carry phone, email or user id. The old public `talent.list`/`talent.getById`, which returned whole rows to anyone, are removed.
+2. **Who applies.** Jobs stay public. Only vetted talent may apply: `submitApplication` refuses anyone else on the server, and external apply links and emails are withheld from non-vetted viewers. A curated listing's public source link stays visible, because it is a public notice elsewhere.
+3. **Hires.** Each organisation's first two hires (applications marked *hired*) are free. Further hires need hire credit bought via manual MTN/Airtel MoMo and confirmed by an admin, on the same pattern as Featured. The price is set in `JOBS_HIRE_CREDIT_PRICE_ZMW`. Until it is set, credit is not on sale and employers are told to contact Levav. **No price is decided here; the owner sets it.** A MoMo transaction reference can be claimed once across every Levav product.
+4. **Contact by consent.** An employer requests contact with a message. The person accepts or declines. Phone and email leave the server only after they accept, or once the person has applied to that employer's job, since applying already shares them.
+5. **Vetting** means Levav checked that the profile belongs to a real, complete person. It does not verify skills or employers: experience and education stay labelled *self-declared* (PROF-001). Changing the name or phone on a vetted profile sends it back for vetting.
+6. **Admin.** Vetting, organisation verification and hire-credit confirmation are admin actions, recorded in `admin_audit_log` (or `job_audit_log` for payments). The application role has no DELETE on any of the new tables.

@@ -95,11 +95,14 @@ function EditJob({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-function Applicants({ id, title, onDone }: { id: string; title: string; onDone: () => void }) {
+function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: string; onDone: () => void; onBuyCredits: () => void }) {
   const utils = trpc.useUtils();
   const applicants = trpc.jobs.applicants.useQuery({ jobId: id });
   const setStatus = trpc.jobs.setApplicationStatus.useMutation({
-    onSuccess: () => utils.jobs.applicants.invalidate({ jobId: id }),
+    onSuccess: () => {
+      utils.jobs.applicants.invalidate({ jobId: id });
+      utils.jobs.employerContext.invalidate();
+    },
   });
 
   return (
@@ -107,6 +110,7 @@ function Applicants({ id, title, onDone }: { id: string; title: string; onDone: 
       <BackLink onClick={onDone} />
       <h1 className="font-display text-3xl text-ink">{t('jobs.employer.applicants')}</h1>
       <p className="mt-1 text-ink/65">{title}</p>
+      <HiresPanel onBuy={onBuyCredits} />
       {setStatus.isError && (
         <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
           {errorMessage(setStatus.error)}
@@ -255,9 +259,114 @@ function FeatureDialog({ jobId, onClose }: { jobId: string | null; onClose: () =
   );
 }
 
+/** Hires used against the free allowance plus confirmed credit (PDR-0021 §3). */
+function HiresPanel({ onBuy }: { onBuy: () => void }) {
+  const context = trpc.jobs.employerContext.useQuery();
+  const hires = context.data?.hires;
+  if (!hires) return null;
+  const atLimit = hires.remaining === 0;
+  return (
+    <section className={`mt-6 rounded-2xl border p-5 ${atLimit ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04]' : 'border-rule'}`} aria-labelledby="hires-title">
+      <p id="hires-title" className="font-display text-lg text-ink">
+        {atLimit ? t('jobs.hires.limit.title') : t('jobs.hires.summary', { used: hires.used, allowance: hires.allowance })}
+      </p>
+      <p className="mt-1 text-sm text-ink/75">
+        {atLimit ? t('jobs.hires.limit.body') : t('jobs.hires.free', { free: hires.freeHires })}
+      </p>
+      {atLimit && (
+        context.data?.hireCreditPrice && context.data.payments.enabled ? (
+          <button type="button" className={`${primaryButton} mt-4`} onClick={onBuy}>{t('jobs.hires.buy')}</button>
+        ) : (
+          <p className="mt-3 text-sm text-ink/75">
+            {t('jobs.hires.unavailable')} <Link to="/contact" className="text-[#8A4316] underline underline-offset-4">{t('talent.gate.contact')}</Link>
+          </p>
+        )
+      )}
+    </section>
+  );
+}
+
+function HireCreditDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const context = trpc.jobs.employerContext.useQuery();
+  const [credits, setCredits] = useState(1);
+  const [provider, setProvider] = useState<Provider>('mtn_momo');
+  const [payerPhone, setPayerPhone] = useState('');
+  const [transactionRef, setTransactionRef] = useState('');
+  const request = trpc.jobs.requestHireCredits.useMutation({ onSuccess: () => utils.jobs.employerContext.invalidate() });
+  const payments = context.data?.payments;
+  const price = context.data?.hireCreditPrice ?? 0;
+  const providers = MOMO_PROVIDERS.filter((p) => (p === 'mtn_momo' ? payments?.mtnNumber : payments?.airtelNumber));
+  const total = (price * credits).toLocaleString('en-ZM');
+
+  const close = () => {
+    request.reset();
+    setTransactionRef('');
+    onClose();
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    request.mutate({ credits, provider: providers.includes(provider) ? provider : providers[0]!, payerPhone: payerPhone.trim(), transactionRef: transactionRef.trim() });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && close()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink">
+        <DialogHeader>
+          <DialogTitle>{t('jobs.hires.buy')}</DialogTitle>
+          <DialogDescription className="text-ink/65">{t('jobs.hires.dialog.body', { price: price.toLocaleString('en-ZM') })}</DialogDescription>
+        </DialogHeader>
+        {!payments?.enabled || !price ? (
+          <p className="text-sm text-ink/65">{t('jobs.hires.unavailable')}</p>
+        ) : request.isSuccess ? (
+          <p role="status" className="rounded-xl border border-[#A8541F]/30 p-4 text-sm text-[#8A4316]">{t('jobs.hires.dialog.done')}</p>
+        ) : (
+          <form onSubmit={submit} className="space-y-5">
+            <div>
+              <label htmlFor="hc-credits" className="block text-sm font-medium">{t('jobs.hires.dialog.credits')}</label>
+              <input id="hc-credits" type="number" inputMode="numeric" min={1} max={20} required className={`${fieldClass} mt-2`} value={credits} onChange={(e) => setCredits(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} />
+            </div>
+            <div className="rounded-xl bg-ink/[0.04] p-4 text-sm">
+              <p className="font-medium text-ink">{t('jobs.hires.dialog.total', { total })}</p>
+              <p className="mt-1 text-ink/75">{t('jobs.featured.step1', { amount: total, name: payments.accountName ?? '' })}</p>
+              <ul className="mt-2 space-y-1 font-mono text-ink/80">
+                {payments.mtnNumber && <li>{t('jobs.featured.mtn', { number: payments.mtnNumber })}</li>}
+                {payments.airtelNumber && <li>{t('jobs.featured.airtel', { number: payments.airtelNumber })}</li>}
+              </ul>
+              <p className="mt-3 text-ink/65">{t('jobs.featured.step2')}</p>
+            </div>
+            <div>
+              <label htmlFor="hc-provider" className="block text-sm font-medium">{t('jobs.featured.provider')}</label>
+              <select id="hc-provider" className={`${fieldClass} mt-2`} value={provider} onChange={(e) => setProvider(e.target.value as Provider)}>
+                {providers.map((p) => <option key={p} value={p}>{label('jobs.featured.provider', p)}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="hc-phone" className="block text-sm font-medium">{t('jobs.featured.payerPhone')}</label>
+              <input id="hc-phone" type="tel" inputMode="tel" required className={`${fieldClass} mt-2`} value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="hc-ref" className="block text-sm font-medium">{t('jobs.featured.ref')}</label>
+              <input id="hc-ref" required minLength={4} maxLength={80} autoCapitalize="characters" className={`${fieldClass} mt-2 font-mono`} value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
+            </div>
+            {request.isError && (
+              <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(request.error)}</p>
+            )}
+            <button type="submit" className={`${primaryButton} w-full`} disabled={request.isPending}>
+              {request.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+              {t('jobs.hires.dialog.submit')}
+            </button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function EmployerJobs() {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [featureJobId, setFeatureJobId] = useState<string | null>(null);
+  const [buyCredits, setBuyCredits] = useState(false);
   const utils = trpc.useUtils();
   const context = trpc.jobs.employerContext.useQuery();
   const membership = context.data?.membership;
@@ -285,7 +394,14 @@ export default function EmployerJobs() {
 
   if (view.kind === 'create') return <PageShell narrow><CreateJob onDone={toList} /></PageShell>;
   if (view.kind === 'edit') return <PageShell narrow><EditJob id={view.id} onDone={toList} /></PageShell>;
-  if (view.kind === 'applicants') return <PageShell narrow><Applicants id={view.id} title={view.title} onDone={toList} /></PageShell>;
+  if (view.kind === 'applicants') {
+    return (
+      <PageShell narrow>
+        <Applicants id={view.id} title={view.title} onDone={toList} onBuyCredits={() => setBuyCredits(true)} />
+        <HireCreditDialog open={buyCredits} onClose={() => setBuyCredits(false)} />
+      </PageShell>
+    );
+  }
 
   const verified = membership.verificationStatus === 'verified';
 
@@ -305,6 +421,12 @@ export default function EmployerJobs() {
       {!verified && (
         <p className="mt-6 rounded-xl border border-rule bg-ink/[0.03] p-4 text-sm text-ink/70">{t('jobs.employer.review.note')}</p>
       )}
+      {verified && (
+        <p className="mt-6 text-sm">
+          <Link to="/talent" className="inline-flex min-h-11 items-center text-[#8A4316] underline underline-offset-4">{t('talent.search.title')}</Link>
+        </p>
+      )}
+      <HiresPanel onBuy={() => setBuyCredits(true)} />
 
       {close.isError && (
         <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(close.error)}</p>
@@ -388,6 +510,7 @@ export default function EmployerJobs() {
       </div>
 
       <FeatureDialog jobId={featureJobId} onClose={() => setFeatureJobId(null)} />
+      <HireCreditDialog open={buyCredits} onClose={() => setBuyCredits(false)} />
     </PageShell>
   );
 }

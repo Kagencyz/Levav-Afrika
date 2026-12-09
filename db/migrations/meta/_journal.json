@@ -57,6 +57,13 @@
       "when": 1796792238703,
       "tag": "0007_jobs_mvp",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796833913048,
+      "tag": "0008_be_found",
+      "breakpoints": true
     }
   ]
 }

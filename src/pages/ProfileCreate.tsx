@@ -1,1131 +1,609 @@
-import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
-import { safeJSONParse, safeJSONSet } from '@/lib/safeJSON';
-import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
+// WP-0701 Be found: the member's own talent profile, vetting and contact requests.
+// Everything here is read from and written to the server; nothing in localStorage.
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { inferRouterOutputs } from '@trpc/server';
+import type { AppRouter } from '@api/router';
+import { Link } from 'react-router';
+import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
+import { trpc } from '@/providers/trpc';
+import { useAuth } from '@/hooks/useAuth';
+import { t, type CopyKey } from '@/copy';
+import { SENIORITIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
+import { TALENT_AVAILABILITY, TALENT_LANGUAGES } from '@api/lib/talentCatalog';
 import {
-  User,
-  Briefcase,
-  Camera,
-  ChevronRight,
-  ChevronLeft,
-  Check,
-  X,
-  Plus,
-  Globe,
-  MapPin,
-  DollarSign,
-  Tag,
-  FolderOpen,
-  Sparkles,
-  Loader2,
-} from 'lucide-react';
-import { StableInput, StableTextarea, StableSelect } from '@/components/StableInputs';
+  PageShell,
+  StateMessage,
+  errorMessage,
+  fieldClass,
+  formatDate,
+  label,
+  primaryButton,
+  secondaryButton,
+} from '@/components/jobs/jobUi';
 
+type Province = (typeof ZAMBIA_PROVINCES)[number];
+type Seniority = (typeof SENIORITIES)[number];
+type Availability = (typeof TALENT_AVAILABILITY)[number];
+type Language = (typeof TALENT_LANGUAGES)[number];
 
-// ─── Types ───────────────────────────────────────────────
-interface PortfolioItem {
-  title: string;
-  url: string;
-}
+const sectionTitle = 'font-display text-2xl text-ink';
+const hint = 'mt-1 text-xs text-ink/65';
+const fieldLabel = 'block text-sm font-medium text-ink';
+const alert = 'rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800';
 
-interface FormData {
-  name: string;
-  bio: string;
-  location: string;
-  category: string;
-  rate: string;
-  skills: string[];
-  portfolio: PortfolioItem[];
-  avatar: string;
-}
-
-interface FormErrors {
-  [key: string]: string;
-}
-
-// ─── Constants ───────────────────────────────────────────
-const INITIAL_FORM_DATA: FormData = {
-  name: '',
-  bio: '',
-  location: '',
-  category: '',
-  rate: '',
-  skills: [],
-  portfolio: [],
-  avatar: '',
-};
-
-const CATEGORIES = [
-  'Technology',
-  'Visual Arts',
-  'Music',
-  'Dance',
-  'Writing',
-  'Skilled Trades',
-  'Healthcare',
-  'Agriculture',
-  'Education',
-  'Business',
-  'Other',
-];
-
-const STEP_CONFIG = [
-  { id: 1, label: 'About You', icon: User },
-  { id: 2, label: 'Skills & Portfolio', icon: Briefcase },
-  { id: 3, label: 'Photo & Review', icon: Camera },
-];
-
-// ─── Animation Variants ──────────────────────────────────
-const pageVariants = {
-  initial: { opacity: 0, y: 30 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.19, 1, 0.22, 1] } },
-};
-
-const stepContainerVariants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-};
-
-const slideInRight = {
-  initial: { opacity: 0, x: 60 },
-  animate: { opacity: 1, x: 0, transition: { duration: 0.35, ease: [0.19, 1, 0.22, 1] } },
-  exit: { opacity: 0, x: -60, transition: { duration: 0.25, ease: [0.19, 1, 0.22, 1] } },
-};
-
-const slideInLeft = {
-  initial: { opacity: 0, x: -60 },
-  animate: { opacity: 1, x: 0, transition: { duration: 0.35, ease: [0.19, 1, 0.22, 1] } },
-  exit: { opacity: 0, x: 60, transition: { duration: 0.25, ease: [0.19, 1, 0.22, 1] } },
-};
-
-// ─── Input Styling Classes ───────────────────────────────
-const inputBaseClass =
-  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
-
-const selectBaseClass =
-  'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
-
-const labelBaseClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
-
-// ─── Step Progress Indicator ──────────────────────────────
-// Hoisted to module scope: previously declared inside ProfileCreate()'s
-// body, which gave it a new component identity on every render (including
-// every keystroke) and forced React to remount its subtree.
-function StepIndicator({ currentStep }: { currentStep: number }) {
+function Spinner() {
   return (
-    <div className="w-full max-w-md mx-auto mb-8">
-      <div className="flex items-center justify-between relative">
-        {/* Connector lines */}
-        <div className="absolute top-5 left-0 right-0 flex gap-0 px-5" style={{ zIndex: 0 }}>
-          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-[#A8541F] rounded-full"
-              initial={{ width: '0%' }}
-              animate={{
-                width: currentStep >= 2 ? '100%' : '0%',
-              }}
-              transition={{ duration: 0.4, ease: [0.19, 1, 0.22, 1] }}
-            />
-          </div>
-          <div className="w-8" />
-          <div className="flex-1 h-[2px] bg-ink/[0.1] rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-[#A8541F] rounded-full"
-              initial={{ width: '0%' }}
-              animate={{
-                width: currentStep >= 3 ? '100%' : '0%',
-              }}
-              transition={{ duration: 0.4, ease: [0.19, 1, 0.22, 1] }}
-            />
-          </div>
-        </div>
+    <div className="flex justify-center py-20" role="status">
+      <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
+      <span className="sr-only">{t('global.state.loading')}</span>
+    </div>
+  );
+}
 
-        {/* Step circles */}
-        {STEP_CONFIG.map((step) => {
-          const Icon = step.icon;
-          const isCompleted = currentStep > step.id;
-          const isActive = currentStep === step.id;
+function missingItems(message: string): string | null {
+  if (!message.startsWith('INCOMPLETE:')) return null;
+  const parts = message.slice('INCOMPLETE:'.length).split(',').filter(Boolean);
+  const items = parts.map((p) => t(`talent.vetting.missing.${p}` as CopyKey));
+  return t('talent.vetting.missing', { items: items.join(', ') });
+}
 
-          return (
-            <div
-              key={step.id}
-              className="flex flex-col items-center gap-2 relative"
-              style={{ zIndex: 1 }}
-            >
-              <motion.div
-                className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${
-                  isCompleted
-                    ? 'bg-[#A8541F] border-[#A8541F] text-white'
-                    : isActive
-                      ? 'bg-[#A8541F] border-[#A8541F] text-white'
-                      : 'bg-ink/[0.05] border-rule text-ink/65'
-                }`}
-                animate={isActive ? { scale: [1, 1.1, 1] } : { scale: 1 }}
-                transition={{ duration: 0.4, ease: [0.19, 1, 0.22, 1] }}
+// ───────── Vetting status ─────────
+
+function VettingPanel({ status, note, openToEmployers }: { status: string; note: string | null; openToEmployers: boolean }) {
+  const utils = trpc.useUtils();
+  const submit = trpc.talent.submitForVetting.useMutation({ onSuccess: () => utils.talent.getOwnProfile.invalidate() });
+  const submitError = submit.error ? (missingItems(submit.error.message) ?? errorMessage(submit.error)) : null;
+
+  if (status === 'vetted') {
+    return (
+      <section className="rounded-2xl border border-[#0E5A47]/30 bg-[#0E5A47]/[0.05] p-5" aria-labelledby="vet-title">
+        <p id="vet-title" className="flex items-center gap-2 font-display text-lg text-[#0E5A47]">
+          <BadgeCheck size={20} aria-hidden="true" /> {t('talent.vetting.vetted.title')}
+        </p>
+        <p className="mt-1 text-sm text-ink/75">{openToEmployers ? t('talent.vetting.vetted.body') : t('talent.vetting.vetted.hidden')}</p>
+      </section>
+    );
+  }
+  if (status === 'pending') {
+    return (
+      <section className="rounded-2xl border border-rule bg-ink/[0.03] p-5" aria-labelledby="vet-title">
+        <p id="vet-title" className="flex items-center gap-2 font-display text-lg text-ink">
+          <Clock size={20} aria-hidden="true" /> {t('talent.vetting.pending.title')}
+        </p>
+        <p className="mt-1 text-sm text-ink/75">{t('talent.vetting.pending.body')}</p>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] p-5" aria-labelledby="vet-title">
+      <p id="vet-title" className="font-display text-lg text-ink">
+        {status === 'rejected' ? t('talent.vetting.rejected.title') : t('talent.vetting.draft.title')}
+      </p>
+      <p className="mt-1 text-sm text-ink/75">
+        {status === 'rejected' ? t('talent.vetting.rejected.body') : t('talent.vetting.draft.body')}
+      </p>
+      {status === 'rejected' && note && <p className="mt-2 text-sm text-ink/75">{t('talent.vetting.rejected.note', { note })}</p>}
+      {submitError && <p role="alert" className={`${alert} mt-3`}>{submitError}</p>}
+      <button type="button" className={`${primaryButton} mt-4`} disabled={submit.isPending} onClick={() => submit.mutate()}>
+        {submit.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+        {t('talent.vetting.submit')}
+      </button>
+    </section>
+  );
+}
+
+// ───────── Basics ─────────
+
+interface Basics {
+  name: string;
+  headline: string;
+  bio: string;
+  province: Province | '';
+  town: string;
+  seniority: Seniority | '';
+  skills: string[];
+  languages: Language[];
+  availability: Availability;
+  expectedPayMin: string;
+  cvLink: string;
+  phone: string;
+  openToEmployers: boolean;
+}
+
+type OwnProfile = NonNullable<inferRouterOutputs<AppRouter>['talent']['getOwnProfile']>;
+
+function fromProfile(profile: OwnProfile | null | undefined, fallbackName: string): Basics {
+  return {
+    name: profile?.name ?? fallbackName,
+    headline: profile?.headline ?? '',
+    bio: profile?.bio ?? '',
+    province: (profile?.province as Province | null) ?? '',
+    town: profile?.town ?? '',
+    seniority: (profile?.seniority as Seniority | null) ?? '',
+    skills: profile?.skills ?? [],
+    languages: (profile?.languages as Language[] | null) ?? ['English'],
+    availability: (profile?.availability as Availability | null) ?? 'now',
+    expectedPayMin: profile?.expectedPayMin != null ? String(profile.expectedPayMin) : '',
+    cvLink: profile?.cvLink ?? '',
+    phone: profile?.phone ?? '',
+    openToEmployers: profile?.openToEmployers ?? true,
+  };
+}
+
+function SkillsInput({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    const skill = draft.trim().slice(0, 60);
+    if (skill && !value.some((s) => s.toLowerCase() === skill.toLowerCase()) && value.length < 30) onChange([...value, skill]);
+    setDraft('');
+  };
+  const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      add();
+    }
+  };
+  return (
+    <div>
+      <label htmlFor="pf-skills" className={fieldLabel}>{t('talent.field.skills')}</label>
+      <p id="pf-skills-hint" className={hint}>{t('talent.field.skills.hint')}</p>
+      {value.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {value.map((skill) => (
+            <li key={skill} className="inline-flex items-center gap-1 rounded-full border border-rule bg-ink/[0.04] py-1 pl-3 pr-1 text-sm text-ink">
+              {skill}
+              <button
+                type="button"
+                className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/65 hover:bg-ink/[0.08] hover:text-ink"
+                aria-label={t('talent.field.skills.remove', { skill })}
+                onClick={() => onChange(value.filter((s) => s !== skill))}
               >
-                {isCompleted ? (
-                  <Check size={18} strokeWidth={2.5} />
-                ) : (
-                  <Icon size={16} />
-                )}
-              </motion.div>
-              <span
-                className={`text-xs font-medium transition-colors duration-300 ${
-                  isActive || isCompleted ? 'text-ink' : 'text-ink/65'
-                }`}
-              >
-                {step.label}
-              </span>
-            </div>
-          );
-        })}
+                <X size={14} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex gap-2">
+        <input id="pf-skills" aria-describedby="pf-skills-hint" className={fieldClass} value={draft} maxLength={60} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} />
+        <button type="button" className={secondaryButton} onClick={add}>
+          <Plus size={16} aria-hidden="true" /> {t('talent.field.skills.add')}
+        </button>
       </div>
     </div>
   );
 }
 
-// ─── Error Message ────────────────────────────────────────
-function ErrorMessage({ errors, field }: { errors: FormErrors; field: string }) {
-  if (!errors[field]) return null;
+function BasicsForm({ profile, fallbackName }: { profile: OwnProfile | null; fallbackName: string }) {
+  const utils = trpc.useUtils();
+  const [form, setForm] = useState<Basics>(() => fromProfile(profile, fallbackName));
+  const save = trpc.talent.saveOwnProfile.useMutation({ onSuccess: () => utils.talent.getOwnProfile.invalidate() });
+  const set = <K extends keyof Basics>(key: K, value: Basics[K]) => {
+    if (save.isSuccess) save.reset();
+    setForm((f) => ({ ...f, [key]: value }));
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!form.province) return;
+    const pay = form.expectedPayMin.trim() ? Number(form.expectedPayMin) : undefined;
+    save.mutate({
+      name: form.name.trim(),
+      headline: form.headline.trim(),
+      bio: form.bio.trim() || undefined,
+      province: form.province,
+      town: form.town.trim() || undefined,
+      seniority: form.seniority || undefined,
+      skills: form.skills,
+      languages: form.languages,
+      availability: form.availability,
+      expectedPayMin: pay !== undefined && Number.isFinite(pay) ? Math.round(pay) : undefined,
+      cvLink: form.cvLink.trim() || undefined,
+      phone: form.phone.trim() || undefined,
+      openToEmployers: form.openToEmployers,
+    });
+  };
+
   return (
-    <motion.p
-      initial={{ opacity: 0, y: -5 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="text-red-800 text-xs mt-1.5"
-    >
-      {errors[field]}
-    </motion.p>
+    <form onSubmit={onSubmit} className="space-y-6" aria-labelledby="basics-title" noValidate={false}>
+      <h2 id="basics-title" className={sectionTitle}>{t('talent.edit.section.basics')}</h2>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label htmlFor="pf-name" className={fieldLabel}>{t('talent.field.name')}</label>
+          <input id="pf-name" required minLength={2} maxLength={255} autoComplete="name" className={`${fieldClass} mt-2`} value={form.name} onChange={(e) => set('name', e.target.value)} />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="pf-headline" className={fieldLabel}>{t('talent.field.headline')}</label>
+          <p id="pf-headline-hint" className={hint}>{t('talent.field.headline.hint')}</p>
+          <input id="pf-headline" aria-describedby="pf-headline-hint" required minLength={3} maxLength={160} className={`${fieldClass} mt-2`} value={form.headline} onChange={(e) => set('headline', e.target.value)} />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="pf-bio" className={fieldLabel}>{t('talent.field.bio')}</label>
+          <p id="pf-bio-hint" className={hint}>{t('talent.field.bio.hint')}</p>
+          <textarea id="pf-bio" aria-describedby="pf-bio-hint" rows={4} maxLength={4000} className={`${fieldClass} mt-2`} value={form.bio} onChange={(e) => set('bio', e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="pf-province" className={fieldLabel}>{t('talent.field.province')}</label>
+          <select id="pf-province" required className={`${fieldClass} mt-2`} value={form.province} onChange={(e) => set('province', e.target.value as Province)}>
+            <option value="" disabled>{t('talent.field.province')}</option>
+            {ZAMBIA_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pf-town" className={fieldLabel}>{t('talent.field.town')}</label>
+          <input id="pf-town" maxLength={120} autoComplete="address-level2" className={`${fieldClass} mt-2`} value={form.town} onChange={(e) => set('town', e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="pf-seniority" className={fieldLabel}>{t('talent.field.seniority')}</label>
+          <select id="pf-seniority" className={`${fieldClass} mt-2`} value={form.seniority} onChange={(e) => set('seniority', e.target.value as Seniority | '')}>
+            <option value="">{t('talent.field.seniority.none')}</option>
+            {SENIORITIES.map((s) => <option key={s} value={s}>{label('jobs.seniority', s)}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pf-availability" className={fieldLabel}>{t('talent.field.availability')}</label>
+          <select id="pf-availability" className={`${fieldClass} mt-2`} value={form.availability} onChange={(e) => set('availability', e.target.value as Availability)}>
+            {TALENT_AVAILABILITY.map((a) => <option key={a} value={a}>{label('talent.availability', a)}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <SkillsInput value={form.skills} onChange={(skills) => set('skills', skills)} />
+
+      <fieldset>
+        <legend className={fieldLabel}>{t('talent.field.languages')}</legend>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {TALENT_LANGUAGES.map((lang) => {
+            const checked = form.languages.includes(lang);
+            return (
+              <label key={lang} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-rule px-4 text-sm text-ink has-[:checked]:border-[#A8541F] has-[:checked]:bg-[#A8541F]/[0.06] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#A8541F]">
+                <input
+                  type="checkbox"
+                  className="accent-[#A8541F]"
+                  checked={checked}
+                  onChange={() => set('languages', checked ? form.languages.filter((l) => l !== lang) : [...form.languages, lang])}
+                />
+                {lang}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label htmlFor="pf-phone" className={fieldLabel}>{t('talent.field.phone')}</label>
+          <p id="pf-phone-hint" className={hint}>{t('talent.field.phone.hint')}</p>
+          <input id="pf-phone" aria-describedby="pf-phone-hint" type="tel" inputMode="tel" autoComplete="tel" placeholder="+260 97 1234567" className={`${fieldClass} mt-2`} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="pf-pay" className={fieldLabel}>{t('talent.field.pay')}</label>
+          <p id="pf-pay-hint" className={hint}>{t('talent.field.pay.hint')}</p>
+          <input id="pf-pay" aria-describedby="pf-pay-hint" type="number" inputMode="numeric" min={0} step={100} className={`${fieldClass} mt-2`} value={form.expectedPayMin} onChange={(e) => set('expectedPayMin', e.target.value)} />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="pf-cv" className={fieldLabel}>{t('talent.field.cv')}</label>
+          <p id="pf-cv-hint" className={hint}>{t('talent.field.cv.hint')}</p>
+          <input id="pf-cv" aria-describedby="pf-cv-hint" type="url" inputMode="url" placeholder="https://" className={`${fieldClass} mt-2`} value={form.cvLink} onChange={(e) => set('cvLink', e.target.value)} />
+        </div>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-rule p-4">
+        <input type="checkbox" className="mt-1 h-5 w-5 accent-[#A8541F]" checked={form.openToEmployers} onChange={(e) => set('openToEmployers', e.target.checked)} />
+        <span>
+          <span className="block text-sm font-medium text-ink">{t('talent.field.open')}</span>
+          <span className={hint}>{t('talent.field.open.hint')}</span>
+        </span>
+      </label>
+
+      {save.isError && <p role="alert" className={alert}>{errorMessage(save.error)}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className={primaryButton} disabled={save.isPending}>
+          {save.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+          {t('talent.edit.save')}
+        </button>
+        {save.isSuccess && <p role="status" className="text-sm text-[#0E5A47]">{t('talent.edit.saved')}</p>}
+      </div>
+    </form>
   );
 }
 
-// ─── Step 1: About You ─────────────────────────────────────
-interface Step1AboutYouProps {
-  direction: 'forward' | 'backward';
-  formData: FormData;
-  errors: FormErrors;
-  updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
-  handleNext: () => void;
-}
+// ───────── Experience and education ─────────
 
-function Step1AboutYou({ direction, formData, errors, updateField, handleNext }: Step1AboutYouProps) {
+function SelfDeclared() {
   return (
-    <motion.div
-      variants={direction === 'forward' ? slideInRight : slideInLeft}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="space-y-5"
-    >
-      {/* Step Title */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-          <User size={18} className="text-[#8A4316]" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-ink font-display">About You</h2>
-          <p className="text-xs text-ink/65">Tell the world who you are</p>
-        </div>
-      </div>
-
-      {/* Name */}
-      <div>
-        <label className={labelBaseClass}>
-          Full Name <span className="text-[#8A4316]">*</span>
-        </label>
-        <StableInput
-          type="text"
-          inputMode="text"
-          enterKeyHint="next"
-          autoComplete="name"
-          value={formData.name}
-          onChange={(e) => updateField('name', e.target.value)}
-          placeholder="John Doe"
-          maxLength={100}
-          className={`${inputBaseClass} ${errors.name ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' : ''}`}
-        />
-        <ErrorMessage errors={errors} field="name" />
-      </div>
-
-      {/* Bio */}
-      <div>
-        <label className={labelBaseClass}>
-          Bio <span className="text-[#8A4316]">*</span>
-        </label>
-        <StableTextarea
-          inputMode="text"
-          enterKeyHint="next"
-          autoComplete="off"
-          value={formData.bio}
-          maxLength={1000}
-          onChange={(e) => updateField('bio', e.target.value)}
-          placeholder="Tell us about your professional journey..."
-          rows={4}
-          className={`${inputBaseClass} resize-none ${errors.bio ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' : ''}`}
-        />
-        <ErrorMessage errors={errors} field="bio" />
-      </div>
-
-      {/* Location */}
-      <div>
-        <label className={labelBaseClass}>
-          Location <span className="text-[#8A4316]">*</span>
-        </label>
-        <div className="relative">
-          <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
-          <StableInput
-            type="text"
-            inputMode="text"
-            enterKeyHint="next"
-            autoComplete="address-level2"
-            value={formData.location}
-            onChange={(e) => updateField('location', e.target.value)}
-            placeholder="City, Country (e.g. Lusaka, Zambia)"
-            maxLength={100}
-            className={`${inputBaseClass} pl-10 ${errors.location ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' : ''}`}
-          />
-        </div>
-        <ErrorMessage errors={errors} field="location" />
-      </div>
-
-      {/* Category */}
-      <div>
-        <label className={labelBaseClass}>
-          Category <span className="text-[#8A4316]">*</span>
-        </label>
-        <div className="relative">
-          <StableSelect
-            value={formData.category}
-            onChange={(e) => updateField('category', e.target.value)}
-            className={`${selectBaseClass} ${errors.category ? 'border-red-400/50' : ''}`}
-          >
-            <option value="" className="bg-[#FFFFFF] text-ink/65">
-              Select your category
-            </option>
-            {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat} className="bg-[#FFFFFF] text-ink">
-                {cat}
-              </option>
-            ))}
-          </StableSelect>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink/65">
-            <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
-              <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-        </div>
-        <ErrorMessage errors={errors} field="category" />
-      </div>
-
-      {/* Rate */}
-      <div>
-        <label className={labelBaseClass}>
-          Rate <span className="text-[#8A4316]">*</span>
-        </label>
-        <div className="relative">
-          <DollarSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
-          <StableInput
-            type="text"
-            inputMode="text"
-            enterKeyHint="done"
-            autoComplete="off"
-            value={formData.rate}
-            onChange={(e) => updateField('rate', e.target.value)}
-            placeholder="e.g. ZMW 500/hour or Negotiable"
-            maxLength={50}
-            className={`${inputBaseClass} pl-10 ${errors.rate ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' : ''}`}
-          />
-        </div>
-        <ErrorMessage errors={errors} field="rate" />
-      </div>
-
-      {/* CTA */}
-      <motion.button
-        type="button"
-        onClick={handleNext}
-        className="btn-lime w-full inline-flex items-center justify-center gap-2 mt-6 py-3.5 text-base"
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-      >
-        Next: Skills &amp; Portfolio
-        <ChevronRight size={18} />
-      </motion.button>
-    </motion.div>
+    <span className="rounded-full border border-dashed border-ink/30 px-2 py-0.5 text-xs text-ink/65" title={t('talent.entry.selfDeclared.hint')}>
+      {t('talent.entry.selfDeclared')}
+    </span>
   );
 }
 
-// ─── Step 2: Skills & Portfolio ────────────────────────────
-interface Step2SkillsPortfolioProps {
-  direction: 'forward' | 'backward';
-  formData: FormData;
-  errors: FormErrors;
-  skillInput: string;
-  setSkillInput: (value: string) => void;
-  addSkill: () => void;
-  removeSkill: (skill: string) => void;
-  addPortfolioItem: () => void;
-  updatePortfolioItem: (index: number, field: keyof PortfolioItem, value: string) => void;
-  removePortfolioItem: (index: number) => void;
-  handleNext: () => void;
-  handleBack: () => void;
-}
+const thisYear = new Date().getFullYear();
+const yearInput = `${fieldClass} mt-2`;
 
-function Step2SkillsPortfolio({
-  direction,
-  formData,
-  errors,
-  skillInput,
-  setSkillInput,
-  addSkill,
-  removeSkill,
-  addPortfolioItem,
-  updatePortfolioItem,
-  removePortfolioItem,
-  handleNext,
-  handleBack,
-}: Step2SkillsPortfolioProps) {
+function ExperienceSection({ items }: { items: OwnProfile['experience'] }) {
+  const utils = trpc.useUtils();
+  const refresh = () => utils.talent.getOwnProfile.invalidate();
+  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const empty = { title: '', organisationName: '', startYear: '', endYear: '', isCurrent: false, description: '' };
+  const [form, setForm] = useState(empty);
+  const save = trpc.talent.saveExperience.useMutation({ onSuccess: () => { refresh(); setEditing(null); } });
+  const archive = trpc.talent.archiveExperience.useMutation({ onSuccess: refresh });
+
+  const open = (item?: OwnProfile['experience'][number]) => {
+    save.reset();
+    setForm(item ? {
+      title: item.title,
+      organisationName: item.organisationName,
+      startYear: String(item.startYear),
+      endYear: item.endYear ? String(item.endYear) : '',
+      isCurrent: item.isCurrent,
+      description: item.description ?? '',
+    } : empty);
+    setEditing(item?.id ?? 'new');
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate({
+      id: editing && editing !== 'new' ? editing : undefined,
+      title: form.title.trim(),
+      organisationName: form.organisationName.trim(),
+      startYear: Number(form.startYear),
+      endYear: form.isCurrent || !form.endYear ? undefined : Number(form.endYear),
+      isCurrent: form.isCurrent,
+      description: form.description.trim() || undefined,
+    });
+  };
+
   return (
-    <motion.div
-      variants={direction === 'forward' ? slideInRight : slideInLeft}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="space-y-5"
-    >
-      {/* Step Title */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-          <Tag size={18} className="text-[#8A4316]" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-ink font-display">Skills &amp; Portfolio</h2>
-          <p className="text-xs text-ink/65">Showcase your expertise</p>
-        </div>
-      </div>
-
-      {/* Skills Tag Input */}
-      <div>
-        <label className={labelBaseClass}>
-          Skills <span className="text-[#8A4316]">*</span>
-        </label>
-
-        {/* Skill Tags Display */}
-        {formData.skills.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-3">
-            <AnimatePresence>
-              {formData.skills.map((skill) => (
-                <motion.span
-                  key={skill}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#A8541F]/10 border border-[#A8541F]/30 text-[#8A4316] text-sm font-medium"
-                >
-                  {skill}
-                  <button
-                    type="button"
-                    onClick={() => removeSkill(skill)}
-                    className="hover:bg-[#A8541F]/20 rounded-full p-0.5 transition-colors"
-                  >
-                    <X size={12} strokeWidth={2.5} />
-                  </button>
-                </motion.span>
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
-
-        {/* Skill Input */}
-        <div className="flex gap-2">
-          <StableInput
-            type="text"
-            value={skillInput}
-            onChange={(e) => setSkillInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addSkill();
-              }
-            }}
-            placeholder="Type a skill and press Enter..."
-            maxLength={50}
-            className="flex-1 px-4 py-2.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm"
-            inputMode="text"
-            enterKeyHint="done"
-          />
-          <motion.button
-            type="button"
-            onClick={addSkill}
-            disabled={!skillInput.trim()}
-            className="px-4 py-2.5 bg-[#A8541F] text-white rounded-xl text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
-            whileTap={{ scale: 0.95 }}
-          >
-            <Plus size={16} />
-            Add
-          </motion.button>
-        </div>
-        <ErrorMessage errors={errors} field="skills" />
-        <p className="text-ink/65 text-xs mt-1.5">
-          Press Enter or click Add to add a skill. Click the X to remove.
-        </p>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-rule pt-4">
-        {/* Portfolio Items */}
-        <div className="flex items-center gap-2 mb-4">
-          <FolderOpen size={16} className="text-ink/65" />
-          <label className="text-ink/70 text-sm font-medium font-body">Portfolio Projects</label>
-          <span className="text-ink/65 text-xs">(up to 5)</span>
-        </div>
-
-        {formData.portfolio.length === 0 && (
-          <p className="text-ink/65 text-sm mb-4">No projects added yet. Add your best work!</p>
-        )}
-
-        <AnimatePresence>
-          {formData.portfolio.map((item, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="bg-ink/[0.03] border border-rule rounded-xl p-4 mb-3"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-ink/65 font-medium">Project {index + 1}</span>
-                <button
-                  type="button"
-                  onClick={() => removePortfolioItem(index)}
-                  className="text-ink/65 hover:text-red-800 transition-colors p-0.5"
-                >
-                  <X size={14} />
-                </button>
+    <section aria-labelledby="exp-title" className="space-y-4">
+      <h2 id="exp-title" className={sectionTitle}>{t('talent.edit.section.experience')}</h2>
+      <ul className="grid gap-3">
+        {items.map((item) => (
+          <li key={item.id} className="rounded-2xl border border-rule p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="font-medium text-ink">{item.title}</p>
+                <p className="text-sm text-ink/75">{item.organisationName} · {item.startYear}–{item.isCurrent ? t('talent.entry.present') : (item.endYear ?? '')}</p>
               </div>
-              <div className="space-y-3">
-                <div>
-                  <StableInput
-                    type="text"
-                    value={item.title}
-                    onChange={(e) => updatePortfolioItem(index, 'title', e.target.value)}
-                    placeholder="Project title"
-                    maxLength={200}
-                    className={`w-full px-3.5 py-2.5 bg-ink/[0.05] border rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm ${errors[`portfolio_${index}_title`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
-                  />
-                  {errors[`portfolio_${index}_title`] && (
-                    <p className="text-red-800 text-xs mt-1">{errors[`portfolio_${index}_title`]}</p>
-                  )}
-                </div>
-                <div className="relative">
-                  <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
-                  <StableInput
-                    type="url"
-                    value={item.url}
-                    onChange={(e) => updatePortfolioItem(index, 'url', e.target.value)}
-                    placeholder="https://..."
-                    className={`w-full px-3.5 py-2.5 pl-9 bg-ink/[0.05] border rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] text-sm ${errors[`portfolio_${index}_url`] ? 'border-red-400/50' : 'border-white/[0.1]'}`}
-                  />
-                </div>
-                {errors[`portfolio_${index}_url`] && (
-                  <p className="text-red-800 text-xs mt-1">{errors[`portfolio_${index}_url`]}</p>
-                )}
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {formData.portfolio.length < 5 && (
-          <motion.button
-            type="button"
-            onClick={addPortfolioItem}
-            className="w-full py-3 border border-dashed border-ink/[0.15] rounded-xl text-ink/65 hover:text-ink hover:border-[#A8541F]/40 hover:bg-[#A8541F]/5 transition-all duration-200 inline-flex items-center justify-center gap-2 text-sm"
-            whileTap={{ scale: 0.98 }}
-          >
-            <Plus size={16} />
-            Add Project
-          </motion.button>
-        )}
-      </div>
-
-      {/* CTAs */}
-      <div className="flex flex-col gap-3 pt-4">
-        <motion.button
-          type="button"
-          onClick={handleNext}
-          className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 text-base"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          Next: Photo &amp; Review
-          <ChevronRight size={18} />
-        </motion.button>
-        <motion.button
-          type="button"
-          onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
-          whileHover={{ x: -3 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <ChevronLeft size={16} />
-          Back
-        </motion.button>
-      </div>
-    </motion.div>
-  );
-}
-
-// ─── Step 3: Photo & Review ────────────────────────────────
-interface Step3PhotoReviewProps {
-  direction: 'forward' | 'backward';
-  formData: FormData;
-  errors: FormErrors;
-  updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
-  handleSubmit: () => void;
-  handleBack: () => void;
-  isSubmitting: boolean;
-  isEditing: boolean;
-}
-
-function Step3PhotoReview({
-  direction,
-  formData,
-  errors,
-  updateField,
-  handleSubmit,
-  handleBack,
-  isSubmitting,
-  isEditing,
-}: Step3PhotoReviewProps) {
-  return (
-    <motion.div
-      variants={direction === 'forward' ? slideInRight : slideInLeft}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="space-y-5"
-    >
-      {/* Step Title */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-          <Camera size={18} className="text-[#8A4316]" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-ink font-display">Photo &amp; Review</h2>
-          <p className="text-xs text-ink/65">Add your avatar and review your profile</p>
-        </div>
-      </div>
-
-      {/* Avatar URL Input */}
-      <div>
-        <label className={labelBaseClass}>Profile Photo URL</label>
-        <div className="flex items-center gap-4 mb-3">
-          {/* Avatar Preview */}
-          <div className="w-16 h-16 rounded-full bg-ink/[0.05] border border-rule flex items-center justify-center flex-shrink-0 overflow-hidden">
-            {formData.avatar ? (
-              <img
-                src={formData.avatar}
-                alt="Avatar preview"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = 'none';
-                }}
-              />
-            ) : (
-              <User size={24} className="text-ink/65" />
-            )}
-          </div>
-          <div className="flex-1">
-            <div className="relative">
-              <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/65 pointer-events-none" />
-              <StableInput
-                type="url"
-                inputMode="url"
-                enterKeyHint="done"
-                autoComplete="url"
-                value={formData.avatar}
-                onChange={(e) => updateField('avatar', e.target.value)}
-                placeholder="Paste image URL (S3 upload coming soon)"
-                className={`${inputBaseClass} pl-10 ${errors.avatar ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' : ''}`}
-              />
+              {item.selfDeclared && <SelfDeclared />}
             </div>
-          </div>
-        </div>
-        {errors.avatar && (
-          <p className="text-red-800 text-xs mt-1.5">{errors.avatar}</p>
-        )}
-        <p className="text-ink/65 text-xs">Paste a direct image URL. S3 upload support coming soon.</p>
-      </div>
-
-      {/* Review Card */}
-      <div className="border-t border-rule pt-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles size={16} className="text-[#8A4316]" />
-          <h3 className="text-sm font-semibold text-ink font-display">Profile Preview</h3>
-        </div>
-
-        <div className="bg-ink/[0.03] border border-rule rounded-xl p-5 space-y-4">
-          {/* Name & Category */}
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Name</p>
-              <p className="text-ink font-medium font-display">{formData.name || 'Not set'}</p>
+            {item.description && <p className="mt-2 whitespace-pre-line text-sm text-ink/75">{item.description}</p>}
+            <div className="mt-3 flex gap-2">
+              <button type="button" className={secondaryButton} onClick={() => open(item)}>{t('talent.entry.edit')}</button>
+              <button type="button" className={secondaryButton} disabled={archive.isPending} onClick={() => archive.mutate({ id: item.id })}>{t('talent.entry.remove')}</button>
             </div>
-            {formData.category && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#0E5A47]/20 border border-[#0E5A47]/30 text-[#0B4A3A] text-xs font-medium">
-                {formData.category}
-              </span>
-            )}
+          </li>
+        ))}
+      </ul>
+      {editing ? (
+        <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border border-[#A8541F]/30 p-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="ex-title" className={fieldLabel}>{t('talent.exp.title')}</label>
+            <input id="ex-title" required minLength={2} maxLength={160} className={`${fieldClass} mt-2`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </div>
-
-          {/* Bio */}
+          <div className="sm:col-span-2">
+            <label htmlFor="ex-org" className={fieldLabel}>{t('talent.exp.org')}</label>
+            <input id="ex-org" required minLength={2} maxLength={200} className={`${fieldClass} mt-2`} value={form.organisationName} onChange={(e) => setForm({ ...form, organisationName: e.target.value })} />
+          </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Bio</p>
-            <p className="text-ink/80 text-sm leading-relaxed">{formData.bio || 'Not set'}</p>
+            <label htmlFor="ex-start" className={fieldLabel}>{t('talent.exp.start')}</label>
+            <input id="ex-start" required type="number" inputMode="numeric" min={1950} max={thisYear} className={yearInput} value={form.startYear} onChange={(e) => setForm({ ...form, startYear: e.target.value })} />
           </div>
-
-          {/* Location & Rate */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Location</p>
-              <div className="flex items-center gap-1.5 text-ink text-sm">
-                <MapPin size={12} className="text-ink/65" />
-                {formData.location || 'Not set'}
-              </div>
-            </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-0.5">Rate</p>
-              <div className="flex items-center gap-1.5 text-ink text-sm">
-                <DollarSign size={12} className="text-ink/65" />
-                {formData.rate || 'Not set'}
-              </div>
-            </div>
-          </div>
-
-          {/* Skills */}
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-1.5">Skills</p>
-            <div className="flex flex-wrap gap-1.5">
-              {formData.skills.length > 0 ? (
-                formData.skills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-0.5 rounded-md bg-[#A8541F]/10 border border-[#A8541F]/20 text-[#8A4316] text-xs"
-                  >
-                    {skill}
-                  </span>
-                ))
-              ) : (
-                <span className="text-ink/65 text-sm">No skills added</span>
+            <label htmlFor="ex-end" className={fieldLabel}>{t('talent.exp.end')}</label>
+            <input id="ex-end" type="number" inputMode="numeric" min={1950} max={thisYear} disabled={form.isCurrent} className={yearInput} value={form.isCurrent ? '' : form.endYear} onChange={(e) => setForm({ ...form, endYear: e.target.value })} />
+          </div>
+          <label className="flex min-h-11 items-center gap-3 text-sm text-ink sm:col-span-2">
+            <input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={form.isCurrent} onChange={(e) => setForm({ ...form, isCurrent: e.target.checked })} />
+            {t('talent.exp.current')}
+          </label>
+          <div className="sm:col-span-2">
+            <label htmlFor="ex-desc" className={fieldLabel}>{t('talent.exp.description')}</label>
+            <textarea id="ex-desc" rows={3} maxLength={2000} className={`${fieldClass} mt-2`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </div>
+          {save.isError && <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>}
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="submit" className={primaryButton} disabled={save.isPending}>{t('talent.entry.save')}</button>
+            <button type="button" className={secondaryButton} onClick={() => setEditing(null)}>{t('talent.entry.cancel')}</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className={secondaryButton} onClick={() => open()}>
+          <Plus size={16} aria-hidden="true" /> {t('talent.exp.add')}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function EducationSection({ items }: { items: OwnProfile['education'] }) {
+  const utils = trpc.useUtils();
+  const refresh = () => utils.talent.getOwnProfile.invalidate();
+  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const empty = { institution: '', qualification: '', fieldOfStudy: '', startYear: '', endYear: '' };
+  const [form, setForm] = useState(empty);
+  const save = trpc.talent.saveEducation.useMutation({ onSuccess: () => { refresh(); setEditing(null); } });
+  const archive = trpc.talent.archiveEducation.useMutation({ onSuccess: refresh });
+
+  const open = (item?: OwnProfile['education'][number]) => {
+    save.reset();
+    setForm(item ? {
+      institution: item.institution,
+      qualification: item.qualification,
+      fieldOfStudy: item.fieldOfStudy ?? '',
+      startYear: item.startYear ? String(item.startYear) : '',
+      endYear: item.endYear ? String(item.endYear) : '',
+    } : empty);
+    setEditing(item?.id ?? 'new');
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate({
+      id: editing && editing !== 'new' ? editing : undefined,
+      institution: form.institution.trim(),
+      qualification: form.qualification.trim(),
+      fieldOfStudy: form.fieldOfStudy.trim() || undefined,
+      startYear: form.startYear ? Number(form.startYear) : undefined,
+      endYear: form.endYear ? Number(form.endYear) : undefined,
+    });
+  };
+
+  return (
+    <section aria-labelledby="edu-title" className="space-y-4">
+      <h2 id="edu-title" className={sectionTitle}>{t('talent.edit.section.education')}</h2>
+      <ul className="grid gap-3">
+        {items.map((item) => (
+          <li key={item.id} className="rounded-2xl border border-rule p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="font-medium text-ink">{item.qualification}{item.fieldOfStudy ? `, ${item.fieldOfStudy}` : ''}</p>
+                <p className="text-sm text-ink/75">{item.institution}{item.endYear ? ` · ${item.endYear}` : ''}</p>
+              </div>
+              {item.selfDeclared && <SelfDeclared />}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button type="button" className={secondaryButton} onClick={() => open(item)}>{t('talent.entry.edit')}</button>
+              <button type="button" className={secondaryButton} disabled={archive.isPending} onClick={() => archive.mutate({ id: item.id })}>{t('talent.entry.remove')}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {editing ? (
+        <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border border-[#A8541F]/30 p-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="ed-inst" className={fieldLabel}>{t('talent.edu.institution')}</label>
+            <input id="ed-inst" required minLength={2} maxLength={200} className={`${fieldClass} mt-2`} value={form.institution} onChange={(e) => setForm({ ...form, institution: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="ed-qual" className={fieldLabel}>{t('talent.edu.qualification')}</label>
+            <input id="ed-qual" required minLength={2} maxLength={200} className={`${fieldClass} mt-2`} value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="ed-field" className={fieldLabel}>{t('talent.edu.field')}</label>
+            <input id="ed-field" maxLength={160} className={`${fieldClass} mt-2`} value={form.fieldOfStudy} onChange={(e) => setForm({ ...form, fieldOfStudy: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="ed-start" className={fieldLabel}>{t('talent.exp.start')}</label>
+            <input id="ed-start" type="number" inputMode="numeric" min={1950} max={thisYear + 6} className={yearInput} value={form.startYear} onChange={(e) => setForm({ ...form, startYear: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="ed-end" className={fieldLabel}>{t('talent.exp.end')}</label>
+            <input id="ed-end" type="number" inputMode="numeric" min={1950} max={thisYear + 6} className={yearInput} value={form.endYear} onChange={(e) => setForm({ ...form, endYear: e.target.value })} />
+          </div>
+          {save.isError && <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>}
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="submit" className={primaryButton} disabled={save.isPending}>{t('talent.entry.save')}</button>
+            <button type="button" className={secondaryButton} onClick={() => setEditing(null)}>{t('talent.entry.cancel')}</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className={secondaryButton} onClick={() => open()}>
+          <Plus size={16} aria-hidden="true" /> {t('talent.edu.add')}
+        </button>
+      )}
+    </section>
+  );
+}
+
+// ───────── Contact requests ─────────
+
+function RequestsSection() {
+  const utils = trpc.useUtils();
+  const requests = trpc.talent.incomingContactRequests.useQuery();
+  const respond = trpc.talent.respondToContactRequest.useMutation({ onSuccess: () => utils.talent.incomingContactRequests.invalidate() });
+
+  return (
+    <section aria-labelledby="req-title" className="space-y-4">
+      <h2 id="req-title" className={sectionTitle}>{t('talent.edit.section.requests')}</h2>
+      {respond.isError && <p role="alert" className={alert}>{errorMessage(respond.error)}</p>}
+      {requests.data?.length === 0 && <p className="text-sm text-ink/65">{t('talent.requests.empty')}</p>}
+      <ul className="grid gap-3">
+        {requests.data?.map((req) => (
+          <li key={req.id} className="rounded-2xl border border-rule p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-display text-lg text-ink">{req.organizationName}</p>
+              {req.organizationVerified && (
+                <span className="inline-flex items-center gap-1 text-xs text-[#0E5A47]">
+                  <BadgeCheck size={14} aria-hidden="true" /> {t('talent.requests.verified')}
+                </span>
               )}
             </div>
-          </div>
-
-          {/* Portfolio */}
-          {formData.portfolio.length > 0 && (
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-ink/65 mb-1.5">Portfolio</p>
-              <div className="space-y-1.5">
-                {formData.portfolio.map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    <FolderOpen size={12} className="text-ink/65 flex-shrink-0" />
-                    <span className="text-ink/80 truncate">{item.title || 'Untitled'}</span>
-                    {item.url && (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#8A4316]/60 hover:text-[#8A4316] text-xs flex-shrink-0"
-                      >
-                        <Globe size={12} />
-                      </a>
-                    )}
-                  </div>
-                ))}
+            <p className="text-xs text-ink/65">{formatDate(req.createdAt)}</p>
+            {req.jobTitle && req.jobId && (
+              <p className="mt-1 text-sm text-ink/75">
+                <Link to={`/jobs/${req.jobId}`} className="underline decoration-rule underline-offset-4 hover:text-ink">{t('talent.requests.forJob', { title: req.jobTitle })}</Link>
+              </p>
+            )}
+            <p className="mt-3 whitespace-pre-line text-sm text-ink/80">{req.message}</p>
+            {req.status === 'pending' ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className={primaryButton} disabled={respond.isPending} onClick={() => respond.mutate({ id: req.id, accept: true })}>{t('talent.requests.accept')}</button>
+                <button type="button" className={secondaryButton} disabled={respond.isPending} onClick={() => respond.mutate({ id: req.id, accept: false })}>{t('talent.requests.decline')}</button>
               </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* CTAs */}
-      <div className="flex flex-col gap-3 pt-2">
-        <motion.button
-          type="button"
-          onClick={handleSubmit}
-          disabled={isSubmitting}
-          className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 text-base disabled:opacity-50 disabled:cursor-not-allowed"
-          whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
-          whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 size={18} className="animate-spin" />
-              {isEditing ? 'Saving...' : 'Creating...'}
-            </>
-          ) : (
-            <>
-              <Sparkles size={18} />
-              {isEditing ? 'Save Changes' : 'Create My Profile'}
-            </>
-          )}
-        </motion.button>
-        <motion.button
-          type="button"
-          onClick={handleBack}
-          className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
-          whileHover={{ x: -3 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <ChevronLeft size={16} />
-          Back
-        </motion.button>
-      </div>
-    </motion.div>
+            ) : (
+              <p className="mt-4 text-sm text-ink/75">
+                {req.status === 'accepted' && t('talent.requests.accepted', { org: req.organizationName })}
+                {req.status === 'declined' && t('talent.requests.declined')}
+                {req.status === 'withdrawn' && t('talent.requests.withdrawn')}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-// ─── Main Component ──────────────────────────────────────
+// ───────── Page ─────────
+
 export default function ProfileCreate() {
-  const navigate = useNavigate();
-  const { profile: ownProfile, save: saveTalentProfile, isSaving } = useOwnTalentProfile();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
-  const [skillInput, setSkillInput] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const profile = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
 
-  const MAX_SKILLS = 20;
-  const MAX_SKILL_LENGTH = 50;
-  const MAX_BIO_LENGTH = 1000;
-  const MAX_NAME_LENGTH = 100;
-  const MAX_LOCATION_LENGTH = 100;
-  const MAX_RATE_LENGTH = 50;
-  const MAX_PORTFOLIO_TITLE_LENGTH = 200;
-
-  const sanitizeInput = (input: string): string => {
-    return input.trim().replace(/[<>]/g, '');
-  };
-
-  const isValidUrl = (url: string): boolean => {
-    if (!url.trim()) return true; // empty is valid (optional fields)
-    return /^https?:\/\/.+/.test(url);
-  };
-
-  // Auto-fill from onboarding data if available (weakest source)
   useEffect(() => {
-    const parsed = safeJSONParse('onboarding_data', null);
-    if (parsed) {
-      const firstName = parsed.firstName || '';
-      const lastName = parsed.lastName || '';
-      const fullName = `${firstName} ${lastName}`.trim();
-      const profession = parsed.profession || '';
-      const goals = parsed.goals || '';
-      const city = parsed.city || '';
-      const country = parsed.country || '';
-      const skills = parsed.primarySkills || [];
-      setFormData((prev) => ({
-        ...prev,
-        name: fullName || prev.name,
-        bio: profession ? `Professional in ${profession}. ${goals}` : prev.bio,
-        location: `${city}${city && country ? ', ' : ''}${country}`.trim() || prev.location,
-        skills: skills.length > 0 ? skills : prev.skills,
-      }));
-    }
-    // Rate/portfolio/avatar have no column in the talents table yet (see
-    // db/schema.ts) — kept as a local supplement to the real profile rather
-    // than blocked on a schema change, under a key dedicated to this one
-    // browser's own extras (not the old talent_profiles mock/display list).
-    const extras = safeJSONParse<{ rate?: string; avatar?: string; portfolio?: PortfolioItem[] }>(
-      'talent_profile_extras',
-      {}
+    const previous = document.title;
+    document.title = `${t('talent.edit.title')} · Levav`;
+    return () => { document.title = previous; };
+  }, []);
+
+  if (authLoading) return <PageShell narrow><Spinner /></PageShell>;
+  if (!isAuthenticated) {
+    return (
+      <PageShell narrow>
+        <StateMessage
+          title={t('talent.edit.signin.title')}
+          body={t('talent.edit.subtitle')}
+          action={<Link to="/auth" className={primaryButton}>{t('talent.edit.signin.action')}</Link>}
+        />
+      </PageShell>
     );
-    setFormData((prev) => ({
-      ...prev,
-      rate: extras.rate || prev.rate,
-      avatar: extras.avatar || prev.avatar,
-      portfolio: extras.portfolio?.length ? extras.portfolio : prev.portfolio,
-    }));
-  }, []);
+  }
+  if (profile.isLoading) return <PageShell narrow><Spinner /></PageShell>;
+  if (profile.isError) return <PageShell narrow><StateMessage title={errorMessage(profile.error)} /></PageShell>;
 
-  // The real talent profile (name/bio/category/skills/location) is the
-  // authoritative source once it exists — takes priority over onboarding
-  // data or anything stale in localStorage.
-  useEffect(() => {
-    if (!ownProfile) return;
-    setFormData((prev) => ({
-      ...prev,
-      name: ownProfile.name,
-      bio: ownProfile.bio ?? prev.bio,
-      category: ownProfile.category ?? prev.category,
-      skills: ownProfile.skills.length > 0 ? ownProfile.skills : prev.skills,
-      location: ownProfile.location ?? prev.location,
-    }));
-  }, [ownProfile]);
+  const data = profile.data ?? null;
 
-  // ─── Form Handlers ────────────────────────────────────
-  const updateField = useCallback(<K extends keyof FormData>(
-    field: K,
-    value: FormData[K]
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  }, []);
-
-  const addSkill = useCallback(() => {
-    const trimmed = skillInput.trim();
-    if (!trimmed) return;
-    if (trimmed.length > MAX_SKILL_LENGTH) {
-      toast.error(`Skill name must be less than ${MAX_SKILL_LENGTH} characters`);
-      return;
-    }
-    if (formData.skills.length >= MAX_SKILLS) {
-      toast.error(`You can add up to ${MAX_SKILLS} skills`);
-      return;
-    }
-    if (!formData.skills.includes(trimmed)) {
-      setFormData((prev) => ({ ...prev, skills: [...prev.skills, trimmed] }));
-    }
-    setSkillInput('');
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next.skills;
-      return next;
-    });
-  }, [skillInput, formData.skills]);
-
-  const removeSkill = useCallback((skill: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((s) => s !== skill),
-    }));
-  }, []);
-
-  const addPortfolioItem = useCallback(() => {
-    if (formData.portfolio.length >= 5) return;
-    setFormData((prev) => ({
-      ...prev,
-      portfolio: [...prev.portfolio, { title: '', url: '' }],
-    }));
-  }, [formData.portfolio.length]);
-
-  const updatePortfolioItem = useCallback((index: number, field: keyof PortfolioItem, value: string) => {
-    setFormData((prev) => {
-      const newPortfolio = [...prev.portfolio];
-      newPortfolio[index] = { ...newPortfolio[index], [field]: value };
-      return { ...prev, portfolio: newPortfolio };
-    });
-  }, []);
-
-  const removePortfolioItem = useCallback((index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      portfolio: prev.portfolio.filter((_, i) => i !== index),
-    }));
-  }, []);
-
-  // ─── Validation ───────────────────────────────────────
-  const validateStep = useCallback((step: number): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (step === 1) {
-      const name = formData.name.trim();
-      if (!name) newErrors.name = 'Name is required';
-      else if (name.length > MAX_NAME_LENGTH) newErrors.name = `Name must be less than ${MAX_NAME_LENGTH} characters`;
-
-      const bio = formData.bio.trim();
-      if (!bio) newErrors.bio = 'Bio is required';
-      else if (bio.length > MAX_BIO_LENGTH) newErrors.bio = `Bio must be less than ${MAX_BIO_LENGTH} characters`;
-
-      const location = formData.location.trim();
-      if (!location) newErrors.location = 'Location is required';
-      else if (location.length > MAX_LOCATION_LENGTH) newErrors.location = `Location must be less than ${MAX_LOCATION_LENGTH} characters`;
-
-      if (!formData.category) newErrors.category = 'Please select a category';
-
-      const rate = formData.rate.trim();
-      if (!rate) newErrors.rate = 'Rate is required';
-      else if (rate.length > MAX_RATE_LENGTH) newErrors.rate = `Rate must be less than ${MAX_RATE_LENGTH} characters`;
-    }
-
-    if (step === 2) {
-      if (formData.skills.length === 0) newErrors.skills = 'Add at least one skill';
-      if (formData.skills.length > MAX_SKILLS) newErrors.skills = `Maximum ${MAX_SKILLS} skills allowed`;
-
-      // Validate portfolio URLs
-      formData.portfolio.forEach((item, idx) => {
-        if (item.url && !isValidUrl(item.url)) {
-          newErrors[`portfolio_${idx}_url`] = 'Please enter a valid URL (https://...)';
-        }
-        if (item.title && item.title.length > MAX_PORTFOLIO_TITLE_LENGTH) {
-          newErrors[`portfolio_${idx}_title`] = `Title must be less than ${MAX_PORTFOLIO_TITLE_LENGTH} characters`;
-        }
-      });
-    }
-
-    if (step === 3) {
-      // Avatar is optional but validate URL format if provided
-      if (formData.avatar && !isValidUrl(formData.avatar)) {
-        newErrors.avatar = 'Please enter a valid image URL (https://...)';
-      }
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  }, [formData]);
-
-  // ─── Navigation ───────────────────────────────────────
-  const handleNext = useCallback(() => {
-    if (validateStep(currentStep)) {
-      if (currentStep < 3) {
-        setDirection('forward');
-        setCurrentStep((s) => s + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }
-  }, [currentStep, validateStep]);
-
-  const handleBack = useCallback(() => {
-    if (currentStep > 1) {
-      setDirection('backward');
-      setCurrentStep((s) => s - 1);
-      setErrors({});
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [currentStep]);
-
-  const handleSubmit = useCallback(async () => {
-    if (isSubmitting || isSaving) return;
-    if (!validateStep(3)) return;
-
-    setIsSubmitting(true);
-
-    const sanitizedName = sanitizeInput(formData.name);
-    const sanitizedBio = sanitizeInput(formData.bio);
-    const sanitizedLocation = sanitizeInput(formData.location);
-    const sanitizedRate = sanitizeInput(formData.rate);
-    const sanitizedAvatar = formData.avatar.trim();
-    const sanitizedSkills = formData.skills.map(sanitizeInput).filter(s => s.length > 0);
-    const sanitizedPortfolio = formData.portfolio.map(item => ({
-      title: sanitizeInput(item.title),
-      url: item.url.trim(),
-    }));
-
-    try {
-      // Name/bio/category/skills/location are the fields the real talents
-      // table models — these are the ones that actually persist to the
-      // database now, visible to every visitor via talent.list/getById.
-      await saveTalentProfile({
-        name: sanitizedName,
-        bio: sanitizedBio,
-        category: formData.category,
-        skills: sanitizedSkills,
-        location: sanitizedLocation,
-      });
-
-      // Rate/portfolio/avatar have no backend column yet (db/schema.ts) —
-      // kept locally so the fields aren't silently dropped, merged back in
-      // by TalentDirectory/TalentProfile when rendering this user's own row.
-      safeJSONSet('talent_profile_extras', {
-        rate: sanitizedRate,
-        avatar: sanitizedAvatar,
-        portfolio: sanitizedPortfolio,
-      });
-
-      toast.success(ownProfile ? 'Profile updated!' : 'Profile created!');
-      navigate('/talent');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.';
-      toast.error(message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [formData, validateStep, navigate, isSubmitting, isSaving, saveTalentProfile, ownProfile]);
-
-  // ─── Render ───────────────────────────────────────────
   return (
-    <motion.div
-      className="min-h-[calc(100dvh-72px)] flex flex-col items-center justify-center px-4 py-12 pb-24 md:pb-12"
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-    >
-      <div className="w-full max-w-[640px]">
-        {/* Header */}
-        <motion.div
-          className="text-center mb-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display mb-2">
-            {ownProfile ? 'Edit Your Profile' : 'Create Your Profile'}
-          </h1>
-          <p className="text-sm text-ink/65">
-            {ownProfile ? 'Keep your talent profile up to date' : 'Showcase your talent to the world'}
-          </p>
-        </motion.div>
+    <PageShell narrow>
+      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('talent.edit.title')}</h1>
+      <p className="mt-2 max-w-2xl text-ink/75">{t('talent.edit.subtitle')}</p>
 
-        {/* Progress Indicator */}
-        <StepIndicator currentStep={currentStep} />
-
-        {/* Glass Card */}
-        <motion.div
-          className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <AnimatePresence mode="wait">
-            {currentStep === 1 && (
-              <Step1AboutYou
-                key="step1"
-                direction={direction}
-                formData={formData}
-                errors={errors}
-                updateField={updateField}
-                handleNext={handleNext}
-              />
-            )}
-            {currentStep === 2 && (
-              <Step2SkillsPortfolio
-                key="step2"
-                direction={direction}
-                formData={formData}
-                errors={errors}
-                skillInput={skillInput}
-                setSkillInput={setSkillInput}
-                addSkill={addSkill}
-                removeSkill={removeSkill}
-                addPortfolioItem={addPortfolioItem}
-                updatePortfolioItem={updatePortfolioItem}
-                removePortfolioItem={removePortfolioItem}
-                handleNext={handleNext}
-                handleBack={handleBack}
-              />
-            )}
-            {currentStep === 3 && (
-              <Step3PhotoReview
-                key="step3"
-                direction={direction}
-                formData={formData}
-                errors={errors}
-                updateField={updateField}
-                handleSubmit={handleSubmit}
-                handleBack={handleBack}
-                isSubmitting={isSubmitting}
-                isEditing={!!ownProfile}
-              />
-            )}
-          </AnimatePresence>
-        </motion.div>
+      <div className="mt-8 space-y-12">
+        {data && <VettingPanel status={data.vettingStatus} note={data.vettingNote} openToEmployers={data.openToEmployers} />}
+        <BasicsForm profile={data} fallbackName={user?.name ?? ''} />
+        {data ? (
+          <>
+            <ExperienceSection items={data.experience} />
+            <EducationSection items={data.education} />
+            <RequestsSection />
+          </>
+        ) : (
+          <p className="rounded-xl border border-dashed border-rule p-4 text-sm text-ink/65">{t('talent.edit.basicsFirst')}</p>
+        )}
       </div>
-    </motion.div>
+    </PageShell>
   );
 }

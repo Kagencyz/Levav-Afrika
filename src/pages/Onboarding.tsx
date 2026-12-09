@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isValidEmail, sanitizeInput, safeJSONSet } from '@/lib/safeJSON';
-import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { toast } from 'sonner';
 import {
   User,
@@ -1259,7 +1258,6 @@ function SuccessState({
 // ─── Main Component ──────────────────────────────────────
 export default function Onboarding() {
   const navigate = useNavigate();
-  const { save: saveTalentProfile } = useOwnTalentProfile();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -1445,16 +1443,7 @@ export default function Onboarding() {
     });
 
     try {
-      // The fields the real talents table actually models — this is what
-      // makes the profile visible on /talent, not just saved to this browser.
-      await saveTalentProfile({
-        name: sanitizeInput(`${formData.firstName} ${formData.lastName}`),
-        bio: sanitizeInput(`Professional in ${formData.profession}. ${formData.yearlyGoal || ''}`.trim()),
-        category: sanitizeInput(formData.profession) || 'Technology',
-        skills: formData.primarySkills,
-        location: sanitizeInput(`${formData.city}${formData.city && formData.country ? ', ' : ''}${formData.country}`),
-      });
-
+      // The talent profile itself is built and vetted at /profile/create (WP-0701).
       setIsComplete(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -1462,7 +1451,7 @@ export default function Onboarding() {
       toast.error(message);
       setIsSubmitting(false);
     }
-  }, [currentStep, validateStep, formData, isSubmitting, saveTalentProfile]);
+  }, [currentStep, validateStep, formData, isSubmitting]);
 
   const handleBack = useCallback(() => {
     if (currentStep > 1) {

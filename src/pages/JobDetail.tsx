@@ -14,6 +14,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import {
@@ -40,6 +41,7 @@ const TYPE_TO_SCHEMA: Record<string, string> = {
 export default function JobDetail() {
   const { id = '' } = useParams();
   const { isAuthenticated } = useAuth();
+  const { profile: ownProfile } = useOwnTalentProfile(isAuthenticated);
   const utils = trpc.useUtils();
   const isUuid = /^[0-9a-f-]{36}$/i.test(id);
 
@@ -144,8 +146,35 @@ export default function JobDetail() {
   const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/jobs/${data.id}` : '';
   const shareText = t('jobs.detail.share.text', { title: data.title, employer: data.employerName, url: shareUrl });
 
+  // Only vetted talent may apply (PDR-0021). The server withholds external
+  // apply links from everyone else; this explains what to do instead.
+  const vettingGate = (
+    <div className="w-full rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] p-5">
+      {ownProfile?.vettingStatus === 'pending' ? (
+        <p className="text-sm text-ink/80">{t('jobs.detail.apply.vetting.pending')}</p>
+      ) : (
+        <>
+          <p className="font-display text-lg text-ink">{t('jobs.detail.apply.vetting.title')}</p>
+          <p className="mt-1 text-sm text-ink/75">{t('jobs.detail.apply.vetting.body')}</p>
+          <Link to="/profile/create" className={`${primaryButton} mt-4`}>{t('jobs.detail.apply.vetting.action')}</Link>
+        </>
+      )}
+    </div>
+  );
+
   const applyAction = (() => {
     if (!data.isOpen) return null;
+    if (!isAuthenticated && !data.canManage) {
+      return <Link to="/auth?mode=signup" className={`${primaryButton} w-full sm:w-auto`}>{t('jobs.detail.apply.signin')}</Link>;
+    }
+    if (data.applyMethod === 'levav' && data.viewer?.applicationStatus) {
+      return (
+        <p className="rounded-xl border border-[#A8541F]/30 px-4 py-3 text-sm text-[#8A4316]">
+          {t('jobs.detail.applied', { status: label('jobs.application.status', data.viewer.applicationStatus) })}
+        </p>
+      );
+    }
+    if (!data.viewerVetted && !data.canManage) return vettingGate;
     if (data.applyMethod === 'levav') {
       if (data.viewer?.applicationStatus) {
         return (

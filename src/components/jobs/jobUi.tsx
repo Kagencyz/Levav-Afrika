@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { BadgeCheck, Building2, MapPin, Star } from 'lucide-react';
-import { t, type CopyKey } from '@/copy';
+import { locales, t, type CopyKey } from '@/copy';
 import { cn } from '@/lib/utils';
 
 /** Dynamic dictionary lookup for enum-backed labels (keys exist in §18). */
@@ -68,7 +68,7 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-10 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
+        'min-h-11 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
         active
           ? 'border-[#A8541F] bg-[#A8541F] font-medium text-white'
           : 'border-rule bg-ink/[0.04] text-ink/70 hover:bg-ink/[0.08] hover:text-ink',
@@ -187,13 +187,22 @@ export function StateMessage({
   );
 }
 
+/** Stable server error codes (PDR-0021) map to approved copy in §20. */
+function codedMessage(message: string): string | null {
+  if (!/^[A-Z][A-Z_]+$/.test(message)) return null;
+  const key = `jobs.error.${message}`;
+  return key in locales['en-ZM'] ? t(key as CopyKey) : null;
+}
+
 export function errorMessage(error: unknown): string {
   const message = (error as { message?: string } | null)?.message;
   if (!message) return t('global.error.generic.title');
+  const coded = codedMessage(message);
+  if (coded) return coded;
   // zod issue arrays arrive JSON-encoded from tRPC; show the first human message.
   try {
     const parsed = JSON.parse(message) as Array<{ message?: string }>;
-    if (Array.isArray(parsed) && parsed[0]?.message) return parsed[0].message;
+    if (Array.isArray(parsed) && parsed[0]?.message) return codedMessage(parsed[0].message) ?? parsed[0].message;
   } catch {
     /* plain message */
   }
