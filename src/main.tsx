@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter';
+import '@fontsource-variable/inter-tight';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from 'sonner';
 import './index.css';

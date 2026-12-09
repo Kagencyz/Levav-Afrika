@@ -25,11 +25,18 @@ module.exports = {
         "medium-gray": "#666666",
         "dark-gray": "#111111",
         "card-bg": "#0A0A0A",
+        // Copper & Malachite (PDR-0019). Contrast on paper: ink 16.3, malachite 7.1, copper 4.6, ink-muted 5.1.
+        paper: "#F3EFE7",
+        ink: "#14120F",
+        "ink-muted": "#6B645A",
+        copper: { DEFAULT: "#A8541F", light: "#E08A4F", deep: "#8A4316" },
+        malachite: "#0E5A47",
+        rule: "#D9D2C5",
       },
       fontFamily: {
-        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Segoe UI"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
-        body: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Inter Tight Variable"', '"Inter Variable"', 'system-ui', 'sans-serif'],
+        body: ['"Inter Variable"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Inter Variable"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"SF Mono"', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {

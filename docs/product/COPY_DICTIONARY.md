@@ -944,3 +944,57 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.admin.payment.check` | Confirm only after {amount} {currency}, reference {ref}, has arrived from {phone}. |
 | `jobs.nav.mine` | My jobs |
 | `jobs.nav.employer` | Your jobs |
+
+## 19. Landing page (PDR-0019)
+
+Jobs-first landing page. It states only what the product does today; unbuilt modules appear under "In development" and are never presented as available. No statistics appear unless a live query returns them (invariant 9).
+
+| Key | Value |
+|---|---|
+| `landing.eyebrow` | Levav · Jobs in Zambia |
+| `landing.hero.title` | Work that fits what you can do. |
+| `landing.hero.body` | Search open vacancies from Zambian employers and public sources. You never pay to apply, and every listing is still open. |
+| `landing.hero.count` | {count} open jobs right now |
+| `landing.hero.count.one` | 1 open job right now |
+| `landing.hero.quick` | Popular searches |
+| `landing.quick.remote` | Remote |
+| `landing.quick.lusaka` | Lusaka |
+| `landing.quick.copperbelt` | Copperbelt |
+| `landing.quick.internship` | Internships |
+| `landing.hero.employer` | Hiring? Post a job free |
+| `landing.latest.label` | 01 — Latest |
+| `landing.latest.title` | Just posted |
+| `landing.latest.all` | See all jobs |
+| `landing.latest.empty` | The first vacancies are being added. Check back soon, or post one if you are hiring. |
+| `landing.how.label` | 02 — How it works |
+| `landing.how.title` | One place for the whole search |
+| `landing.how.seekers.title` | For job seekers |
+| `landing.how.seekers.body` | Search without an account. Apply on Levav or on the employer's own page, then track every application in My jobs. |
+| `landing.how.employers.title` | For employers |
+| `landing.how.employers.body` | Post a job for free and review applicants in one dashboard. Feature a job to place it above search results. |
+| `landing.how.employers.price` | Featuring starts at K{amount} for {days} days. |
+| `landing.trust.label` | 03 — Our rules |
+| `landing.trust.title` | Rules we keep for every listing |
+| `landing.trust.fees.title` | You never pay to apply |
+| `landing.trust.fees.body` | Every employer confirms their job asks applicants for no fee, deposit or charge. |
+| `landing.trust.fresh.title` | Nothing stale |
+| `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
+| `landing.trust.pay.title` | Pay as stated |
+| `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
+| `landing.trust.verified.title` | Verified employers marked |
+| `landing.trust.verified.body` | Organisations Levav has verified carry a clear mark. Jobs from new organisations are checked before they go live. |
+| `landing.next.label` | 04 — In development |
+| `landing.next.title` | More of Levav is on the way |
+| `landing.next.body` | These parts of Levav are specified and being built. They are not available yet. |
+| `landing.next.levav28` | A structured programme that builds evidence of what you can do. |
+| `landing.next.wri` | A readiness profile built from evidence, never from likes or followers. |
+| `landing.next.quickwork` | Short, paid assignments. |
+| `landing.next.impact` | Professional contribution to organisations doing work that matters. |
+| `landing.next.status` | In development |
+| `landing.cta.title` | Start with the next job. |
+| `landing.cta.seeker` | Find jobs |
+| `landing.cta.employer` | Post a job free |
+| `landing.footer.jobs` | Jobs |
+| `landing.footer.ecosystem` | Ecosystem |
+| `landing.footer.company` | Company |
+| `landing.footer.rights` | © {year} Levav Talent Afrika. |

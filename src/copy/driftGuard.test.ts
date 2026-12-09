@@ -16,6 +16,8 @@ const migratedSurfaces = [
   'src/pages/AdminJobs.tsx',
   'src/components/jobs/jobUi.tsx',
   'src/components/jobs/JobForm.tsx',
+  'src/pages/Home.tsx',
+  'src/components/Footer.tsx',
 ];
 
 const prohibited = [

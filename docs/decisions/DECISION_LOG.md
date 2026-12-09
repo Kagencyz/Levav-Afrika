@@ -26,6 +26,7 @@ An approved PDR is authority level 2 — it amends the Master PRD. Anything not 
 | PDR-0016 | Understand the person; preserve their own words | APPROVED | 2026-08-14 |
 | PDR-0017 | Claude may implement when Engineering capacity is unavailable, under review | APPROVED | 2026-08-15 |
 | PDR-0018 | Jobs MVP ships now: Claude implements; employer posts free, Featured paid by mobile money; curated vacancies link out | APPROVED | 2026-12-09 |
+| PDR-0019 | Copper & Malachite visual direction; jobs-first landing page | APPROVED | 2026-12-09 |
 
 ---
 
@@ -358,3 +359,16 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 5. **Trust.** Employer posts from organisations that are not `verified` enter `pending_review`, and an admin approves them before they become public. Every listing expires (default 45 days) so stale vacancies disappear. Postings may not ask applicants for money, and the posting form states this.
 6. **Freshness and honesty.** Salary is shown only when the employer or source states it. Levav never estimates salary (COMP-003).
 7. **Out of scope:** evidence-based matching (JOB-002), WRI on applications, alerts by email or WhatsApp, CV upload, and the payment gateway.
+
+## PDR-0019 — Copper & Malachite visual direction; jobs-first landing page
+
+**State:** APPROVED by the product owner, 2026-12-09 · **Amends:** `CREATIVE_BRIEF.md` palette and homepage structure, CLAUDE.md "Design system" · **Requirements:** LANG-005, AFR-002, invariant 9
+
+**Decisions.**
+
+1. **Visual direction.** Editorial and type-led, inspired by Awwwards: oversized, tightly tracked display type (Inter Tight, self-hosted), mono index labels, hairline rules, pill buttons and restrained motion that respects reduced-motion settings. Palette: paper `#F3EFE7`, ink `#14120F`, copper `#A8541F`, malachite `#0E5A47`, rule `#D9D2C5`. Copper and malachite are chosen for Zambia. Every text pairing meets WCAG AA.
+2. **Scope now:** the landing page, the shared navbar, the footer and the mobile bottom navigation. Other pages keep the dark theme until each is redesigned. The jobs pages are next.
+3. **Landing leads with jobs,** the one module that works today, using live search and live counts. Levav 28, WRI, QuickWork and Impact are listed only under "In development".
+4. **No marketing figures.** The previous hero statistics (2,500+ talents, 45+ countries, 98% completion, 150+ categories) had no source and are removed (invariant 9). Numbers on the landing page come only from live queries.
+5. **Removed controls that did nothing** (PDR-0009): the footer newsletter form, which stored nothing, and the social icons, which had no destinations.
+6. Delivered by Claude under the same authorship terms as PDR-0018: Claude does not accept its own work.

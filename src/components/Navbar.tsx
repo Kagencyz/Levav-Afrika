@@ -70,16 +70,19 @@ export default function Navbar() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  /* Return focus to trigger button when menu closes */
+  /* Return focus to the trigger button when the menu closes — only after it
+     was actually open, so the button is not focused (and ringed) on load. */
+  const wasMobileOpen = useRef(false);
   useEffect(() => {
-    if (!mobileOpen && menuTriggerRef.current) {
+    if (wasMobileOpen.current && !mobileOpen && menuTriggerRef.current) {
       menuTriggerRef.current.focus();
     }
+    wasMobileOpen.current = mobileOpen;
   }, [mobileOpen]);
 
   const navLinkClass = (active: boolean) =>
     `relative px-3 py-2 text-sm font-medium transition-colors duration-200 rounded-md font-body ${
-      active ? 'text-[#C6FF34]' : 'text-[#A0A0A0] hover:text-white'
+      active ? 'text-copper' : 'text-ink-muted hover:text-ink'
     }`;
 
   // Fully controlled dropdowns (rather than Radix's own onSelect-driven
@@ -103,21 +106,21 @@ export default function Navbar() {
   const NavIndicator = () => (
     <motion.div
       layoutId="navbar-indicator"
-      className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#C6FF34] rounded-full"
+      className="absolute bottom-0 left-3 right-3 h-[2px] bg-copper rounded-full"
       transition={{ type: 'spring', stiffness: 500, damping: 35 }}
     />
   );
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-50 h-[72px] glass-nav border-b border-white/[0.08]">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <nav className="fixed top-0 left-0 right-0 z-[70] h-[72px] bg-paper/95 backdrop-blur-md border-b border-rule">
+        <div className="mx-auto flex h-full w-full max-w-[1400px] items-center justify-between px-5 sm:px-8">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <span className="text-xl font-bold text-[#C6FF34] tracking-tight font-display">
+            <span className="text-xl font-bold text-ink tracking-tight font-display">
               Levav&#8482;
             </span>
-            <span className="hidden sm:inline text-sm font-medium text-[#A0A0A0] font-body">
+            <span className="hidden sm:inline text-sm font-medium text-ink-muted font-body">
               Talent Afrika
             </span>
           </Link>
@@ -132,7 +135,7 @@ export default function Navbar() {
             <DropdownMenu open={talentMenuOpen} onOpenChange={setTalentMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <button
-                  className={`${navLinkClass(isTalentGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-white`}
+                  className={`${navLinkClass(isTalentGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
                 >
                   For Talent
                   <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
@@ -141,14 +144,14 @@ export default function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
-                className="glass-strong border-white/[0.1] min-w-[190px] p-1.5"
+                className="bg-paper text-ink border-rule shadow-lg min-w-[190px] p-1.5"
               >
                 {talentLinks.map((link) => (
                   <DropdownMenuItem
                     key={link.path}
                     onSelect={() => handleNavigate(link.path)}
                     className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-[#C6FF34]' : 'text-white/80'
+                      location.pathname.startsWith(link.path) ? 'text-copper' : 'text-ink/80'
                     }`}
                   >
                     {link.label}
@@ -160,7 +163,7 @@ export default function Navbar() {
             <DropdownMenu open={employerMenuOpen} onOpenChange={setEmployerMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <button
-                  className={`${navLinkClass(isEmployerGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-white`}
+                  className={`${navLinkClass(isEmployerGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
                 >
                   For Employers
                   <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
@@ -169,14 +172,14 @@ export default function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
-                className="glass-strong border-white/[0.1] min-w-[190px] p-1.5"
+                className="bg-paper text-ink border-rule shadow-lg min-w-[190px] p-1.5"
               >
                 {employerLinks.map((link) => (
                   <DropdownMenuItem
                     key={link.path}
                     onSelect={() => handleNavigate(link.path)}
                     className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-[#C6FF34]' : 'text-white/80'
+                      location.pathname.startsWith(link.path) ? 'text-copper' : 'text-ink/80'
                     }`}
                   >
                     {link.label}
@@ -197,53 +200,53 @@ export default function Navbar() {
             {isAuthenticated && user ? (
               <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 text-sm font-medium text-[#A0A0A0] hover:text-white transition-colors font-body rounded-full">
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#C6FF34] to-[#7E3BED] flex items-center justify-center text-xs font-bold text-black">
+                  <button className="flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors font-body rounded-full">
+                    <div className="w-7 h-7 rounded-full bg-malachite flex items-center justify-center text-xs font-bold text-paper">
                       {user.firstName?.[0]}{user.lastName?.[0]}
                     </div>
                     <span>{user.firstName}</span>
                     <ChevronDown size={14} />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="glass-strong border-white/[0.1] min-w-[200px] p-1.5">
-                  <DropdownMenuItem onSelect={() => handleNavigate('/dashboard')} className="font-body cursor-pointer text-white/80">
+                <DropdownMenuContent align="end" className="bg-paper text-ink border-rule shadow-lg min-w-[200px] p-1.5">
+                  <DropdownMenuItem onSelect={() => handleNavigate('/dashboard')} className="font-body cursor-pointer text-ink/80">
                     <LayoutDashboard size={15} className="mr-1" />
                     Dashboard
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-white/80">
+                  <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-ink/80">
                     <Bookmark size={15} className="mr-1" />
                     {t('jobs.nav.mine')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => handleNavigate('/employer/jobs')} className="font-body cursor-pointer text-white/80">
+                  <DropdownMenuItem onSelect={() => handleNavigate('/employer/jobs')} className="font-body cursor-pointer text-ink/80">
                     <Briefcase size={15} className="mr-1" />
                     {t('jobs.nav.employer')}
                   </DropdownMenuItem>
                   {user.role === 'admin' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/admin/jobs')} className="font-body cursor-pointer text-white/80">
+                    <DropdownMenuItem onSelect={() => handleNavigate('/admin/jobs')} className="font-body cursor-pointer text-ink/80">
                       <ShieldCheck size={15} className="mr-1" />
                       {t('jobs.admin.title')}
                     </DropdownMenuItem>
                   )}
                   {user.role === 'champion' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/content-studio')} className="font-body cursor-pointer text-white/80">
+                    <DropdownMenuItem onSelect={() => handleNavigate('/content-studio')} className="font-body cursor-pointer text-ink/80">
                       <Sparkles size={15} className="mr-1" />
                       Content Studio
                     </DropdownMenuItem>
                   )}
                   {user.role === 'admin' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/admin')} className="font-body cursor-pointer text-white/80">
+                    <DropdownMenuItem onSelect={() => handleNavigate('/admin')} className="font-body cursor-pointer text-ink/80">
                       <ShieldCheck size={15} className="mr-1" />
                       Admin
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuSeparator className="bg-white/[0.08]" />
+                  <DropdownMenuSeparator className="bg-rule" />
                   <DropdownMenuItem
                     onSelect={() => {
                       closeAllMenus();
                       logout();
                       setTimeout(() => navigate('/'), 0);
                     }}
-                    className="font-body cursor-pointer text-white/80"
+                    className="font-body cursor-pointer text-ink/80"
                   >
                     <LogOut size={15} className="mr-1" />
                     Log Out
@@ -254,13 +257,13 @@ export default function Navbar() {
               <>
                 <Link
                   to="/auth"
-                  className="text-sm font-medium text-[#A0A0A0] hover:text-white transition-colors font-body"
+                  className="text-sm font-medium text-ink-muted hover:text-ink transition-colors font-body"
                 >
                   Log In
                 </Link>
                 <Link
                   to="/auth?mode=signup"
-                  className="btn-lime text-sm font-body"
+                  className="btn-copper text-sm font-body"
                 >
                   Get Started
                 </Link>
@@ -272,7 +275,7 @@ export default function Navbar() {
           <div className="flex md:hidden items-center">
             <button
               ref={menuTriggerRef}
-              className="flex items-center justify-center w-11 h-11 -mr-1.5 text-white rounded-xl active:bg-white/[0.06] transition-colors touch-manipulation"
+              className="flex items-center justify-center w-11 h-11 -mr-1.5 text-ink rounded-xl active:bg-ink/[0.06] transition-colors touch-manipulation"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
@@ -296,7 +299,7 @@ export default function Navbar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-2xl [backdrop-filter:blur(32px)_saturate(180%)] overflow-y-auto md:hidden"
+            className="fixed inset-0 z-[60] bg-paper overflow-y-auto md:hidden"
           >
             <div className="flex flex-col min-h-full pt-[88px] pb-8">
               {/* Notification bell — small, top-right utility icon rather than a full row */}
@@ -321,8 +324,8 @@ export default function Navbar() {
                   <Link
                     to="/"
                     onClick={() => setMobileOpen(false)}
-                    className={`block py-4 text-2xl font-semibold transition-colors font-display border-b border-white/[0.1] ${
-                      isHome ? 'text-[#C6FF34]' : 'text-white active:text-[#C6FF34]'
+                    className={`block py-4 text-2xl font-semibold transition-colors font-display border-b border-rule ${
+                      isHome ? 'text-copper' : 'text-ink active:text-copper'
                     }`}
                   >
                     Home
@@ -336,7 +339,7 @@ export default function Navbar() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ delay: 0.08, duration: 0.3 }}
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/30 pt-5 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/30 pt-5 pb-1.5">
                     For Talent
                   </p>
                   {talentLinks.map((link) => {
@@ -346,8 +349,8 @@ export default function Navbar() {
                         key={link.path}
                         to={link.path}
                         onClick={() => setMobileOpen(false)}
-                        className={`block py-3 text-xl font-medium transition-colors font-display border-b border-white/[0.1] ${
-                          active ? 'text-[#C6FF34]' : 'text-white active:text-[#C6FF34]'
+                        className={`block py-3 text-xl font-medium transition-colors font-display border-b border-rule ${
+                          active ? 'text-copper' : 'text-ink active:text-copper'
                         }`}
                       >
                         {link.label}
@@ -363,7 +366,7 @@ export default function Navbar() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ delay: 0.13, duration: 0.3 }}
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/30 pt-5 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/30 pt-5 pb-1.5">
                     For Employers
                   </p>
                   {employerLinks.map((link) => {
@@ -373,8 +376,8 @@ export default function Navbar() {
                         key={link.path}
                         to={link.path}
                         onClick={() => setMobileOpen(false)}
-                        className={`block py-3 text-xl font-medium transition-colors font-display border-b border-white/[0.1] ${
-                          active ? 'text-[#C6FF34]' : 'text-white active:text-[#C6FF34]'
+                        className={`block py-3 text-xl font-medium transition-colors font-display border-b border-rule ${
+                          active ? 'text-copper' : 'text-ink active:text-copper'
                         }`}
                       >
                         {link.label}
@@ -392,8 +395,8 @@ export default function Navbar() {
                   <Link
                     to="/about"
                     onClick={() => setMobileOpen(false)}
-                    className={`block py-4 mt-5 text-2xl font-semibold transition-colors font-display border-b border-white/[0.1] ${
-                      isAboutActive ? 'text-[#C6FF34]' : 'text-white active:text-[#C6FF34]'
+                    className={`block py-4 mt-5 text-2xl font-semibold transition-colors font-display border-b border-rule ${
+                      isAboutActive ? 'text-copper' : 'text-ink active:text-copper'
                     }`}
                   >
                     About
@@ -411,7 +414,7 @@ export default function Navbar() {
                         key={item.to}
                         to={item.to}
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-white/60 active:text-[#C6FF34] font-body border-b border-white/[0.1]"
+                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
                       >
                         {item.text}
                       </Link>
@@ -430,7 +433,7 @@ export default function Navbar() {
                       <Link
                         to="/admin"
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-white/60 active:text-[#C6FF34] font-body border-b border-white/[0.1]"
+                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
                       >
                         Admin
                       </Link>
@@ -439,7 +442,7 @@ export default function Navbar() {
                       <Link
                         to="/content-studio"
                         onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-white/60 active:text-[#C6FF34] font-body border-b border-white/[0.1]"
+                        className="block py-3 text-lg font-medium text-ink/60 active:text-copper font-body border-b border-rule"
                       >
                         Content Studio
                       </Link>
@@ -464,14 +467,14 @@ export default function Navbar() {
                         logout();
                         navigate('/');
                       }}
-                      className="block w-full text-center text-sm font-medium text-white/50 active:text-white font-body mb-3"
+                      className="block w-full text-center text-sm font-medium text-ink/50 active:text-ink font-body mb-3"
                     >
                       Log Out
                     </button>
                     <Link
                       to="/dashboard"
                       onClick={() => setMobileOpen(false)}
-                      className="btn-lime block w-full text-center font-body py-4 text-base"
+                      className="btn-copper block w-full text-center font-body py-4 text-base"
                     >
                       Dashboard
                     </Link>
@@ -481,14 +484,14 @@ export default function Navbar() {
                     <Link
                       to="/auth"
                       onClick={() => setMobileOpen(false)}
-                      className="block w-full text-center text-sm font-medium text-white/50 active:text-white font-body mb-3"
+                      className="block w-full text-center text-sm font-medium text-ink/50 active:text-ink font-body mb-3"
                     >
                       Log In
                     </Link>
                     <Link
                       to="/auth?mode=signup"
                       onClick={() => setMobileOpen(false)}
-                      className="btn-lime block w-full text-center font-body py-4 text-base"
+                      className="btn-copper block w-full text-center font-body py-4 text-base"
                     >
                       Get Started
                     </Link>
