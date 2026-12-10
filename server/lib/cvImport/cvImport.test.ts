@@ -69,3 +69,12 @@ describe('toDraft', () => {
     expect(draft.education[0]).toMatchObject({ startYear: 2014, endYear: 2016, fieldOfStudy: null });
   });
 });
+
+describe('extractCvText limits', () => {
+  it('refuses a Word file that would inflate past the limit, without inflating it', async () => {
+    const started = Date.now();
+    await expect(extractCvText(fixture('bomb.docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
+      .rejects.toMatchObject({ code: 'TOO_LARGE' });
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+});

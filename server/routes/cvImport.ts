@@ -3,7 +3,7 @@
 // through the existing talent.save* procedures (PDR-0016). The file is never
 // stored, and only redacted text reaches the AI provider.
 import { TRPCError } from '@trpc/server';
-import { and, count, eq, gte } from 'drizzle-orm';
+import { and, count, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { aiUsage } from '../../db/schema.js';
@@ -26,15 +26,45 @@ export const CV_IMPORTS_PER_DAY = 5;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const windowStart = (now: Date) => new Date(now.getTime() - DAY_MS);
+
 async function usedToday(userId: string, now: Date) {
   const [row] = await db
     .select({ total: count() })
     .from(aiUsage)
-    .where(and(eq(aiUsage.userId, userId), eq(aiUsage.feature, 'cv_import'), gte(aiUsage.createdAt, new Date(now.getTime() - DAY_MS))));
+    .where(and(
+      eq(aiUsage.userId, userId),
+      eq(aiUsage.feature, 'cv_import'),
+      eq(aiUsage.outcome, 'started'),
+      gte(aiUsage.createdAt, windowStart(now)),
+    ));
   return Number(row?.total ?? 0);
 }
 
-async function logUsage(userId: string, outcome: 'ok' | 'invalid_output' | 'provider_error', usage: Usage) {
+/**
+ * Take one of today's reads before doing any work. The per-member advisory
+ * lock makes check-and-record atomic, so parallel requests cannot overrun the
+ * limit, and a read that later fails or times out has still been counted.
+ */
+async function reserveRead(userId: string, now: Date) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cv_import:${userId}`}))`);
+    const [row] = await tx
+      .select({ total: count() })
+      .from(aiUsage)
+      .where(and(
+        eq(aiUsage.userId, userId),
+        eq(aiUsage.feature, 'cv_import'),
+        eq(aiUsage.outcome, 'started'),
+        gte(aiUsage.createdAt, windowStart(now)),
+      ));
+    if (Number(row?.total ?? 0) >= CV_IMPORTS_PER_DAY) return false;
+    await tx.insert(aiUsage).values({ userId, feature: 'cv_import', outcome: 'started', model: aiConfig().model });
+    return true;
+  });
+}
+
+async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
   await db.insert(aiUsage).values({
     userId,
     feature: 'cv_import',
@@ -45,6 +75,8 @@ async function logUsage(userId: string, outcome: 'ok' | 'invalid_output' | 'prov
     costMicroUsd: Math.round(estimateCostUsd(usage) * 1_000_000),
   });
 }
+
+const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
 
 // base64 of CV_MAX_BYTES, plus slack for padding.
 const MAX_BASE64 = Math.ceil(CV_MAX_BYTES / 3) * 4 + 8;
@@ -65,8 +97,9 @@ export const cvImportRouter = router({
       base64: z.string().min(16).max(MAX_BASE64).regex(/^[A-Za-z0-9+/]+={0,2}$/),
     }))
     .mutation(async ({ ctx, input }) => {
+      const userId = ctx.user.userId;
       if (!aiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-      if ((await usedToday(ctx.user.userId, new Date())) >= CV_IMPORTS_PER_DAY) {
+      if (!(await reserveRead(userId, new Date()))) {
         throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'CV_IMPORT_LIMIT' });
       }
 
@@ -74,6 +107,7 @@ export const cvImportRouter = router({
       try {
         text = await extractCvText(new Uint8Array(Buffer.from(input.base64, 'base64')), input.mimeType);
       } catch (error) {
+        await logOutcome(userId, 'rejected_input', NO_USAGE);
         if (error instanceof CvTextError) throw new TRPCError({ code: 'BAD_REQUEST', message: `CV_${error.code}` });
         throw error;
       }
@@ -84,19 +118,20 @@ export const cvImportRouter = router({
           // Redacted here as well as in the adapter: contact details never leave Levav.
           { role: 'user', content: `CV text:\n"""\n${redactContact(text)}\n"""` },
         ], { temperature: 0.1, maxTokens: 4000 });
-        await logUsage(ctx.user.userId, 'ok', usage);
+        await logOutcome(userId, 'ok', usage);
         return toDraft(data);
       } catch (error) {
         if (error instanceof AiInvalidOutputError) {
-          await logUsage(ctx.user.userId, 'invalid_output', { promptTokens: 0, completionTokens: 0 });
+          await logOutcome(userId, 'invalid_output', error.usage);
           throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'CV_READ_FAILED' });
         }
         if (error instanceof AiProviderError) {
-          await logUsage(ctx.user.userId, 'provider_error', { promptTokens: 0, completionTokens: 0 });
+          await logOutcome(userId, 'provider_error', error.usage);
           throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'AI_PROVIDER_ERROR' });
         }
         if (error instanceof AiUnavailableError) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-        throw error;
+        await logOutcome(userId, 'provider_error', NO_USAGE);
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI_PROVIDER_ERROR' });
       }
     }),
 });

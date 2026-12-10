@@ -67,8 +67,12 @@ describe.runIf(enabled)('cvImport against Postgres as levav_app', () => {
     const draft = await as().read({ mimeType: 'application/pdf', base64: pdf });
     expect(draft).toMatchObject({ headline: 'Electrician, industrial wiring', province: 'North-Western', seniority: 'mid' });
     expect(sentToAi.at(-1)).not.toMatch(/977|mwila@example\.com/);
-    const { rows: usage } = await admin!.query(`select outcome, prompt_tokens, completion_tokens, cost_micro_usd from ai_usage where user_id = $1`, [person.userId]);
-    expect(usage).toEqual([{ outcome: 'ok', prompt_tokens: 2000, completion_tokens: 500, cost_micro_usd: 3900 }]);
+    const { rows: usage } = await admin!.query(
+      `select outcome, prompt_tokens, completion_tokens, cost_micro_usd from ai_usage where user_id = $1 order by created_at, outcome`, [person.userId]);
+    expect(usage).toEqual([
+      { outcome: 'started', prompt_tokens: 0, completion_tokens: 0, cost_micro_usd: 0 },
+      { outcome: 'ok', prompt_tokens: 2000, completion_tokens: 500, cost_micro_usd: 3900 },
+    ]);
     const { rows: talents } = await admin!.query(`select 1 from talents where user_id = $1`, [person.userId]);
     expect(talents).toHaveLength(0);
     expect(await as().status()).toMatchObject({ available: true, remainingToday: CV_IMPORTS_PER_DAY - 1 });
@@ -80,6 +84,36 @@ describe.runIf(enabled)('cvImport against Postgres as levav_app', () => {
     delete process.env.FAKE_AI_FAIL;
     for (let i = 0; i < CV_IMPORTS_PER_DAY - 2; i += 1) await as().read({ mimeType: 'application/pdf', base64: pdf });
     await expect(as().read({ mimeType: 'application/pdf', base64: pdf })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'CV_IMPORT_LIMIT' });
+  });
+
+  it('holds the daily limit when requests arrive in parallel', async () => {
+    const email = `race-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const { rows } = await admin!.query<{ id: string }>(
+      `insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`, [email]);
+    const racer = { userId: rows[0]!.id, email, accessLevel: 'standard' as const };
+    const caller = cvImportRouter.createCaller({ user: racer, session: {} });
+    const results = await Promise.allSettled(
+      Array.from({ length: 20 }, () => caller.read({ mimeType: 'application/pdf', base64: pdf })),
+    );
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(CV_IMPORTS_PER_DAY);
+    const { rows: started } = await admin!.query(`select count(*)::int as n from ai_usage where user_id = $1 and outcome = 'started'`, [racer.userId]);
+    expect(started[0].n).toBe(CV_IMPORTS_PER_DAY);
+  });
+
+  it('counts a rejected file against the limit', async () => {
+    const email = `bad-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const { rows } = await admin!.query<{ id: string }>(
+      `insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`, [email]);
+    const caller = cvImportRouter.createCaller({ user: { userId: rows[0]!.id, email, accessLevel: 'standard' }, session: {} });
+    await expect(caller.read({ mimeType: 'application/pdf', base64: Buffer.from('not a pdf at all, just text').toString('base64') }))
+      .rejects.toMatchObject({ message: 'CV_WRONG_TYPE' });
+    expect(await caller.status()).toMatchObject({ remainingToday: CV_IMPORTS_PER_DAY - 1 });
+  });
+
+  it('gives anon and authenticated no access to the usage log', async () => {
+    const { rows } = await admin!.query(
+      `select grantee, privilege_type from information_schema.role_table_grants where table_name = 'ai_usage' and grantee in ('anon','authenticated','PUBLIC')`);
+    expect(rows).toEqual([]);
   });
 
   it('cannot change or remove usage rows as levav_app', async () => {

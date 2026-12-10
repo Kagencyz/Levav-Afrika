@@ -39,10 +39,32 @@ describe('aiConfig', () => {
 });
 
 describe('redactContact', () => {
-  it('removes emails and Zambian phone numbers but keeps ordinary numbers', () => {
-    const out = redactContact('Call +260 977 123 456 or 0961234567, mail mwila@example.com. 5 years, K9,000.');
-    expect(out).not.toMatch(/977|0961234567|mwila@/);
-    expect(out).toContain('5 years, K9,000.');
+  it.each([
+    '+260 977 123 456', '(+260) 977 123 456', '+260977123456', '260977123456', '0977123456', '0977 123 456',
+    '097 712 3456', '(097) 712-3456', '977 123 456', '0961-234-567', '0211 123456', '+260 211 123 456', '+44 20 7946 0958',
+  ])('removes the phone number %s', (phone) => {
+    const out = redactContact(`Call me on ${phone} today.`);
+    expect(out).toBe('Call me on [phone removed] today.');
+  });
+
+  it('removes emails and NRC numbers', () => {
+    expect(redactContact('mail mwila.banda@example.co.zm, NRC 123456/78/1')).toBe('mail [email removed], NRC [ID removed]');
+  });
+
+  it.each([
+    'Worked 2012-2016 2017-2020',
+    '2009 2010 2011',
+    'ISBN 978-3-16-148410-0',
+    'ZMW 1 500 000 000',
+    'Employee no 1234567890',
+    '5 years, K9,000 per month',
+    'Kansanshi 2019 - 2023, Lumwana 2016 - 2019',
+  ])('keeps ordinary numbers in "%s"', (text) => {
+    expect(redactContact(text)).toBe(text);
+  });
+
+  it('separates a phone number from a year written next to it', () => {
+    expect(redactContact('2019 0977123456')).toBe('2019 [phone removed]');
   });
 });
 
@@ -77,6 +99,22 @@ describe('chatJson', () => {
     await expect(chatJson(schema, [{ role: 'user', content: 'x' }], {
       config, fetchImpl: fakeFetch([answer('not json'), answer('{"title":1}')]),
     })).rejects.toBeInstanceOf(AiInvalidOutputError);
+  });
+
+  it('rejects a 200 response with an unexpected body and keeps tokens already spent', async () => {
+    const error = await chatJson(schema, [{ role: 'user', content: 'x' }], {
+      config, fetchImpl: fakeFetch([answer('not json'), {}]),
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(AiProviderError);
+    expect(error.usage).toEqual({ promptTokens: 100, completionTokens: 20 });
+  });
+
+  it('reports the tokens spent when the output never validates', async () => {
+    const error = await chatJson(schema, [{ role: 'user', content: 'x' }], {
+      config, fetchImpl: fakeFetch([answer('not json'), answer('{}')]),
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(AiInvalidOutputError);
+    expect(error.usage).toEqual({ promptTokens: 200, completionTokens: 40 });
   });
 
   it('surfaces provider errors without leaking the response body', async () => {

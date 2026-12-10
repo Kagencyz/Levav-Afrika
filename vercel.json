@@ -16,5 +16,10 @@
       "path": "/api/internal/drain-events",
       "schedule": "17 3 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 60
+    }
+  }
 }

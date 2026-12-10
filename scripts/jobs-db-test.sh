@@ -22,6 +22,9 @@ end $$;
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
 create function auth.uid() returns uuid language sql as $f$ select null::uuid $f$;
+-- Like Supabase: new tables in public are granted to anon and authenticated by
+-- default, so every migration must revoke what it does not mean to share.
+alter default privileges in schema public grant all on tables to anon, authenticated;
 SQL
 
 for migration in db/migrations/0*.sql; do

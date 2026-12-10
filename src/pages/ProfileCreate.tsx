@@ -195,8 +195,9 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
       province: f.province || d.province || '',
       town: f.town.trim() ? f.town : d.town ?? '',
       seniority: f.seniority || d.seniority || '',
-      skills: [...f.skills, ...d.skills.filter((s) => !f.skills.some((k) => k.toLowerCase() === s.toLowerCase()))].slice(0, 30),
-      languages: [...new Set([...f.languages, ...d.languages])],
+      skills: f.skills.length ? f.skills : d.skills.slice(0, 30),
+      // English is the form's default, not something the member chose.
+      languages: f.languages.length > 1 || (f.languages.length === 1 && f.languages[0] !== 'English') || !d.languages.length ? f.languages : d.languages,
     }));
     setAppliedNonce(suggestion.nonce);
   }, [suggestion, appliedNonce]);

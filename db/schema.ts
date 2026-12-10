@@ -1041,11 +1041,13 @@ export const wriSnapshots = pgTable(
 ).enableRLS();
 
 // ───────────────────────── AI usage (PDR-0026) ─────────────────────────
-// One row per call to the AI provider: who, which feature, tokens and the
-// estimated cost. Drives per-member daily limits and cost reporting.
-// Append-only: no UPDATE or DELETE for the app role. Holds no prompt or reply.
+// Two rows per AI feature use: 'started', written under a per-member lock
+// before any work (the daily limit counts these, so parallel requests cannot
+// overrun it), then one outcome row with the tokens and estimated cost of
+// every provider call the use made. Append-only for the app role; holds no
+// prompt or reply.
 export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import']);
-export const aiOutcomeEnum = pgEnum('ai_outcome', ['ok', 'invalid_output', 'provider_error']);
+export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
   'ai_usage',

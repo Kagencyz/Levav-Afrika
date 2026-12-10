@@ -1085,7 +1085,7 @@ export const enZM = {
   "contact.employers.title": "Hiring",
   "contact.employers.body": "Register your organisation to post jobs and search vetted talent.",
   "cvImport.title": "Start from your CV",
-  "cvImport.body": "Upload your CV and Levav fills in your profile for you to check. Nothing is added until you save it, and your file is not kept.",
+  "cvImport.body": "Upload your CV and Levav fills in your profile for you to check. The text is read by an AI service outside Zambia, after we remove phone numbers, email addresses and NRC numbers. Nothing is added until you save it, and your file is not kept.",
   "cvImport.choose": "Choose a CV file",
   "cvImport.hint": "PDF or Word, up to 2 MB.",
   "cvImport.reading": "Reading your CV…",

@@ -26,7 +26,11 @@ export class AiUnavailableError extends Error {
   }
 }
 
+/** Tokens already spent when a call fails, so failed reads are still costed. */
+const NO_USAGE = { promptTokens: 0, completionTokens: 0 };
+
 export class AiProviderError extends Error {
+  usage: Usage = { ...NO_USAGE };
   constructor(message: string, readonly status?: number) {
     super(message);
     this.name = 'AiProviderError';
@@ -34,6 +38,7 @@ export class AiProviderError extends Error {
 }
 
 export class AiInvalidOutputError extends Error {
+  usage: Usage = { ...NO_USAGE };
   constructor(message: string) {
     super(message);
     this.name = 'AiInvalidOutputError';
@@ -82,16 +87,36 @@ interface CompletionResponse {
 }
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-// Phone numbers: +260 97 123 4567, 0977123456, (097) 712-3456 — 9+ digits with separators.
-const PHONE = /(?:\+?\d[\s().-]?){9,15}\d/g;
+// Zambian mobile numbers in any common layout: 0977 123 456, 097 712 3456,
+// (097) 712-3456, 977 123 456, +260 977 123 456, (+260) 977-123-456.
+const ZM_MOBILE = /(?<![\d/])(?:\(?\+?260\)?[\s.-]*)?\(?0?[79]\d{1,2}\)?(?:[\s.-]*\d){6,7}(?![\d/])/g;
+// Fixed lines: 0211 123456, +260 211 123 456 (area codes 21x).
+const ZM_FIXED = /(?<![\d/])(?:\(?\+?260\)?[\s.-]*)?\(?0?21\d\)?(?:[\s.-]*\d){6}(?![\d/])/g;
+// Any other international number written with a leading +.
+const INTERNATIONAL = /\+\d(?:[\s().-]*\d){8,14}(?!\d)/g;
+// Zambian NRC numbers: 123456/78/1.
+const NRC = /\b\d{6}\/\d{2}\/\d\b/g;
 
-/** Remove email addresses and phone numbers before text leaves Levav. */
+const digitsOf = (match: string) => match.replace(/\D/g, '');
+const nationalPart = (digits: string) => digits.replace(/^260/, '').replace(/^0/, '');
+
+/**
+ * Remove email addresses, phone numbers and NRC numbers before text leaves
+ * Levav. Ordinary numbers (years, amounts, staff numbers) are kept: a match
+ * counts as a phone number only if its digits form a valid Zambian number
+ * or it is written in international form.
+ */
 export function redactContact(text: string): string {
-  return text.replace(EMAIL, '[email removed]').replace(PHONE, '[phone removed]');
+  return text
+    .replace(EMAIL, '[email removed]')
+    .replace(NRC, '[ID removed]')
+    .replace(ZM_MOBILE, (m) => (/^[79]\d{8}$/.test(nationalPart(digitsOf(m))) ? '[phone removed]' : m))
+    .replace(ZM_FIXED, (m) => (/^21\d{7}$/.test(nationalPart(digitsOf(m))) ? '[phone removed]' : m))
+    .replace(INTERNATIONAL, (m) => (digitsOf(m).length >= 10 ? '[phone removed]' : m));
 }
 
 export interface CallOptions {
-  /** Abort after this many milliseconds. Default 45 s (Vercel functions allow 60). */
+  /** Abort after this many milliseconds. Default 25 s, so a repair turn still fits a 60 s function. */
   timeoutMs?: number;
   temperature?: number;
   maxTokens?: number;
@@ -108,7 +133,7 @@ async function complete(
   if (!config.enabled || !config.apiKey) throw new AiUnavailableError();
   const fetchImpl = options.fetchImpl ?? fetch;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 45_000);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 25_000);
   try {
     const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -120,7 +145,17 @@ async function complete(
       // Never echo the provider's body to callers: it can contain the prompt.
       throw new AiProviderError(`AI provider returned ${response.status}.`, response.status);
     }
-    return (await response.json()) as CompletionResponse;
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new AiProviderError('AI provider returned an unreadable response.');
+    }
+    const choices = (payload as { choices?: unknown })?.choices;
+    if (!Array.isArray(choices) || choices.length === 0 || typeof (choices[0] as { message?: unknown })?.message !== 'object') {
+      throw new AiProviderError('AI provider returned an unexpected response.');
+    }
+    return payload as CompletionResponse;
   } catch (error) {
     if (error instanceof AiProviderError) throw error;
     if ((error as Error).name === 'AbortError') throw new AiProviderError('AI provider timed out.');
@@ -142,6 +177,16 @@ const redactAll = (messages: Message[]) => messages.map((m) => ({ ...m, content:
  * not valid JSON for the schema, the model is shown the error once. A second
  * failure throws AiInvalidOutputError; nothing unvalidated is ever returned.
  */
+/** Attach the tokens spent so far to any provider error, so failures are costed. */
+async function withUsage<T>(usage: Usage, call: Promise<T>): Promise<T> {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof AiProviderError || error instanceof AiInvalidOutputError) error.usage = { ...usage };
+    throw error;
+  }
+}
+
 export async function chatJson<S extends ZodTypeAny>(
   schema: S,
   messages: Message[],
@@ -150,7 +195,7 @@ export async function chatJson<S extends ZodTypeAny>(
   const usage: Usage = { promptTokens: 0, completionTokens: 0 };
   const conversation = redactAll(messages);
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const response = await complete(
+    const response = await withUsage(usage, complete(
       {
         messages: conversation,
         response_format: { type: 'json_object' },
@@ -158,7 +203,7 @@ export async function chatJson<S extends ZodTypeAny>(
         ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
       },
       options,
-    );
+    ));
     addUsage(usage, response);
     const text = response.choices[0]?.message.content ?? '';
     let problem: string;
@@ -172,7 +217,9 @@ export async function chatJson<S extends ZodTypeAny>(
     conversation.push({ role: 'assistant', content: text });
     conversation.push({ role: 'user', content: `That reply did not match the required JSON format (${problem}). Reply again with only the corrected JSON object.` });
   }
-  throw new AiInvalidOutputError('The AI reply did not match the expected format.');
+  const error = new AiInvalidOutputError('The AI reply did not match the expected format.');
+  error.usage = usage;
+  throw error;
 }
 
 const WEB_SEARCH_TOOL = { type: 'builtin_function', function: { name: '$web_search' } } as const;
@@ -190,10 +237,10 @@ export async function webSearch(
   const conversation: Message[] = redactAll(messages);
   let searches = 0;
   for (let round = 0; round < (options.maxRounds ?? 4); round += 1) {
-    const response = await complete(
+    const response = await withUsage(usage, complete(
       { messages: conversation, tools: [WEB_SEARCH_TOOL], temperature: options.temperature ?? 0.3 },
       options,
-    );
+    ));
     addUsage(usage, response);
     const choice = response.choices[0];
     if (!choice) throw new AiInvalidOutputError('The AI returned no answer.');
