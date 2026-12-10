@@ -9,6 +9,7 @@ import {
 } from './onboardingRouting';
 import { GOAL_SLUGS, STATUS_SLUGS } from '../../server/routes/onboarding';
 import { RETIRED_ROUTES } from './retiredRoutes';
+import { OFFERED_GOALS } from './onboardingRouting';
 
 describe('slug sync with server', () => {
   it('frontend goal slugs match the server enum exactly', () => {
@@ -47,6 +48,12 @@ describe('destination routing', () => {
 
   it('falls back to dashboard with no goals', () => {
     expect(destinationForGoals([] as GoalSlug[])).toBe('/dashboard');
+  });
+});
+
+describe('offered goals (PDR-0025)', () => {
+  it('offers only goals whose destination is built', () => {
+    expect(OFFERED_GOALS.map((goal) => goal.slug)).toEqual(['find-job', 'develop', 'hire']);
   });
 });
 

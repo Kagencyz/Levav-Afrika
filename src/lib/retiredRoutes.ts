@@ -15,7 +15,7 @@ export const RETIRED_ROUTES: readonly (readonly [from: string, to: string])[] = 
   ['/levav28', '/wri'],
   ['/skill-gap', '/wri'],
   ['/talent/analytics', '/wri'],
-  ['/messages', '/talent/requests'],
+  ['/messages', '/profile/create#requests'],
   ['/champion-apply', '/contact'],
   ['/onboarding', '/welcome'],
   ['/booking/:talentId', '/talent'],

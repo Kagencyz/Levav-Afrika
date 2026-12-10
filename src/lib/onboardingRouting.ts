@@ -19,6 +19,14 @@ export const SIGNUP_GOALS = [
 
 export type GoalSlug = (typeof SIGNUP_GOALS)[number]['slug'];
 
+/**
+ * Goals offered at sign-up today (PDR-0025). QuickWork, contribution,
+ * learning and the community feed are not built, so they are not offered; their slugs stay valid so
+ * goals saved earlier still load.
+ */
+const LIVE_GOALS: readonly GoalSlug[] = ['find-job', 'develop', 'hire'];
+export const OFFERED_GOALS = LIVE_GOALS.map((slug) => SIGNUP_GOALS.find((goal) => goal.slug === slug)!);
+
 export const PERSONAL_STATUSES = [
   { slug: 'employed', label: t('situation.employed') },
   { slug: 'unemployed', label: t('situation.not_working') },

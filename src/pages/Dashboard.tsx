@@ -151,7 +151,7 @@ const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
   { key: 'jobs.nav.mine', to: '/my-jobs', icon: Bookmark },
   { key: 'nav.cvBuilder', to: '/cv', icon: FileText },
   { key: 'wri.entry', to: '/wri', icon: Gauge },
-  { key: 'nav.requests', to: '/talent/requests', icon: MailQuestion },
+  { key: 'nav.requests', to: '/profile/create#requests', icon: MailQuestion },
   { key: 'nav.findJobs', to: '/opportunities', icon: Briefcase },
   { key: 'workspace.profile.edit', to: '/profile/create', icon: UserRound },
 ];
@@ -264,7 +264,7 @@ export default function Dashboard() {
                 : data.pendingContactRequests === 1
                   ? t('workspace.requests.pending.one')
                   : t('workspace.requests.pending', { count: data.pendingContactRequests })}
-              to="/talent/requests"
+              to="/profile/create#requests"
             />
           </section>
 

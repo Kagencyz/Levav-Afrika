@@ -21,7 +21,7 @@ const columns = [
       { label: () => t('nav.beFound'), to: '/profile/create' },
       { label: () => t('nav.cvBuilder'), to: '/cv' },
       { label: () => t('wri.entry'), to: '/wri' },
-      { label: () => t('nav.requests'), to: '/talent/requests' },
+      { label: () => t('nav.requests'), to: '/profile/create#requests' },
     ],
   },
   {

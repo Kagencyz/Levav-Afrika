@@ -7,7 +7,7 @@ import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
 import { t } from '@/copy';
 import {
-  SIGNUP_GOALS,
+  OFFERED_GOALS,
   PERSONAL_STATUSES,
   destinationForGoals,
   isGoalSlug,
@@ -89,7 +89,7 @@ export default function Welcome() {
                 </div>
 
                 <div className="space-y-2.5 mb-6">
-                  {SIGNUP_GOALS.map((goal) => {
+                  {OFFERED_GOALS.map((goal) => {
                     const selected = goals.includes(goal.slug);
                     const isPrimary = goals[0] === goal.slug;
                     return (

@@ -887,7 +887,7 @@ export const enZM = {
   "wri.page.private": "Only you can see this.",
   "wri.entry": "My readiness",
   "wri.updating": "Updating with your latest evidence. Refresh in a moment.",
-  "wri.empty.body": "Readiness evidence comes from Levav 28 assignments and from work others have verified. The details on your profile are kept as a record of what you told Levav, and do not count.",
+  "wri.empty.body": "Readiness is built from evidence of what you have done, never from your own description. The details on your profile are kept as a record of what you told Levav, and do not count.",
   "wri.empty.action": "Complete my profile",
   "wri.dimensions.heading": "The ten dimensions",
   "wri.dimension.critical_thinking": "Critical thinking",

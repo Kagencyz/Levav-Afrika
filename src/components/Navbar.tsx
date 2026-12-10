@@ -380,7 +380,7 @@ export default function Navbar() {
                   <div className="mt-2">
                     {[
                     { to: '/my-jobs', text: t('jobs.nav.mine') },
-                    { to: '/talent/requests', text: t('nav.requests') },
+                    { to: '/profile/create#requests', text: t('nav.requests') },
                       { to: '/employer/jobs', text: t('jobs.nav.employer') },
                       ...(user?.role === 'admin' ? [{ to: '/admin/jobs', text: t('jobs.admin.title') }] : []),
                     ].map((item) => (
