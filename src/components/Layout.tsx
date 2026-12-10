@@ -41,7 +41,7 @@ export default function Layout() {
       </main>
 
       {/* Footer — extra bottom padding on mobile to avoid bottom nav overlap */}
-      <div className="pb-16 md:pb-0">
+      <div className="bg-ink pb-20 md:pb-0">
         <Footer />
       </div>
 

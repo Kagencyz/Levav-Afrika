@@ -67,3 +67,6 @@ export const POSTED_WITHIN_DAYS = [1, 3, 7, 14, 30] as const;
 export const LISTING_LIFETIME_DAYS = 45;
 export const SEARCH_PAGE_SIZE = 20;
 export const FEATURED_STRIP_SIZE = 3;
+
+/** Hires an organisation makes free before it needs hire credit (PDR-0021). */
+export const FREE_HIRES = 2;

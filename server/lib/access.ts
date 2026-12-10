@@ -8,7 +8,7 @@ import { organizationMembers, organizations, talents } from '../../db/schema.js'
 export const EMPLOYER_ROLES = ['owner', 'admin', 'recruiter'] as const;
 
 /** Free hires every organisation gets before paid hire credit is needed. */
-export const FREE_HIRES = 2;
+export { FREE_HIRES } from './jobsCatalog.js';
 
 export interface EmployerMembership {
   organizationId: string;

@@ -1,7 +1,10 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, isNull, notInArray } from 'drizzle-orm';
 import { router, authedProcedure } from '../trpc.js';
 import { db } from '../../db/connection.js';
 import {
+  contactRequests,
+  jobApplications,
+  jobTracker,
   organizationMembers,
   organizations,
   talents,
@@ -9,23 +12,8 @@ import {
   users,
 } from '../../db/schema.js';
 
-function calculateProfileCompletion(profile: {
-  name: string;
-  bio: string | null;
-  category: string | null;
-  skills: string[];
-  location: string | null;
-} | null) {
-  if (!profile) return 0;
-  const completed = [
-    profile.name.trim().length > 0,
-    Boolean(profile.bio?.trim()),
-    Boolean(profile.category?.trim()),
-    profile.skills.length > 0,
-    Boolean(profile.location?.trim()),
-  ].filter(Boolean).length;
-  return completed * 20;
-}
+// Application statuses that mean the employer has finished with it.
+const CLOSED_APPLICATION_STATUSES = ['hired', 'not_selected', 'withdrawn'] as const;
 
 export const dashboardRouter = router({
   summary: authedProcedure.query(async ({ ctx }) => {
@@ -51,10 +39,12 @@ export const dashboardRouter = router({
           id: talents.id,
           name: talents.name,
           bio: talents.bio,
-          category: talents.category,
+          headline: talents.headline,
+          province: talents.province,
+          town: talents.town,
           skills: talents.skills,
-          location: talents.location,
-          createdAt: talents.createdAt,
+          vettingStatus: talents.vettingStatus,
+          openToEmployers: talents.openToEmployers,
           updatedAt: talents.updatedAt,
         })
         .from(talents)
@@ -65,6 +55,7 @@ export const dashboardRouter = router({
           id: organizationMembers.id,
           organizationId: organizations.id,
           organizationName: organizations.name,
+          verificationStatus: organizations.verificationStatus,
           role: organizationMembers.orgRole,
           joinedAt: organizationMembers.joinedAt,
         })
@@ -82,15 +73,43 @@ export const dashboardRouter = router({
     const onboarding = onboardingRows[0] ?? null;
     const talentProfile = talentRows[0] ?? null;
 
+    // Every figure below is a count of the member's own rows. Nothing is
+    // estimated, and nothing appears that the member did not do (invariant 9).
+    const [[applicationTotals], [activeApplications], [tracked], pendingRequests] = await Promise.all([
+      db.select({ value: count() }).from(jobApplications).where(eq(jobApplications.userId, userId)),
+      db
+        .select({ value: count() })
+        .from(jobApplications)
+        .where(and(
+          eq(jobApplications.userId, userId),
+          notInArray(jobApplications.status, [...CLOSED_APPLICATION_STATUSES]),
+        )),
+      db
+        .select({ value: count() })
+        .from(jobTracker)
+        .where(and(eq(jobTracker.userId, userId), isNull(jobTracker.archivedAt))),
+      talentProfile
+        ? db
+          .select({ value: count() })
+          .from(contactRequests)
+          .where(and(
+            eq(contactRequests.talentId, talentProfile.id),
+            eq(contactRequests.status, 'pending'),
+          ))
+        : Promise.resolve([{ value: 0 }]),
+    ]);
+
     return {
       account,
       onboarding,
       talentProfile,
-      profileCompletion: calculateProfileCompletion(talentProfile),
       organizations: membershipRows,
-      // Jobs/applications are deliberately zero until those protected domain
-      // tables and procedures ship. The dashboard must never invent activity.
-      applications: { total: 0, available: false as const },
+      applications: {
+        total: applicationTotals?.value ?? 0,
+        active: activeApplications?.value ?? 0,
+      },
+      trackedJobs: tracked?.value ?? 0,
+      pendingContactRequests: pendingRequests[0]?.value ?? 0,
     };
   }),
 });

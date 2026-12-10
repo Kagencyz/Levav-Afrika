@@ -8,6 +8,7 @@ import {
   type GoalSlug,
 } from './onboardingRouting';
 import { GOAL_SLUGS, STATUS_SLUGS } from '../../server/routes/onboarding';
+import { RETIRED_ROUTES } from './retiredRoutes';
 
 describe('slug sync with server', () => {
   it('frontend goal slugs match the server enum exactly', () => {
@@ -34,11 +35,13 @@ describe('destination routing', () => {
     for (const goal of SIGNUP_GOALS) {
       const dest = destinationForGoals([goal.slug]);
       expect(dest, `destination for ${goal.slug}`).toMatch(/^\//);
+      // Never a retired prototype route (PDR-0025).
+      expect(RETIRED_ROUTES.map(([from]) => from), `destination for ${goal.slug}`).not.toContain(dest);
     }
   });
 
   it('routes by the primary (first) goal, ignoring later ones', () => {
-    expect(destinationForGoals(['develop', 'hire'])).toBe('/levav28');
+    expect(destinationForGoals(['develop', 'hire'])).toBe('/wri');
     expect(destinationForGoals(['hire', 'develop'])).toBe('/employers');
   });
 

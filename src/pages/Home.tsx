@@ -27,11 +27,10 @@ const QUICK_SEARCHES = [
   { key: 'landing.quick.internship', to: '/opportunities?type=internship' },
 ] as const;
 
-const IN_DEVELOPMENT = [
-  { name: 'Levav 28', key: 'landing.next.levav28' },
-  { name: 'WRI', key: 'landing.next.wri' },
-  { name: 'QuickWork', key: 'landing.next.quickwork' },
-  { name: 'Levav Impact', key: 'landing.next.impact' },
+const TOOLS = [
+  { title: 'landing.tools.profile.title', body: 'landing.tools.profile.body', action: 'landing.tools.profile.action', to: '/profile/create' },
+  { title: 'landing.tools.cv.title', body: 'landing.tools.cv.body', action: 'cv.entry', to: '/cv' },
+  { title: 'landing.tools.wri.title', body: 'landing.tools.wri.body', action: 'wri.entry', to: '/wri' },
 ] as const;
 
 function SectionHead({ label, title, action }: { label: string; title: string; action?: React.ReactNode }) {
@@ -265,20 +264,24 @@ function Rules() {
   );
 }
 
-function InDevelopment() {
+function Tools() {
   return (
     <section className={`${shell} py-16 sm:py-24`}>
-      <SectionHead label={t('landing.next.label')} title={t('landing.next.title')} />
-      <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.next.body')}</p>
+      <SectionHead label={t('landing.tools.label')} title={t('landing.tools.title')} />
+      <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.tools.body')}</p>
       <RevealList className="mt-10 border-b border-rule">
-        {IN_DEVELOPMENT.map((item) => (
-          <RevealItem key={item.name} className="grid gap-2 border-t border-rule py-6 md:grid-cols-12 md:items-center">
-            <span className="font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl md:col-span-4">{item.name}</span>
-            <span className="text-base text-ink-muted md:col-span-6">{t(item.key)}</span>
-            <span className="md:col-span-2 md:text-right">
-              <span className="label-mono inline-block rounded-full border border-rule px-3 py-1 text-[0.65rem] text-ink-muted">
-                {t('landing.next.status')}
-              </span>
+        {TOOLS.map((tool) => (
+          <RevealItem key={tool.to} className="grid gap-3 border-t border-rule py-7 md:grid-cols-12 md:items-center">
+            <h3 className="font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl md:col-span-4">{t(tool.title)}</h3>
+            <p className="text-base leading-relaxed text-ink-muted md:col-span-5">{t(tool.body)}</p>
+            <span className="md:col-span-3 md:text-right">
+              <Link
+                to={tool.to}
+                className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-copper-deep underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+              >
+                {t(tool.action)}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             </span>
           </RevealItem>
         ))}
@@ -323,7 +326,7 @@ export default function Home() {
       <LatestJobs data={search.data} loading={search.isLoading} />
       <HowItWorks featuredFrom={cheapest} />
       <Rules />
-      <InDevelopment />
+      <Tools />
       <FinalCall />
     </div>
   );

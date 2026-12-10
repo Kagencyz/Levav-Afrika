@@ -1,73 +1,72 @@
 import { Link, useLocation } from 'react-router';
-import { Home, Briefcase, Users, MessageSquare, User, Zap } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Bookmark, Briefcase, FileText, Home, User, type LucideIcon } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { t } from '@/copy';
+import type { CopyKey } from '@/copy';
 
-const navItems = [
-  { icon: Home, label: 'Home', to: '/' },
-  { icon: Briefcase, label: 'Jobs', to: '/opportunities' },
-  { icon: Zap, label: 'QuickWork', to: '/quickwork' },
-  { icon: Users, label: 'Talent', to: '/talent' },
-  { icon: MessageSquare, label: 'Chat', to: '/messages' },
-  { icon: User, label: 'Profile', to: '/dashboard' },
+// Five destinations, every one of them a working page (PDR-0025). Five fit a
+// 320 px screen with each label inside its own column; six did not, and the
+// longest label spilled past its slot.
+const navItems: { icon: LucideIcon; label: CopyKey; to: string }[] = [
+  { icon: Home, label: 'nav.home', to: '/' },
+  { icon: Briefcase, label: 'nav.jobs', to: '/opportunities' },
+  { icon: Bookmark, label: 'jobs.nav.mine', to: '/my-jobs' },
+  { icon: FileText, label: 'nav.cv', to: '/cv' },
+  { icon: User, label: 'nav.account', to: '/dashboard' },
 ];
 
+function isActivePath(pathname: string, to: string) {
+  if (to === '/') return pathname === '/';
+  if (to === '/opportunities') return pathname === to || pathname.startsWith('/jobs/') || pathname.startsWith('/apply/');
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
 export default function MobileBottomNav() {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
 
   return (
     <nav
-      aria-label="Mobile navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-paper/95 backdrop-blur-md border-t border-rule md:hidden"
+      aria-label={t('nav.mobile.label')}
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-paper/95 backdrop-blur-md md:hidden"
     >
-      <div className="flex items-center justify-around pt-2 bottom-nav-safe-pad">
+      <ul className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5 bottom-nav-safe-pad">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            item.to === '/'
-              ? location.pathname === '/'
-              : location.pathname === item.to || location.pathname.startsWith(item.to + '/');
-
+          const active = isActivePath(pathname, item.to);
           return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="relative flex flex-col items-center justify-center gap-0.5 w-14 h-12 rounded-2xl active:scale-95 transition-transform touch-manipulation"
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="bottom-nav-indicator"
-                  className="absolute inset-0.5 rounded-2xl bg-copper/10 border border-copper/25"
-                  transition={{
-                    type: 'spring',
-                    stiffness: 500,
-                    damping: 35,
-                  }}
-                />
-              )}
-              <motion.div
-                whileTap={{ scale: 0.85 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                className="flex flex-col items-center gap-0.5 relative"
+            <li key={item.to} className="flex justify-center">
+              <Link
+                to={item.to}
+                aria-current={active ? 'page' : undefined}
+                className="relative flex h-14 w-full max-w-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-copper"
               >
+                {active && (
+                  <motion.span
+                    layoutId={reduceMotion ? undefined : 'bottom-nav-indicator'}
+                    aria-hidden="true"
+                    className="absolute inset-x-1 inset-y-1 rounded-lg bg-copper/10"
+                    transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                  />
+                )}
                 <Icon
                   size={20}
-                  strokeWidth={isActive ? 2.5 : 1.5}
-                  className={
-                    isActive ? 'text-copper-deep' : 'text-ink/65'
-                  }
+                  strokeWidth={active ? 2.25 : 1.75}
+                  aria-hidden="true"
+                  className={`relative ${active ? 'text-copper-deep' : 'text-ink/65'}`}
                 />
                 <span
-                  className={`text-[10px] font-medium ${
-                    isActive ? 'text-copper-deep' : 'text-ink/65'
+                  className={`relative max-w-full truncate px-0.5 text-[11px] font-medium leading-none ${
+                    active ? 'text-copper-deep' : 'text-ink/65'
                   }`}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </span>
-              </motion.div>
-            </Link>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </nav>
   );
 }

@@ -1,97 +1,215 @@
-import { Link, useLocation } from 'react-router';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router';
 import {
   ArrowRight,
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  Circle,
-  LayoutDashboard,
+  BadgeCheck,
+  Bookmark,
+  Briefcase,
+  Check,
+  FileText,
+  Gauge,
   Loader2,
-  MapPin,
-  Settings,
-  Target,
+  MailQuestion,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react';
+import type { inferRouterOutputs } from '@trpc/server';
+import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
+import { t, type CopyKey } from '@/copy';
 
-const navigation = [
-  { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'My Profile', path: '/profile/create', icon: UserRound },
-  { label: 'Opportunities', path: '/opportunities', icon: BriefcaseBusiness },
-  { label: 'Settings', path: '/settings', icon: Settings },
+/* The member's workspace. Every figure is a count of their own rows from
+   dashboard.summary; every link goes to a working page (PDR-0025). No
+   completeness percentage or profile-strength score (COPY_DICTIONARY §15). */
+
+type Summary = inferRouterOutputs<AppRouter>['dashboard']['summary'];
+
+const shell = 'mx-auto w-full max-w-[1100px] px-5 sm:px-8';
+
+function Stat({ label, value, detail, to }: { label: string; value: number; detail: string; to: string }) {
+  return (
+    <Link
+      to={to}
+      className="group flex flex-col border-t border-ink py-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper"
+    >
+      <span className="label-mono text-ink-muted">{label}</span>
+      <span className="mt-3 font-display text-5xl font-semibold leading-none tracking-[-0.04em] tabular-nums">{value}</span>
+      <span className="mt-3 flex items-center justify-between gap-3 text-sm text-ink-muted">
+        {detail}
+        <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </Link>
+  );
+}
+
+function vettingKey(status: NonNullable<Summary['talentProfile']>['vettingStatus']): CopyKey {
+  switch (status) {
+    case 'vetted': return 'talent.vetting.vetted.title';
+    case 'pending': return 'talent.vetting.pending.title';
+    case 'rejected': return 'talent.vetting.rejected.title';
+    default: return 'talent.vetting.draft.title';
+  }
+}
+
+function ProfilePanel({ profile }: { profile: Summary['talentProfile'] }) {
+  if (!profile) {
+    return (
+      <section aria-labelledby="ws-profile" className="border-t border-ink pt-5">
+        <h2 id="ws-profile" className="label-mono text-ink-muted">{t('workspace.profile.title')}</h2>
+        <p className="mt-4 max-w-md text-lg leading-relaxed">{t('workspace.profile.none.body')}</p>
+        <Link to="/profile/create" className="btn-copper mt-6 inline-flex items-center gap-2 px-6 py-3 text-base">
+          {t('workspace.profile.create')}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </section>
+    );
+  }
+
+  const place = [profile.town, profile.province].filter(Boolean).join(', ');
+  const vetted = profile.vettingStatus === 'vetted';
+  return (
+    <section aria-labelledby="ws-profile" className="border-t border-ink pt-5">
+      <h2 id="ws-profile" className="label-mono text-ink-muted">{t('workspace.profile.title')}</h2>
+      <p className="mt-4 font-display text-3xl font-semibold tracking-[-0.03em]">{profile.name}</p>
+      {profile.headline && <p className="mt-1 text-base text-ink-muted">{profile.headline}</p>}
+      {place && <p className="mt-1 text-sm text-ink-muted">{place}</p>}
+
+      <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 text-sm">
+        {vetted && <BadgeCheck size={16} aria-hidden="true" className="text-malachite" />}
+        <span>{t(vettingKey(profile.vettingStatus))}</span>
+        {vetted && (
+          <span className="text-ink-muted">
+            · {t(profile.openToEmployers ? 'workspace.profile.visible' : 'workspace.profile.hidden')}
+          </span>
+        )}
+      </p>
+
+      {profile.skills.length > 0 && (
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label={t('talent.field.skills')}>
+          {profile.skills.slice(0, 8).map((skill) => (
+            <li key={skill} className="rounded-full bg-ink/[0.05] px-3 py-1 text-sm text-ink-muted">{skill}</li>
+          ))}
+        </ul>
+      )}
+
+      <Link
+        to="/profile/create"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
+      >
+        {t('workspace.profile.edit')}
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
+
+function NextSteps({ data }: { data: Summary }) {
+  const profile = data.talentProfile;
+  const steps: { key: CopyKey; to: string; done: boolean }[] = [
+    { key: 'workspace.next.goals', to: '/welcome', done: Boolean(data.onboarding) },
+    { key: 'workspace.next.profile', to: '/profile/create', done: Boolean(profile) },
+    {
+      key: 'workspace.next.vetting',
+      to: '/profile/create',
+      done: profile?.vettingStatus === 'pending' || profile?.vettingStatus === 'vetted',
+    },
+    { key: 'workspace.next.apply', to: '/opportunities', done: data.applications.total > 0 },
+  ];
+
+  return (
+    <section aria-labelledby="ws-next" className="border-t border-ink pt-5">
+      <h2 id="ws-next" className="label-mono text-ink-muted">{t('workspace.next.title')}</h2>
+      <ol className="mt-4 border-b border-rule">
+        {steps.map((step) => (
+          <li key={step.key} className="border-t border-rule">
+            <Link
+              to={step.to}
+              className="flex min-h-14 items-center gap-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+            >
+              <span
+                aria-hidden="true"
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${
+                  step.done ? 'border-malachite bg-malachite text-paper' : 'border-ink/40'
+                }`}
+              >
+                {step.done && <Check size={14} strokeWidth={3} />}
+              </span>
+              <span className={`flex-1 text-base ${step.done ? 'text-ink-muted' : 'text-ink'}`}>
+                {t(step.key)}
+                {step.done && <span className="sr-only"> ({t('workspace.next.done')})</span>}
+              </span>
+              {!step.done && <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep" />}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
+  { key: 'jobs.nav.mine', to: '/my-jobs', icon: Bookmark },
+  { key: 'nav.cvBuilder', to: '/cv', icon: FileText },
+  { key: 'wri.entry', to: '/wri', icon: Gauge },
+  { key: 'nav.requests', to: '/talent/requests', icon: MailQuestion },
+  { key: 'nav.findJobs', to: '/opportunities', icon: Briefcase },
+  { key: 'workspace.profile.edit', to: '/profile/create', icon: UserRound },
 ];
 
-const goalLabels: Record<string, string> = {
-  develop: 'Develop my career',
-  'find-job': 'Find a job',
-  'find-quickwork': 'Find QuickWork',
-  hire: 'Hire talent',
-  'post-quickwork': 'Post QuickWork',
-  'find-volunteer': 'Find volunteer work',
-  'post-volunteer': 'Post volunteer work',
-  learn: 'Learn new skills',
-  community: 'Join the community',
-};
-
-function Sidebar() {
-  const { pathname } = useLocation();
+function Tools() {
   return (
-    <aside className="border-b border-rule bg-white md:fixed md:inset-y-[72px] md:left-0 md:w-56 md:border-b-0 md:border-r">
-      <nav aria-label="Dashboard navigation" className="flex gap-1 overflow-x-auto p-3 md:flex-col md:p-4">
-        {navigation.map((item) => {
-          const active = pathname === item.path;
-          return (
+    <section aria-labelledby="ws-tools" className="border-t border-ink pt-5">
+      <h2 id="ws-tools" className="label-mono text-ink-muted">{t('workspace.tools.title')}</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule sm:grid-cols-3">
+        {TOOLS.map((tool) => (
+          <li key={tool.to + tool.key} className="bg-paper">
             <Link
-              key={item.path}
-              to={item.path}
-              aria-current={active ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
-                active
-                  ? 'border-[#A8541F]/20 bg-[#A8541F]/10 text-[#8A4316]'
-                  : 'border-transparent text-[#5E584F] hover:bg-ink/5 hover:text-ink'
-              }`}
+              to={tool.to}
+              className="flex min-h-20 flex-col justify-between gap-3 p-4 transition-colors hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-copper"
             >
-              <item.icon className="h-4 w-4" aria-hidden="true" />
-              {item.label}
+              <tool.icon size={20} aria-hidden="true" className="text-copper-deep" />
+              <span className="text-sm font-medium">{t(tool.key)}</span>
             </Link>
-          );
-        })}
-      </nav>
-    </aside>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function ProgressRing({ value }: { value: number }) {
+function Organisation({ organizations }: { organizations: Summary['organizations'] }) {
+  const org = organizations[0];
   return (
-    <div
-      className="grid h-14 w-14 place-items-center rounded-full"
-      style={{ background: `conic-gradient(#A8541F ${value}%, rgba(20, 18, 15,.08) 0)` }}
-      aria-label={`${value}% complete`}
-    >
-      <div className="grid h-11 w-11 place-items-center rounded-full bg-white text-sm font-semibold text-ink">
-        {value}%
-      </div>
-    </div>
-  );
-}
-
-function EmptyState({ title, description, href, action }: {
-  title: string;
-  description: string;
-  href: string;
-  action: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-rule bg-ink/[0.02] p-6 text-center">
-      <Circle className="mx-auto mb-3 h-7 w-7 text-ink/65" aria-hidden="true" />
-      <h3 className="text-sm font-medium text-ink">{title}</h3>
-      <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#5E584F]">{description}</p>
-      <Link to={href} className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#8A4316] hover:underline">
-        {action}<ArrowRight className="h-3 w-3" aria-hidden="true" />
-      </Link>
-    </div>
+    <section aria-labelledby="ws-org" className="border-t border-ink pt-5">
+      <h2 id="ws-org" className="label-mono text-ink-muted">{t('workspace.employer.title')}</h2>
+      {org ? (
+        <>
+          <p className="mt-4 font-display text-2xl font-semibold tracking-[-0.03em]">{org.organizationName}</p>
+          <p className="mt-2 inline-flex items-center gap-2 text-sm text-ink-muted">
+            {org.verificationStatus === 'verified' && <BadgeCheck size={16} aria-hidden="true" className="text-malachite" />}
+            {t(`org.status.${org.verificationStatus}` as CopyKey)}
+          </p>
+          <Link
+            to="/employer/jobs"
+            className="mt-5 flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
+          >
+            {t('workspace.employer.jobs')}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{t('workspace.employer.none')}</p>
+          <Link
+            to="/employers"
+            className="mt-5 flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
+          >
+            {t('workspace.employer.register')}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -99,123 +217,72 @@ export default function Dashboard() {
   const { user } = useAuth();
   const summary = trpc.dashboard.summary.useQuery(undefined, { retry: 1 });
   const data = summary.data;
-  const firstName = data?.account?.name.split(' ')[0] || user?.firstName || 'there';
+  const firstName = data?.account?.name?.trim().split(/\s+/)[0] || user?.firstName;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <Sidebar />
-      <main className="p-4 sm:p-6 md:ml-56 md:p-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-7">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#8A4316]">Your workspace</p>
-            <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Welcome, {firstName}</h1>
-            <p className="mt-1 text-sm text-[#5E584F]">Real progress from your Levav account.</p>
+    <div className={`${shell} pb-16 pt-10 sm:pt-14`}>
+      <header>
+        <p className="label-mono text-copper-deep">{t('workspace.eyebrow')}</p>
+        <h1 className="mt-3 font-display text-[clamp(2.25rem,7vw,4rem)] font-semibold leading-[0.95] tracking-[-0.04em]">
+          {firstName ? t('workspace.title', { name: firstName }) : t('workspace.title.anonymous')}
+        </h1>
+        <p className="mt-3 text-base text-ink-muted">{t('workspace.subtitle')}</p>
+      </header>
+
+      {summary.isPending ? (
+        <div className="mt-12 grid min-h-48 place-items-center border-t border-rule" role="status">
+          <Loader2 className="h-7 w-7 animate-spin text-copper-deep" aria-hidden="true" />
+          <span className="sr-only">{t('workspace.loading')}</span>
+        </div>
+      ) : summary.isError || !data?.account ? (
+        <div role="alert" className="mt-12 border-t border-ink pt-5">
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.03em]">{t('workspace.error.title')}</h2>
+          <p className="mt-2 text-base text-ink-muted">{t('workspace.error.body')}</p>
+        </div>
+      ) : (
+        <div className="mt-10 space-y-14">
+          <section aria-label={t('workspace.nav.label')} className="grid gap-x-8 sm:grid-cols-3">
+            <Stat
+              label={t('workspace.applications.label')}
+              value={data.applications.total}
+              detail={data.applications.total > 0
+                ? t('workspace.applications.active', { count: data.applications.active })
+                : t('workspace.applications.none')}
+              to="/my-jobs"
+            />
+            <Stat
+              label={t('workspace.tracked.label')}
+              value={data.trackedJobs}
+              detail={t('workspace.tracked.detail')}
+              to="/my-jobs"
+            />
+            <Stat
+              label={t('workspace.requests.label')}
+              value={data.pendingContactRequests}
+              detail={data.pendingContactRequests === 0
+                ? t('workspace.requests.none')
+                : data.pendingContactRequests === 1
+                  ? t('workspace.requests.pending.one')
+                  : t('workspace.requests.pending', { count: data.pendingContactRequests })}
+              to="/talent/requests"
+            />
+          </section>
+
+          <div className="grid gap-14 lg:grid-cols-2 lg:gap-12">
+            <ProfilePanel profile={data.talentProfile} />
+            <NextSteps data={data} />
           </div>
 
-          {summary.isPending ? (
-            <div className="grid min-h-64 place-items-center rounded-2xl border border-rule bg-ink/[0.02]">
-              <Loader2 className="h-7 w-7 animate-spin text-[#8A4316]" aria-label="Loading dashboard" />
-            </div>
-          ) : summary.isError || !data?.account ? (
-            <div role="alert" className="rounded-2xl border border-red-400/20 bg-red-400/5 p-6">
-              <h2 className="font-medium">We couldn’t load your dashboard</h2>
-              <p className="mt-1 text-sm text-[#5E584F]">Refresh the page. If this continues, your session may need to be renewed.</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <section aria-label="Account summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  { label: 'Profile', value: `${data.profileCompletion}%`, detail: data.talentProfile ? 'Database profile' : 'Not created', icon: UserRound },
-                  { label: 'Onboarding', value: data.onboarding ? 'Complete' : 'Pending', detail: data.onboarding ? goalLabels[data.onboarding.primaryGoal] ?? data.onboarding.primaryGoal : 'Choose your goals', icon: CheckCircle2 },
-                  { label: 'Organizations', value: String(data.organizations.length), detail: data.organizations.length ? 'Active memberships' : 'No memberships', icon: Building2 },
-                  { label: 'Applications', value: String(data.applications.total), detail: data.applications.available ? 'Tracked applications' : 'Jobs system coming next', icon: BriefcaseBusiness },
-                ].map((stat, index) => (
-                  <motion.article
-                    key={stat.label}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                    className="rounded-2xl border border-rule bg-ink/[0.03] p-5"
-                  >
-                    <stat.icon className="mb-5 h-5 w-5 text-[#8A4316]" aria-hidden="true" />
-                    <p className="text-xs uppercase tracking-wider text-[#5E584F]">{stat.label}</p>
-                    <p className="mt-1 text-2xl font-semibold">{stat.value}</p>
-                    <p className="mt-1 truncate text-xs text-[#5E584F]">{stat.detail}</p>
-                  </motion.article>
-                ))}
-              </section>
+          <Tools />
 
-              <section className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
-                <article className="rounded-2xl border border-rule bg-ink/[0.03] p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h2 className="font-semibold">Talent profile</h2>
-                      <p className="mt-1 text-xs text-[#5E584F]">Your public professional identity.</p>
-                    </div>
-                    <ProgressRing value={data.profileCompletion} />
-                  </div>
-                  {data.talentProfile ? (
-                    <div className="mt-6 space-y-4">
-                      <div>
-                        <p className="text-lg font-medium">{data.talentProfile.name}</p>
-                        <p className="text-sm text-[#5E584F]">{data.talentProfile.category || 'Category not set'}</p>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-[#5E584F]">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                        {data.talentProfile.location || 'Location not set'}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {data.talentProfile.skills.length ? data.talentProfile.skills.map((skill) => (
-                          <span key={skill} className="rounded-full bg-ink/5 px-2.5 py-1 text-xs text-[#5E584F]">{skill}</span>
-                        )) : <span className="text-xs text-[#5E584F]">No skills added yet</span>}
-                      </div>
-                      <Link to="/profile/create" className="inline-flex items-center gap-1 text-sm font-medium text-[#8A4316] hover:underline">
-                        Edit profile<ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="mt-6">
-                      <EmptyState title="Create your talent profile" description="Add your skills, location, category, and professional story so employers can discover you." href="/profile/create" action="Build profile" />
-                    </div>
-                  )}
-                </article>
-
-                <article className="rounded-2xl border border-rule bg-ink/[0.03] p-5 sm:p-6">
-                  <div className="flex items-center gap-2">
-                    <Target className="h-5 w-5 text-[#8A4316]" aria-hidden="true" />
-                    <h2 className="font-semibold">Next steps</h2>
-                  </div>
-                  <div className="mt-5 space-y-3">
-                    {[
-                      { done: Boolean(data.onboarding), label: 'Set your goals and current status', href: '/welcome' },
-                      { done: Boolean(data.talentProfile), label: 'Create your talent profile', href: '/profile/create' },
-                      { done: data.profileCompletion === 100, label: 'Complete every profile field', href: '/profile/create' },
-                    ].map((step) => (
-                      <Link key={step.label} to={step.href} className="flex items-center gap-3 rounded-xl border border-rule bg-ink/30 p-3 hover:border-[#A8541F]/20">
-                        {step.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-[#8A4316]" /> : <Circle className="h-5 w-5 shrink-0 text-[#5E584F]" />}
-                        <span className={`text-sm ${step.done ? 'text-[#5E584F] line-through' : 'text-ink'}`}>{step.label}</span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="mt-5 border-t border-rule pt-5">
-                    <p className="text-xs text-[#5E584F]">Signed in as</p>
-                    <p className="mt-1 text-sm text-[#5E584F]">{data.account.email}</p>
-                  </div>
-                </article>
-              </section>
-
-              <section>
-                <EmptyState
-                  title="No application activity yet"
-                  description="The production jobs and applications workflow is the next domain being built. Until then, this dashboard will show zero rather than demo records."
-                  href="/opportunities"
-                  action="Explore current opportunities"
-                />
-              </section>
-            </div>
-          )}
+          <div className="grid gap-14 lg:grid-cols-2 lg:gap-12">
+            <Organisation organizations={data.organizations} />
+            <section className="border-t border-rule pt-5">
+              <p className="text-sm text-ink-muted">{t('workspace.signedInAs', { email: data.account.email })}</p>
+            </section>
+          </div>
         </div>
-      </main>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { RETIRED_ROUTES } from '@/lib/retiredRoutes';
 
 const source = readFileSync(resolve('src/App.tsx'), 'utf8');
 const declaredRoutes = new Set(
@@ -25,19 +26,33 @@ describe('application route map', () => {
     '/opportunities',
     '/jobs/example-job',
     '/apply/example-job',
-    '/projects',
-    '/contract/example-booking',
-    '/payments/example-booking',
-    '/messages',
-    '/settings',
     '/employer/jobs',
+    '/employers',
     '/my-jobs',
     '/admin/jobs',
-    '/employer/analytics',
-    '/talent/analytics',
-    '/quickwork',
-    '/levav28',
+    '/talent',
+    '/talent/requests',
+    '/cv',
+    '/cv/cover-letter',
+    '/wri',
+    '/welcome',
+    '/about',
+    '/contact',
   ])('has a declared destination for %s', (path) => {
     expect(routeExists(path)).toBe(true);
+  });
+});
+
+describe('retired prototype routes (PDR-0025)', () => {
+  it('renders every retired route as a redirect, never as a page', () => {
+    for (const [from] of RETIRED_ROUTES) {
+      expect(declaredRoutes.has(from), from).toBe(false);
+    }
+    expect(source).toContain('RETIRED_ROUTES.map');
+  });
+
+  it.each(RETIRED_ROUTES.map(([from, to]) => [from, to]))('sends %s to a working page (%s)', (_from, to) => {
+    expect(routeExists(to)).toBe(true);
+    expect(RETIRED_ROUTES.map(([retired]) => retired)).not.toContain(to);
   });
 });

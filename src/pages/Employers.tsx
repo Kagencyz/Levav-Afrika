@@ -5,30 +5,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
   ShieldCheck,
-  Users,
-  BarChart3,
   ArrowRight,
   CheckCircle2,
   Clock,
   AlertCircle,
-  Sparkles,
-  TrendingUp,
-  Zap,
-  Globe,
-  MapPin,
   Phone,
-  Mail,
   User,
-  Briefcase,
   ChevronRight,
   ChevronLeft,
-  Upload,
   BadgeCheck,
   XCircle,
-  LineChart,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { trpc } from '@/providers/trpc';
+import { t } from '@/copy';
+import { FREE_HIRES } from '@api/lib/jobsCatalog';
 
 // ─── Industry & Size Options ───────────────────────────
 const INDUSTRIES = [
@@ -91,36 +82,16 @@ const INITIAL_FORM: EmployerForm = {
 };
 
 // ─── Mock Verified Employers ───────────────────────────
-const VERIFIED_EMPLOYERS = [
-  {
-    name: 'BongoHive', industry: 'Technology & Innovation', location: 'Lusaka, Zambia',
-    size: '50-200 employees', logo: 'B', verified: true,
-  },
-  {
-    name: 'MPharma', industry: 'Healthcare', location: 'Accra, Ghana',
-    size: '200-500 employees', logo: 'M', verified: true,
-  },
-  {
-    name: 'Flutterwave', industry: 'Financial Technology', location: 'Lagos, Nigeria',
-    size: '500-1000 employees', logo: 'F', verified: true,
-  },
-  {
-    name: 'Andela', industry: 'Technology', location: 'Nairobi, Kenya',
-    size: '1000+ employees', logo: 'A', verified: true,
-  },
-  {
-    name: 'Wave', industry: 'Financial Technology', location: 'Dakar, Senegal',
-    size: '200-500 employees', logo: 'W', verified: true,
-  },
-  {
-    name: 'Paystack', industry: 'Financial Technology', location: 'Lagos, Nigeria',
-    size: '200-500 employees', logo: 'P', verified: true,
-  },
-];
 
 // ════════════════════════════════════════════════════════
 // MAIN COMPONENT
+// Marketing copy states only what Levav does today (PDR-0025). The earlier
+// list of "verified employers" named real companies that were never on
+// Levav, and promised WRI scores, AI matching and a verification timeline;
+// all of it was removed.
 // ════════════════════════════════════════════════════════
+const shell = 'mx-auto w-full max-w-[1400px] px-5 sm:px-8';
+
 export default function Employers() {
   const { isAuthenticated } = useAuth();
   const organizations = trpc.organization.listMine.useQuery(undefined, {
@@ -134,12 +105,11 @@ export default function Employers() {
   return (
     <div className="relative">
       <Hero />
-      <VerifiedEmployers />
-      <Features />
+      <Offer />
       <HowItWorks />
       {isAuthenticated ? (
         organizations.isLoading ? (
-          <section className="py-24 bg-paper text-center text-ink/65">Loading your organization…</section>
+          <section className={`${shell} py-20 text-ink-muted`} role="status">{t('employers.loading')}</section>
         ) : organization && registrationStatus ? (
           <StatusView status={registrationStatus} organizationName={organization.name} />
         ) : (
@@ -152,217 +122,101 @@ export default function Employers() {
   );
 }
 
-// ─── Hero Section ──────────────────────────────────────
 function Hero() {
   return (
-    <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-paper pt-24 pb-12">
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #0E5A47 0%, transparent 70%)" }} />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
-        style={{ background: "radial-gradient(circle, #A8541F 0%, transparent 70%)" }} />
-
-      <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
-        <motion.div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0E5A47]/10 border border-[#0E5A47]/20 mb-8"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <ShieldCheck className="w-4 h-4 text-[#0E5A47]" />
-          <span className="text-[#0E5A47] text-sm font-medium">Verified Business Partners</span>
-        </motion.div>
-
-        <motion.h1 className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
-          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1 }}>
-          Hire <span className="text-[#8A4316]">Verified</span>{" "}
-          African Talent
-        </motion.h1>
-
-        <motion.p className="text-ink/65 text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.25 }}>
-          Every employer on Levav&trade; is verified. Every business is validated.
-          Hire with complete confidence.
-        </motion.p>
-
-        <motion.div className="flex flex-wrap items-center justify-center gap-6 text-sm text-ink/65"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Business Verified</span>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Contact Verified</span>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Identity Confirmed</span>
-        </motion.div>
-
-        {/* Market Intelligence CTA */}
-        <motion.div
-          className="mt-10"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65, duration: 0.6 }}
+    <section className={`${shell} pb-12 pt-14 sm:pt-20`}>
+      <p className="label-mono text-copper-deep">{t('employers.eyebrow')}</p>
+      <h1 className="mt-5 max-w-5xl font-display text-[clamp(2.5rem,9vw,7rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-balance">
+        {t('employers.title')}
+      </h1>
+      <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('employers.body')}</p>
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <Link to="/employer/jobs" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+          {t('landing.cta.employer')}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+        <Link
+          to="/talent"
+          className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
         >
-          <Link
-            to="/market-intel"
-            className="inline-flex items-center gap-3 px-6 py-3.5 bg-ink/[0.03] border border-rule rounded-2xl hover:border-[#A8541F]/30 hover:bg-ink/[0.06] transition-all group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-              <LineChart className="w-5 h-5 text-[#8A4316]" />
-            </div>
-            <div className="text-left">
-              <p className="text-ink text-sm font-semibold group-hover:text-[#8A4316] transition-colors">
-                Market Intelligence
-              </p>
-              <p className="text-ink/65 text-xs">
-                Salary benchmarks, demand trends &amp; cost calculator
-              </p>
-            </div>
-            <ArrowRight size={16} className="text-ink/65 group-hover:text-[#8A4316] group-hover:translate-x-1 transition-all ml-2" />
-          </Link>
-        </motion.div>
+          {t('nav.browseTalent')}
+        </Link>
       </div>
     </section>
   );
 }
 
-// ─── Verified Employers Showcase ───────────────────────
-function VerifiedEmployers() {
-  return (
-    <section className="py-16 bg-[#FFFFFF] border-y border-rule">
-      <div className="max-w-6xl mx-auto px-6">
-        <motion.div className="text-center mb-10"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#8A4316] text-xs font-medium tracking-widest uppercase">Trusted Partners</span>
-          <h2 className="font-display text-2xl text-ink mt-2">Verified Employers on Levav&trade;</h2>
-        </motion.div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {VERIFIED_EMPLOYERS.map((emp, i) => (
-            <motion.div key={emp.name}
-              className="bg-ink/[0.03] border border-rule rounded-xl p-5 hover:border-rule transition-all group"
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-              <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[#A8541F]/10 flex items-center justify-center text-lg font-bold text-[#8A4316] shrink-0">
-                  {emp.logo}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-ink font-semibold text-sm truncate">{emp.name}</h3>
-                    <BadgeCheck size={16} className="text-[#8A4316] shrink-0" />
-                  </div>
-                  <p className="text-ink/65 text-xs mt-0.5">{emp.industry}</p>
-                  <div className="flex items-center gap-3 mt-2 text-ink/65 text-xs">
-                    <span className="flex items-center gap-1"><MapPin size={10} /> {emp.location}</span>
-                    <span className="flex items-center gap-1"><Users size={10} /> {emp.size}</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Features ──────────────────────────────────────────
-function Features() {
-  const features = [
-    { icon: ShieldCheck, title: 'Verified Employers Only', desc: 'Every business undergoes rigorous verification before accessing the platform.', color: '#A8541F' },
-    { icon: BarChart3, title: 'WRI Talent Scores', desc: 'Access Workforce Readiness Index scores for data-driven hiring decisions.', color: '#0E5A47' },
-    { icon: Users, title: 'Verified Talent Pool', desc: 'Browse talent that has been through Levav 28 training and verification.', color: '#A8541F' },
-    { icon: Zap, title: 'Smart Matching', desc: 'AI-powered matching connects you with the right talent based on your needs.', color: '#0E5A47' },
+function Offer() {
+  const points = [
+    { title: t('employers.post.title'), body: t('employers.post.body') },
+    { title: t('employers.applicants.title'), body: t('employers.applicants.body') },
+    { title: t('employers.search.title'), body: t('employers.search.body') },
+    { title: t('employers.hires.title'), body: t('employers.hires.body', { free: FREE_HIRES }) },
   ];
-
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-6xl mx-auto px-6">
-        <motion.div className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#0E5A47] text-sm font-medium tracking-wider uppercase mb-4 block">Why Levav for Employers</span>
-          <h2 className="font-display text-4xl sm:text-5xl text-ink mb-4">Built for Serious Hiring</h2>
-          <p className="text-ink/65 text-lg max-w-2xl mx-auto">
-            Our verification process ensures only legitimate businesses access our talent pool.
-          </p>
-        </motion.div>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          {features.map((f, i) => (
-            <motion.div key={f.title}
-              className="bg-ink/[0.03] border border-rule rounded-2xl p-8 hover:border-rule transition-all"
-              initial={{ opacity: 0, scale: 0.92 }} whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-6" style={{ backgroundColor: `${f.color}15` }}>
-                <f.icon className="w-7 h-7" style={{ color: f.color }} />
-              </div>
-              <h3 className="text-ink text-xl font-semibold mb-3">{f.title}</h3>
-              <p className="text-ink/65 text-[15px] leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
+    <section className={`${shell} pb-16 sm:pb-24`}>
+      <ul className="grid border-b border-rule md:grid-cols-2 md:gap-x-12">
+        {points.map((point, index) => (
+          <li key={point.title} className="border-t border-rule py-7">
+            <p className="label-mono text-ink-muted">{String(index + 1).padStart(2, '0')}</p>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl">{point.title}</h2>
+            <p className="mt-3 max-w-md text-base leading-relaxed text-ink-muted">{point.body}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-// ─── How It Works ──────────────────────────────────────
 function HowItWorks() {
   const steps = [
-    { icon: Building2, title: 'Register Your Business', desc: 'Submit your company details, contact information, and business registration documents.' },
-    { icon: Clock, title: 'Verification Review', desc: 'Our team reviews your application within 1-2 business days to validate your business.' },
-    { icon: ShieldCheck, title: 'Get Verified', desc: 'Once approved, your business receives a verified badge and full platform access.' },
-    { icon: Users, title: 'Start Hiring', desc: 'Browse verified talent, post jobs, and build your dream team with confidence.' },
+    { title: t('employers.step1.title'), body: t('employers.step1.body') },
+    { title: t('employers.step2.title'), body: t('employers.step2.body') },
+    { title: t('employers.step3.title'), body: t('employers.step3.body') },
   ];
-
   return (
-    <section className="py-24 bg-[#FFFFFF]">
-      <div className="max-w-5xl mx-auto px-6">
-        <motion.div className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#8A4316] text-sm font-medium tracking-wider uppercase mb-4 block">The Process</span>
-          <h2 className="font-display text-4xl sm:text-5xl text-ink mb-4">Four Steps to Verification</h2>
-        </motion.div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((step, i) => (
-            <motion.div key={step.title} className="text-center"
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-              <div className="relative w-16 h-16 rounded-2xl bg-[#A8541F]/10 border border-rule flex items-center justify-center mx-auto mb-5">
-                <step.icon className="w-7 h-7 text-[#8A4316]" />
-                <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#A8541F] text-white text-xs font-bold flex items-center justify-center">
-                  {i + 1}
-                </div>
-              </div>
-              <h3 className="text-ink text-lg font-semibold mb-2">{step.title}</h3>
-              <p className="text-ink/65 text-sm leading-relaxed">{step.desc}</p>
-            </motion.div>
-          ))}
+    <section className="bg-ink py-16 text-paper sm:py-24">
+      <div className={shell}>
+        <div className="border-t border-paper/80 pt-5">
+          <p className="label-mono text-paper/65">{t('employers.steps.label')}</p>
+          <h2 className="mt-6 max-w-3xl font-display text-[clamp(2.25rem,6vw,4.5rem)] font-semibold leading-[0.95] tracking-[-0.04em]">
+            {t('employers.steps.title')}
+          </h2>
         </div>
+        <ol className="mt-12 grid gap-x-10 md:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.title} className="border-t border-paper/15 py-8">
+              <p className="label-mono text-copper-light">{String(index + 1).padStart(2, '0')}</p>
+              <h3 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em]">{step.title}</h3>
+              <p className="mt-3 max-w-sm text-base leading-relaxed text-paper/70">{step.body}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
 }
 
-// ─── CTA for non-authenticated users ───────────────────
 function CTALogin() {
   return (
-    <section className="py-24 bg-paper relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #A8541F 0%, #0E5A47 50%, transparent 70%)" }} />
-      <div className="relative z-10 max-w-xl mx-auto px-6 text-center">
-        <motion.div className="bg-ink/[0.03] border border-rule rounded-3xl p-10"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <ShieldCheck className="w-12 h-12 text-[#8A4316] mx-auto mb-4" />
-          <h2 className="font-display text-3xl text-ink mb-3">Become a Verified Employer</h2>
-          <p className="text-ink/65 mb-8">
-            Join Africa&apos;s most trusted hiring platform. Register your business and gain access to verified, workforce-ready talent.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/auth?mode=signup&intent=employer" className="btn-lime inline-flex items-center justify-center gap-2 py-3.5">
-              Create Account <ArrowRight size={16} />
-            </Link>
-            <Link to="/auth?intent=employer" className="inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-              Log In
-            </Link>
-          </div>
-          <p className="text-ink/65 text-xs mt-6">
-            Already registered? <Link to="/auth?intent=employer" className="text-[#8A4316] hover:underline">Log in to check verification status</Link>
-          </p>
-        </motion.div>
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="border-t border-ink pt-8">
+        <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[0.95] tracking-[-0.04em]">
+          {t('employers.cta.title')}
+        </h2>
+        <p className="mt-4 max-w-lg text-lg text-ink-muted">{t('employers.cta.body')}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link to="/auth?mode=signup&intent=employer" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+            {t('employers.cta.signup')}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/auth?intent=employer"
+            className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
+          >
+            {t('employers.cta.signin')}
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -411,38 +265,7 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
   };
 
   if (submitted) {
-    return (
-      <section className="py-24 bg-paper">
-        <div className="max-w-lg mx-auto px-6 text-center">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }}>
-            <div className="w-20 h-20 rounded-full bg-[#A8541F]/10 flex items-center justify-center mx-auto mb-6">
-              <Clock size={36} className="text-[#8A4316]" />
-            </div>
-          </motion.div>
-          <motion.h2 className="font-display text-3xl text-ink mb-3" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-            Verification Submitted
-          </motion.h2>
-          <motion.p className="text-ink/65 mb-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
-            Thank you for registering <strong className="text-ink">{form.companyName}</strong>.
-          </motion.p>
-          <motion.p className="text-ink/65 mb-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-            Our team will review your application within <strong className="text-[#8A4316]">1-2 business days</strong>. You will receive an email at {form.contactEmail} once verification is complete.
-          </motion.p>
-          <motion.div className="bg-ink/[0.03] border border-rule rounded-xl p-6 text-left"
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
-            <h3 className="text-ink font-semibold mb-4 flex items-center gap-2">
-              <AlertCircle size={16} className="text-[#0E5A47]" /> What happens next?
-            </h3>
-            <ul className="space-y-3 text-sm text-ink/65">
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">1.</span> Our team reviews your business documentation</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">2.</span> We verify your contact person and business registration</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">3.</span> Upon approval, you receive a Verified Employer badge</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">4.</span> Full platform access: post jobs, browse talent, hire</li>
-            </ul>
-          </motion.div>
-        </div>
-      </section>
-    );
+    return <StatusView status="pending" organizationName={form.companyName} />;
   }
 
   return (
@@ -621,11 +444,8 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
                 <div className="bg-[#A8541F]/5 border border-[#A8541F]/20 rounded-xl p-4 flex items-start gap-3">
                   <ShieldCheck size={18} className="text-[#8A4316] shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-ink text-sm font-medium">Verification Required</p>
-                    <p className="text-ink/65 text-xs mt-1">
-                      Your contact person will receive an email to verify their identity.
-                      Your business registration will also be reviewed by our team before approval.
-                    </p>
+                    <p className="text-ink text-sm font-medium">{t('employers.step2.title')}</p>
+                    <p className="text-ink/65 text-xs mt-1">{t('employers.step2.body')}</p>
                   </div>
                 </div>
 
@@ -657,78 +477,37 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
 
 // ─── Status View (after registration) ──────────────────
 function StatusView({ status, organizationName }: { status: 'pending' | 'verified' | 'rejected'; organizationName: string }) {
-  const statusConfig = {
-    pending: {
-      icon: Clock, color: '#0E5A47', bg: '#0E5A47', title: 'Verification in Progress',
-      desc: 'Your application is being reviewed by our team. This typically takes 1-2 business days.',
-      badge: 'Pending Verification',
-    },
-    verified: {
-      icon: BadgeCheck, color: '#A8541F', bg: '#A8541F', title: 'Verified Employer',
-      desc: 'Congratulations! Your business has been verified. You now have full access to the platform.',
-      badge: 'Verified',
-    },
-    rejected: {
-      icon: XCircle, color: '#B91C1C', bg: '#ef4444', title: 'Verification Rejected',
-      desc: 'Unfortunately, your application could not be approved. Please review the feedback and reapply.',
-      badge: 'Rejected',
-    },
-  };
-
-  const config = statusConfig[status];
-  const Icon = config.icon;
-
+  const Icon = status === 'verified' ? BadgeCheck : status === 'rejected' ? XCircle : Clock;
+  const iconClass = status === 'verified' ? 'text-malachite' : status === 'rejected' ? 'text-red-700' : 'text-copper-deep';
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-lg mx-auto px-6">
-        <motion.div className="bg-ink/[0.03] border border-rule rounded-2xl p-8 text-center"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <motion.div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
-            style={{ backgroundColor: `${config.color}15` }}
-            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }}>
-            <Icon size={36} style={{ color: config.color }} />
-          </motion.div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-4" style={{ backgroundColor: `${config.color}15`, border: `1px solid ${config.color}30` }}>
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: config.color }} />
-            <span className="text-xs font-medium" style={{ color: config.color }}>{config.badge}</span>
-          </div>
-
-          <h2 className="font-display text-2xl text-ink mb-3">{config.title}</h2>
-          <p className="text-ink font-medium mb-2">{organizationName}</p>
-          <p className="text-ink/65 mb-8">{config.desc}</p>
-
-          {status === 'verified' && (
-            <div className="space-y-3">
-              <Link to="/talent" className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5">
-                Browse Talent <ArrowRight size={16} />
-              </Link>
-              <Link to="/dashboard" className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-                Go to Employer Dashboard
-              </Link>
-            </div>
-          )}
-
-          {status === 'pending' && (
-            <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 text-left">
-              <h3 className="text-ink font-semibold text-sm mb-3 flex items-center gap-2">
-                <Sparkles size={14} className="text-[#8A4316]" /> Verification Checklist
-              </h3>
-              <ul className="space-y-2 text-sm text-ink/65">
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-[#8A4316]" /> Business information submitted</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Business registration review</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Contact person verification</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Final approval</li>
-              </ul>
-            </div>
-          )}
-
-          {status === 'rejected' && (
-            <Link to="/contact" className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-              Contact Support
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="max-w-2xl border-t border-ink pt-8">
+        <p className="label-mono text-ink-muted">{organizationName}</p>
+        <h2 className="mt-4 flex items-start gap-3 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+          <Icon size={32} aria-hidden="true" className={`mt-1 shrink-0 ${iconClass}`} />
+          {t(`employers.status.${status}.title`)}
+        </h2>
+        <p className="mt-4 text-lg leading-relaxed text-ink-muted">{t(`employers.status.${status}.body`)}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {status === 'rejected' ? (
+            <Link to="/contact" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+              {t('employers.status.contact')}
+            </Link>
+          ) : (
+            <Link to="/employer/jobs" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+              {t('employers.status.jobs')}
+              <ArrowRight size={18} aria-hidden="true" />
             </Link>
           )}
-        </motion.div>
+          {status === 'verified' && (
+            <Link
+              to="/talent"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
+            >
+              {t('employers.status.talent')}
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );

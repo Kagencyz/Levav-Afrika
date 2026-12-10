@@ -270,7 +270,9 @@ html.lenis body {
   /* ── Copper material (PDR-0019 sheen) ─────────────────────────────────────
      One material, used only where a person can press: copper buttons and
      links. Lit from above (lighter top edge, darker base), a fine bevel, a
-     short contact shadow, and a single highlight that crosses once on hover or
+     1–2 px contact shadow that stays inside the button's footprint (the
+     earlier 14 px copper drop shadow read as the control floating off the
+     page, 2026-12-10), and a single highlight that crosses once on hover or
      keyboard focus. White text stays at or above 4.77:1 at every stop. No
      glows, no idle animation; the sweep is removed under reduced motion. */
   .btn-copper,
@@ -286,8 +288,7 @@ html.lenis body {
     box-shadow:
       inset 0 1px 0 rgba(255, 226, 200, 0.38),
       inset 0 -1px 0 rgba(58, 24, 6, 0.28),
-      0 1px 2px rgba(20, 18, 15, 0.16),
-      0 6px 14px -6px rgba(138, 67, 22, 0.55);
+      0 1px 1.5px rgba(20, 18, 15, 0.18);
     transition: background-image 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
   }
 
