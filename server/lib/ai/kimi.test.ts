@@ -63,6 +63,16 @@ describe('redactContact', () => {
     expect(redactContact(text)).toBe(text);
   });
 
+  it('removes two numbers written with a slash between them', () => {
+    expect(redactContact('Phone: 0977123456/0966123456')).toBe('Phone: [phone removed]/[phone removed]');
+    expect(redactContact('Cell 0977 123 456 / 0211 252 525')).toBe('Cell [phone removed] / [phone removed]');
+  });
+
+  it.each(['Managed 900 000 000 kwacha', 'Budget K 970 000 000', 'Account 712 345 678'])(
+    'keeps a bare nine-digit figure that is not introduced as a phone number: "%s"',
+    (text) => expect(redactContact(text)).toBe(text),
+  );
+
   it('separates a phone number from a year written next to it', () => {
     expect(redactContact('2019 0977123456')).toBe('2019 [phone removed]');
   });

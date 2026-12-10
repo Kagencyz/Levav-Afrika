@@ -89,9 +89,9 @@ interface CompletionResponse {
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 // Zambian mobile numbers in any common layout: 0977 123 456, 097 712 3456,
 // (097) 712-3456, 977 123 456, +260 977 123 456, (+260) 977-123-456.
-const ZM_MOBILE = /(?<![\d/])(?:\(?\+?260\)?[\s.-]*)?\(?0?[79]\d{1,2}\)?(?:[\s.-]*\d){6,7}(?![\d/])/g;
+const ZM_MOBILE = /(?<!\d)(?:\(?\+?260\)?[\s.-]*)?\(?0?[79]\d{1,2}\)?(?:[\s.-]*\d){6,7}(?!\d)/g;
 // Fixed lines: 0211 123456, +260 211 123 456 (area codes 21x).
-const ZM_FIXED = /(?<![\d/])(?:\(?\+?260\)?[\s.-]*)?\(?0?21\d\)?(?:[\s.-]*\d){6}(?![\d/])/g;
+const ZM_FIXED = /(?<!\d)(?:\(?\+?260\)?[\s.-]*)?\(?0?21\d\)?(?:[\s.-]*\d){6}(?!\d)/g;
 // Any other international number written with a leading +.
 const INTERNATIONAL = /\+\d(?:[\s().-]*\d){8,14}(?!\d)/g;
 // Zambian NRC numbers: 123456/78/1.
@@ -99,6 +99,20 @@ const NRC = /\b\d{6}\/\d{2}\/\d\b/g;
 
 const digitsOf = (match: string) => match.replace(/\D/g, '');
 const nationalPart = (digits: string) => digits.replace(/^260/, '').replace(/^0/, '');
+/** Words that introduce a phone number on a CV. */
+const PHONE_CUE = /(?:phone|tel|cell|mobile|mob|whats\s?app|contact|call|reach)\b[^\n\d]{0,20}$/i;
+
+/**
+ * A match is a phone number when its digits form a valid Zambian number. A
+ * bare nine digits with no 0, 260 or + in front (977 123 456) is also how
+ * amounts and account numbers look, so it counts only after a phone cue.
+ */
+function isPhone(match: string, national: RegExp, whole: string, offset: number) {
+  const digits = digitsOf(match);
+  if (!national.test(nationalPart(digits))) return false;
+  const marked = /^\(?\+|^\(?0|^\(?260/.test(match.trim()) || digits.length !== 9;
+  return marked || PHONE_CUE.test(whole.slice(Math.max(0, offset - 40), offset));
+}
 
 /**
  * Remove email addresses, phone numbers and NRC numbers before text leaves
@@ -110,8 +124,8 @@ export function redactContact(text: string): string {
   return text
     .replace(EMAIL, '[email removed]')
     .replace(NRC, '[ID removed]')
-    .replace(ZM_MOBILE, (m) => (/^[79]\d{8}$/.test(nationalPart(digitsOf(m))) ? '[phone removed]' : m))
-    .replace(ZM_FIXED, (m) => (/^21\d{7}$/.test(nationalPart(digitsOf(m))) ? '[phone removed]' : m))
+    .replace(ZM_MOBILE, (m, offset: number, whole: string) => (isPhone(m, /^[79]\d{8}$/, whole, offset) ? '[phone removed]' : m))
+    .replace(ZM_FIXED, (m, offset: number, whole: string) => (isPhone(m, /^21\d{7}$/, whole, offset) ? '[phone removed]' : m))
     .replace(INTERNATIONAL, (m) => (digitsOf(m).length >= 10 ? '[phone removed]' : m));
 }
 

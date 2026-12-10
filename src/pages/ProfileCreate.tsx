@@ -196,11 +196,13 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
       town: f.town.trim() ? f.town : d.town ?? '',
       seniority: f.seniority || d.seniority || '',
       skills: f.skills.length ? f.skills : d.skills.slice(0, 30),
-      // English is the form's default, not something the member chose.
-      languages: f.languages.length > 1 || (f.languages.length === 1 && f.languages[0] !== 'English') || !d.languages.length ? f.languages : d.languages,
+      // Before the first save the form's English is a default, not a choice; after it, it is the member's.
+      languages: d.languages.length && (profile ? !profile.languages?.length : f.languages.length <= 1 && f.languages[0] === 'English')
+        ? d.languages
+        : f.languages,
     }));
     setAppliedNonce(suggestion.nonce);
-  }, [suggestion, appliedNonce]);
+  }, [suggestion, appliedNonce, profile]);
   const save = trpc.talent.saveOwnProfile.useMutation({ onSuccess: () => utils.talent.getOwnProfile.invalidate() });
   const set = <K extends keyof Basics>(key: K, value: Basics[K]) => {
     if (save.isSuccess) save.reset();
