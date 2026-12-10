@@ -1,34 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { StableInput, StableTextarea, StableSelect } from '@/components/StableInputs';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Building2,
   ShieldCheck,
-  Users,
-  BarChart3,
   ArrowRight,
-  CheckCircle2,
   Clock,
-  AlertCircle,
-  Sparkles,
-  TrendingUp,
-  Zap,
-  Globe,
-  MapPin,
-  Phone,
-  Mail,
-  User,
-  Briefcase,
   ChevronRight,
   ChevronLeft,
-  Upload,
   BadgeCheck,
   XCircle,
-  LineChart,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { trpc } from '@/providers/trpc';
+import { t, type CopyKey } from '@/copy';
+import { CONTACT_EMAIL } from '@/lib/contact';
+import { FREE_HIRES } from '@api/lib/jobsCatalog';
 
 // ─── Industry & Size Options ───────────────────────────
 const INDUSTRIES = [
@@ -47,25 +33,10 @@ const COUNTRIES = [
   'Rwanda', 'Uganda', 'Tanzania', 'Senegal', 'Egypt', 'Tunisia', 'Zimbabwe',
 ];
 
-// ─── Animation Variants ────────────────────────────────
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.1, duration: 0.7, ease: [0.19, 1, 0.22, 1] },
-  }),
-};
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
-};
-
-// ─── Input Classes ─────────────────────────────────────
-const inputClass = 'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
-const selectClass = 'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
-const labelClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
-const requiredMark = <span className="text-[#8A4316]"> *</span>;
+// ─── Form styles ───────────────────────────────────────
+const inputClass = 'w-full min-h-12 rounded-xl border border-rule bg-white px-4 py-3 text-base text-ink placeholder:text-ink/65 focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/25';
+const labelClass = 'mb-2 block text-sm font-medium text-ink';
+const errorClass = 'mt-1.5 text-sm text-red-800';
 
 // ─── Types ─────────────────────────────────────────────
 interface EmployerForm {
@@ -86,41 +57,20 @@ interface EmployerForm {
 
 const INITIAL_FORM: EmployerForm = {
   companyName: '', registrationNumber: '', industry: '', companySize: '',
-  website: '', description: '', businessAddress: '', city: '', country: '',
+  website: '', description: '', businessAddress: '', city: '', country: 'Zambia',
   contactName: '', contactTitle: '', contactEmail: '', contactPhone: '',
 };
 
-// ─── Mock Verified Employers ───────────────────────────
-const VERIFIED_EMPLOYERS = [
-  {
-    name: 'BongoHive', industry: 'Technology & Innovation', location: 'Lusaka, Zambia',
-    size: '50-200 employees', logo: 'B', verified: true,
-  },
-  {
-    name: 'MPharma', industry: 'Healthcare', location: 'Accra, Ghana',
-    size: '200-500 employees', logo: 'M', verified: true,
-  },
-  {
-    name: 'Flutterwave', industry: 'Financial Technology', location: 'Lagos, Nigeria',
-    size: '500-1000 employees', logo: 'F', verified: true,
-  },
-  {
-    name: 'Andela', industry: 'Technology', location: 'Nairobi, Kenya',
-    size: '1000+ employees', logo: 'A', verified: true,
-  },
-  {
-    name: 'Wave', industry: 'Financial Technology', location: 'Dakar, Senegal',
-    size: '200-500 employees', logo: 'W', verified: true,
-  },
-  {
-    name: 'Paystack', industry: 'Financial Technology', location: 'Lagos, Nigeria',
-    size: '200-500 employees', logo: 'P', verified: true,
-  },
-];
 
 // ════════════════════════════════════════════════════════
 // MAIN COMPONENT
+// Marketing copy states only what Levav does today (PDR-0025). The earlier
+// list of "verified employers" named real companies that were never on
+// Levav, and promised WRI scores, AI matching and a verification timeline;
+// all of it was removed.
 // ════════════════════════════════════════════════════════
+const shell = 'mx-auto w-full max-w-[1400px] px-5 sm:px-8';
+
 export default function Employers() {
   const { isAuthenticated } = useAuth();
   const organizations = trpc.organization.listMine.useQuery(undefined, {
@@ -134,12 +84,11 @@ export default function Employers() {
   return (
     <div className="relative">
       <Hero />
-      <VerifiedEmployers />
-      <Features />
+      <Offer />
       <HowItWorks />
       {isAuthenticated ? (
         organizations.isLoading ? (
-          <section className="py-24 bg-paper text-center text-ink/65">Loading your organization…</section>
+          <section className={`${shell} py-20 text-ink-muted`} role="status">{t('employers.loading')}</section>
         ) : organization && registrationStatus ? (
           <StatusView status={registrationStatus} organizationName={organization.name} />
         ) : (
@@ -152,227 +101,132 @@ export default function Employers() {
   );
 }
 
-// ─── Hero Section ──────────────────────────────────────
 function Hero() {
   return (
-    <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-paper pt-24 pb-12">
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #0E5A47 0%, transparent 70%)" }} />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-[0.04]"
-        style={{ background: "radial-gradient(circle, #A8541F 0%, transparent 70%)" }} />
-
-      <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
-        <motion.div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0E5A47]/10 border border-[#0E5A47]/20 mb-8"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <ShieldCheck className="w-4 h-4 text-[#0E5A47]" />
-          <span className="text-[#0E5A47] text-sm font-medium">Verified Business Partners</span>
-        </motion.div>
-
-        <motion.h1 className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink leading-[1.05] mb-6"
-          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1 }}>
-          Hire <span className="text-[#8A4316]">Verified</span>{" "}
-          African Talent
-        </motion.h1>
-
-        <motion.p className="text-ink/65 text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.25 }}>
-          Every employer on Levav&trade; is verified. Every business is validated.
-          Hire with complete confidence.
-        </motion.p>
-
-        <motion.div className="flex flex-wrap items-center justify-center gap-6 text-sm text-ink/65"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Business Verified</span>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Contact Verified</span>
-          <span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-[#8A4316]" /> Identity Confirmed</span>
-        </motion.div>
-
-        {/* Market Intelligence CTA */}
-        <motion.div
-          className="mt-10"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65, duration: 0.6 }}
+    <section className={`${shell} pb-12 pt-14 sm:pt-20`}>
+      <p className="label-mono text-copper-deep">{t('employers.eyebrow')}</p>
+      <h1 className="mt-5 max-w-5xl font-display text-[clamp(2.5rem,9vw,7rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-balance">
+        {t('employers.title')}
+      </h1>
+      <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('employers.body')}</p>
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <Link to="/employer/jobs" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+          {t('landing.cta.employer')}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+        <Link
+          to="/talent"
+          className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
         >
-          <Link
-            to="/market-intel"
-            className="inline-flex items-center gap-3 px-6 py-3.5 bg-ink/[0.03] border border-rule rounded-2xl hover:border-[#A8541F]/30 hover:bg-ink/[0.06] transition-all group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-              <LineChart className="w-5 h-5 text-[#8A4316]" />
-            </div>
-            <div className="text-left">
-              <p className="text-ink text-sm font-semibold group-hover:text-[#8A4316] transition-colors">
-                Market Intelligence
-              </p>
-              <p className="text-ink/65 text-xs">
-                Salary benchmarks, demand trends &amp; cost calculator
-              </p>
-            </div>
-            <ArrowRight size={16} className="text-ink/65 group-hover:text-[#8A4316] group-hover:translate-x-1 transition-all ml-2" />
-          </Link>
-        </motion.div>
+          {t('nav.browseTalent')}
+        </Link>
       </div>
     </section>
   );
 }
 
-// ─── Verified Employers Showcase ───────────────────────
-function VerifiedEmployers() {
-  return (
-    <section className="py-16 bg-[#FFFFFF] border-y border-rule">
-      <div className="max-w-6xl mx-auto px-6">
-        <motion.div className="text-center mb-10"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#8A4316] text-xs font-medium tracking-widest uppercase">Trusted Partners</span>
-          <h2 className="font-display text-2xl text-ink mt-2">Verified Employers on Levav&trade;</h2>
-        </motion.div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {VERIFIED_EMPLOYERS.map((emp, i) => (
-            <motion.div key={emp.name}
-              className="bg-ink/[0.03] border border-rule rounded-xl p-5 hover:border-rule transition-all group"
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-              <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[#A8541F]/10 flex items-center justify-center text-lg font-bold text-[#8A4316] shrink-0">
-                  {emp.logo}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-ink font-semibold text-sm truncate">{emp.name}</h3>
-                    <BadgeCheck size={16} className="text-[#8A4316] shrink-0" />
-                  </div>
-                  <p className="text-ink/65 text-xs mt-0.5">{emp.industry}</p>
-                  <div className="flex items-center gap-3 mt-2 text-ink/65 text-xs">
-                    <span className="flex items-center gap-1"><MapPin size={10} /> {emp.location}</span>
-                    <span className="flex items-center gap-1"><Users size={10} /> {emp.size}</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Features ──────────────────────────────────────────
-function Features() {
-  const features = [
-    { icon: ShieldCheck, title: 'Verified Employers Only', desc: 'Every business undergoes rigorous verification before accessing the platform.', color: '#A8541F' },
-    { icon: BarChart3, title: 'WRI Talent Scores', desc: 'Access Workforce Readiness Index scores for data-driven hiring decisions.', color: '#0E5A47' },
-    { icon: Users, title: 'Verified Talent Pool', desc: 'Browse talent that has been through Levav 28 training and verification.', color: '#A8541F' },
-    { icon: Zap, title: 'Smart Matching', desc: 'AI-powered matching connects you with the right talent based on your needs.', color: '#0E5A47' },
+function Offer() {
+  const points = [
+    { title: t('employers.post.title'), body: t('employers.post.body') },
+    { title: t('employers.applicants.title'), body: t('employers.applicants.body') },
+    { title: t('employers.search.title'), body: t('employers.search.body') },
+    { title: t('employers.hires.title'), body: t('employers.hires.body', { free: FREE_HIRES }) },
   ];
-
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-6xl mx-auto px-6">
-        <motion.div className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#0E5A47] text-sm font-medium tracking-wider uppercase mb-4 block">Why Levav for Employers</span>
-          <h2 className="font-display text-4xl sm:text-5xl text-ink mb-4">Built for Serious Hiring</h2>
-          <p className="text-ink/65 text-lg max-w-2xl mx-auto">
-            Our verification process ensures only legitimate businesses access our talent pool.
-          </p>
-        </motion.div>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          {features.map((f, i) => (
-            <motion.div key={f.title}
-              className="bg-ink/[0.03] border border-rule rounded-2xl p-8 hover:border-rule transition-all"
-              initial={{ opacity: 0, scale: 0.92 }} whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-6" style={{ backgroundColor: `${f.color}15` }}>
-                <f.icon className="w-7 h-7" style={{ color: f.color }} />
-              </div>
-              <h3 className="text-ink text-xl font-semibold mb-3">{f.title}</h3>
-              <p className="text-ink/65 text-[15px] leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
+    <section className={`${shell} pb-16 sm:pb-24`}>
+      <ul className="grid border-b border-rule md:grid-cols-2 md:gap-x-12">
+        {points.map((point, index) => (
+          <li key={point.title} className="border-t border-rule py-7">
+            <p className="label-mono text-ink-muted">{String(index + 1).padStart(2, '0')}</p>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl">{point.title}</h2>
+            <p className="mt-3 max-w-md text-base leading-relaxed text-ink-muted">{point.body}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-// ─── How It Works ──────────────────────────────────────
 function HowItWorks() {
   const steps = [
-    { icon: Building2, title: 'Register Your Business', desc: 'Submit your company details, contact information, and business registration documents.' },
-    { icon: Clock, title: 'Verification Review', desc: 'Our team reviews your application within 1-2 business days to validate your business.' },
-    { icon: ShieldCheck, title: 'Get Verified', desc: 'Once approved, your business receives a verified badge and full platform access.' },
-    { icon: Users, title: 'Start Hiring', desc: 'Browse verified talent, post jobs, and build your dream team with confidence.' },
+    { title: t('employers.step1.title'), body: t('employers.step1.body') },
+    { title: t('employers.step2.title'), body: t('employers.step2.body') },
+    { title: t('employers.step3.title'), body: t('employers.step3.body') },
   ];
-
   return (
-    <section className="py-24 bg-[#FFFFFF]">
-      <div className="max-w-5xl mx-auto px-6">
-        <motion.div className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="text-[#8A4316] text-sm font-medium tracking-wider uppercase mb-4 block">The Process</span>
-          <h2 className="font-display text-4xl sm:text-5xl text-ink mb-4">Four Steps to Verification</h2>
-        </motion.div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((step, i) => (
-            <motion.div key={step.title} className="text-center"
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-              <div className="relative w-16 h-16 rounded-2xl bg-[#A8541F]/10 border border-rule flex items-center justify-center mx-auto mb-5">
-                <step.icon className="w-7 h-7 text-[#8A4316]" />
-                <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#A8541F] text-white text-xs font-bold flex items-center justify-center">
-                  {i + 1}
-                </div>
-              </div>
-              <h3 className="text-ink text-lg font-semibold mb-2">{step.title}</h3>
-              <p className="text-ink/65 text-sm leading-relaxed">{step.desc}</p>
-            </motion.div>
-          ))}
+    <section className="bg-ink py-16 text-paper sm:py-24">
+      <div className={shell}>
+        <div className="border-t border-paper/80 pt-5">
+          <p className="label-mono text-paper/65">{t('employers.steps.label')}</p>
+          <h2 className="mt-6 max-w-3xl font-display text-[clamp(2.25rem,6vw,4.5rem)] font-semibold leading-[0.95] tracking-[-0.04em]">
+            {t('employers.steps.title')}
+          </h2>
         </div>
+        <ol className="mt-12 grid gap-x-10 md:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.title} className="border-t border-paper/15 py-8">
+              <p className="label-mono text-copper-light">{String(index + 1).padStart(2, '0')}</p>
+              <h3 className="mt-3 font-display text-2xl font-medium tracking-[-0.03em]">{step.title}</h3>
+              <p className="mt-3 max-w-sm text-base leading-relaxed text-paper/70">{step.body}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
 }
 
-// ─── CTA for non-authenticated users ───────────────────
 function CTALogin() {
   return (
-    <section className="py-24 bg-paper relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full opacity-[0.06]"
-        style={{ background: "radial-gradient(circle, #A8541F 0%, #0E5A47 50%, transparent 70%)" }} />
-      <div className="relative z-10 max-w-xl mx-auto px-6 text-center">
-        <motion.div className="bg-ink/[0.03] border border-rule rounded-3xl p-10"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <ShieldCheck className="w-12 h-12 text-[#8A4316] mx-auto mb-4" />
-          <h2 className="font-display text-3xl text-ink mb-3">Become a Verified Employer</h2>
-          <p className="text-ink/65 mb-8">
-            Join Africa&apos;s most trusted hiring platform. Register your business and gain access to verified, workforce-ready talent.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/auth?mode=signup&intent=employer" className="btn-lime inline-flex items-center justify-center gap-2 py-3.5">
-              Create Account <ArrowRight size={16} />
-            </Link>
-            <Link to="/auth?intent=employer" className="inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-              Log In
-            </Link>
-          </div>
-          <p className="text-ink/65 text-xs mt-6">
-            Already registered? <Link to="/auth?intent=employer" className="text-[#8A4316] hover:underline">Log in to check verification status</Link>
-          </p>
-        </motion.div>
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="border-t border-ink pt-8">
+        <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[0.95] tracking-[-0.04em]">
+          {t('employers.cta.title')}
+        </h2>
+        <p className="mt-4 max-w-lg text-lg text-ink-muted">{t('employers.cta.body')}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link to="/auth?mode=signup&intent=employer" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+            {t('employers.cta.signup')}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/auth?intent=employer"
+            className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
+          >
+            {t('employers.cta.signin')}
+          </Link>
+        </div>
       </div>
     </section>
   );
 }
 
 // ─── Registration Form ─────────────────────────────────
+type FieldKey = keyof EmployerForm;
+
+function Field({ id, label, optional, error, children }: {
+  id: FieldKey;
+  label: CopyKey;
+  optional?: boolean;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={`org-${id}`} className={labelClass}>
+        {t(label)}
+        {optional && <span className="font-normal text-ink-muted"> ({t('employers.form.optional')})</span>}
+      </label>
+      {children}
+      {error && <p id={`org-${id}-error`} className={errorClass}>{error}</p>}
+    </div>
+  );
+}
+
 function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState<EmployerForm>(INITIAL_FORM);
-  const [errors, setErrors] = useState<Partial<Record<keyof EmployerForm, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitted, setSubmitted] = useState(false);
   const register = trpc.organization.register.useMutation({
     onSuccess: () => {
@@ -381,275 +235,166 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
     },
   });
 
-  const updateField = (field: keyof EmployerForm, value: string) => {
+  const updateField = (field: FieldKey, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => { const n = { ...prev }; delete n[field]; return n; });
+    setErrors((prev) => { const next = { ...prev }; delete next[field]; return next; });
   };
 
-  const validateStep = (s: number): boolean => {
-    const newErrors: Partial<Record<keyof EmployerForm, string>> = {};
-    if (s === 1) {
-      if (!form.companyName.trim()) newErrors.companyName = 'Company name is required';
-      if (!form.industry) newErrors.industry = 'Select an industry';
-      if (!form.companySize) newErrors.companySize = 'Select company size';
-      if (form.website && !/^https?:\/\/.+/.test(form.website)) newErrors.website = 'Enter a valid URL';
+  const validateStep = (which: 1 | 2): boolean => {
+    const next: Partial<Record<FieldKey, string>> = {};
+    if (which === 1) {
+      if (form.companyName.trim().length < 2) next.companyName = t('employers.form.error.name');
+      if (!form.industry) next.industry = t('employers.form.error.industry');
+      if (!form.companySize) next.companySize = t('employers.form.error.size');
+      if (form.website && !/^https?:\/\/.+/.test(form.website)) next.website = t('employers.form.error.website');
+    } else {
+      if (form.contactName.trim().length < 2) next.contactName = t('employers.form.error.contactName');
+      if (!form.contactTitle.trim()) next.contactTitle = t('employers.form.error.contactTitle');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) next.contactEmail = t('employers.form.error.contactEmail');
     }
-    if (s === 2) {
-      if (!form.contactName.trim()) newErrors.contactName = 'Contact name is required';
-      if (!form.contactTitle.trim()) newErrors.contactTitle = 'Contact title is required';
-      if (!form.contactEmail.trim()) newErrors.contactEmail = 'Email is required';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) newErrors.contactEmail = 'Valid email required';
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(next);
+    const first = Object.keys(next)[0];
+    if (first) document.getElementById(`org-${first}`)?.focus();
+    return !first;
   };
 
-  const handleSubmit = () => {
-    if (validateStep(2)) {
-      register.mutate(form);
-    }
-  };
+  const inputProps = (id: FieldKey) => ({
+    id: `org-${id}`,
+    value: form[id],
+    'aria-invalid': errors[id] ? true : undefined,
+    'aria-describedby': errors[id] ? `org-${id}-error` : undefined,
+    className: `${inputClass} ${errors[id] ? 'border-red-700' : ''}`,
+  });
 
   if (submitted) {
-    return (
-      <section className="py-24 bg-paper">
-        <div className="max-w-lg mx-auto px-6 text-center">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }}>
-            <div className="w-20 h-20 rounded-full bg-[#A8541F]/10 flex items-center justify-center mx-auto mb-6">
-              <Clock size={36} className="text-[#8A4316]" />
-            </div>
-          </motion.div>
-          <motion.h2 className="font-display text-3xl text-ink mb-3" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-            Verification Submitted
-          </motion.h2>
-          <motion.p className="text-ink/65 mb-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
-            Thank you for registering <strong className="text-ink">{form.companyName}</strong>.
-          </motion.p>
-          <motion.p className="text-ink/65 mb-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-            Our team will review your application within <strong className="text-[#8A4316]">1-2 business days</strong>. You will receive an email at {form.contactEmail} once verification is complete.
-          </motion.p>
-          <motion.div className="bg-ink/[0.03] border border-rule rounded-xl p-6 text-left"
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
-            <h3 className="text-ink font-semibold mb-4 flex items-center gap-2">
-              <AlertCircle size={16} className="text-[#0E5A47]" /> What happens next?
-            </h3>
-            <ul className="space-y-3 text-sm text-ink/65">
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">1.</span> Our team reviews your business documentation</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">2.</span> We verify your contact person and business registration</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">3.</span> Upon approval, you receive a Verified Employer badge</li>
-              <li className="flex items-start gap-3"><span className="text-[#8A4316] mt-0.5">4.</span> Full platform access: post jobs, browse talent, hire</li>
-            </ul>
-          </motion.div>
-        </div>
-      </section>
-    );
+    return <StatusView status="pending" organizationName={form.companyName} />;
   }
 
+  const submitError = register.error
+    ? register.error.data?.code === 'CONFLICT'
+      ? t('employers.form.error.CONFLICT')
+      : t('employers.form.error.generic')
+    : null;
+
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-[640px] mx-auto px-6">
-        <motion.div className="text-center mb-8"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <ShieldCheck className="w-10 h-10 text-[#8A4316] mx-auto mb-4" />
-          <h2 className="font-display text-3xl text-ink mb-2">Employer Registration</h2>
-          <p className="text-ink/65 text-sm">Complete your business profile for verification</p>
-        </motion.div>
+    <section className={`${shell} py-16 sm:py-24`} aria-labelledby="org-form-title">
+      <div className="max-w-2xl border-t border-ink pt-8">
+        <p className="label-mono text-ink-muted">{t('employers.form.step.of', { step })}</p>
+        <h2 id="org-form-title" className="mt-4 font-display text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
+          {t('employers.form.title')}
+        </h2>
+        <p className="mt-3 text-base text-ink-muted">{t('employers.form.subtitle')}</p>
 
-        {/* Step Indicator */}
-        <div className="flex items-center gap-0 mb-8 max-w-xs mx-auto">
-          <div className="flex-1 flex flex-col items-center gap-2">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-              step >= 1 ? 'bg-[#A8541F] text-white' : 'bg-ink/[0.05] text-ink/65 border border-rule'}`}>
-              {step > 1 ? <CheckCircle2 size={18} /> : '1'}
-            </div>
-            <span className={`text-xs ${step >= 1 ? 'text-ink' : 'text-ink/65'}`}>Business</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-ink/[0.1] mx-2 relative">
-            <motion.div className="absolute inset-y-0 left-0 bg-[#A8541F] rounded-full" animate={{ width: step >= 2 ? '100%' : '0%' }} transition={{ duration: 0.3 }} />
-          </div>
-          <div className="flex-1 flex flex-col items-center gap-2">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-              step >= 2 ? 'bg-[#A8541F] text-white' : 'bg-ink/[0.05] text-ink/65 border border-rule'}`}>
-              {step > 2 ? <CheckCircle2 size={18} /> : '2'}
-            </div>
-            <span className={`text-xs ${step >= 2 ? 'text-ink' : 'text-ink/65'}`}>Contact</span>
-          </div>
-        </div>
-
-        {/* Form Card */}
-        <motion.div className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <AnimatePresence mode="wait">
-            {step === 1 ? (
-              <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-                    <Building2 size={18} className="text-[#8A4316]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-ink font-display">Business Information</h3>
-                    <p className="text-xs text-ink/65">Tell us about your company</p>
-                  </div>
-                </div>
-
-                {/* Company Name */}
+        <form
+          noValidate
+          className="mt-10 space-y-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (step === 1) {
+              if (validateStep(1)) setStep(2);
+            } else if (validateStep(2)) {
+              register.mutate({ ...form, country: form.country || undefined });
+            }
+          }}
+        >
+          {step === 1 ? (
+            <fieldset className="space-y-6">
+              <legend className="mb-2 font-display text-2xl font-medium tracking-[-0.03em]">{t('employers.form.business.title')}</legend>
+              <Field id="companyName" label="employers.form.name" error={errors.companyName}>
+                <StableInput {...inputProps('companyName')} type="text" autoComplete="organization" required
+                  onChange={(e) => updateField('companyName', e.target.value)} />
+              </Field>
+              <Field id="registrationNumber" label="employers.form.regNo" optional>
+                <StableInput {...inputProps('registrationNumber')} type="text" autoComplete="off"
+                  onChange={(e) => updateField('registrationNumber', e.target.value)} />
+              </Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="industry" label="employers.form.industry" error={errors.industry}>
+                  <StableSelect {...inputProps('industry')} required onChange={(e) => updateField('industry', e.target.value)}>
+                    <option value="">{t('employers.form.industry.none')}</option>
+                    {INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
+                  </StableSelect>
+                </Field>
+                <Field id="companySize" label="employers.form.size" error={errors.companySize}>
+                  <StableSelect {...inputProps('companySize')} required onChange={(e) => updateField('companySize', e.target.value)}>
+                    <option value="">{t('employers.form.size.none')}</option>
+                    {COMPANY_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                  </StableSelect>
+                </Field>
+              </div>
+              <Field id="website" label="employers.form.website" optional error={errors.website}>
+                <StableInput {...inputProps('website')} type="url" inputMode="url" autoComplete="url" placeholder="https://"
+                  onChange={(e) => updateField('website', e.target.value)} />
+              </Field>
+              <Field id="description" label="employers.form.description" optional>
+                <StableTextarea {...inputProps('description')} rows={3} className={`${inputClass} resize-y`}
+                  onChange={(e) => updateField('description', e.target.value)} />
+              </Field>
+              <Field id="businessAddress" label="employers.form.address" optional>
+                <StableInput {...inputProps('businessAddress')} type="text" autoComplete="street-address"
+                  onChange={(e) => updateField('businessAddress', e.target.value)} />
+              </Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="city" label="employers.form.city" optional>
+                  <StableInput {...inputProps('city')} type="text" autoComplete="address-level2"
+                    onChange={(e) => updateField('city', e.target.value)} />
+                </Field>
+                <Field id="country" label="employers.form.country" optional>
+                  <StableSelect {...inputProps('country')} onChange={(e) => updateField('country', e.target.value)}>
+                    {COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
+                  </StableSelect>
+                </Field>
+              </div>
+              <button type="submit" className="btn-copper inline-flex w-full items-center justify-center gap-2 px-8 py-3 text-base sm:w-auto">
+                {t('employers.form.next')}
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </fieldset>
+          ) : (
+            <fieldset className="space-y-6">
+              <legend className="mb-2 font-display text-2xl font-medium tracking-[-0.03em]">{t('employers.form.contact.title')}</legend>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="contactName" label="employers.form.contactName" error={errors.contactName}>
+                  <StableInput {...inputProps('contactName')} type="text" autoComplete="name" required
+                    onChange={(e) => updateField('contactName', e.target.value)} />
+                </Field>
+                <Field id="contactTitle" label="employers.form.contactTitle" error={errors.contactTitle}>
+                  <StableInput {...inputProps('contactTitle')} type="text" autoComplete="organization-title" required
+                    onChange={(e) => updateField('contactTitle', e.target.value)} />
+                </Field>
+              </div>
+              <Field id="contactEmail" label="employers.form.contactEmail" error={errors.contactEmail}>
+                <StableInput {...inputProps('contactEmail')} type="email" inputMode="email" autoComplete="email" required
+                  onChange={(e) => updateField('contactEmail', e.target.value)} />
+              </Field>
+              <Field id="contactPhone" label="employers.form.contactPhone" optional>
+                <StableInput {...inputProps('contactPhone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+260"
+                  onChange={(e) => updateField('contactPhone', e.target.value.replace(/[^0-9+\s]/g, '').slice(0, 20))} />
+              </Field>
+              <div className="flex items-start gap-3 rounded-xl border border-rule p-4">
+                <ShieldCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-copper-deep" />
                 <div>
-                  <label className={labelClass}>Company Name{requiredMark}</label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="organization" value={form.companyName} onChange={(e) => updateField('companyName', e.target.value)}
-                    placeholder="e.g. BongoHive" className={`${inputClass} ${errors.companyName ? 'border-red-400/50' : ''}`} />
-                  {errors.companyName && <p className="text-red-800 text-xs mt-1.5">{errors.companyName}</p>}
+                  <p className="text-sm font-medium">{t('employers.step2.title')}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{t('employers.step2.body')}</p>
                 </div>
-
-                {/* Registration Number */}
-                <div>
-                  <label className={labelClass}>Business Registration Number <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="off" value={form.registrationNumber} onChange={(e) => updateField('registrationNumber', e.target.value)}
-                    placeholder="e.g. BP123456789" className={inputClass} />
-                </div>
-
-                {/* Industry + Size */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>Industry{requiredMark}</label>
-                    <StableSelect value={form.industry} onChange={(e) => updateField('industry', e.target.value)}
-                      className={`${selectClass} ${errors.industry ? 'border-red-400/50' : ''}`}>
-                      <option value="" className="bg-[#FFFFFF]">Select industry</option>
-                      {INDUSTRIES.map((ind) => <option key={ind} value={ind} className="bg-[#FFFFFF]">{ind}</option>)}
-                    </StableSelect>
-                    {errors.industry && <p className="text-red-800 text-xs mt-1.5">{errors.industry}</p>}
-                  </div>
-                  <div>
-                    <label className={labelClass}>Company Size{requiredMark}</label>
-                    <StableSelect value={form.companySize} onChange={(e) => updateField('companySize', e.target.value)}
-                      className={`${selectClass} ${errors.companySize ? 'border-red-400/50' : ''}`}>
-                      <option value="" className="bg-[#FFFFFF]">Select size</option>
-                      {COMPANY_SIZES.map((s) => <option key={s} value={s} className="bg-[#FFFFFF]">{s}</option>)}
-                    </StableSelect>
-                    {errors.companySize && <p className="text-red-800 text-xs mt-1.5">{errors.companySize}</p>}
-                  </div>
-                </div>
-
-                {/* Website */}
-                <div>
-                  <label className={labelClass}>Website <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="url" inputMode="url" enterKeyHint="next" autoComplete="url" value={form.website} onChange={(e) => updateField('website', e.target.value)}
-                    placeholder="https://yourcompany.com" className={`${inputClass} ${errors.website ? 'border-red-400/50' : ''}`} />
-                  {errors.website && <p className="text-red-800 text-xs mt-1.5">{errors.website}</p>}
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label className={labelClass}>Company Description <span className="text-ink/65">(optional)</span></label>
-                  <StableTextarea inputMode="text" enterKeyHint="next" autoComplete="off" value={form.description} onChange={(e) => updateField('description', e.target.value)}
-                    placeholder="Brief description of your company..." rows={3} className={`${inputClass} resize-none`} />
-                </div>
-
-                {/* Address */}
-                <div>
-                  <label className={labelClass}>Business Address <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="street-address" value={form.businessAddress} onChange={(e) => updateField('businessAddress', e.target.value)}
-                    placeholder="Street address" className={inputClass} />
-                </div>
-
-                {/* City + Country */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>City</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="address-level2" value={form.city} onChange={(e) => updateField('city', e.target.value)}
-                      placeholder="Lusaka" className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Country</label>
-                    <StableSelect value={form.country} onChange={(e) => updateField('country', e.target.value)} className={selectClass}>
-                      <option value="" className="bg-[#FFFFFF]">Select country</option>
-                      {COUNTRIES.map((c) => <option key={c} value={c} className="bg-[#FFFFFF]">{c}</option>)}
-                    </StableSelect>
-                  </div>
-                </div>
-
-                <motion.button onClick={() => { if (validateStep(1)) setStep(2); }}
-                  className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 mt-4"
-                  whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  Next: Contact Person <ChevronRight size={18} />
-                </motion.button>
-              </motion.div>
-            ) : (
-              <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/10 flex items-center justify-center">
-                    <User size={18} className="text-[#0E5A47]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-ink font-display">Contact Person</h3>
-                    <p className="text-xs text-ink/65">Who we&apos;ll verify and communicate with</p>
-                  </div>
-                </div>
-
-                {/* Contact Name + Title */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>Full Name{requiredMark}</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="name" value={form.contactName} onChange={(e) => updateField('contactName', e.target.value)}
-                      placeholder="John Doe" className={`${inputClass} ${errors.contactName ? 'border-red-400/50' : ''}`} />
-                    {errors.contactName && <p className="text-red-800 text-xs mt-1.5">{errors.contactName}</p>}
-                  </div>
-                  <div>
-                    <label className={labelClass}>Job Title{requiredMark}</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="organization-title" value={form.contactTitle} onChange={(e) => updateField('contactTitle', e.target.value)}
-                      placeholder="HR Director" className={`${inputClass} ${errors.contactTitle ? 'border-red-400/50' : ''}`} />
-                    {errors.contactTitle && <p className="text-red-800 text-xs mt-1.5">{errors.contactTitle}</p>}
-                  </div>
-                </div>
-
-                {/* Contact Email */}
-                <div>
-                  <label className={labelClass}>Work Email{requiredMark}</label>
-                  <StableInput type="email" inputMode="email" enterKeyHint="next" autoComplete="email" value={form.contactEmail} onChange={(e) => updateField('contactEmail', e.target.value)}
-                    placeholder="john@company.com" className={`${inputClass} ${errors.contactEmail ? 'border-red-400/50' : ''}`} />
-                  {errors.contactEmail && <p className="text-red-800 text-xs mt-1.5">{errors.contactEmail}</p>}
-                  <p className="text-ink/65 text-xs mt-1.5">We&apos;ll send verification instructions to this email</p>
-                </div>
-
-                {/* Contact Phone */}
-                <div>
-                  <label className={labelClass}>Phone Number <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="tel" inputMode="tel" enterKeyHint="done" autoComplete="tel" value={form.contactPhone} onChange={(e) => updateField('contactPhone', e.target.value.replace(/[^0-9\s]/g, '').slice(0, 12))}
-                    placeholder="+260 97X XXX XXX" className={inputClass} />
-                </div>
-
-                {/* Verification Notice */}
-                <div className="bg-[#A8541F]/5 border border-[#A8541F]/20 rounded-xl p-4 flex items-start gap-3">
-                  <ShieldCheck size={18} className="text-[#8A4316] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-ink text-sm font-medium">Verification Required</p>
-                    <p className="text-ink/65 text-xs mt-1">
-                      Your contact person will receive an email to verify their identity.
-                      Your business registration will also be reviewed by our team before approval.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-3 pt-2">
-                  {register.error && (
-                    <p role="alert" className="text-red-800 text-sm text-center">
-                      {register.error.message}
-                    </p>
-                  )}
-                  <motion.button onClick={handleSubmit} disabled={register.isPending}
-                    className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 disabled:opacity-50"
-                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <ShieldCheck size={18} /> {register.isPending ? 'Submitting…' : 'Submit for Verification'}
-                  </motion.button>
-                  <motion.button onClick={() => setStep(1)}
-                    className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
-                    whileHover={{ x: -3 }} whileTap={{ scale: 0.98 }}>
-                    <ChevronLeft size={16} /> Back to Business Info
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+              </div>
+              {submitError && <p role="alert" className="text-sm text-red-800">{submitError}</p>}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-ink/25 px-6 text-base font-medium hover:bg-ink/5"
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                  {t('employers.form.back')}
+                </button>
+                <button type="submit" disabled={register.isPending} className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base disabled:opacity-60">
+                  {register.isPending ? t('employers.form.submitting') : t('employers.form.submit')}
+                </button>
+              </div>
+            </fieldset>
+          )}
+        </form>
       </div>
     </section>
   );
@@ -657,78 +402,41 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
 
 // ─── Status View (after registration) ──────────────────
 function StatusView({ status, organizationName }: { status: 'pending' | 'verified' | 'rejected'; organizationName: string }) {
-  const statusConfig = {
-    pending: {
-      icon: Clock, color: '#0E5A47', bg: '#0E5A47', title: 'Verification in Progress',
-      desc: 'Your application is being reviewed by our team. This typically takes 1-2 business days.',
-      badge: 'Pending Verification',
-    },
-    verified: {
-      icon: BadgeCheck, color: '#A8541F', bg: '#A8541F', title: 'Verified Employer',
-      desc: 'Congratulations! Your business has been verified. You now have full access to the platform.',
-      badge: 'Verified',
-    },
-    rejected: {
-      icon: XCircle, color: '#B91C1C', bg: '#ef4444', title: 'Verification Rejected',
-      desc: 'Unfortunately, your application could not be approved. Please review the feedback and reapply.',
-      badge: 'Rejected',
-    },
-  };
-
-  const config = statusConfig[status];
-  const Icon = config.icon;
-
+  const Icon = status === 'verified' ? BadgeCheck : status === 'rejected' ? XCircle : Clock;
+  const iconClass = status === 'verified' ? 'text-malachite' : status === 'rejected' ? 'text-red-700' : 'text-copper-deep';
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-lg mx-auto px-6">
-        <motion.div className="bg-ink/[0.03] border border-rule rounded-2xl p-8 text-center"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <motion.div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
-            style={{ backgroundColor: `${config.color}15` }}
-            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }}>
-            <Icon size={36} style={{ color: config.color }} />
-          </motion.div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-4" style={{ backgroundColor: `${config.color}15`, border: `1px solid ${config.color}30` }}>
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: config.color }} />
-            <span className="text-xs font-medium" style={{ color: config.color }}>{config.badge}</span>
-          </div>
-
-          <h2 className="font-display text-2xl text-ink mb-3">{config.title}</h2>
-          <p className="text-ink font-medium mb-2">{organizationName}</p>
-          <p className="text-ink/65 mb-8">{config.desc}</p>
-
-          {status === 'verified' && (
-            <div className="space-y-3">
-              <Link to="/talent" className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5">
-                Browse Talent <ArrowRight size={16} />
-              </Link>
-              <Link to="/dashboard" className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-                Go to Employer Dashboard
-              </Link>
-            </div>
-          )}
-
-          {status === 'pending' && (
-            <div className="bg-ink/[0.03] border border-rule rounded-xl p-4 text-left">
-              <h3 className="text-ink font-semibold text-sm mb-3 flex items-center gap-2">
-                <Sparkles size={14} className="text-[#8A4316]" /> Verification Checklist
-              </h3>
-              <ul className="space-y-2 text-sm text-ink/65">
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-[#8A4316]" /> Business information submitted</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Business registration review</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Contact person verification</li>
-                <li className="flex items-center gap-2"><Clock size={14} className="text-[#0E5A47]" /> Final approval</li>
-              </ul>
-            </div>
-          )}
-
-          {status === 'rejected' && (
-            <Link to="/contact" className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full border border-ink/[0.2] text-ink hover:bg-ink/5 transition-all">
-              Contact Support
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="max-w-2xl border-t border-ink pt-8">
+        <p className="label-mono text-ink-muted">{organizationName}</p>
+        <h2 className="mt-4 flex items-start gap-3 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+          <Icon size={32} aria-hidden="true" className={`mt-1 shrink-0 ${iconClass}`} />
+          {t(`employers.status.${status}.title`)}
+        </h2>
+        <p className="mt-4 text-lg leading-relaxed text-ink-muted">
+          {status === 'rejected' && !CONTACT_EMAIL ? t('employers.status.rejected.bodyNoContact') : t(`employers.status.${status}.body`)}
+        </p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {status === 'rejected' ? (
+            CONTACT_EMAIL && (
+              <a href={`mailto:${CONTACT_EMAIL}`} className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+                {t('employers.status.contact')}
+              </a>
+            )
+          ) : (
+            <Link to="/employer/jobs" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+              {t('employers.status.jobs')}
+              <ArrowRight size={18} aria-hidden="true" />
             </Link>
           )}
-        </motion.div>
+          {status === 'verified' && (
+            <Link
+              to="/talent"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/25 px-8 text-base font-medium transition-colors hover:bg-ink/5"
+            >
+              {t('employers.status.talent')}
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );

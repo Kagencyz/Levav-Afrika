@@ -8,6 +8,8 @@ import {
   type GoalSlug,
 } from './onboardingRouting';
 import { GOAL_SLUGS, STATUS_SLUGS } from '../../server/routes/onboarding';
+import { RETIRED_ROUTES } from './retiredRoutes';
+import { OFFERED_GOALS } from './onboardingRouting';
 
 describe('slug sync with server', () => {
   it('frontend goal slugs match the server enum exactly', () => {
@@ -34,16 +36,24 @@ describe('destination routing', () => {
     for (const goal of SIGNUP_GOALS) {
       const dest = destinationForGoals([goal.slug]);
       expect(dest, `destination for ${goal.slug}`).toMatch(/^\//);
+      // Never a retired prototype route (PDR-0025).
+      expect(RETIRED_ROUTES.map(([from]) => from), `destination for ${goal.slug}`).not.toContain(dest);
     }
   });
 
   it('routes by the primary (first) goal, ignoring later ones', () => {
-    expect(destinationForGoals(['develop', 'hire'])).toBe('/levav28');
+    expect(destinationForGoals(['develop', 'hire'])).toBe('/wri');
     expect(destinationForGoals(['hire', 'develop'])).toBe('/employers');
   });
 
   it('falls back to dashboard with no goals', () => {
     expect(destinationForGoals([] as GoalSlug[])).toBe('/dashboard');
+  });
+});
+
+describe('offered goals (PDR-0025)', () => {
+  it('offers only goals whose destination is built', () => {
+    expect(OFFERED_GOALS.map((goal) => goal.slug)).toEqual(['find-job', 'develop', 'hire']);
   });
 });
 

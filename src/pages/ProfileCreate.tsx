@@ -515,8 +515,15 @@ function RequestsSection() {
   const requests = trpc.talent.incomingContactRequests.useQuery();
   const respond = trpc.talent.respondToContactRequest.useMutation({ onSuccess: () => utils.talent.incomingContactRequests.invalidate() });
 
+  // Links to /profile/create#requests (dashboard, footer, menu) land here once it renders.
+  useEffect(() => {
+    if (window.location.hash === '#requests') {
+      document.getElementById('requests')?.scrollIntoView({ block: 'start' });
+    }
+  }, [requests.isSuccess]);
+
   return (
-    <section aria-labelledby="req-title" className="space-y-4">
+    <section id="requests" aria-labelledby="req-title" className="scroll-mt-24 space-y-4">
       <h2 id="req-title" className={sectionTitle}>{t('talent.edit.section.requests')}</h2>
       {respond.isError && <p role="alert" className={alert}>{errorMessage(respond.error)}</p>}
       {requests.data?.length === 0 && <p className="text-sm text-ink/65">{t('talent.requests.empty')}</p>}

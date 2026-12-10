@@ -19,6 +19,14 @@ export const SIGNUP_GOALS = [
 
 export type GoalSlug = (typeof SIGNUP_GOALS)[number]['slug'];
 
+/**
+ * Goals offered at sign-up today (PDR-0025). QuickWork, contribution,
+ * learning and the community feed are not built, so they are not offered; their slugs stay valid so
+ * goals saved earlier still load.
+ */
+const LIVE_GOALS: readonly GoalSlug[] = ['find-job', 'develop', 'hire'];
+export const OFFERED_GOALS = LIVE_GOALS.map((slug) => SIGNUP_GOALS.find((goal) => goal.slug === slug)!);
+
 export const PERSONAL_STATUSES = [
   { slug: 'employed', label: t('situation.employed') },
   { slug: 'unemployed', label: t('situation.not_working') },
@@ -34,20 +42,19 @@ export const PERSONAL_STATUSES = [
 export type StatusSlug = (typeof PERSONAL_STATUSES)[number]['slug'];
 
 /**
- * First destination per primary goal (brief §3.3). Some target experiences
- * (employer setup, QuickWork client setup, organisation setup) don't exist
- * yet — those goals route to the closest existing page and will be upgraded
- * when their workspaces ship (brief §16 items 7 and 9).
+ * First destination per primary goal (brief §3.3). Every destination is a
+ * working page (PDR-0025). Goals whose own workspace is not built yet go to
+ * the closest working page; the goal itself is still recorded on the account.
  */
 const GOAL_DESTINATIONS: Record<GoalSlug, string> = {
-  develop: '/levav28',
-  'find-job': '/onboarding',
-  'find-quickwork': '/quickwork',
+  develop: '/wri',
+  'find-job': '/opportunities',
+  'find-quickwork': '/opportunities',
   hire: '/employers',
-  'post-quickwork': '/quickwork',
-  'find-volunteer': '/impact',
-  'post-volunteer': '/impact',
-  learn: '/learn',
+  'post-quickwork': '/employer/jobs',
+  'find-volunteer': '/dashboard',
+  'post-volunteer': '/dashboard',
+  learn: '/dashboard',
   community: '/dashboard',
 };
 

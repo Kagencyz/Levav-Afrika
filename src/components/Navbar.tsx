@@ -2,10 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, LayoutDashboard, Sparkles, ShieldCheck, LogOut, Bookmark, Briefcase } from 'lucide-react';
-import { t } from '@/copy';
+import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase } from 'lucide-react';
+import { t, type CopyKey } from '@/copy';
 import { useAuth } from '@/hooks/useAuth';
-import NotificationBell from './NotificationBell';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,28 +14,26 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * Nav is grouped by audience rather than a flat feature list — 8 top-level
- * links collapsed to 4 (Home, For Talent, For Employers, About). Role-only
- * items (Content Studio, Admin) moved out of the shared public nav into the
- * signed-in user's account menu, since they're irrelevant to everyone else.
- * Nothing was removed — every destination below is still one click away,
- * just grouped by who it's for.
+ * Grouped by audience. Every destination is a working page (PDR-0025): the
+ * prototype surfaces (Feed, QuickWork, Learn, Impact, Levav 28) are not linked
+ * until they are built, and the notification bell, which only ever showed
+ * sample notifications, was removed rather than presented as working.
  */
-const talentLinks = [
-  { label: 'Feed', path: '/feed' },
-  { label: 'Opportunities', path: '/opportunities' },
-  { label: 'QuickWork™', path: '/quickwork' },
-  { label: 'Learn', path: '/learn' },
-  { label: 'Levav Impact™', path: '/impact' },
+const talentLinks: { label: CopyKey; path: string }[] = [
+  { label: 'nav.findJobs', path: '/opportunities' },
+  { label: 'nav.beFound', path: '/profile/create' },
+  { label: 'nav.cvBuilder', path: '/cv' },
+  { label: 'wri.entry', path: '/wri' },
 ];
 
-const employerLinks = [
-  { label: 'For Employers', path: '/employers' },
-  { label: 'Browse Talent', path: '/talent' },
+const employerLinks: { label: CopyKey; path: string }[] = [
+  { label: 'nav.hiring', path: '/employers' },
+  { label: 'landing.cta.employer', path: '/employer/jobs' },
+  { label: 'nav.browseTalent', path: '/talent' },
 ];
 
 function isGroupActive(pathname: string, links: { path: string }[]) {
-  return links.some((l) => pathname.startsWith(l.path));
+  return links.some((l) => pathname === l.path || pathname.startsWith(`${l.path}/`));
 }
 
 export default function Navbar() {
@@ -119,7 +116,7 @@ export default function Navbar() {
           {/* Logo */}
           <Link
             to="/"
-            aria-label="Levav Talent Afrika, home"
+            aria-label={t('nav.home.label')}
             className="flex shrink-0 items-center rounded-md text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper"
           >
             <LevavLogo variant="compact" decorative className="h-7 w-auto sm:h-8" />
@@ -128,7 +125,7 @@ export default function Navbar() {
           {/* Desktop Nav Links — hidden on mobile, flex on md+ */}
           <div className="hidden md:flex items-center gap-1">
             <Link to="/" className={navLinkClass(isHome)}>
-              Home
+              {t('nav.home')}
               {isHome && <NavIndicator />}
             </Link>
 
@@ -137,7 +134,7 @@ export default function Navbar() {
                 <button
                   className={`${navLinkClass(isTalentGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
                 >
-                  For Talent
+                  {t('nav.forTalent')}
                   <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
                   {isTalentGroupActive && <NavIndicator />}
                 </button>
@@ -154,7 +151,7 @@ export default function Navbar() {
                       location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
                     }`}
                   >
-                    {link.label}
+                    {t(link.label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -165,7 +162,7 @@ export default function Navbar() {
                 <button
                   className={`${navLinkClass(isEmployerGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
                 >
-                  For Employers
+                  {t('nav.forEmployers')}
                   <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
                   {isEmployerGroupActive && <NavIndicator />}
                 </button>
@@ -182,21 +179,20 @@ export default function Navbar() {
                       location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
                     }`}
                   >
-                    {link.label}
+                    {t(link.label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
 
             <Link to="/about" className={navLinkClass(isAboutActive)}>
-              About
+              {t('nav.about')}
               {isAboutActive && <NavIndicator />}
             </Link>
           </div>
 
           {/* Right Side: Bell + Auth — hidden on mobile, flex on md+ */}
           <div className="hidden md:flex items-center gap-3">
-            <NotificationBell />
             {isAuthenticated && user ? (
               <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
                 <DropdownMenuTrigger asChild>
@@ -211,7 +207,7 @@ export default function Navbar() {
                 <DropdownMenuContent align="end" className="bg-paper text-ink border-rule shadow-lg min-w-[200px] p-1.5">
                   <DropdownMenuItem onSelect={() => handleNavigate('/dashboard')} className="font-body cursor-pointer text-ink/80">
                     <LayoutDashboard size={15} className="mr-1" />
-                    Dashboard
+                    {t('nav.dashboard')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-ink/80">
                     <Bookmark size={15} className="mr-1" />
@@ -227,18 +223,6 @@ export default function Navbar() {
                       {t('jobs.admin.title')}
                     </DropdownMenuItem>
                   )}
-                  {user.role === 'champion' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/content-studio')} className="font-body cursor-pointer text-ink/80">
-                      <Sparkles size={15} className="mr-1" />
-                      Content Studio
-                    </DropdownMenuItem>
-                  )}
-                  {user.role === 'admin' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/admin')} className="font-body cursor-pointer text-ink/80">
-                      <ShieldCheck size={15} className="mr-1" />
-                      Admin
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuSeparator className="bg-rule" />
                   <DropdownMenuItem
                     onSelect={() => {
@@ -249,7 +233,7 @@ export default function Navbar() {
                     className="font-body cursor-pointer text-ink/80"
                   >
                     <LogOut size={15} className="mr-1" />
-                    Log Out
+                    {t('nav.signOut')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -259,13 +243,13 @@ export default function Navbar() {
                   to="/auth"
                   className="text-sm font-medium text-ink-muted hover:text-ink transition-colors font-body"
                 >
-                  Log In
+                  {t('nav.signIn')}
                 </Link>
                 <Link
                   to="/auth?mode=signup"
                   className="btn-copper text-sm font-body"
                 >
-                  Get Started
+                  {t('nav.getStarted')}
                 </Link>
               </>
             )}
@@ -277,7 +261,7 @@ export default function Navbar() {
               ref={menuTriggerRef}
               className="flex items-center justify-center w-11 h-11 -mr-1.5 text-ink rounded-xl active:bg-ink/[0.06] transition-colors touch-manipulation"
               onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileOpen ? t('nav.menu.close') : t('nav.menu.open')}
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
             >
@@ -294,7 +278,7 @@ export default function Navbar() {
             id="mobile-menu"
             role="dialog"
             aria-modal="true"
-            aria-label="Navigation menu"
+            aria-label={t('nav.menu.label')}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -302,17 +286,6 @@ export default function Navbar() {
             className="fixed inset-0 z-[60] bg-paper overflow-y-auto md:hidden"
           >
             <div className="flex flex-col min-h-full pt-[88px] pb-8">
-              {/* Notification bell — small, top-right utility icon rather than a full row */}
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ delay: 0, duration: 0.3 }}
-                className="flex justify-end px-6 mb-2"
-              >
-                <NotificationBell />
-              </motion.div>
-
               {/* Link list — left-aligned rows with dividers */}
               <div className="flex-1 px-6">
                 <motion.div
@@ -328,7 +301,7 @@ export default function Navbar() {
                       isHome ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                     }`}
                   >
-                    Home
+                    {t('nav.home')}
                   </Link>
                 </motion.div>
 
@@ -340,7 +313,7 @@ export default function Navbar() {
                   transition={{ delay: 0.08, duration: 0.3 }}
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
-                    For Talent
+                    {t('nav.forTalent')}
                   </p>
                   {talentLinks.map((link) => {
                     const active = location.pathname.startsWith(link.path);
@@ -353,7 +326,7 @@ export default function Navbar() {
                           active ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                         }`}
                       >
-                        {link.label}
+                        {t(link.label)}
                       </Link>
                     );
                   })}
@@ -367,7 +340,7 @@ export default function Navbar() {
                   transition={{ delay: 0.13, duration: 0.3 }}
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
-                    For Employers
+                    {t('nav.forEmployers')}
                   </p>
                   {employerLinks.map((link) => {
                     const active = location.pathname.startsWith(link.path);
@@ -380,7 +353,7 @@ export default function Navbar() {
                           active ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                         }`}
                       >
-                        {link.label}
+                        {t(link.label)}
                       </Link>
                     );
                   })}
@@ -399,14 +372,15 @@ export default function Navbar() {
                       isAboutActive ? 'text-copper-deep' : 'text-ink active:text-copper-deep'
                     }`}
                   >
-                    About
+                    {t('nav.about')}
                   </Link>
                 </motion.div>
 
                 {isAuthenticated && (
                   <div className="mt-2">
                     {[
-                      { to: '/my-jobs', text: t('jobs.nav.mine') },
+                    { to: '/my-jobs', text: t('jobs.nav.mine') },
+                    { to: '/profile/create#requests', text: t('nav.requests') },
                       { to: '/employer/jobs', text: t('jobs.nav.employer') },
                       ...(user?.role === 'admin' ? [{ to: '/admin/jobs', text: t('jobs.admin.title') }] : []),
                     ].map((item) => (
@@ -422,33 +396,6 @@ export default function Navbar() {
                   </div>
                 )}
 
-                {isAuthenticated && (user?.role === 'admin' || user?.role === 'champion') && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ delay: 0.21, duration: 0.3 }}
-                  >
-                    {user?.role === 'admin' && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-ink/65 active:text-copper-deep font-body border-b border-rule"
-                      >
-                        Admin
-                      </Link>
-                    )}
-                    {user?.role === 'champion' && (
-                      <Link
-                        to="/content-studio"
-                        onClick={() => setMobileOpen(false)}
-                        className="block py-3 text-lg font-medium text-ink/65 active:text-copper-deep font-body border-b border-rule"
-                      >
-                        Content Studio
-                      </Link>
-                    )}
-                  </motion.div>
-                )}
               </div>
 
               {/* Pinned bottom action — one secondary link, one primary button */}
@@ -469,14 +416,14 @@ export default function Navbar() {
                       }}
                       className="block w-full text-center text-sm font-medium text-ink/65 active:text-ink font-body mb-3"
                     >
-                      Log Out
+                      {t('nav.signOut')}
                     </button>
                     <Link
                       to="/dashboard"
                       onClick={() => setMobileOpen(false)}
                       className="btn-copper block w-full text-center font-body py-4 text-base"
                     >
-                      Dashboard
+                      {t('nav.dashboard')}
                     </Link>
                   </>
                 ) : (
@@ -486,14 +433,14 @@ export default function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className="block w-full text-center text-sm font-medium text-ink/65 active:text-ink font-body mb-3"
                     >
-                      Log In
+                      {t('nav.signIn')}
                     </Link>
                     <Link
                       to="/auth?mode=signup"
                       onClick={() => setMobileOpen(false)}
                       className="btn-copper block w-full text-center font-body py-4 text-base"
                     >
-                      Get Started
+                      {t('nav.getStarted')}
                     </Link>
                   </>
                 )}

@@ -489,3 +489,18 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Provisional status and rationale are data in the model object.** `provisional: true` and a per-value `rationale`. Nothing is marked validated.
 
 **What would reopen this:** a governance group (§12.4) that needs to trial coefficient sets without deploys. At that point, add a database registry that *reads* the code-published versions, rather than replacing them.
+
+## PDR-0025 — The front end shows only what the back end does
+
+**State:** APPROVED (owner instruction, 2026-12-10 18:09; lead decision under PDR-0020) · **Requirements:** COMP-003, FEED-005, LANG-005, invariant 9
+
+**Context.** The owner asked that whatever is built in the back end shows in the front end, with no "still building" or "in development" anywhere. An audit found the opposite in places: the landing page listed unbuilt modules as "In development"; navigation, footer and the mobile bar linked to prototype pages running on sample data (Feed, QuickWork, Learn, Impact, Levav 28, Messages, Settings, Admin and others); the dashboard said "Jobs system coming next" while the jobs system was live; the notification bell showed sample notifications such as "Application shortlisted"; the Employers page listed real companies (BongoHive, Flutterwave, Andela and others) as verified employers on Levav and promised WRI scores, AI matching and a 1–2 day verification; the About page carried an invented leadership team, founding year and reach figures; the Contact form only pretended to send and listed offices and a Nigerian phone number Levav does not have.
+
+**Decision.**
+1. Every public link and label goes to a working page. Prototype routes are retired to redirects (`src/lib/retiredRoutes.ts`); their page files stay in the repository until each surface is built on real data and reviewed.
+2. No surface says something is coming, being built or in development. A test enforces this over the approved copy and the live surfaces, and blocks links to retired routes.
+3. The dashboard is rebuilt on `dashboard.summary`, which now returns the member's own counts: applications (total and in progress), tracked jobs, pending contact requests, vetting status and organisation verification. No completeness percentage.
+4. Employers, About and Contact state only what Levav does today. Contact shows an email address only when `VITE_CONTACT_EMAIL` is configured.
+5. The notification bell is removed until notifications have a back end.
+
+**Owner inputs still needed:** a real contact email; the founder story and team for About, if wanted; photographs of people (owner to supply).

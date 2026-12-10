@@ -4,7 +4,7 @@ import { t } from '@/copy';
 
 // Copper & Malachite footer (PDR-0019). The previous newsletter form saved
 // nothing and the social icons linked nowhere; both were removed rather than
-// presented as working (PDR-0009).
+// presented as working (PDR-0009). Every link here goes to a working page (PDR-0025).
 
 const columns = [
   {
@@ -16,21 +16,21 @@ const columns = [
     ],
   },
   {
-    heading: () => t('landing.footer.ecosystem'),
+    heading: () => t('landing.footer.you'),
     links: [
-      { label: () => 'Levav 28', to: '/levav28' },
-      { label: () => 'QuickWork', to: '/quickwork' },
-      { label: () => 'Levav Impact', to: '/impact' },
-      { label: () => 'Talent', to: '/talent' },
+      { label: () => t('nav.beFound'), to: '/profile/create' },
+      { label: () => t('nav.cvBuilder'), to: '/cv' },
+      { label: () => t('wri.entry'), to: '/wri' },
+      { label: () => t('nav.requests'), to: '/profile/create#requests' },
     ],
   },
   {
     heading: () => t('landing.footer.company'),
     links: [
-      { label: () => 'About', to: '/about' },
-      { label: () => 'Contact', to: '/contact' },
-      { label: () => 'Employers', to: '/employers' },
-      { label: () => 'Champions', to: '/champion-apply' },
+      { label: () => t('nav.about'), to: '/about' },
+      { label: () => t('nav.contact'), to: '/contact' },
+      { label: () => t('nav.hiring'), to: '/employers' },
+      { label: () => t('nav.browseTalent'), to: '/talent' },
     ],
   },
 ];
@@ -60,8 +60,17 @@ export default function Footer() {
           ))}
         </div>
 
-        <LevavLogo variant="lockup" className="mt-14 h-auto w-[78%] max-w-[860px] text-paper sm:mt-16 sm:w-[72%]" />
-        <p className="label-mono mt-8 text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
+        {/* Same mark and size as the header logo, so the brand reads as one system. */}
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-paper/15 pt-8 sm:mt-16">
+          <Link
+            to="/"
+            aria-label={t('nav.home.label')}
+            className="inline-flex rounded-md text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper-light"
+          >
+            <LevavLogo variant="compact" decorative className="h-7 w-auto sm:h-8" />
+          </Link>
+          <p className="label-mono text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
+        </div>
       </div>
     </footer>
   );
