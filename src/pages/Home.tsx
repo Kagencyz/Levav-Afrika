@@ -79,7 +79,7 @@ function Hero({ total }: { total: number | undefined }) {
         className="mt-8 font-display text-[clamp(3.1rem,11.5vw,10.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance"
       />
 
-      <div className="mt-10 grid gap-10 border-t border-rule pt-8 lg:mt-14 lg:grid-cols-12 lg:gap-8">
+      <div className="mt-10 grid grid-cols-1 gap-10 border-t border-rule pt-8 lg:mt-14 lg:grid-cols-12 lg:gap-8">
         <Reveal trigger="mount" delay={0.55} className="lg:col-span-4">
           <p className="text-lg leading-relaxed text-ink-muted">{t('landing.hero.body')}</p>
         </Reveal>

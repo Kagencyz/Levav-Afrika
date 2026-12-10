@@ -268,14 +268,14 @@ export default function Dashboard() {
             />
           </section>
 
-          <div className="grid gap-14 lg:grid-cols-2 lg:gap-12">
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
             <ProfilePanel profile={data.talentProfile} />
             <NextSteps data={data} />
           </div>
 
           <Tools />
 
-          <div className="grid gap-14 lg:grid-cols-2 lg:gap-12">
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
             <Organisation organizations={data.organizations} />
             <section className="border-t border-rule pt-5">
               <p className="text-sm text-ink-muted">{t('workspace.signedInAs', { email: data.account.email })}</p>

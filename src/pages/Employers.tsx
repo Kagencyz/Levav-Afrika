@@ -1,16 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { StableInput, StableTextarea, StableSelect } from '@/components/StableInputs';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Building2,
   ShieldCheck,
   ArrowRight,
-  CheckCircle2,
   Clock,
-  AlertCircle,
-  Phone,
-  User,
   ChevronRight,
   ChevronLeft,
   BadgeCheck,
@@ -18,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { trpc } from '@/providers/trpc';
-import { t } from '@/copy';
+import { t, type CopyKey } from '@/copy';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { FREE_HIRES } from '@api/lib/jobsCatalog';
 
 // ─── Industry & Size Options ───────────────────────────
@@ -38,25 +33,10 @@ const COUNTRIES = [
   'Rwanda', 'Uganda', 'Tanzania', 'Senegal', 'Egypt', 'Tunisia', 'Zimbabwe',
 ];
 
-// ─── Animation Variants ────────────────────────────────
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.1, duration: 0.7, ease: [0.19, 1, 0.22, 1] },
-  }),
-};
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
-};
-
-// ─── Input Classes ─────────────────────────────────────
-const inputClass = 'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink placeholder:text-ink/65 focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body';
-const selectClass = 'w-full px-4 py-3.5 bg-ink/[0.05] border border-rule rounded-xl text-ink focus:outline-none focus:border-[#A8541F] focus:ring-2 focus:ring-[#A8541F]/20 focus:bg-ink/[0.08] hover:border-ink/[0.2] transition-all duration-200 text-sm font-body appearance-none cursor-pointer';
-const labelClass = 'block text-ink/70 text-sm font-medium mb-2 font-body';
-const requiredMark = <span className="text-[#8A4316]"> *</span>;
+// ─── Form styles ───────────────────────────────────────
+const inputClass = 'w-full min-h-12 rounded-xl border border-rule bg-white px-4 py-3 text-base text-ink placeholder:text-ink/65 focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/25';
+const labelClass = 'mb-2 block text-sm font-medium text-ink';
+const errorClass = 'mt-1.5 text-sm text-red-800';
 
 // ─── Types ─────────────────────────────────────────────
 interface EmployerForm {
@@ -77,11 +57,10 @@ interface EmployerForm {
 
 const INITIAL_FORM: EmployerForm = {
   companyName: '', registrationNumber: '', industry: '', companySize: '',
-  website: '', description: '', businessAddress: '', city: '', country: '',
+  website: '', description: '', businessAddress: '', city: '', country: 'Zambia',
   contactName: '', contactTitle: '', contactEmail: '', contactPhone: '',
 };
 
-// ─── Mock Verified Employers ───────────────────────────
 
 // ════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -223,10 +202,31 @@ function CTALogin() {
 }
 
 // ─── Registration Form ─────────────────────────────────
+type FieldKey = keyof EmployerForm;
+
+function Field({ id, label, optional, error, children }: {
+  id: FieldKey;
+  label: CopyKey;
+  optional?: boolean;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={`org-${id}`} className={labelClass}>
+        {t(label)}
+        {optional && <span className="font-normal text-ink-muted"> ({t('employers.form.optional')})</span>}
+      </label>
+      {children}
+      {error && <p id={`org-${id}-error`} className={errorClass}>{error}</p>}
+    </div>
+  );
+}
+
 function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState<EmployerForm>(INITIAL_FORM);
-  const [errors, setErrors] = useState<Partial<Record<keyof EmployerForm, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitted, setSubmitted] = useState(false);
   const register = trpc.organization.register.useMutation({
     onSuccess: () => {
@@ -235,241 +235,166 @@ function RegistrationForm({ onSubmit }: { onSubmit: () => void }) {
     },
   });
 
-  const updateField = (field: keyof EmployerForm, value: string) => {
+  const updateField = (field: FieldKey, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => { const n = { ...prev }; delete n[field]; return n; });
+    setErrors((prev) => { const next = { ...prev }; delete next[field]; return next; });
   };
 
-  const validateStep = (s: number): boolean => {
-    const newErrors: Partial<Record<keyof EmployerForm, string>> = {};
-    if (s === 1) {
-      if (!form.companyName.trim()) newErrors.companyName = 'Company name is required';
-      if (!form.industry) newErrors.industry = 'Select an industry';
-      if (!form.companySize) newErrors.companySize = 'Select company size';
-      if (form.website && !/^https?:\/\/.+/.test(form.website)) newErrors.website = 'Enter a valid URL';
+  const validateStep = (which: 1 | 2): boolean => {
+    const next: Partial<Record<FieldKey, string>> = {};
+    if (which === 1) {
+      if (form.companyName.trim().length < 2) next.companyName = t('employers.form.error.name');
+      if (!form.industry) next.industry = t('employers.form.error.industry');
+      if (!form.companySize) next.companySize = t('employers.form.error.size');
+      if (form.website && !/^https?:\/\/.+/.test(form.website)) next.website = t('employers.form.error.website');
+    } else {
+      if (form.contactName.trim().length < 2) next.contactName = t('employers.form.error.contactName');
+      if (!form.contactTitle.trim()) next.contactTitle = t('employers.form.error.contactTitle');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) next.contactEmail = t('employers.form.error.contactEmail');
     }
-    if (s === 2) {
-      if (!form.contactName.trim()) newErrors.contactName = 'Contact name is required';
-      if (!form.contactTitle.trim()) newErrors.contactTitle = 'Contact title is required';
-      if (!form.contactEmail.trim()) newErrors.contactEmail = 'Email is required';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail)) newErrors.contactEmail = 'Valid email required';
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(next);
+    const first = Object.keys(next)[0];
+    if (first) document.getElementById(`org-${first}`)?.focus();
+    return !first;
   };
 
-  const handleSubmit = () => {
-    if (validateStep(2)) {
-      register.mutate(form);
-    }
-  };
+  const inputProps = (id: FieldKey) => ({
+    id: `org-${id}`,
+    value: form[id],
+    'aria-invalid': errors[id] ? true : undefined,
+    'aria-describedby': errors[id] ? `org-${id}-error` : undefined,
+    className: `${inputClass} ${errors[id] ? 'border-red-700' : ''}`,
+  });
 
   if (submitted) {
     return <StatusView status="pending" organizationName={form.companyName} />;
   }
 
+  const submitError = register.error
+    ? register.error.data?.code === 'CONFLICT'
+      ? t('employers.form.error.CONFLICT')
+      : t('employers.form.error.generic')
+    : null;
+
   return (
-    <section className="py-24 bg-paper">
-      <div className="max-w-[640px] mx-auto px-6">
-        <motion.div className="text-center mb-8"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <ShieldCheck className="w-10 h-10 text-[#8A4316] mx-auto mb-4" />
-          <h2 className="font-display text-3xl text-ink mb-2">Employer Registration</h2>
-          <p className="text-ink/65 text-sm">Complete your business profile for verification</p>
-        </motion.div>
+    <section className={`${shell} py-16 sm:py-24`} aria-labelledby="org-form-title">
+      <div className="max-w-2xl border-t border-ink pt-8">
+        <p className="label-mono text-ink-muted">{t('employers.form.step.of', { step })}</p>
+        <h2 id="org-form-title" className="mt-4 font-display text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
+          {t('employers.form.title')}
+        </h2>
+        <p className="mt-3 text-base text-ink-muted">{t('employers.form.subtitle')}</p>
 
-        {/* Step Indicator */}
-        <div className="flex items-center gap-0 mb-8 max-w-xs mx-auto">
-          <div className="flex-1 flex flex-col items-center gap-2">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-              step >= 1 ? 'bg-[#A8541F] text-white' : 'bg-ink/[0.05] text-ink/65 border border-rule'}`}>
-              {step > 1 ? <CheckCircle2 size={18} /> : '1'}
-            </div>
-            <span className={`text-xs ${step >= 1 ? 'text-ink' : 'text-ink/65'}`}>Business</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-ink/[0.1] mx-2 relative">
-            <motion.div className="absolute inset-y-0 left-0 bg-[#A8541F] rounded-full" animate={{ width: step >= 2 ? '100%' : '0%' }} transition={{ duration: 0.3 }} />
-          </div>
-          <div className="flex-1 flex flex-col items-center gap-2">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-              step >= 2 ? 'bg-[#A8541F] text-white' : 'bg-ink/[0.05] text-ink/65 border border-rule'}`}>
-              {step > 2 ? <CheckCircle2 size={18} /> : '2'}
-            </div>
-            <span className={`text-xs ${step >= 2 ? 'text-ink' : 'text-ink/65'}`}>Contact</span>
-          </div>
-        </div>
-
-        {/* Form Card */}
-        <motion.div className="form-container bg-ink/[0.03] border border-rule rounded-2xl p-6 sm:p-8"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <AnimatePresence mode="wait">
-            {step === 1 ? (
-              <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 flex items-center justify-center">
-                    <Building2 size={18} className="text-[#8A4316]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-ink font-display">Business Information</h3>
-                    <p className="text-xs text-ink/65">Tell us about your company</p>
-                  </div>
-                </div>
-
-                {/* Company Name */}
+        <form
+          noValidate
+          className="mt-10 space-y-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (step === 1) {
+              if (validateStep(1)) setStep(2);
+            } else if (validateStep(2)) {
+              register.mutate({ ...form, country: form.country || undefined });
+            }
+          }}
+        >
+          {step === 1 ? (
+            <fieldset className="space-y-6">
+              <legend className="mb-2 font-display text-2xl font-medium tracking-[-0.03em]">{t('employers.form.business.title')}</legend>
+              <Field id="companyName" label="employers.form.name" error={errors.companyName}>
+                <StableInput {...inputProps('companyName')} type="text" autoComplete="organization" required
+                  onChange={(e) => updateField('companyName', e.target.value)} />
+              </Field>
+              <Field id="registrationNumber" label="employers.form.regNo" optional>
+                <StableInput {...inputProps('registrationNumber')} type="text" autoComplete="off"
+                  onChange={(e) => updateField('registrationNumber', e.target.value)} />
+              </Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="industry" label="employers.form.industry" error={errors.industry}>
+                  <StableSelect {...inputProps('industry')} required onChange={(e) => updateField('industry', e.target.value)}>
+                    <option value="">{t('employers.form.industry.none')}</option>
+                    {INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
+                  </StableSelect>
+                </Field>
+                <Field id="companySize" label="employers.form.size" error={errors.companySize}>
+                  <StableSelect {...inputProps('companySize')} required onChange={(e) => updateField('companySize', e.target.value)}>
+                    <option value="">{t('employers.form.size.none')}</option>
+                    {COMPANY_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                  </StableSelect>
+                </Field>
+              </div>
+              <Field id="website" label="employers.form.website" optional error={errors.website}>
+                <StableInput {...inputProps('website')} type="url" inputMode="url" autoComplete="url" placeholder="https://"
+                  onChange={(e) => updateField('website', e.target.value)} />
+              </Field>
+              <Field id="description" label="employers.form.description" optional>
+                <StableTextarea {...inputProps('description')} rows={3} className={`${inputClass} resize-y`}
+                  onChange={(e) => updateField('description', e.target.value)} />
+              </Field>
+              <Field id="businessAddress" label="employers.form.address" optional>
+                <StableInput {...inputProps('businessAddress')} type="text" autoComplete="street-address"
+                  onChange={(e) => updateField('businessAddress', e.target.value)} />
+              </Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="city" label="employers.form.city" optional>
+                  <StableInput {...inputProps('city')} type="text" autoComplete="address-level2"
+                    onChange={(e) => updateField('city', e.target.value)} />
+                </Field>
+                <Field id="country" label="employers.form.country" optional>
+                  <StableSelect {...inputProps('country')} onChange={(e) => updateField('country', e.target.value)}>
+                    {COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
+                  </StableSelect>
+                </Field>
+              </div>
+              <button type="submit" className="btn-copper inline-flex w-full items-center justify-center gap-2 px-8 py-3 text-base sm:w-auto">
+                {t('employers.form.next')}
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </fieldset>
+          ) : (
+            <fieldset className="space-y-6">
+              <legend className="mb-2 font-display text-2xl font-medium tracking-[-0.03em]">{t('employers.form.contact.title')}</legend>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field id="contactName" label="employers.form.contactName" error={errors.contactName}>
+                  <StableInput {...inputProps('contactName')} type="text" autoComplete="name" required
+                    onChange={(e) => updateField('contactName', e.target.value)} />
+                </Field>
+                <Field id="contactTitle" label="employers.form.contactTitle" error={errors.contactTitle}>
+                  <StableInput {...inputProps('contactTitle')} type="text" autoComplete="organization-title" required
+                    onChange={(e) => updateField('contactTitle', e.target.value)} />
+                </Field>
+              </div>
+              <Field id="contactEmail" label="employers.form.contactEmail" error={errors.contactEmail}>
+                <StableInput {...inputProps('contactEmail')} type="email" inputMode="email" autoComplete="email" required
+                  onChange={(e) => updateField('contactEmail', e.target.value)} />
+              </Field>
+              <Field id="contactPhone" label="employers.form.contactPhone" optional>
+                <StableInput {...inputProps('contactPhone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+260"
+                  onChange={(e) => updateField('contactPhone', e.target.value.replace(/[^0-9+\s]/g, '').slice(0, 20))} />
+              </Field>
+              <div className="flex items-start gap-3 rounded-xl border border-rule p-4">
+                <ShieldCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-copper-deep" />
                 <div>
-                  <label className={labelClass}>Company Name{requiredMark}</label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="organization" value={form.companyName} onChange={(e) => updateField('companyName', e.target.value)}
-                    placeholder="e.g. BongoHive" className={`${inputClass} ${errors.companyName ? 'border-red-400/50' : ''}`} />
-                  {errors.companyName && <p className="text-red-800 text-xs mt-1.5">{errors.companyName}</p>}
+                  <p className="text-sm font-medium">{t('employers.step2.title')}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{t('employers.step2.body')}</p>
                 </div>
-
-                {/* Registration Number */}
-                <div>
-                  <label className={labelClass}>Business Registration Number <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="off" value={form.registrationNumber} onChange={(e) => updateField('registrationNumber', e.target.value)}
-                    placeholder="e.g. BP123456789" className={inputClass} />
-                </div>
-
-                {/* Industry + Size */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>Industry{requiredMark}</label>
-                    <StableSelect value={form.industry} onChange={(e) => updateField('industry', e.target.value)}
-                      className={`${selectClass} ${errors.industry ? 'border-red-400/50' : ''}`}>
-                      <option value="" className="bg-[#FFFFFF]">Select industry</option>
-                      {INDUSTRIES.map((ind) => <option key={ind} value={ind} className="bg-[#FFFFFF]">{ind}</option>)}
-                    </StableSelect>
-                    {errors.industry && <p className="text-red-800 text-xs mt-1.5">{errors.industry}</p>}
-                  </div>
-                  <div>
-                    <label className={labelClass}>Company Size{requiredMark}</label>
-                    <StableSelect value={form.companySize} onChange={(e) => updateField('companySize', e.target.value)}
-                      className={`${selectClass} ${errors.companySize ? 'border-red-400/50' : ''}`}>
-                      <option value="" className="bg-[#FFFFFF]">Select size</option>
-                      {COMPANY_SIZES.map((s) => <option key={s} value={s} className="bg-[#FFFFFF]">{s}</option>)}
-                    </StableSelect>
-                    {errors.companySize && <p className="text-red-800 text-xs mt-1.5">{errors.companySize}</p>}
-                  </div>
-                </div>
-
-                {/* Website */}
-                <div>
-                  <label className={labelClass}>Website <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="url" inputMode="url" enterKeyHint="next" autoComplete="url" value={form.website} onChange={(e) => updateField('website', e.target.value)}
-                    placeholder="https://yourcompany.com" className={`${inputClass} ${errors.website ? 'border-red-400/50' : ''}`} />
-                  {errors.website && <p className="text-red-800 text-xs mt-1.5">{errors.website}</p>}
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label className={labelClass}>Company Description <span className="text-ink/65">(optional)</span></label>
-                  <StableTextarea inputMode="text" enterKeyHint="next" autoComplete="off" value={form.description} onChange={(e) => updateField('description', e.target.value)}
-                    placeholder="Brief description of your company..." rows={3} className={`${inputClass} resize-none`} />
-                </div>
-
-                {/* Address */}
-                <div>
-                  <label className={labelClass}>Business Address <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="street-address" value={form.businessAddress} onChange={(e) => updateField('businessAddress', e.target.value)}
-                    placeholder="Street address" className={inputClass} />
-                </div>
-
-                {/* City + Country */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>City</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="address-level2" value={form.city} onChange={(e) => updateField('city', e.target.value)}
-                      placeholder="Lusaka" className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Country</label>
-                    <StableSelect value={form.country} onChange={(e) => updateField('country', e.target.value)} className={selectClass}>
-                      <option value="" className="bg-[#FFFFFF]">Select country</option>
-                      {COUNTRIES.map((c) => <option key={c} value={c} className="bg-[#FFFFFF]">{c}</option>)}
-                    </StableSelect>
-                  </div>
-                </div>
-
-                <motion.button onClick={() => { if (validateStep(1)) setStep(2); }}
-                  className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 mt-4"
-                  whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  Next: Contact Person <ChevronRight size={18} />
-                </motion.button>
-              </motion.div>
-            ) : (
-              <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/10 flex items-center justify-center">
-                    <User size={18} className="text-[#0E5A47]" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-ink font-display">Contact Person</h3>
-                    <p className="text-xs text-ink/65">Who we&apos;ll verify and communicate with</p>
-                  </div>
-                </div>
-
-                {/* Contact Name + Title */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}>Full Name{requiredMark}</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="name" value={form.contactName} onChange={(e) => updateField('contactName', e.target.value)}
-                      placeholder="John Doe" className={`${inputClass} ${errors.contactName ? 'border-red-400/50' : ''}`} />
-                    {errors.contactName && <p className="text-red-800 text-xs mt-1.5">{errors.contactName}</p>}
-                  </div>
-                  <div>
-                    <label className={labelClass}>Job Title{requiredMark}</label>
-                    <StableInput type="text" inputMode="text" enterKeyHint="next" autoComplete="organization-title" value={form.contactTitle} onChange={(e) => updateField('contactTitle', e.target.value)}
-                      placeholder="HR Director" className={`${inputClass} ${errors.contactTitle ? 'border-red-400/50' : ''}`} />
-                    {errors.contactTitle && <p className="text-red-800 text-xs mt-1.5">{errors.contactTitle}</p>}
-                  </div>
-                </div>
-
-                {/* Contact Email */}
-                <div>
-                  <label className={labelClass}>Work Email{requiredMark}</label>
-                  <StableInput type="email" inputMode="email" enterKeyHint="next" autoComplete="email" value={form.contactEmail} onChange={(e) => updateField('contactEmail', e.target.value)}
-                    placeholder="john@company.com" className={`${inputClass} ${errors.contactEmail ? 'border-red-400/50' : ''}`} />
-                  {errors.contactEmail && <p className="text-red-800 text-xs mt-1.5">{errors.contactEmail}</p>}
-                  <p className="text-ink/65 text-xs mt-1.5">We&apos;ll send verification instructions to this email</p>
-                </div>
-
-                {/* Contact Phone */}
-                <div>
-                  <label className={labelClass}>Phone Number <span className="text-ink/65">(optional)</span></label>
-                  <StableInput type="tel" inputMode="tel" enterKeyHint="done" autoComplete="tel" value={form.contactPhone} onChange={(e) => updateField('contactPhone', e.target.value.replace(/[^0-9\s]/g, '').slice(0, 12))}
-                    placeholder="+260 97X XXX XXX" className={inputClass} />
-                </div>
-
-                {/* Verification Notice */}
-                <div className="bg-[#A8541F]/5 border border-[#A8541F]/20 rounded-xl p-4 flex items-start gap-3">
-                  <ShieldCheck size={18} className="text-[#8A4316] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-ink text-sm font-medium">{t('employers.step2.title')}</p>
-                    <p className="text-ink/65 text-xs mt-1">{t('employers.step2.body')}</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-3 pt-2">
-                  {register.error && (
-                    <p role="alert" className="text-red-800 text-sm text-center">
-                      {register.error.message}
-                    </p>
-                  )}
-                  <motion.button onClick={handleSubmit} disabled={register.isPending}
-                    className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3.5 disabled:opacity-50"
-                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <ShieldCheck size={18} /> {register.isPending ? 'Submitting…' : 'Submit for Verification'}
-                  </motion.button>
-                  <motion.button onClick={() => setStep(1)}
-                    className="inline-flex items-center justify-center gap-1.5 text-sm text-ink/65 hover:text-ink transition-colors py-2"
-                    whileHover={{ x: -3 }} whileTap={{ scale: 0.98 }}>
-                    <ChevronLeft size={16} /> Back to Business Info
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+              </div>
+              {submitError && <p role="alert" className="text-sm text-red-800">{submitError}</p>}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-ink/25 px-6 text-base font-medium hover:bg-ink/5"
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                  {t('employers.form.back')}
+                </button>
+                <button type="submit" disabled={register.isPending} className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base disabled:opacity-60">
+                  {register.isPending ? t('employers.form.submitting') : t('employers.form.submit')}
+                </button>
+              </div>
+            </fieldset>
+          )}
+        </form>
       </div>
     </section>
   );
@@ -487,12 +412,16 @@ function StatusView({ status, organizationName }: { status: 'pending' | 'verifie
           <Icon size={32} aria-hidden="true" className={`mt-1 shrink-0 ${iconClass}`} />
           {t(`employers.status.${status}.title`)}
         </h2>
-        <p className="mt-4 text-lg leading-relaxed text-ink-muted">{t(`employers.status.${status}.body`)}</p>
+        <p className="mt-4 text-lg leading-relaxed text-ink-muted">
+          {status === 'rejected' && !CONTACT_EMAIL ? t('employers.status.rejected.bodyNoContact') : t(`employers.status.${status}.body`)}
+        </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           {status === 'rejected' ? (
-            <Link to="/contact" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
-              {t('employers.status.contact')}
-            </Link>
+            CONTACT_EMAIL && (
+              <a href={`mailto:${CONTACT_EMAIL}`} className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
+                {t('employers.status.contact')}
+              </a>
+            )
           ) : (
             <Link to="/employer/jobs" className="btn-copper inline-flex items-center justify-center gap-2 px-8 py-3 text-base">
               {t('employers.status.jobs')}

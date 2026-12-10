@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { ArrowRight, Mail } from 'lucide-react';
 import { t } from '@/copy';
+import { CONTACT_EMAIL } from '@/lib/contact';
 
 /* Contact. The previous form only pretended to send (a timed toast, no
    request), and listed offices and a phone number Levav does not have. It
@@ -8,7 +9,6 @@ import { t } from '@/copy';
    deployment configures a real one (VITE_CONTACT_EMAIL). */
 
 const shell = 'mx-auto w-full max-w-[1100px] px-5 sm:px-8';
-const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || null;
 
 const ROUTES = [
   { title: 'contact.seekers.title', body: 'contact.seekers.body', to: '/my-jobs', action: 'jobs.nav.mine' },
