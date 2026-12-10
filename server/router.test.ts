@@ -8,6 +8,8 @@ const ALLOWED_PROCEDURES = [
   'auth.login',
   'auth.logout',
   'auth.me',
+  'cvImport.read',
+  'cvImport.status',
   'dashboard.summary',
   'onboarding.complete',
   'onboarding.get',

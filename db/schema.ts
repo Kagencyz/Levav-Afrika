@@ -1039,3 +1039,32 @@ export const wriSnapshots = pgTable(
     pgPolicy('wri_snapshots_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],
 ).enableRLS();
+
+// ───────────────────────── AI usage (PDR-0026) ─────────────────────────
+// One row per call to the AI provider: who, which feature, tokens and the
+// estimated cost. Drives per-member daily limits and cost reporting.
+// Append-only: no UPDATE or DELETE for the app role. Holds no prompt or reply.
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import']);
+export const aiOutcomeEnum = pgEnum('ai_outcome', ['ok', 'invalid_output', 'provider_error']);
+
+export const aiUsage = pgTable(
+  'ai_usage',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    feature: aiFeatureEnum('feature').notNull(),
+    outcome: aiOutcomeEnum('outcome').notNull(),
+    model: varchar('model', { length: 80 }).notNull(),
+    promptTokens: integer('prompt_tokens').notNull().default(0),
+    completionTokens: integer('completion_tokens').notNull().default(0),
+    /** Estimated cost in millionths of a US dollar, from the provider's published rates. */
+    costMicroUsd: integer('cost_micro_usd').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('ai_usage_user_feature_idx').on(table.userId, table.feature, table.createdAt),
+    check('ai_usage_non_negative', sql`${table.promptTokens} >= 0 AND ${table.completionTokens} >= 0 AND ${table.costMicroUsd} >= 0`),
+    pgPolicy('ai_usage_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('ai_usage_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();

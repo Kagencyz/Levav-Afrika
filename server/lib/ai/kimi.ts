@@ -17,7 +17,7 @@
  * strips email addresses and phone numbers, and `chatJson`/`webSearch` apply it to
  * every message before sending (Zambia Data Protection Act: minimise cross-border data).
  */
-import type { ZodType } from 'zod';
+import type { ZodTypeAny, output } from 'zod';
 
 export class AiUnavailableError extends Error {
   constructor(message = 'AI is not configured on this server.') {
@@ -142,11 +142,11 @@ const redactAll = (messages: Message[]) => messages.map((m) => ({ ...m, content:
  * not valid JSON for the schema, the model is shown the error once. A second
  * failure throws AiInvalidOutputError; nothing unvalidated is ever returned.
  */
-export async function chatJson<T>(
-  schema: ZodType<T>,
+export async function chatJson<S extends ZodTypeAny>(
+  schema: S,
   messages: Message[],
   options: CallOptions = {},
-): Promise<{ data: T; usage: Usage }> {
+): Promise<{ data: output<S>; usage: Usage }> {
   const usage: Usage = { promptTokens: 0, completionTokens: 0 };
   const conversation = redactAll(messages);
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -164,7 +164,7 @@ export async function chatJson<T>(
     let problem: string;
     try {
       const parsed = schema.safeParse(JSON.parse(text));
-      if (parsed.success) return { data: parsed.data, usage };
+      if (parsed.success) return { data: parsed.data as output<S>, usage };
       problem = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
     } catch {
       problem = 'The reply was not valid JSON.';

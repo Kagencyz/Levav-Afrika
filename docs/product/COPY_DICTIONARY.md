@@ -1478,3 +1478,33 @@ Every link, label and claim on these surfaces points at something that works tod
 | `contact.seekers.body` | Most answers are in My jobs and your profile. Start there. |
 | `contact.employers.title` | Hiring |
 | `contact.employers.body` | Register your organisation to post jobs and search vetted talent. |
+
+## 24. Start from your CV (PDR-0026)
+
+Shown only when the CV reader is configured on the server. Levav reads the CV and proposes details; nothing reaches the profile until the member saves it (PDR-0016). The file is not kept.
+
+| Key | Value |
+|---|---|
+| `cvImport.title` | Start from your CV |
+| `cvImport.body` | Upload your CV and Levav fills in your profile for you to check. Nothing is added until you save it, and your file is not kept. |
+| `cvImport.choose` | Choose a CV file |
+| `cvImport.hint` | PDF or Word, up to 2 MB. |
+| `cvImport.reading` | Reading your CV… |
+| `cvImport.done` | Your CV has been read. Check each detail below, then save. |
+| `cvImport.remaining` | {count} reads left today |
+| `cvImport.remaining.one` | 1 read left today |
+| `cvImport.remaining.none` | No reads left today. Try again tomorrow. |
+| `cvImport.basics.applied` | Details from your CV are filled in below where your profile was empty. Check them, then save. |
+| `cvImport.suggestions.title` | From your CV |
+| `cvImport.suggestions.body` | Check each entry, correct anything wrong, then save it. |
+| `cvImport.suggestions.review` | Check and add |
+| `cvImport.suggestions.dismiss` | Skip |
+| `cvImport.suggestions.missingYear` | Add the start year |
+| `cvImport.error.CV_IMPORT_LIMIT` | You have used today's CV reads. Try again tomorrow. |
+| `cvImport.error.CV_TOO_LARGE` | That file is over 2 MB. |
+| `cvImport.error.CV_WRONG_TYPE` | That file is not a PDF or Word document. |
+| `cvImport.error.CV_NO_TEXT` | This CV looks like a scanned picture, so there is no text to read. Upload the original PDF or Word file, or fill in your profile below. |
+| `cvImport.error.CV_UNREADABLE` | We could not open that file. Try saving it again as a PDF. |
+| `cvImport.error.CV_READ_FAILED` | We could not read this CV clearly. Try again, or fill in your profile below. |
+| `cvImport.error.AI_PROVIDER_ERROR` | The CV reader is not responding. Try again in a few minutes. |
+| `cvImport.error.AI_UNAVAILABLE` | The CV reader is switched off at the moment. Fill in your profile below. |

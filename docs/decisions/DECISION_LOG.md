@@ -504,3 +504,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. The notification bell is removed until notifications have a back end.
 
 **Owner inputs still needed:** a real contact email; the founder story and team for About, if wanted; photographs of people (owner to supply).
+
+## PDR-0026 — AI through one adapter; first feature reads a CV into the profile
+
+**State:** APPROVED (owner, 2026-12-10: "let's build that"; provider Kimi) · **Requirements:** AI-001…AI-007, PROF-001, PDR-0016, SEC-004
+
+**Decision.**
+1. **One adapter.** Every AI call goes through `server/lib/ai/kimi.ts`. Kimi's API is OpenAI-compatible, so the adapter is plain fetch and can point at another provider by configuration. The client never calls a model.
+2. **Nothing unvalidated.** `chatJson` validates every reply against a zod schema, allows one repair turn, then fails. A failed read shows an error and the member fills the profile by hand.
+3. **Contact details never leave Levav.** Emails and phone numbers are removed before any text is sent, both in the route and in the adapter. The uploaded file is never stored or forwarded; text is extracted on Levav's server.
+4. **Levav interprets, the person confirms.** The CV reader returns a draft. It fills only empty fields in the profile form and lists experience and education entries; each reaches the profile only when the member opens it, checks it and saves it through the existing `talent.save*` procedures, so it is recorded as self-declared evidence like any other entry.
+5. **Cost control and audit.** `ai_usage` (migration 0011) records feature, outcome, tokens and estimated cost per call, with no prompt or reply. Five CV reads per member per rolling day. Append-only for the app role.
+6. **Shown only when switched on.** The CV reader appears on the profile page only when `KIMI_API_KEY` is configured (PDR-0025).
+
+**Owner inputs:** a Kimi API key in Vercel (`KIMI_API_KEY`; `KIMI_BASE_URL` only for keys from platform.moonshot.cn).

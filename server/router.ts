@@ -9,6 +9,7 @@ import { organizationRouter } from './routes/organization.js';
 import { taxonomyRouter } from './routes/taxonomy.js';
 import { jobsRouter } from './routes/jobs.js';
 import { wriRouter } from './routes/wri.js';
+import { cvImportRouter } from './routes/cvImport.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -21,6 +22,7 @@ export const appRouter = router({
   // reads were removed: talent profiles are for verified employers only.
   talent: talentRouter,
   wri: wriRouter,
+  cvImport: cvImportRouter,
 });
 
 export type AppRouter = typeof appRouter;
