@@ -99,31 +99,33 @@ interface ProducerResult {
 
 type Producer = (tx: Tx, event: typeof domainEvents.$inferSelect) => Promise<ProducerResult>;
 
-type ClaimLoader = (tx: Tx, sourceRef: string) => Promise<Record<string, unknown> | null>;
+type ClaimLoader = (tx: Tx, sourceRef: string) => Promise<{ claim: Record<string, unknown>; savedAt: Date } | null>;
 
 /** The claim as the profile row stands now: the row is the truth, whatever order events commit in. */
 const experienceClaim: ClaimLoader = async (tx, sourceRef) => {
   const id = sourceRef.replace(/^talent_experience:/, '');
   const [row] = await tx
-    .select({ title: talentExperience.title, organisationName: talentExperience.organisationName, startYear: talentExperience.startYear, endYear: talentExperience.endYear, isCurrent: talentExperience.isCurrent, description: talentExperience.description, archivedAt: talentExperience.archivedAt })
+    .select({ title: talentExperience.title, organisationName: talentExperience.organisationName, startYear: talentExperience.startYear, endYear: talentExperience.endYear, isCurrent: talentExperience.isCurrent, description: talentExperience.description, archivedAt: talentExperience.archivedAt, updatedAt: talentExperience.updatedAt })
     .from(talentExperience)
     .where(eq(talentExperience.id, id))
     .limit(1);
   if (!row || row.archivedAt) return null;
-  const { archivedAt: _a, ...claim } = row;
-  return claim;
+  const { archivedAt: _a, updatedAt, ...claim } = row;
+  // The time the content was saved, so the timestamp always matches what is recorded.
+  return { claim, savedAt: updatedAt };
 };
 
 const educationClaim: ClaimLoader = async (tx, sourceRef) => {
   const id = sourceRef.replace(/^talent_education:/, '');
   const [row] = await tx
-    .select({ institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, startYear: talentEducation.startYear, endYear: talentEducation.endYear, archivedAt: talentEducation.archivedAt })
+    .select({ institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, startYear: talentEducation.startYear, endYear: talentEducation.endYear, archivedAt: talentEducation.archivedAt, updatedAt: talentEducation.updatedAt })
     .from(talentEducation)
     .where(eq(talentEducation.id, id))
     .limit(1);
   if (!row || row.archivedAt) return null;
-  const { archivedAt: _a, ...claim } = row;
-  return claim;
+  const { archivedAt: _a, updatedAt, ...claim } = row;
+  // The time the content was saved, so the timestamp always matches what is recorded.
+  return { claim, savedAt: updatedAt };
 };
 
 const stable = (value: unknown) => JSON.stringify(value, Object.keys((value ?? {}) as object).sort());
@@ -133,8 +135,9 @@ function claimProducer(evidenceType: string, load: ClaimLoader): Producer {
   return async (tx, event) => {
     const p = claimPayload.parse(event.payload);
     // Removed since this event was written: the removal event withdraws it.
-    const current = await load(tx, p.sourceRef);
-    if (!current) return { affectsWri: false };
+    const loaded = await load(tx, p.sourceRef);
+    if (!loaded) return { affectsWri: false };
+    const current = loaded.claim;
     // Every live record of this item: active, or held by a dispute or review.
     const live = await tx
       .select({ id: evidenceNodes.id })
@@ -164,7 +167,7 @@ function claimProducer(evidenceType: string, load: ClaimLoader): Producer {
         sourceEventId: event.id,
         actorUserId: event.subjectUserId,
         actorRelationship: 'self',
-        occurredAt: new Date(p.occurredAt),
+        occurredAt: loaded.savedAt,
         workContext: p.workContext,
         eligibleDimensions: [],
         payload: current,

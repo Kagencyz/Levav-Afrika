@@ -327,6 +327,13 @@ describe.runIf(enabled)('evidence pipeline and WRI', () => {
       `select payload->>'title' as title from public.evidence_nodes where source_ref = $1 and status = 'active'`, [`talent_experience:${saved!.id}`],
     );
     expect(rows.map((r) => r.title)).toEqual(['G-final']);
+    // The timestamp belongs to the content recorded, not to whichever event arrived.
+    const { rows: [times] } = await admin!.query(
+      `select n.occurred_at = e.updated_at as matches from public.evidence_nodes n
+       join public.talent_experience e on n.source_ref = 'talent_experience:' || e.id
+       where e.id = $1 and n.status = 'active'`, [saved!.id],
+    );
+    expect(times.matches).toBe(true);
   });
 
   it('lets a member dispute what someone else recorded about them, including a recommendation', async () => {
