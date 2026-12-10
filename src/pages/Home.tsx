@@ -9,6 +9,8 @@ import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { RevealText } from '@/components/motion/RevealText';
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
+import { PeopleMosaic, PeopleStrip } from '@/components/brand/PeopleMosaic';
+import { PEOPLE } from '@/assets/people';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -58,16 +60,108 @@ function Hero({ total }: { total: number | undefined }) {
     navigate(q ? `/opportunities?q=${encodeURIComponent(q)}` : '/opportunities');
   };
 
+  const liveCount = total !== undefined && total > 0 ? (
+    <p className="label-mono inline-flex items-center gap-2 text-malachite" aria-live="polite">
+      <span className="h-2 w-2 rounded-full bg-malachite" aria-hidden="true" />
+      {total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}
+    </p>
+  ) : null;
+
+  const searchBlock = (
+    <>
+      <form onSubmit={onSubmit} role="search" className="flex items-center gap-3 border-b-2 border-ink pb-3 focus-within:border-copper">
+        <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
+        <Search size={24} aria-hidden="true" className="shrink-0 text-ink-muted" />
+        <input
+          id="landing-search"
+          type="search"
+          enterKeyHint="search"
+          maxLength={120}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('jobs.search.placeholder')}
+          className="min-w-0 flex-1 bg-transparent font-display text-xl tracking-tight text-ink outline-none placeholder:text-ink-muted/70 sm:text-2xl"
+        />
+        <button type="submit" className="btn-copper shrink-0">
+          <span className="hidden sm:inline">{t('jobs.search.action')}</span>
+          <ArrowRight size={18} aria-hidden="true" />
+          <span className="sr-only sm:hidden">{t('jobs.search.action')}</span>
+        </button>
+      </form>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <span className="label-mono mr-1 text-ink-muted">{t('landing.hero.quick')}</span>
+        {QUICK_SEARCHES.map((item) => (
+          <Link
+            key={item.key}
+            to={item.to}
+            className="inline-flex min-h-10 items-center rounded-full border border-rule px-4 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+          >
+            {t(item.key)}
+          </Link>
+        ))}
+      </div>
+
+      <Link
+        to="/employer/jobs"
+        className="mt-6 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-malachite underline decoration-malachite/40 underline-offset-4 hover:decoration-malachite"
+      >
+        {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+    </>
+  );
+
+  // With the owner's photographs: type on the left, people on the right.
+  // Phones keep search above the photographs, so the first thing a job
+  // seeker can do is still the first thing they see.
+  if (PEOPLE.length >= 3) {
+    return (
+      <section className={`${shell} overflow-x-clip pb-16 pt-8 sm:pb-24 sm:pt-14`}>
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="label-mono text-ink-muted">{t('landing.eyebrow')}</p>
+              <span className="lg:hidden">{liveCount}</span>
+            </div>
+            <RevealText
+              as="h1"
+              trigger="mount"
+              sheen
+              delay={0.15}
+              text={t('landing.hero.title')}
+              className="mt-6 font-display text-[clamp(3rem,10.5vw,6.75rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-balance lg:mt-8"
+            />
+            <Reveal trigger="mount" delay={0.45}>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('landing.hero.body')}</p>
+            </Reveal>
+            <Reveal trigger="mount" delay={0.6} className="mt-8">
+              {searchBlock}
+            </Reveal>
+          </div>
+
+          <Reveal trigger="mount" delay={0.3} className="hidden lg:col-span-5 lg:block">
+            <PeopleMosaic photos={PEOPLE}>
+              {liveCount && (
+                <div className="absolute bottom-2 left-8 rounded-full border border-rule bg-paper px-4 py-2 shadow-sm">
+                  {liveCount}
+                </div>
+              )}
+            </PeopleMosaic>
+          </Reveal>
+
+          <Reveal trigger="mount" delay={0.5} className="lg:hidden">
+            <PeopleStrip photos={PEOPLE} />
+          </Reveal>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={`${shell} pb-16 pt-10 sm:pb-24 sm:pt-16`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="label-mono text-ink-muted">{t('landing.eyebrow')}</p>
-        {total !== undefined && total > 0 && (
-          <p className="label-mono inline-flex items-center gap-2 text-malachite" aria-live="polite">
-            <span className="h-2 w-2 rounded-full bg-malachite" aria-hidden="true" />
-            {total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}
-          </p>
-        )}
+        {liveCount}
       </div>
 
       <RevealText
@@ -85,45 +179,7 @@ function Hero({ total }: { total: number | undefined }) {
         </Reveal>
 
         <Reveal trigger="mount" delay={0.7} className="lg:col-span-7 lg:col-start-6">
-          <form onSubmit={onSubmit} role="search" className="flex items-center gap-3 border-b-2 border-ink pb-3 focus-within:border-copper">
-            <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
-            <Search size={24} aria-hidden="true" className="shrink-0 text-ink-muted" />
-            <input
-              id="landing-search"
-              type="search"
-              enterKeyHint="search"
-              maxLength={120}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('jobs.search.placeholder')}
-              className="min-w-0 flex-1 bg-transparent font-display text-xl tracking-tight text-ink outline-none placeholder:text-ink-muted/70 sm:text-2xl"
-            />
-            <button type="submit" className="btn-copper shrink-0">
-              <span className="hidden sm:inline">{t('jobs.search.action')}</span>
-              <ArrowRight size={18} aria-hidden="true" />
-              <span className="sr-only sm:hidden">{t('jobs.search.action')}</span>
-            </button>
-          </form>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="label-mono mr-1 text-ink-muted">{t('landing.hero.quick')}</span>
-            {QUICK_SEARCHES.map((item) => (
-              <Link
-                key={item.key}
-                to={item.to}
-                className="inline-flex min-h-10 items-center rounded-full border border-rule px-4 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
-              >
-                {t(item.key)}
-              </Link>
-            ))}
-          </div>
-
-          <Link
-            to="/employer/jobs"
-            className="mt-6 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-malachite underline decoration-malachite/40 underline-offset-4 hover:decoration-malachite"
-          >
-            {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
+          {searchBlock}
         </Reveal>
       </div>
     </section>
