@@ -75,6 +75,8 @@ function DisputeDialog({ node, onClose, returnFocusTo }: { node: Evidence | null
   const utils = trpc.useUtils();
   const [category, setCategory] = useState<(typeof DISPUTE_OPTIONS)[number][0]>(DEFAULT_CATEGORY);
   const formRef = useRef<HTMLFormElement>(null);
+  const lastNodeId = useRef<string | null>(null);
+  if (node) lastNodeId.current = node.id;
   const [note, setNote] = useState('');
   const dispute = trpc.wri.disputeEvidence.useMutation({
     onSuccess: () => {
@@ -106,7 +108,10 @@ function DisputeDialog({ node, onClose, returnFocusTo }: { node: Evidence | null
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnFocusTo.current?.focus();
+          // After a dispute the record re-renders without its button: land on the record itself.
+          const trigger = returnFocusTo.current;
+          if (trigger?.isConnected) trigger.focus();
+          else if (lastNodeId.current) document.getElementById(`evidence-${lastNodeId.current}`)?.focus();
         }}
       >
         <DialogHeader>
@@ -163,26 +168,27 @@ function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (nod
       ) : (
         <ul className="grid gap-3">
           {items.map((node) => {
-            const verified = node.level !== 'E0';
+            // Who recorded it decides how it reads: your own claim, or someone else's record about you.
+            const ownClaim = node.actorRelationship === 'self';
             const claim = 'claim' in node ? (node.claim as Record<string, unknown>) : null;
             const title = claim ? String(claim.title ?? claim.qualification ?? '') : '';
             const place = claim ? String(claim.organisationName ?? claim.institution ?? '') : '';
             return (
-              <li key={node.id} className={`rounded-2xl p-4 ${verified ? 'border border-solid border-rule' : 'border border-dashed border-ink/30'}`}>
+              <li key={node.id} id={`evidence-${node.id}`} tabIndex={-1} className={`rounded-2xl p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] ${ownClaim ? 'border border-dashed border-ink/30' : 'border border-solid border-rule'}`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-ink">{typeLabel(node.evidenceType)}</p>
                     {title && <p className="text-sm text-ink/80">{title}{place ? ` · ${place}` : ''}</p>}
                     <p className="text-xs text-ink/65">{formatDate(node.occurredAt)}</p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs ${verified ? 'border border-solid border-[#0E5A47]/40 text-[#0E5A47]' : 'border border-dashed border-ink/30 text-ink/70'}`}>
-                    {t(`evidence.level.${node.level.toLowerCase()}` as CopyKey)}
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs ${ownClaim ? 'border border-dashed border-ink/30 text-ink/70' : 'border border-solid border-[#0E5A47]/40 text-[#0E5A47]'}`}>
+                    {node.level === 'E0' && !ownClaim ? t('evidence.source.other') : t(`evidence.level.${node.level.toLowerCase()}` as CopyKey)}
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-ink/70">
                   {t(`evidence.visibility.${node.visibility}` as CopyKey)}
                   {' · '}
-                  {node.status === 'active' && node.level === 'E0'
+                  {node.status === 'active' && ownClaim
                     ? t('evidence.status.recorded')
                     : t(`evidence.status.${node.status}` as CopyKey)}
                   {' · '}

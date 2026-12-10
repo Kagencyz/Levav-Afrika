@@ -842,6 +842,7 @@ export const enZM = {
   "evidence.type.review.employer": "Review from an employer",
   "evidence.status.active": "Counting",
   "evidence.status.recorded": "Kept as a record",
+  "evidence.source.other": "From someone you worked with. Not verified by Levav",
   "evidence.status.pending": "Waiting for a check",
   "evidence.status.quarantined": "Under review. Not counting.",
   "evidence.rated.heading": "What counted",
