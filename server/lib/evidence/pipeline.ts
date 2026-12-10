@@ -10,7 +10,7 @@
 import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../../db/connection.js';
-import { domainEvents, evidenceNodes, evidenceStatusHistory, wriSnapshots } from '../../../db/schema.js';
+import { domainEvents, evidenceNodes, evidenceStatusHistory, talentEducation, talentExperience, wriSnapshots } from '../../../db/schema.js';
 import { BARS_KEY, WRI_DIMENSIONS, STATUS_TRANSITIONS, type EvidenceStatus, type WriDimension } from '../wri/dimensions.js';
 import { computeWri, type EngineEvidence } from '../wri/engine.js';
 import { ACTIVE_WRI_MODEL, RUBRIC_REGISTRY, modelHash } from '../wri/model.js';
@@ -99,10 +99,42 @@ interface ProducerResult {
 
 type Producer = (tx: Tx, event: typeof domainEvents.$inferSelect) => Promise<ProducerResult>;
 
+type ClaimLoader = (tx: Tx, sourceRef: string) => Promise<Record<string, unknown> | null>;
+
+/** The claim as the profile row stands now: the row is the truth, whatever order events commit in. */
+const experienceClaim: ClaimLoader = async (tx, sourceRef) => {
+  const id = sourceRef.replace(/^talent_experience:/, '');
+  const [row] = await tx
+    .select({ title: talentExperience.title, organisationName: talentExperience.organisationName, startYear: talentExperience.startYear, endYear: talentExperience.endYear, isCurrent: talentExperience.isCurrent, description: talentExperience.description, archivedAt: talentExperience.archivedAt })
+    .from(talentExperience)
+    .where(eq(talentExperience.id, id))
+    .limit(1);
+  if (!row || row.archivedAt) return null;
+  const { archivedAt: _a, ...claim } = row;
+  return claim;
+};
+
+const educationClaim: ClaimLoader = async (tx, sourceRef) => {
+  const id = sourceRef.replace(/^talent_education:/, '');
+  const [row] = await tx
+    .select({ institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, startYear: talentEducation.startYear, endYear: talentEducation.endYear, archivedAt: talentEducation.archivedAt })
+    .from(talentEducation)
+    .where(eq(talentEducation.id, id))
+    .limit(1);
+  if (!row || row.archivedAt) return null;
+  const { archivedAt: _a, ...claim } = row;
+  return claim;
+};
+
+const stable = (value: unknown) => JSON.stringify(value, Object.keys((value ?? {}) as object).sort());
+
 /** E0 claim from the person's own profile: recorded, never rated (contract §2, §5). */
-function claimProducer(evidenceType: string): Producer {
+function claimProducer(evidenceType: string, load: ClaimLoader): Producer {
   return async (tx, event) => {
     const p = claimPayload.parse(event.payload);
+    // Removed since this event was written: the removal event withdraws it.
+    const current = await load(tx, p.sourceRef);
+    if (!current) return { affectsWri: false };
     // Every live record of this item: active, or held by a dispute or review.
     const live = await tx
       .select({ id: evidenceNodes.id })
@@ -115,6 +147,11 @@ function claimProducer(evidenceType: string): Producer {
       ))
       .orderBy(desc(evidenceNodes.recordedAt), desc(evidenceNodes.id));
     const previous = live[0];
+    // Already recorded exactly as it stands: nothing new to record.
+    const [latest] = previous
+      ? await tx.select({ payload: evidenceNodes.payload }).from(evidenceNodes).where(eq(evidenceNodes.id, previous.id)).limit(1)
+      : [];
+    if (live.length === 1 && latest && stable(latest.payload) === stable(current)) return { affectsWri: false };
     const [node] = await tx
       .insert(evidenceNodes)
       .values({
@@ -130,7 +167,7 @@ function claimProducer(evidenceType: string): Producer {
         occurredAt: new Date(p.occurredAt),
         workContext: p.workContext,
         eligibleDimensions: [],
-        payload: p.claim,
+        payload: current,
         visibility: 'private',
         status: 'active',
         supersedesId: previous?.id ?? null,
@@ -218,8 +255,8 @@ function ratedProducer(evidenceType: string, level: 'E0' | 'E2' | 'E3', sourceSy
 const statusChangedProducer: Producer = async () => ({ affectsWri: true });
 
 export const PRODUCERS: Record<string, Producer> = {
-  'profile.experience.saved': claimProducer('profile.experience_claim'),
-  'profile.education.saved': claimProducer('profile.education_claim'),
+  'profile.experience.saved': claimProducer('profile.experience_claim', experienceClaim),
+  'profile.education.saved': claimProducer('profile.education_claim', educationClaim),
   'profile.experience.archived': withdrawProducer(),
   'profile.education.archived': withdrawProducer(),
   'levav28.attempt.completed': ratedProducer('levav28.scenario_attempt', 'E2', 'levav28'),
@@ -280,16 +317,9 @@ export async function recalculate(tx: Tx, subjectUserId: string, triggerEventId:
       computedAt: asOf,
     })
     .returning({ id: wriSnapshots.id });
-  // OBS (WP-0303): internal distribution logging per model version. Never user-facing.
-  console.log(JSON.stringify({
-    msg: 'wri.snapshot.created',
-    snapshotId: snapshot?.id,
-    modelVersion: ACTIVE_WRI_MODEL.version,
-    measured: result.outputs.overall.measured,
-    overallEstimate: result.outputs.overall.estimate,
-    overallConfidence: result.outputs.overall.confidence,
-    confidenceBand: result.outputs.overall.confidenceBand,
-  }));
+  // WP-0303: model version and measured count, never values. Distributions are
+  // computed by SQL over wri_snapshots when needed, not kept in logs.
+  console.log(JSON.stringify({ msg: 'wri.snapshot.created', modelVersion: ACTIVE_WRI_MODEL.version, measured: result.outputs.overall.measured }));
   return snapshot;
 }
 

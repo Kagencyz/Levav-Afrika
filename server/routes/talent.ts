@@ -84,8 +84,8 @@ function isUniqueViolation(error: unknown) {
 }
 
 /** The person's work context at the moment of a claim, kept on the evidence (contract §3). */
-async function workContextFor(talentId: string) {
-  const [row] = await db
+async function workContextFor(runner: Pick<typeof db, 'select'>, talentId: string) {
+  const [row] = await runner
     .select({ roleId: talents.roleId, seniority: talents.seniority, province: talents.province, headline: talents.headline })
     .from(talents)
     .where(eq(talents.id, talentId))
@@ -226,7 +226,7 @@ export const talentRouter = router({
         payload: {
           sourceRef: `talent_experience:${saved!.id}`,
           occurredAt: now.toISOString(),
-          workContext: await workContextFor(talent.id),
+          workContext: await workContextFor(tx, talent.id),
           claim: { title: values.title, organisationName: values.organisationName, startYear: values.startYear, endYear: values.endYear, isCurrent: values.isCurrent, description: values.description },
         },
         idempotencyKey: `profile.experience.saved:${saved!.id}:${now.getTime()}`,
@@ -287,7 +287,7 @@ export const talentRouter = router({
         payload: {
           sourceRef: `talent_education:${saved!.id}`,
           occurredAt: now.toISOString(),
-          workContext: await workContextFor(talent.id),
+          workContext: await workContextFor(tx, talent.id),
           claim: { institution: values.institution, qualification: values.qualification, fieldOfStudy: values.fieldOfStudy, startYear: values.startYear, endYear: values.endYear },
         },
         idempotencyKey: `profile.education.saved:${saved!.id}:${now.getTime()}`,

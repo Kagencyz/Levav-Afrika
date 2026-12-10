@@ -313,4 +313,46 @@ describe.runIf(enabled)('evidence pipeline and WRI', () => {
     expect(health).toMatchObject({ pending: expect.any(Number), parked: expect.any(Number) });
     expect(health!.parked).toBeGreaterThanOrEqual(2);
   });
+  it('records the profile as it stands, even when events commit out of order', async () => {
+    const saved = await asTalent(people.ruth!).saveExperience({ title: 'G-final', organisationName: 'Org', startYear: 2021, isCurrent: true });
+    // A stale event from a transaction that started earlier but committed later.
+    await emitEvent(db, {
+      eventType: 'profile.experience.saved',
+      subjectUserId: people.ruth!.userId,
+      payload: { sourceRef: `talent_experience:${saved!.id}`, occurredAt: new Date(Date.now() - 1000).toISOString(), claim: { title: 'G-stale' } },
+      idempotencyKey: `stale-${saved!.id}`,
+    });
+    await drain();
+    const { rows } = await admin!.query(
+      `select payload->>'title' as title from public.evidence_nodes where source_ref = $1 and status = 'active'`, [`talent_experience:${saved!.id}`],
+    );
+    expect(rows.map((r) => r.title)).toEqual(['G-final']);
+  });
+
+  it('lets a member dispute what someone else recorded about them, including a recommendation', async () => {
+    const { rows: [evt] } = await admin!.query(
+      `insert into public.domain_events (event_type, payload, idempotency_key, status) values ('test', '{}', 'rec-seed-1', 'processed') returning id`,
+    );
+    const { rows: [rec] } = await admin!.query(
+      `insert into public.evidence_nodes (subject_user_id, level, kind, evidence_type, source_system, source_ref, source_event_id, actor_user_id,
+         actor_relationship, occurred_at, payload, instrument_version, eligible_dimensions, idempotency_key)
+       values ($1, 'E0', 'evaluation', 'recommendation.colleague', 'recommendation', 'rec-1', $2, $3, 'peer', now(),
+         '{"ratings":{"communication":{"level":2,"behaviour":"Rarely replied.","rubric":"bars.d5.v1"}}}', 'recommendation.v1', array['communication'], 'rec-node-1')
+       returning id`,
+      [people.ruth!.userId, evt.id, people.other!.userId],
+    );
+    await expect(asWri(people.ruth!).disputeEvidence({ nodeId: rec.id, category: 'unfair_characterisation', note: 'This colleague never worked on my team.' }))
+      .resolves.toMatchObject({ status: 'disputed' });
+  });
+
+  it('logs snapshots without readiness values', async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { lines.push(String(line)); });
+    await attempt(people.ruth!, 9, { problem_solving: { level: 3, behaviour: 'Traced the variance to a duplicated invoice.' } });
+    await drain();
+    spy.mockRestore();
+    const snapshotLines = lines.filter((l) => l.includes('wri.snapshot.created'));
+    expect(snapshotLines.length).toBeGreaterThan(0);
+    for (const line of snapshotLines) expect(line).not.toMatch(/estimate|confidence|snapshotId/i);
+  });
 });

@@ -108,13 +108,14 @@ export const wriRouter = router({
       if (Number(recent?.total ?? 0) >= DISPUTES_PER_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'DISPUTE_LIMIT' });
       const result = await db.transaction(async (tx) => {
         const [own] = await tx
-          .select({ id: evidenceNodes.id, level: evidenceNodes.level })
+          .select({ id: evidenceNodes.id, actorRelationship: evidenceNodes.actorRelationship })
           .from(evidenceNodes)
           .where(and(eq(evidenceNodes.id, input.nodeId), eq(evidenceNodes.subjectUserId, ctx.user.userId)))
           .limit(1);
         if (!own) throw new TRPCError({ code: 'NOT_FOUND' });
-        // Your own claims are corrected by editing them, not by disputing them.
-        if (own.level === 'E0') throw new TRPCError({ code: 'CONFLICT', message: 'NOT_DISPUTABLE' });
+        // Your own claims are corrected by editing them. Anything someone else
+        // recorded about you, including a recommendation, can be disputed.
+        if (own.actorRelationship === 'self') throw new TRPCError({ code: 'CONFLICT', message: 'NOT_DISPUTABLE' });
         const moved = await transitionNode(tx, {
           nodeId: own.id, to: 'disputed', actorUserId: ctx.user.userId, reason: `disputed:${input.category}`, note: input.note, from: ['active'],
         });

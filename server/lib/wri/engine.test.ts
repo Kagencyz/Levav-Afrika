@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeWri, type EngineEvidence } from './engine.js';
 import { WRI_MODEL_V1, modelHash } from './model.js';
-import { WRI_DIMENSIONS } from './dimensions.js';
+import { BARS_KEY, WRI_DIMENSIONS, type WriDimension } from './dimensions.js';
 
 const asOf = new Date('2026-12-10T00:00:00Z');
 const daysAgo = (n: number) => new Date(asOf.getTime() - n * 86_400_000);
@@ -27,7 +27,7 @@ function rated(overrides: Omit<Partial<EngineEvidence>, 'ratings'> & { ratings: 
     eligibleDimensions: dims,
     instrumentVersion: 'levav28.scenario.test.v1',
     ...overrides,
-    ratings: Object.fromEntries(Object.entries(overrides.ratings).map(([d, r]) => [d, { rubric: `bars.${d}.v1`, ...r }])) as EngineEvidence['ratings'],
+    ratings: Object.fromEntries(Object.entries(overrides.ratings).map(([d, r]) => [d, { rubric: BARS_KEY[d as WriDimension], ...r }])) as EngineEvidence['ratings'],
   };
 }
 
@@ -135,8 +135,8 @@ describe('WRI engine v1', () => {
 
   it('records every rubric and instrument version that contributed', () => {
     const { rubricVersions, contributions } = computeWri([rated({ ratings: { communication: { level: 3 } } })], WRI_MODEL_V1, asOf);
-    expect(rubricVersions).toEqual(['bars.communication.v1', 'levav28.scenario.test.v1']);
-    expect(contributions[0]).toMatchObject({ rubric: 'bars.communication.v1', instrumentVersion: 'levav28.scenario.test.v1' });
+    expect(rubricVersions).toEqual(['bars.d5.v1', 'levav28.scenario.test.v1']);
+    expect(contributions[0]).toMatchObject({ rubric: 'bars.d5.v1', instrumentVersion: 'levav28.scenario.test.v1' });
   });
 
   it('does not give high confidence to a dense history from a single source', () => {

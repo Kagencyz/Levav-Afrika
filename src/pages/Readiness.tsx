@@ -200,7 +200,7 @@ function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (nod
                     </ul>
                   </div>
                 )}
-                {node.status === 'active' && node.level !== 'E0' && (
+                {node.status === 'active' && node.actorRelationship !== 'self' && (
                   <button type="button" className={`${secondaryButton} mt-3`} onClick={(e) => onDispute(node, e.currentTarget)}>{t('dispute.action')}</button>
                 )}
                 {node.status === 'disputed' && <p className="mt-3 text-xs text-ink/70">{t('dispute.pending.review')}</p>}
