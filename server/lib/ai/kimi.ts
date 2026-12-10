@@ -100,7 +100,7 @@ const NRC = /\b\d{6}\/\d{2}\/\d\b/g;
 const digitsOf = (match: string) => match.replace(/\D/g, '');
 const nationalPart = (digits: string) => digits.replace(/^260/, '').replace(/^0/, '');
 /** Words that introduce a phone number on a CV. */
-const PHONE_CUE = /(?:phone|tel|cell|mobile|mob|whats\s?app|contact|call|reach)\b[^\n\d]{0,20}$/i;
+const PHONE_CUE = /(?:phone|tel|cell|mobile|mob|whats\s?app|contact|call|reach|my number)\b[^\n\d]{0,20}$/i;
 
 /**
  * A match is a phone number when its digits form a valid Zambian number. A

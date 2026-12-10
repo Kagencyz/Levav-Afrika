@@ -63,6 +63,10 @@ describe('redactContact', () => {
     expect(redactContact(text)).toBe(text);
   });
 
+  it('removes a bare nine-digit number introduced as "my number"', () => {
+    expect(redactContact('My number is 977 123 456')).toBe('My number is [phone removed]');
+  });
+
   it('removes two numbers written with a slash between them', () => {
     expect(redactContact('Phone: 0977123456/0966123456')).toBe('Phone: [phone removed]/[phone removed]');
     expect(redactContact('Cell 0977 123 456 / 0211 252 525')).toBe('Cell [phone removed] / [phone removed]');
