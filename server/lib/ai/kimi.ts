@@ -1,0 +1,220 @@
+/**
+ * Kimi (Moonshot AI) provider adapter.
+ *
+ * One place where Levav talks to an AI model. Kimi's API is OpenAI-compatible
+ * (POST {base}/chat/completions), so this adapter is plain fetch with no SDK.
+ * Every product feature calls `chatJson` (structured output, validated with
+ * zod) or `webSearch` (Kimi's built-in `$web_search` tool). Nothing in the
+ * client ever calls a model, and no model output is trusted until validated.
+ *
+ * Configuration (server environment only, never committed):
+ *   KIMI_API_KEY   required to enable AI. Unset: every call throws AiUnavailableError.
+ *   KIMI_BASE_URL  default https://api.moonshot.ai/v1 (international platform).
+ *                  Keys from platform.moonshot.cn need https://api.moonshot.cn/v1.
+ *   KIMI_MODEL     default kimi-k2.6.
+ *
+ * Privacy: personal contact details must never reach the provider. `redactContact`
+ * strips email addresses and phone numbers, and `chatJson`/`webSearch` apply it to
+ * every message before sending (Zambia Data Protection Act: minimise cross-border data).
+ */
+import type { ZodType } from 'zod';
+
+export class AiUnavailableError extends Error {
+  constructor(message = 'AI is not configured on this server.') {
+    super(message);
+    this.name = 'AiUnavailableError';
+  }
+}
+
+export class AiProviderError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'AiProviderError';
+  }
+}
+
+export class AiInvalidOutputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiInvalidOutputError';
+  }
+}
+
+export interface AiConfig {
+  enabled: boolean;
+  apiKey: string | null;
+  baseUrl: string;
+  model: string;
+}
+
+export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const apiKey = env.KIMI_API_KEY?.trim() || null;
+  return {
+    enabled: apiKey !== null,
+    apiKey,
+    baseUrl: (env.KIMI_BASE_URL?.trim() || 'https://api.moonshot.ai/v1').replace(/\/+$/, ''),
+    model: env.KIMI_MODEL?.trim() || 'kimi-k2.6',
+  };
+}
+
+export interface Usage {
+  promptTokens: number;
+  completionTokens: number;
+}
+
+type Role = 'system' | 'user' | 'assistant' | 'tool';
+export interface Message {
+  role: Role;
+  content: string;
+  name?: string;
+  tool_call_id?: string;
+  tool_calls?: ToolCall[];
+}
+interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+interface CompletionResponse {
+  choices: { finish_reason: string; message: { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+}
+
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+// Phone numbers: +260 97 123 4567, 0977123456, (097) 712-3456 — 9+ digits with separators.
+const PHONE = /(?:\+?\d[\s().-]?){9,15}\d/g;
+
+/** Remove email addresses and phone numbers before text leaves Levav. */
+export function redactContact(text: string): string {
+  return text.replace(EMAIL, '[email removed]').replace(PHONE, '[phone removed]');
+}
+
+export interface CallOptions {
+  /** Abort after this many milliseconds. Default 45 s (Vercel functions allow 60). */
+  timeoutMs?: number;
+  temperature?: number;
+  maxTokens?: number;
+  /** Injected in tests. */
+  fetchImpl?: typeof fetch;
+  config?: AiConfig;
+}
+
+async function complete(
+  body: Record<string, unknown>,
+  options: CallOptions,
+): Promise<CompletionResponse> {
+  const config = options.config ?? aiConfig();
+  if (!config.enabled || !config.apiKey) throw new AiUnavailableError();
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 45_000);
+  try {
+    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+      body: JSON.stringify({ model: config.model, ...body }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      // Never echo the provider's body to callers: it can contain the prompt.
+      throw new AiProviderError(`AI provider returned ${response.status}.`, response.status);
+    }
+    return (await response.json()) as CompletionResponse;
+  } catch (error) {
+    if (error instanceof AiProviderError) throw error;
+    if ((error as Error).name === 'AbortError') throw new AiProviderError('AI provider timed out.');
+    throw new AiProviderError('AI provider could not be reached.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function addUsage(total: Usage, response: CompletionResponse) {
+  total.promptTokens += response.usage?.prompt_tokens ?? 0;
+  total.completionTokens += response.usage?.completion_tokens ?? 0;
+}
+
+const redactAll = (messages: Message[]) => messages.map((m) => ({ ...m, content: redactContact(m.content) }));
+
+/**
+ * Ask for a JSON object and validate it. One repair attempt: if the reply is
+ * not valid JSON for the schema, the model is shown the error once. A second
+ * failure throws AiInvalidOutputError; nothing unvalidated is ever returned.
+ */
+export async function chatJson<T>(
+  schema: ZodType<T>,
+  messages: Message[],
+  options: CallOptions = {},
+): Promise<{ data: T; usage: Usage }> {
+  const usage: Usage = { promptTokens: 0, completionTokens: 0 };
+  const conversation = redactAll(messages);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await complete(
+      {
+        messages: conversation,
+        response_format: { type: 'json_object' },
+        temperature: options.temperature ?? 0.3,
+        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+      },
+      options,
+    );
+    addUsage(usage, response);
+    const text = response.choices[0]?.message.content ?? '';
+    let problem: string;
+    try {
+      const parsed = schema.safeParse(JSON.parse(text));
+      if (parsed.success) return { data: parsed.data, usage };
+      problem = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
+    } catch {
+      problem = 'The reply was not valid JSON.';
+    }
+    conversation.push({ role: 'assistant', content: text });
+    conversation.push({ role: 'user', content: `That reply did not match the required JSON format (${problem}). Reply again with only the corrected JSON object.` });
+  }
+  throw new AiInvalidOutputError('The AI reply did not match the expected format.');
+}
+
+const WEB_SEARCH_TOOL = { type: 'builtin_function', function: { name: '$web_search' } } as const;
+
+/**
+ * Answer a question using Kimi's built-in web search. Kimi runs the search
+ * itself; the client's only job is to hand each `$web_search` tool call's
+ * arguments back unchanged, which is how Moonshot's builtin function works.
+ */
+export async function webSearch(
+  messages: Message[],
+  options: CallOptions & { maxRounds?: number } = {},
+): Promise<{ text: string; usage: Usage; searches: number }> {
+  const usage: Usage = { promptTokens: 0, completionTokens: 0 };
+  const conversation: Message[] = redactAll(messages);
+  let searches = 0;
+  for (let round = 0; round < (options.maxRounds ?? 4); round += 1) {
+    const response = await complete(
+      { messages: conversation, tools: [WEB_SEARCH_TOOL], temperature: options.temperature ?? 0.3 },
+      options,
+    );
+    addUsage(usage, response);
+    const choice = response.choices[0];
+    if (!choice) throw new AiInvalidOutputError('The AI returned no answer.');
+    if (choice.finish_reason !== 'tool_calls' || !choice.message.tool_calls?.length) {
+      return { text: choice.message.content ?? '', usage, searches };
+    }
+    conversation.push({ role: 'assistant', content: choice.message.content ?? '', tool_calls: choice.message.tool_calls });
+    for (const call of choice.message.tool_calls) {
+      if (call.function.name !== '$web_search') {
+        throw new AiInvalidOutputError(`Unexpected tool call: ${call.function.name}`);
+      }
+      searches += 1;
+      conversation.push({ role: 'tool', tool_call_id: call.id, name: call.function.name, content: call.function.arguments });
+    }
+  }
+  throw new AiInvalidOutputError('Web search did not finish within the allowed rounds.');
+}
+
+/** Rough USD cost for logs and budgets. Rates are per million tokens; keep in step with the provider's price list. */
+export const KIMI_K2_6_RATES = { inputPerMillion: 0.95, outputPerMillion: 4.0 } as const;
+export function estimateCostUsd(usage: Usage, rates: { inputPerMillion: number; outputPerMillion: number } = KIMI_K2_6_RATES) {
+  return (usage.promptTokens * rates.inputPerMillion + usage.completionTokens * rates.outputPerMillion) / 1_000_000;
+}
+
