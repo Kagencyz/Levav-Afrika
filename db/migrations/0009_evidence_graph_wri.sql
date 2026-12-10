@@ -79,6 +79,7 @@ CREATE TABLE "wri_snapshots" (
 	"outputs" jsonb NOT NULL,
 	"contributions" jsonb NOT NULL,
 	"excluded" jsonb NOT NULL,
+	"rubric_versions" text[] DEFAULT ARRAY[]::text[] NOT NULL,
 	"computed_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -126,3 +127,32 @@ INSERT INTO public.evidence_types (key, level, kind, description) VALUES
   ('levav28.scenario_attempt', 'E2', 'evaluation', 'A Levav 28 assignment rated against BARS v1'),
   ('recommendation.colleague', 'E0', 'evaluation', 'A rated recommendation from someone who worked with the person'),
   ('review.employer', 'E3', 'evaluation', 'A verified employer rating observed work against BARS v1');
+--> statement-breakpoint
+-- Evidence lifecycle enforced in the database (WP-0201 AC5): only the contract §6
+-- transitions are possible, and the recorded facts of a node can never change,
+-- whoever runs the UPDATE.
+CREATE OR REPLACE FUNCTION public.evidence_nodes_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.subject_user_id, NEW.level, NEW.kind, NEW.evidence_type, NEW.source_system, NEW.source_ref, NEW.source_event_id,
+      NEW.actor_user_id, NEW.actor_model, NEW.actor_relationship, NEW.occurred_at, NEW.recorded_at, NEW.work_context,
+      NEW.eligible_dimensions, NEW.payload, NEW.instrument_version, NEW.supersedes_id, NEW.idempotency_key)
+     IS DISTINCT FROM
+     (OLD.subject_user_id, OLD.level, OLD.kind, OLD.evidence_type, OLD.source_system, OLD.source_ref, OLD.source_event_id,
+      OLD.actor_user_id, OLD.actor_model, OLD.actor_relationship, OLD.occurred_at, OLD.recorded_at, OLD.work_context,
+      OLD.eligible_dimensions, OLD.payload, OLD.instrument_version, OLD.supersedes_id, OLD.idempotency_key) THEN
+    RAISE EXCEPTION 'evidence is append-only: recorded fields cannot change' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
+       (OLD.status = 'pending'     AND NEW.status IN ('active', 'withdrawn'))
+    OR (OLD.status = 'active'      AND NEW.status IN ('superseded', 'disputed', 'withdrawn'))
+    OR (OLD.status = 'disputed'    AND NEW.status IN ('quarantined', 'active', 'withdrawn', 'superseded'))
+    OR (OLD.status = 'quarantined' AND NEW.status IN ('active', 'withdrawn', 'superseded'))
+  ) THEN
+    RAISE EXCEPTION 'illegal evidence status transition % -> %', OLD.status, NEW.status USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;--> statement-breakpoint
+CREATE TRIGGER evidence_nodes_guard BEFORE UPDATE ON public.evidence_nodes
+  FOR EACH ROW EXECUTE FUNCTION public.evidence_nodes_guard();

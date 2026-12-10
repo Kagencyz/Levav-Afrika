@@ -3,14 +3,17 @@
 // internal estimates, numeric confidence and weights never leave the server
 // (SEC-011, API-008).
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gte, like } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { evidenceNodes, evidenceStatusHistory, users } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 import { DISPUTE_CATEGORIES, WRI_DIMENSIONS, type WriDimension } from '../lib/wri/dimensions.js';
 import type { WriOutputs } from '../lib/wri/engine.js';
-import { emitEvent, latestSnapshot, pendingFor, transitionNode } from '../lib/evidence/pipeline.js';
+import { emitEvent, latestSnapshot, pendingFor, pipelineHealth, transitionNode } from '../lib/evidence/pipeline.js';
+
+/** Disputes a member may file in 24 hours (SEC-008). Stored, so it holds across instances. */
+export const DISPUTES_PER_DAY = 10;
 import { scheduleDrain } from '../lib/evidence/drain.js';
 
 /** The only shape of a WRI that leaves the server. */
@@ -56,7 +59,8 @@ function summarise(row: { evidenceType: string; kind: string; payload: unknown }
 export const wriRouter = router({
   mine: authedProcedure.query(async ({ ctx }) => {
     const [snapshot, updating] = await Promise.all([latestSnapshot(ctx.user.userId), pendingFor(ctx.user.userId)]);
-    if (updating) scheduleDrain();
+    // Only this member's own pending work, never everyone's.
+    if (updating) scheduleDrain(ctx.user.userId);
     return {
       updating,
       computedAt: snapshot?.computedAt ?? null,
@@ -93,15 +97,26 @@ export const wriRouter = router({
       note: z.string().trim().min(10).max(1000),
     }))
     .mutation(async ({ ctx, input }) => {
+      const [recent] = await db
+        .select({ total: count() })
+        .from(evidenceStatusHistory)
+        .where(and(
+          eq(evidenceStatusHistory.actorUserId, ctx.user.userId),
+          like(evidenceStatusHistory.reason, 'disputed:%'),
+          gte(evidenceStatusHistory.createdAt, new Date(Date.now() - 86_400_000)),
+        ));
+      if (Number(recent?.total ?? 0) >= DISPUTES_PER_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'DISPUTE_LIMIT' });
       const result = await db.transaction(async (tx) => {
         const [own] = await tx
-          .select({ id: evidenceNodes.id })
+          .select({ id: evidenceNodes.id, level: evidenceNodes.level })
           .from(evidenceNodes)
           .where(and(eq(evidenceNodes.id, input.nodeId), eq(evidenceNodes.subjectUserId, ctx.user.userId)))
           .limit(1);
         if (!own) throw new TRPCError({ code: 'NOT_FOUND' });
+        // Your own claims are corrected by editing them, not by disputing them.
+        if (own.level === 'E0') throw new TRPCError({ code: 'CONFLICT', message: 'NOT_DISPUTABLE' });
         const moved = await transitionNode(tx, {
-          nodeId: own.id, to: 'disputed', actorUserId: ctx.user.userId, reason: `disputed:${input.category}`, note: input.note,
+          nodeId: own.id, to: 'disputed', actorUserId: ctx.user.userId, reason: `disputed:${input.category}`, note: input.note, from: ['active'],
         });
         if (!moved) throw new TRPCError({ code: 'CONFLICT', message: 'NOT_DISPUTABLE' });
         await emitEvent(tx, {
@@ -115,6 +130,11 @@ export const wriRouter = router({
       scheduleDrain();
       return result;
     }),
+
+  adminPipelineHealth: adminProcedure.query(async () => {
+    const [health] = await pipelineHealth();
+    return health;
+  }),
 
   adminDisputes: adminProcedure.query(async () => {
     const rows = await db
@@ -152,6 +172,8 @@ export const wriRouter = router({
       const result = await db.transaction(async (tx) => {
         const moved = await transitionNode(tx, {
           nodeId: input.nodeId, to: input.outcome, actorUserId: ctx.user.userId, reason: `dispute_resolved:${input.outcome}`, note: input.note,
+          // Only evidence that is actually under dispute or review can be resolved.
+          from: ['disputed', 'quarantined'],
         });
         if (!moved) throw new TRPCError({ code: 'CONFLICT', message: 'NO_LONGER_PENDING' });
         await emitEvent(tx, {

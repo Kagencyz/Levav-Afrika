@@ -83,6 +83,16 @@ function isUniqueViolation(error: unknown) {
   return [error, (error as { cause?: unknown })?.cause].some((e) => (e as { code?: string } | undefined)?.code === '23505');
 }
 
+/** The person's work context at the moment of a claim, kept on the evidence (contract §3). */
+async function workContextFor(talentId: string) {
+  const [row] = await db
+    .select({ roleId: talents.roleId, seniority: talents.seniority, province: talents.province, headline: talents.headline })
+    .from(talents)
+    .where(eq(talents.id, talentId))
+    .limit(1);
+  return row ?? {};
+}
+
 async function requireOwnTalent(userId: string) {
   const talent = await talentForUser(userId);
   if (!talent) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
@@ -216,6 +226,7 @@ export const talentRouter = router({
         payload: {
           sourceRef: `talent_experience:${saved!.id}`,
           occurredAt: now.toISOString(),
+          workContext: await workContextFor(talent.id),
           claim: { title: values.title, organisationName: values.organisationName, startYear: values.startYear, endYear: values.endYear, isCurrent: values.isCurrent, description: values.description },
         },
         idempotencyKey: `profile.experience.saved:${saved!.id}:${now.getTime()}`,
@@ -276,6 +287,7 @@ export const talentRouter = router({
         payload: {
           sourceRef: `talent_education:${saved!.id}`,
           occurredAt: now.toISOString(),
+          workContext: await workContextFor(talent.id),
           claim: { institution: values.institution, qualification: values.qualification, fieldOfStudy: values.fieldOfStudy, startYear: values.startYear, endYear: values.endYear },
         },
         idempotencyKey: `profile.education.saved:${saved!.id}:${now.getTime()}`,

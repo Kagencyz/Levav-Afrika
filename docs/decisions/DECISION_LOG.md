@@ -451,3 +451,28 @@ The owner's direction (2026-12-10):
    - Low-confidence ratings go to human review.
    - No penalty is ever based on an AI detector.
    - Until a key is configured, Levav 28 assessment does not run.
+
+## PDR-0024 — WRI model configuration lives in reviewed, versioned code
+
+**State:** APPROVED (lead decision under PDR-0020), 2026-12-10 · **Supersedes:** WP-0301 in-scope items 1, 4 and 5 as written · **Requirements:** WRI-004, WRI-GOV-001, §48, §49
+
+**Context.** WP-0301 asked for:
+- dimensions and coefficient sets as database reference data;
+- database-enforced immutability;
+- a privileged, audited activation action.
+
+The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as frozen, versioned constants. The independent review (2026-12-10) rightly required this deviation to be decided, not assumed.
+
+**Decision.** The coefficient sets, the dimension list (`wri.dimensions.v1`) and the rubric registry (`bars.v1`) live in code.
+
+**Why this is the stronger control for Levav now:**
+1. **Governed change is the requirement** (WRI-GOV-001).
+   - In code, every change to a weight is a pull request: reviewed, tested against the fixture suite, recorded in git history and released through the deploy log.
+   - A database-editable coefficient can be changed by anyone holding admin access, with nothing but an audit row to show for it. That is the "weight written somewhere and never revisited" failure WP-0301 exists to prevent, moved to a different place.
+2. **Immutability is enforced and testable.**
+   - A published version is frozen, and its coefficient hash is pinned by a test. Changing any value without a new version key fails the build.
+   - Every snapshot stores the version and the hash, so a snapshot can always be matched to the exact coefficients that produced it.
+3. **Exactly one active set.** `ACTIVE_WRI_MODEL` selects it server-side. Activating a new version is a reviewed code change and a deploy, which is both privileged and audited.
+4. **Provisional status and rationale are data in the model object.** `provisional: true` and a per-value `rationale`. Nothing is marked validated.
+
+**What would reopen this:** a governance group (§12.4) that needs to trial coefficient sets without deploys. At that point, add a database registry that *reads* the code-published versions, rather than replacing them.

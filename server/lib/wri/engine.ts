@@ -8,6 +8,8 @@ import type { WriModel } from './model.js';
 export interface EngineRating {
   /** BARS level 1–5. `not_exercised` never reaches the engine (BARS §3). */
   level: 1 | 2 | 3 | 4 | 5;
+  /** Per-dimension rubric key, e.g. `bars.d5.v1` (contract §4). */
+  rubric: string;
 }
 
 export interface EngineEvidence {
@@ -20,6 +22,7 @@ export interface EngineEvidence {
   actorUserId: string | null;
   actorModel: string | null;
   occurredAt: Date;
+  instrumentVersion: string | null;
   eligibleDimensions: readonly string[];
   /** Ratings by dimension, for evaluations. */
   ratings: Partial<Record<WriDimension, EngineRating>>;
@@ -39,7 +42,7 @@ export interface DimensionOutput {
   contexts: number;
   levels: EvidenceLevel[];
   /** Why a dimension with ratings is still not measured, if so. */
-  notMeasuredReason: 'no_evidence' | 'needs_time_separated_evidence' | null;
+  notMeasuredReason: 'no_evidence' | 'needs_time_separated_evidence' | 'needs_direct_evidence' | null;
 }
 
 export interface WriOutputs {
@@ -70,6 +73,8 @@ export interface Contribution {
   rating: number;
   level: EvidenceLevel;
   weight: number;
+  rubric: string;
+  instrumentVersion: string | null;
 }
 
 export interface Exclusion {
@@ -83,6 +88,8 @@ export interface EngineResult {
   outputs: WriOutputs;
   contributions: Contribution[];
   excluded: Exclusion[];
+  /** Every rubric and instrument version that contributed (WRI spec §7). */
+  rubricVersions: string[];
 }
 
 const LEVEL_ORDER: EvidenceLevel[] = ['E0', 'E1', 'E2', 'E3', 'E4'];
@@ -115,6 +122,7 @@ const saturate = (value: number, scale: number) => 1 - Math.exp(-value / scale);
 interface Weighted {
   node: EngineEvidence;
   rating: number;
+  rubric: string;
   base: number;
   decay: number;
   weight: number;
@@ -157,7 +165,7 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
       const ageDays = Math.max(0, (asOf.getTime() - node.occurredAt.getTime()) / DAY_MS);
       const decay = Math.pow(0.5, ageDays / model.recencyHalfLifeDays);
       const base = model.levelWeight[node.level];
-      weighted.push({ node, rating: rating.level, base, decay, weight: base * decay });
+      weighted.push({ node, rating: rating.level, rubric: rating.rubric, base, decay, weight: base * decay });
     }
 
     // Recommendations: at most `recommendationShareCap` of the dimension's weight.
@@ -172,12 +180,17 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
       }
     }
 
+    // Recommendations are capped support, never evidence on their own (PDR-0023 §1):
+    // a dimension needs direct evidence to be measured, and only direct evidence
+    // counts toward time separation and confidence.
+    const direct = weighted.filter((w) => !isRec(w));
     const rule = model.timeSeparated[dimension];
     let notMeasuredReason: DimensionOutput['notMeasuredReason'] = weighted.length ? null : 'no_evidence';
-    if (weighted.length && rule) {
-      const sortedTimes = weighted.map((w) => w.node.occurredAt.getTime()).sort((a, b) => a - b);
+    if (weighted.length && direct.length === 0) notMeasuredReason = 'needs_direct_evidence';
+    if (!notMeasuredReason && rule) {
+      const sortedTimes = direct.map((w) => w.node.occurredAt.getTime()).sort((a, b) => a - b);
       const spanDays = (sortedTimes[sortedTimes.length - 1]! - sortedTimes[0]!) / DAY_MS;
-      if (weighted.length < rule.minObservations || spanDays < rule.minDaysApart) notMeasuredReason = 'needs_time_separated_evidence';
+      if (direct.length < rule.minObservations || spanDays < rule.minDaysApart) notMeasuredReason = 'needs_time_separated_evidence';
     }
 
     if (notMeasuredReason) {
@@ -193,12 +206,13 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
 
     // Confidence: computed from the evidence's structure, never from the estimate,
     // and bounded by its weakest input (WRI spec §6).
-    const sumSq = weighted.reduce((s, w) => s + w.weight * w.weight, 0);
-    const effectiveN = (total * total) / sumSq;
-    const contexts = new Set(weighted.map((w) => w.node.sourceRef)).size;
-    const sources = new Set(weighted.map((w) => sourceOf(w.node))).size;
-    const recency = weighted.reduce((s, w) => s + w.base * w.decay, 0) / weighted.reduce((s, w) => s + w.base, 0);
-    const levels = [...new Set(weighted.map((w) => w.node.level))].sort((a, b) => LEVEL_ORDER.indexOf(a) - LEVEL_ORDER.indexOf(b));
+    const directTotal = direct.reduce((s, w) => s + w.weight, 0);
+    const sumSq = direct.reduce((s, w) => s + w.weight * w.weight, 0);
+    const effectiveN = (directTotal * directTotal) / sumSq;
+    const contexts = new Set(direct.map((w) => w.node.sourceRef)).size;
+    const sources = new Set(direct.map((w) => sourceOf(w.node))).size;
+    const recency = direct.reduce((s, w) => s + w.base * w.decay, 0) / direct.reduce((s, w) => s + w.base, 0);
+    const levels = [...new Set(direct.map((w) => w.node.level))].sort((a, b) => LEVEL_ORDER.indexOf(a) - LEVEL_ORDER.indexOf(b));
     const strongest = levels[levels.length - 1]!;
     const confidence = Math.min(
       saturate(effectiveN, model.confidence.countScale),
@@ -209,7 +223,10 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
     );
 
     for (const w of weighted) {
-      contributions.push({ nodeId: w.node.id, dimension, rating: w.rating, level: w.node.level, weight: round(w.weight) });
+      contributions.push({
+        nodeId: w.node.id, dimension, rating: w.rating, level: w.node.level, weight: round(w.weight),
+        rubric: w.rubric, instrumentVersion: w.node.instrumentVersion,
+      });
     }
     dimensions[dimension] = {
       measured: true,
@@ -217,7 +234,7 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
       band: bandFor(estimate, model),
       confidence: round(confidence),
       confidenceBand: confidenceBandFor(confidence, model),
-      contributions: weighted.length,
+      contributions: direct.length,
       contexts,
       levels,
       notMeasuredReason: null,
@@ -267,5 +284,6 @@ export function computeWri(evidence: readonly EngineEvidence[], model: Readonly<
     },
     contributions,
     excluded,
+    rubricVersions: [...new Set(contributions.flatMap((c) => [c.rubric, c.instrumentVersion].filter((v): v is string => Boolean(v))))].sort(),
   };
 }

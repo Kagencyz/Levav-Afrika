@@ -1,7 +1,7 @@
 // WP-0305: the member's own WRI (PDR-0023). Renders only what the server
 // returns: bands, confidence bands and counts. No client code computes or
 // stores a readiness value (PDR-0001).
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Lock } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
@@ -69,9 +69,12 @@ function Dimensions({ wri }: { wri: Wri }) {
   );
 }
 
-function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () => void }) {
+const DEFAULT_CATEGORY = 'inaccurate_detail' as const;
+
+function DisputeDialog({ node, onClose, returnFocusTo }: { node: Evidence | null; onClose: () => void; returnFocusTo: React.RefObject<HTMLElement | null> }) {
   const utils = trpc.useUtils();
-  const [category, setCategory] = useState<(typeof DISPUTE_OPTIONS)[number][0]>('inaccurate_detail');
+  const [category, setCategory] = useState<(typeof DISPUTE_OPTIONS)[number][0]>(DEFAULT_CATEGORY);
+  const formRef = useRef<HTMLFormElement>(null);
   const [note, setNote] = useState('');
   const dispute = trpc.wri.disputeEvidence.useMutation({
     onSuccess: () => {
@@ -82,6 +85,7 @@ function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () =
   const close = () => {
     dispute.reset();
     setNote('');
+    setCategory(DEFAULT_CATEGORY);
     onClose();
   };
   const submit = (event: FormEvent) => {
@@ -90,7 +94,21 @@ function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () =
   };
   return (
     <Dialog open={Boolean(node)} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto border-rule bg-[#FFFFFF] text-ink"
+        onOpenAutoFocus={(event) => {
+          // Start on the selected reason, not the first one.
+          const checked = formRef.current?.querySelector<HTMLInputElement>('input[name=dispute-category]:checked');
+          if (checked) {
+            event.preventDefault();
+            checked.focus();
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusTo.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{dispute.isSuccess ? t('dispute.submitted.title') : t('dispute.title')}</DialogTitle>
           <DialogDescription className="text-ink/65">{dispute.isSuccess ? t('dispute.submitted.body') : t('dispute.body')}</DialogDescription>
@@ -98,7 +116,7 @@ function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () =
         {dispute.isSuccess ? (
           <p role="status" className="text-sm text-ink/80">{t('dispute.pending.review')}</p>
         ) : (
-          <form onSubmit={submit} className="space-y-5">
+          <form ref={formRef} onSubmit={submit} className="space-y-5">
             <fieldset>
               <legend className="sr-only">{t('dispute.title')}</legend>
               <div className="grid gap-2">
@@ -110,6 +128,7 @@ function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () =
                 ))}
               </div>
             </fieldset>
+            <p className="text-sm text-ink/75">{t('dispute.visibility.levav')}</p>
             <div>
               <label htmlFor="dispute-note" className="block text-sm font-medium">{t('dispute.statement.label')}</label>
               <p id="dispute-hint" className="mt-1 text-xs text-ink/65">{t('dispute.note.hint')}</p>
@@ -134,7 +153,7 @@ function DisputeDialog({ node, onClose }: { node: Evidence | null; onClose: () =
   );
 }
 
-function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (node: Evidence) => void }) {
+function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (node: Evidence, trigger: HTMLElement) => void }) {
   return (
     <section aria-labelledby="wri-evidence" className="space-y-3">
       <h2 id="wri-evidence" className="font-display text-2xl text-ink">{t('evidence.centre.title')}</h2>
@@ -161,7 +180,11 @@ function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (nod
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-ink/70">
-                  {t(`evidence.status.${node.status}` as CopyKey)}
+                  {t(`evidence.visibility.${node.visibility}` as CopyKey)}
+                  {' · '}
+                  {node.status === 'active' && node.level === 'E0'
+                    ? t('evidence.status.recorded')
+                    : t(`evidence.status.${node.status}` as CopyKey)}
                   {' · '}
                   {node.eligibleDimensions.length
                     ? t('evidence.eligibility.some', { dimensions: node.eligibleDimensions.map((d) => t(`wri.dimension.${d}` as CopyKey)).join(', ') })
@@ -178,7 +201,7 @@ function EvidenceList({ items, onDispute }: { items: Evidence[]; onDispute: (nod
                   </div>
                 )}
                 {node.status === 'active' && node.level !== 'E0' && (
-                  <button type="button" className={`${secondaryButton} mt-3`} onClick={() => onDispute(node)}>{t('dispute.action')}</button>
+                  <button type="button" className={`${secondaryButton} mt-3`} onClick={(e) => onDispute(node, e.currentTarget)}>{t('dispute.action')}</button>
                 )}
                 {node.status === 'disputed' && <p className="mt-3 text-xs text-ink/70">{t('dispute.pending.review')}</p>}
               </li>
@@ -195,6 +218,7 @@ export default function Readiness() {
   const mine = trpc.wri.mine.useQuery(undefined, { enabled: isAuthenticated, retry: false });
   const evidence = trpc.wri.myEvidence.useQuery(undefined, { enabled: isAuthenticated, retry: false });
   const [disputing, setDisputing] = useState<Evidence | null>(null);
+  const disputeTrigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const previous = document.title;
@@ -244,10 +268,14 @@ export default function Readiness() {
             <Link to="/profile/create" className={`${secondaryButton} mt-4`}>{t('wri.empty.action')}</Link>
           </section>
         )}
-        {evidence.data && <EvidenceList items={evidence.data} onDispute={setDisputing} />}
+        {evidence.isError ? (
+          <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{t('evidence.error')}</p>
+        ) : (
+          evidence.data && <EvidenceList items={evidence.data} onDispute={(node, trigger) => { disputeTrigger.current = trigger; setDisputing(node); }} />
+        )}
         <p className="text-xs text-ink/65">{t('wri.model.provisional')}</p>
       </div>
-      <DisputeDialog node={disputing} onClose={() => setDisputing(null)} />
+      <DisputeDialog node={disputing} onClose={() => setDisputing(null)} returnFocusTo={disputeTrigger} />
     </PageShell>
   );
 }

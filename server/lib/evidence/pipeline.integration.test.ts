@@ -125,7 +125,7 @@ describe.runIf(enabled)('evidence pipeline and WRI', () => {
     expect(after.rows[0].n).toBe(before.rows[0].n);
   });
 
-  it('parks an invalid event after retries without writing anything', async () => {
+  it('parks an invalid event at once without writing anything', async () => {
     await emitEvent(db, {
       eventType: 'levav28.attempt.completed',
       subjectUserId: people.ruth!.userId,
@@ -136,9 +136,11 @@ describe.runIf(enabled)('evidence pipeline and WRI', () => {
       },
       idempotencyKey: 'bad-event-1',
     });
-    for (let i = 0; i < MAX_ATTEMPTS + 1; i += 1) await processEvents(100);
+    await processEvents(100);
     const { rows: [event] } = await admin!.query(`select status, attempts, last_error from public.domain_events where idempotency_key = 'bad-event-1'`);
-    expect(event).toMatchObject({ status: 'parked', attempts: MAX_ATTEMPTS });
+    // Retrying cannot fix it, and a pending event would hold up the person's later evidence.
+    expect(event).toMatchObject({ status: 'parked', attempts: 1 });
+    expect(MAX_ATTEMPTS).toBeGreaterThan(1);
     expect(event.last_error).toMatch(/outside eligible/);
     const { rows } = await admin!.query(`select 1 from public.evidence_nodes where source_ref = 'bad-1'`);
     expect(rows).toHaveLength(0);
@@ -209,5 +211,106 @@ describe.runIf(enabled)('evidence pipeline and WRI', () => {
        values ($1, 'E0', 'observation', 'profile.experience_claim', 'profile', 'x', $2, 'self', now(), '{}', 'check-2', array['charisma'])`,
       [people.ruth!.userId, evt.id],
     )).rejects.toThrow(/evidence_dimensions_valid/);
+  });
+  it('records each rated dimension with its rubric from the registry, and the snapshot lists them', async () => {
+    const { rows: [node] } = await admin!.query(
+      `select payload->'ratings'->'communication'->>'rubric' as rubric, instrument_version from public.evidence_nodes
+       where source_ref = $1`, [`attempt-${people.ruth!.userId}-1`],
+    );
+    expect(node).toMatchObject({ rubric: 'bars.d5.v1', instrument_version: 'levav28.scenario.test.v1+bars.v1' });
+    const { rows: [snap] } = await admin!.query(
+      `select rubric_versions from public.wri_snapshots where subject_user_id = $1 order by computed_at desc limit 1`, [people.ruth!.userId],
+    );
+    expect(snap.rubric_versions).toEqual(expect.arrayContaining(['bars.d1.v1', 'bars.d5.v1']));
+  });
+
+  it('rejects a person rating their own work', async () => {
+    await emitEvent(db, {
+      eventType: 'levav28.attempt.completed',
+      subjectUserId: people.other!.userId,
+      payload: {
+        sourceRef: 'self-1', occurredAt: new Date().toISOString(), instrumentVersion: 'x', actorModel: null, actorUserId: people.other!.userId,
+        actorRelationship: 'peer', eligibleDimensions: ['communication'], ratings: { communication: { level: 5, behaviour: 'I rated myself highly.' } },
+      },
+      idempotencyKey: 'self-rating-1',
+    });
+    await processEvents(100);
+    const { rows: [event] } = await admin!.query(`select status, last_error from public.domain_events where idempotency_key = 'self-rating-1'`);
+    expect(event.status).toBe('parked');
+    expect(event.last_error).toMatch(/own work/);
+  });
+
+  it('keeps exactly one live record per profile item, carrying the latest claim, under concurrent drains', async () => {
+    await createPerson('racer');
+    await admin!.query(`insert into public.talents (user_id, name, headline, province, skills) values ($1, 'Racer', 'Clerk', 'Lusaka', '[]')`, [people.racer!.userId]);
+    for (let trial = 0; trial < 8; trial += 1) {
+      const saved = await asTalent(people.racer!).saveExperience({ title: `T${trial}-v0`, organisationName: 'Org', startYear: 2020, isCurrent: true });
+      await asTalent(people.racer!).saveExperience({ id: saved!.id, title: `T${trial}-v1`, organisationName: 'Org', startYear: 2020, isCurrent: true });
+      await asTalent(people.racer!).saveExperience({ id: saved!.id, title: `T${trial}-v2`, organisationName: 'Org', startYear: 2020, isCurrent: true });
+      await Promise.all([processEvents(1), processEvents(1), processEvents(1), processEvents(1)]);
+      await drain();
+      const { rows } = await admin!.query(
+        `select payload->>'title' as title from public.evidence_nodes where source_ref = $1 and status = 'active'`,
+        [`talent_experience:${saved!.id}`],
+      );
+      expect(rows.map((r) => r.title), `trial ${trial}`).toEqual([`T${trial}-v2`]);
+    }
+  });
+
+  it('supersedes and withdraws records held by a dispute, and never revives a removed item', async () => {
+    const saved = await asTalent(people.ruth!).saveEducation({ institution: 'UNZA', qualification: 'BAcc' });
+    await drain();
+    // Self-declared claims cannot be disputed by the member; they edit them instead.
+    const claim = (await asWri(people.ruth!).myEvidence()).find((e) => e.evidenceType === 'profile.education_claim' && e.status === 'active')!;
+    await expect(asWri(people.ruth!).disputeEvidence({ nodeId: claim.id, category: 'other', note: 'Trying to dispute my own claim.' }))
+      .rejects.toMatchObject({ code: 'CONFLICT', message: 'NOT_DISPUTABLE' });
+    // A record under dispute through another path is still covered by edits and removal.
+    await admin!.query(`update public.evidence_nodes set status = 'disputed' where id = $1`, [claim.id]);
+    await asTalent(people.ruth!).saveEducation({ id: saved!.id, institution: 'UNZA', qualification: 'BAcc (Hons)' });
+    await drain();
+    await asTalent(people.ruth!).archiveEducation({ id: saved!.id });
+    await drain();
+    const { rows } = await admin!.query(`select status from public.evidence_nodes where source_ref = $1 order by recorded_at`, [`talent_education:${saved!.id}`]);
+    expect(rows.map((r) => r.status)).toEqual(['superseded', 'withdrawn']);
+    await expect(asWri(people.admin!).adminResolveDispute({ nodeId: claim.id, outcome: 'active', note: 'Trying to revive.' }))
+      .rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('lets admins resolve only evidence that is under dispute', async () => {
+    await attempt(people.other!, 1, { communication: { level: 3, behaviour: 'Answered the client clearly.' } });
+    await drain();
+    const node = (await asWri(people.other!).myEvidence())[0]!;
+    await expect(asWri(people.admin!).adminResolveDispute({ nodeId: node.id, outcome: 'withdrawn', note: 'No dispute exists.' }))
+      .rejects.toMatchObject({ code: 'CONFLICT' });
+    const { rows } = await admin!.query(`select reason from public.evidence_status_history where node_id = $1`, [node.id]);
+    expect(rows.map((r) => r.reason)).toEqual(['ingested']);
+  });
+
+  it('limits disputes per day, counted in the database', async () => {
+    const { rows: [node] } = await admin!.query(`select id from public.evidence_nodes where subject_user_id = $1 and level = 'E2' and status = 'active' limit 1`, [people.other!.userId]);
+    for (let i = 0; i < 10; i += 1) {
+      await admin!.query(
+        `insert into public.evidence_status_history (node_id, from_status, to_status, actor_user_id, reason) values ($1, 'active', 'disputed', $2, 'disputed:other')`,
+        [node.id, people.other!.userId],
+      );
+    }
+    await expect(asWri(people.other!).disputeEvidence({ nodeId: node.id, category: 'other', note: 'One dispute too many today.' }))
+      .rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'DISPUTE_LIMIT' });
+  });
+
+  it('enforces the lifecycle and append-only rule in the database, for every role', async () => {
+    const { rows: [withdrawn] } = await admin!.query(`select id from public.evidence_nodes where status = 'withdrawn' limit 1`);
+    await expect(app!.query(`update public.evidence_nodes set status = 'active' where id = $1`, [withdrawn.id])).rejects.toThrow(/illegal evidence status transition/);
+    const { rows: [superseded] } = await admin!.query(`select id from public.evidence_nodes where status = 'superseded' limit 1`);
+    await expect(app!.query(`update public.evidence_nodes set status = 'active' where id = $1`, [superseded.id])).rejects.toThrow(/illegal evidence status transition/);
+    // Even the database owner cannot rewrite what was recorded.
+    await expect(admin!.query(`update public.evidence_nodes set payload = '{}' where id = $1`, [withdrawn.id])).rejects.toThrow(/append-only/);
+  });
+
+  it('reports pipeline health to admins only', async () => {
+    await expect(asWri(people.ruth!).adminPipelineHealth()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const health = await asWri(people.admin!).adminPipelineHealth();
+    expect(health).toMatchObject({ pending: expect.any(Number), parked: expect.any(Number) });
+    expect(health!.parked).toBeGreaterThanOrEqual(2);
   });
 });

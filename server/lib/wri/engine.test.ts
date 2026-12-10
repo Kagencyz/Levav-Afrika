@@ -10,7 +10,8 @@ const asOf = new Date('2026-12-10T00:00:00Z');
 const daysAgo = (n: number) => new Date(asOf.getTime() - n * 86_400_000);
 let seq = 0;
 
-function rated(overrides: Partial<EngineEvidence> & { ratings: EngineEvidence['ratings'] }): EngineEvidence {
+type LooseRatings = Partial<Record<keyof EngineEvidence['ratings'], { level: 1 | 2 | 3 | 4 | 5; rubric?: string }>>;
+function rated(overrides: Omit<Partial<EngineEvidence>, 'ratings'> & { ratings: LooseRatings }): EngineEvidence {
   seq += 1;
   const dims = Object.keys(overrides.ratings);
   return {
@@ -24,7 +25,9 @@ function rated(overrides: Partial<EngineEvidence> & { ratings: EngineEvidence['r
     actorModel: 'rater-model',
     occurredAt: daysAgo(10),
     eligibleDimensions: dims,
+    instrumentVersion: 'levav28.scenario.test.v1',
     ...overrides,
+    ratings: Object.fromEntries(Object.entries(overrides.ratings).map(([d, r]) => [d, { rubric: `bars.${d}.v1`, ...r }])) as EngineEvidence['ratings'],
   };
 }
 
@@ -32,7 +35,7 @@ describe('WRI engine v1', () => {
   it('pins the published model: changing a coefficient needs a new version key', () => {
     expect(WRI_MODEL_V1.version).toBe('wri.model.v1');
     expect(WRI_MODEL_V1.provisional).toBe(true);
-    expect(modelHash(WRI_MODEL_V1)).toMatchInlineSnapshot(`"ab83a1979984cf1ee8e130d742f0918e1097ef30b0f2f208f436d0d4fddcf1c5"`);
+    expect(modelHash(WRI_MODEL_V1)).toMatchInlineSnapshot(`"fb0959ddfd7ae5766b466e5cbab3018f366932d49224556951b0e73c43b12cea"`);
   });
 
   it('is deterministic: the same evidence in any order gives identical results', () => {
@@ -100,11 +103,40 @@ describe('WRI engine v1', () => {
 
   it('keeps self-declared evidence alone at provisional confidence', () => {
     const selfOnly = [1, 2, 3, 4, 5, 6].map((i) => rated({
-      ratings: { communication: { level: 5 } }, level: 'E0', evidenceType: 'recommendation.colleague',
-      actorUserId: `colleague-${i}`, actorModel: null, sourceRef: `rec-${i}`,
+      ratings: { communication: { level: 5 } }, level: 'E0', evidenceType: 'self.rated_sample',
+      actorUserId: `colleague-${i}`, actorModel: null, sourceRef: `sample-${i}`,
     }));
     const dim = computeWri(selfOnly, WRI_MODEL_V1, asOf).outputs.dimensions.communication;
     expect(dim.confidenceBand).toBe('provisional');
+  });
+
+  it('never measures a dimension from recommendations alone, however many', () => {
+    const recs = [1, 2, 3].map((i) => rated({
+      ratings: { leadership_readiness: { level: 5 }, adaptability_learning: { level: 5 } }, level: 'E3', evidenceType: 'recommendation.colleague',
+      actorUserId: `peer-${i}`, actorModel: null, sourceRef: `rec-${i}`, occurredAt: daysAgo(10 + i * 20),
+    }));
+    const { outputs } = computeWri(recs, WRI_MODEL_V1, asOf);
+    expect(outputs.dimensions.leadership_readiness).toMatchObject({ measured: false, band: null, notMeasuredReason: 'needs_direct_evidence' });
+    expect(outputs.dimensions.adaptability_learning.measured).toBe(false);
+    expect(outputs.overall).toMatchObject({ measured: 0, band: null });
+  });
+
+  it('does not let capped recommendations raise confidence as independent sources', () => {
+    const sims = [1, 2, 3].map((i) => rated({ ratings: { communication: { level: 3 } }, sourceRef: `attempt-c${i}` }));
+    const recs = [1, 2].map((i) => rated({
+      ratings: { communication: { level: 5 } }, level: 'E3', evidenceType: 'recommendation.colleague',
+      actorUserId: `peer-${i}`, actorModel: null, sourceRef: `rec-c${i}`,
+    }));
+    const without = computeWri(sims, WRI_MODEL_V1, asOf).outputs.dimensions.communication;
+    const withRecs = computeWri([...sims, ...recs], WRI_MODEL_V1, asOf).outputs.dimensions.communication;
+    expect(withRecs.confidence).toBe(without.confidence);
+    expect(withRecs.contributions).toBe(3);
+  });
+
+  it('records every rubric and instrument version that contributed', () => {
+    const { rubricVersions, contributions } = computeWri([rated({ ratings: { communication: { level: 3 } } })], WRI_MODEL_V1, asOf);
+    expect(rubricVersions).toEqual(['bars.communication.v1', 'levav28.scenario.test.v1']);
+    expect(contributions[0]).toMatchObject({ rubric: 'bars.communication.v1', instrumentVersion: 'levav28.scenario.test.v1' });
   });
 
   it('does not give high confidence to a dense history from a single source', () => {

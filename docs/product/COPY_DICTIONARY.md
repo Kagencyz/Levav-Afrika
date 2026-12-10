@@ -1222,6 +1222,7 @@ Bands, never numbers. Every band is shown with confidence and coverage. Unmeasur
 | `evidence.type.recommendation.colleague` | Recommendation from a colleague |
 | `evidence.type.review.employer` | Review from an employer |
 | `evidence.status.active` | Counting |
+| `evidence.status.recorded` | Kept as a record |
 | `evidence.status.pending` | Waiting for a check |
 | `evidence.status.quarantined` | Under review. Not counting. |
 | `evidence.rated.heading` | What counted |
@@ -1230,3 +1231,10 @@ Bands, never numbers. Every band is shown with confidence and coverage. Unmeasur
 | `dispute.submit` | Submit dispute |
 | `dispute.note.hint` | At least 10 characters. |
 | `dispute.cancel` | Cancel |
+| `dispute.visibility.levav` | Levav's reviewers will read what you write here. |
+| `wri.notMeasured.needs_direct_evidence` | Needs evidence from your own work, not only recommendations |
+| `evidence.visibility.private` | Only you can see this record. |
+| `evidence.visibility.members` | Visible to signed-in Levav members. |
+| `evidence.visibility.public` | Visible to anyone. |
+| `evidence.error` | Your evidence could not load. Refresh to try again. |
+| `jobs.error.DISPUTE_LIMIT` | You have filed the most disputes allowed in one day. Try again tomorrow. |

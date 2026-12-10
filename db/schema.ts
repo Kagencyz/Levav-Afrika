@@ -1029,6 +1029,8 @@ export const wriSnapshots = pgTable(
     outputs: jsonb('outputs').notNull(),
     contributions: jsonb('contributions').notNull(),
     excluded: jsonb('excluded').notNull(),
+    /** Every rubric and instrument version that contributed (WRI spec §7). */
+    rubricVersions: text('rubric_versions').array().notNull().default(sql`ARRAY[]::text[]`),
     computedAt: timestamp('computed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

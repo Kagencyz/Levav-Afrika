@@ -277,16 +277,6 @@ function getUserSkills(): string[] {
   return ["React", "JavaScript", "CSS", "HTML"];
 }
 
-function getUserWRI(): number {
-  try {
-    const stored = localStorage.getItem("talent_profile");
-    if (stored) {
-      const profile = JSON.parse(stored);
-      if (profile.wri) return profile.wri;
-    }
-  } catch { /* ignore */ }
-  return 72;
-}
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN: SkillGap Page
@@ -303,8 +293,6 @@ export default function SkillGap() {
   const [chartType, setChartType] = useState<"bar" | "radar">("bar");
 
   const userSkills = useMemo(() => getUserSkills(), []);
-  const currentWRI = useMemo(() => getUserWRI(), []);
-  const targetWRI = 95;
 
   const requiredSkills = ROLE_SKILLS[selectedRole] || [];
 

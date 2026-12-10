@@ -1,5 +1,5 @@
 {
-  "id": "78bb2462-bd02-443a-86e8-ff54fe7eef8c",
+  "id": "56244db4-be9b-434d-acf9-0288582c9f13",
   "prevId": "8df9a80b-bd11-468f-be92-b9d9d580edfb",
   "version": "7",
   "dialect": "postgresql",
@@ -4521,6 +4521,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "rubric_versions": {
+          "name": "rubric_versions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "ARRAY[]::text[]"
         },
         "computed_at": {
           "name": "computed_at",

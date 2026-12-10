@@ -41,6 +41,7 @@ const ALLOWED_PROCEDURES = [
   'taxonomy.createAlias',
   'taxonomy.supersedeRole',
   'wri.adminDisputes',
+  'wri.adminPipelineHealth',
   'wri.adminResolveDispute',
   'wri.disputeEvidence',
   'wri.mine',

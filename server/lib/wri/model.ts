@@ -9,6 +9,11 @@ import type { EvidenceLevel, WriDimension } from './dimensions.js';
 export interface WriModel {
   version: string;
   provisional: true;
+  /** Versions of the reference data this model reads. */
+  dimensionsVersion: string;
+  rubricRegistry: string;
+  /** Why each value is what it is (WP-0301 §6). Honest where the answer is "a starting point". */
+  rationale: Readonly<Record<string, string>>;
   /** Relative weight of evidence by level (WRI spec §4 rule 2). */
   levelWeight: Record<EvidenceLevel, number>;
   /** Evidence types treated as recommendations, capped as a share of a dimension's weight (PDR-0023 §1). */
@@ -36,6 +41,21 @@ export interface WriModel {
 export const WRI_MODEL_V1: Readonly<WriModel> = Object.freeze({
   version: 'wri.model.v1',
   provisional: true,
+  dimensionsVersion: 'wri.dimensions.v1',
+  rubricRegistry: 'bars.v1',
+  rationale: Object.freeze({
+    levelWeight: 'Starting point, not validated. Orders levels as the WRI spec §4 rule 2 requires: E0 < E1 < E2 < E3 < E4.',
+    recommendationShareCap: 'Owner decision, PDR-0023 §1: recommendations at most 10% of a dimension. Recommendations alone never measure a dimension.',
+    recencyHalfLifeDays: 'Starting point, not validated. One year: evidence keeps half its weight after a year and never reaches zero (WRI spec §4 rule 5).',
+    timeSeparated: 'WRI spec §4 rule 7: adaptability needs two occasions; seven days is a starting point.',
+    'confidence.countScale': 'Starting point, set so Medium needs at least three independent pieces of evidence.',
+    'confidence.contextScale': 'Starting point. Distinct scenarios or assignments matter more than repeats of one.',
+    'confidence.sourceScale': 'Starting point. One rater, however busy, cannot produce high confidence (WRI spec §6 rule 2).',
+    'confidence.levelCap': 'E0 alone stays provisional (WRI spec §4 rule 2); high needs verified real work (wri.confidence.high.body).',
+    'confidence.bands': 'Starting point for the provisional, medium and high cut points (a §49 decision).',
+    'confidence.minMeasured': 'Overall confidence is held back until enough dimensions are measured (PDR-0012).',
+    bandCuts: 'PDR-0023 §2: bands on the BARS scale, where 3 is the expected standard. Cut points are a starting point.',
+  }),
   levelWeight: Object.freeze({ E0: 0.25, E1: 0.5, E2: 1, E3: 1.5, E4: 2 }),
   recommendationTypes: Object.freeze(['recommendation.colleague']),
   recommendationShareCap: 0.1,
@@ -56,6 +76,11 @@ export const WRI_MODEL_V1: Readonly<WriModel> = Object.freeze({
 }) as Readonly<WriModel>;
 
 export const ACTIVE_WRI_MODEL = WRI_MODEL_V1;
+
+/** The rubric registry (WP-0301 §5): every rating must name a known BARS key. */
+export const RUBRIC_REGISTRY: ReadonlySet<string> = new Set(
+  ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10'].map((d) => `bars.${d}.v1`),
+);
 
 /** Stable hash of a model's coefficients, stored on every snapshot. */
 export function modelHash(model: Readonly<WriModel>): string {

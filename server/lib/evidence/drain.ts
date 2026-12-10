@@ -6,8 +6,8 @@ import { processEvents } from './pipeline.js';
  * rule 5: never inline). On Vercel, waitUntil keeps the function alive until
  * the promise settles; elsewhere the promise simply runs in the process.
  */
-export function scheduleDrain() {
-  const work = processEvents(25).catch((error) => {
+export function scheduleDrain(subjectUserId?: string) {
+  const work = processEvents(25, undefined, { subjectUserId }).catch((error) => {
     console.error(JSON.stringify({ msg: 'evidence.drain.failed', error: String(error?.message ?? error) }));
   });
   waitUntil(work);
