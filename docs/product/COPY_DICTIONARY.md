@@ -81,7 +81,12 @@ Every WRI display uses the composite pattern: `wri.summary` — never a bare num
 |---|---|
 | `wri.name.full` | Workforce Readiness Index |
 | `wri.name.short` | WRI |
-| `wri.summary` | WRI {score} · {confidenceLabel} · {covered} of {total} dimensions covered |
+| `wri.summary` | WRI {band} · {confidenceLabel} · {covered} of {total} dimensions covered |
+| `wri.band.developing` | Developing |
+| `wri.band.competent` | Competent |
+| `wri.band.strong` | Strong |
+| `wri.band.outstanding` | Outstanding |
+| `wri.band.notMeasured` | Not measured yet |
 | `wri.confidence.none.label` | No evidence yet |
 | `wri.confidence.none.body` | You have not created evidence yet. Levav 28 Day 1 is the fastest way to start. |
 | `wri.confidence.provisional.label` | Provisional |
