@@ -19,6 +19,10 @@ import { motion, useReducedMotion } from "framer-motion";
 
 type Variant = "lockup" | "compact" | "mark";
 
+/** Mark spans y 0–528; the wordmark's letters span 52–345. This drop puts
+ *  their optical centre (cap and x-height together) on the mark's centre. */
+const COMPACT_WORDMARK_DROP = 58;
+
 const VIEWBOX: Record<Variant, string> = {
   lockup: "0 0 1819 529",
   compact: "0 0 1819 529",
@@ -80,7 +84,7 @@ export function LevavLogo({
             <>
               <clipPath id={clipId}>
                 <path d={MARK} />
-                <path d={WORDMARK} />
+                <path d={WORDMARK} transform={variant === "compact" ? `translate(0 ${COMPACT_WORDMARK_DROP})` : undefined} />
                 {variant === "lockup" && <path d={TAGLINE} />}
               </clipPath>
               <linearGradient id={shineId} x1="0" y1="0" x2="1" y2="0">
@@ -93,7 +97,10 @@ export function LevavLogo({
         </defs>
       )}
       <path d={MARK} />
-      {variant !== "mark" && <path d={WORDMARK} />}
+      {variant === "lockup" && <path d={WORDMARK} />}
+      {/* Without the tagline the wordmark sat in the top half of the mark.
+          Lowered so "Levav" centres optically on the mark (owner, 2026-12-10). */}
+      {variant === "compact" && <path d={WORDMARK} transform={`translate(0 ${COMPACT_WORDMARK_DROP})`} />}
       {variant === "lockup" && <path d={TAGLINE} />}
       {showShine && (
         <g clipPath={`url(#${clipId})`} fill={`url(#${shineId})`}>
