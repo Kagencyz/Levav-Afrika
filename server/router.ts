@@ -8,6 +8,7 @@ import { dashboardRouter } from './routes/dashboard.js';
 import { organizationRouter } from './routes/organization.js';
 import { taxonomyRouter } from './routes/taxonomy.js';
 import { jobsRouter } from './routes/jobs.js';
+import { wriRouter } from './routes/wri.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -19,6 +20,7 @@ export const appRouter = router({
   // WP-0701 (PDR-0021): the whole talent router. The old public list/getById
   // reads were removed: talent profiles are for verified employers only.
   talent: talentRouter,
+  wri: wriRouter,
 });
 
 export type AppRouter = typeof appRouter;

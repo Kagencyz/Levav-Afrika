@@ -22,6 +22,7 @@ const migratedSurfaces = [
   'src/pages/TalentDirectory.tsx',
   'src/pages/TalentProfile.tsx',
   'src/pages/TalentRequests.tsx',
+  'src/pages/Readiness.tsx',
 ];
 
 const prohibited = [

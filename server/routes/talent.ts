@@ -19,6 +19,8 @@ import {
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
+import { emitEvent } from '../lib/evidence/pipeline.js';
+import { scheduleDrain } from '../lib/evidence/drain.js';
 import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
 
 const optionalText = (max: number) =>
@@ -79,6 +81,16 @@ function escapeLike(value: string) {
 
 function isUniqueViolation(error: unknown) {
   return [error, (error as { cause?: unknown })?.cause].some((e) => (e as { code?: string } | undefined)?.code === '23505');
+}
+
+/** The person's work context at the moment of a claim, kept on the evidence (contract §3). */
+async function workContextFor(runner: Pick<typeof db, 'select'>, talentId: string) {
+  const [row] = await runner
+    .select({ roleId: talents.roleId, seniority: talents.seniority, province: talents.province, headline: talents.headline })
+    .from(talents)
+    .where(eq(talents.id, talentId))
+    .limit(1);
+  return row ?? {};
 }
 
 async function requireOwnTalent(userId: string) {
@@ -185,6 +197,7 @@ export const talentRouter = router({
 
   saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
     const talent = await requireOwnTalent(ctx.user.userId);
+    const now = new Date();
     const values = {
       title: input.title,
       organisationName: input.organisationName,
@@ -192,63 +205,117 @@ export const talentRouter = router({
       endYear: input.isCurrent ? null : (input.endYear ?? null),
       isCurrent: input.isCurrent,
       description: input.description ?? null,
-      updatedAt: new Date(),
+      updatedAt: now,
     };
-    if (input.id) {
-      const [row] = await db
-        .update(talentExperience)
-        .set(values)
-        .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id), isNull(talentExperience.archivedAt)))
-        .returning({ id: talentExperience.id });
-      if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
-      return row;
-    }
-    const [row] = await db.insert(talentExperience).values({ talentId: talent.id, ...values }).returning({ id: talentExperience.id });
+    const row = await db.transaction(async (tx) => {
+      let saved: { id: string } | undefined;
+      if (input.id) {
+        [saved] = await tx
+          .update(talentExperience)
+          .set(values)
+          .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id), isNull(talentExperience.archivedAt)))
+          .returning({ id: talentExperience.id });
+        if (!saved) throw new TRPCError({ code: 'NOT_FOUND' });
+      } else {
+        [saved] = await tx.insert(talentExperience).values({ talentId: talent.id, ...values }).returning({ id: talentExperience.id });
+      }
+      // The claim is recorded as self-declared (E0) evidence (WP-0202).
+      await emitEvent(tx, {
+        eventType: 'profile.experience.saved',
+        subjectUserId: ctx.user.userId,
+        payload: {
+          sourceRef: `talent_experience:${saved!.id}`,
+          occurredAt: now.toISOString(),
+          workContext: await workContextFor(tx, talent.id),
+          claim: { title: values.title, organisationName: values.organisationName, startYear: values.startYear, endYear: values.endYear, isCurrent: values.isCurrent, description: values.description },
+        },
+        idempotencyKey: `profile.experience.saved:${saved!.id}:${now.getTime()}`,
+      });
+      return saved!;
+    });
+    scheduleDrain();
     return row;
   }),
 
   archiveExperience: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     const talent = await requireOwnTalent(ctx.user.userId);
-    const [row] = await db
-      .update(talentExperience)
-      .set({ archivedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id)))
-      .returning({ id: talentExperience.id });
-    if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+    const row = await db.transaction(async (tx) => {
+      const [archived] = await tx
+        .update(talentExperience)
+        .set({ archivedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(talentExperience.id, input.id), eq(talentExperience.talentId, talent.id)))
+        .returning({ id: talentExperience.id });
+      if (!archived) throw new TRPCError({ code: 'NOT_FOUND' });
+      await emitEvent(tx, {
+        eventType: 'profile.experience.archived',
+        subjectUserId: ctx.user.userId,
+        payload: { sourceRef: `talent_experience:${archived.id}` },
+        idempotencyKey: `profile.experience.archived:${archived.id}:${Date.now()}`,
+      });
+      return archived;
+    });
+    scheduleDrain();
     return row;
   }),
 
   saveEducation: authedProcedure.input(educationInput).mutation(async ({ ctx, input }) => {
     const talent = await requireOwnTalent(ctx.user.userId);
+    const now = new Date();
     const values = {
       institution: input.institution,
       qualification: input.qualification,
       fieldOfStudy: input.fieldOfStudy ?? null,
       startYear: input.startYear ?? null,
       endYear: input.endYear ?? null,
-      updatedAt: new Date(),
+      updatedAt: now,
     };
-    if (input.id) {
-      const [row] = await db
-        .update(talentEducation)
-        .set(values)
-        .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id), isNull(talentEducation.archivedAt)))
-        .returning({ id: talentEducation.id });
-      if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
-      return row;
-    }
-    const [row] = await db.insert(talentEducation).values({ talentId: talent.id, ...values }).returning({ id: talentEducation.id });
+    const row = await db.transaction(async (tx) => {
+      let saved: { id: string } | undefined;
+      if (input.id) {
+        [saved] = await tx
+          .update(talentEducation)
+          .set(values)
+          .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id), isNull(talentEducation.archivedAt)))
+          .returning({ id: talentEducation.id });
+        if (!saved) throw new TRPCError({ code: 'NOT_FOUND' });
+      } else {
+        [saved] = await tx.insert(talentEducation).values({ talentId: talent.id, ...values }).returning({ id: talentEducation.id });
+      }
+      await emitEvent(tx, {
+        eventType: 'profile.education.saved',
+        subjectUserId: ctx.user.userId,
+        payload: {
+          sourceRef: `talent_education:${saved!.id}`,
+          occurredAt: now.toISOString(),
+          workContext: await workContextFor(tx, talent.id),
+          claim: { institution: values.institution, qualification: values.qualification, fieldOfStudy: values.fieldOfStudy, startYear: values.startYear, endYear: values.endYear },
+        },
+        idempotencyKey: `profile.education.saved:${saved!.id}:${now.getTime()}`,
+      });
+      return saved!;
+    });
+    scheduleDrain();
     return row;
   }),
 
   archiveEducation: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     const talent = await requireOwnTalent(ctx.user.userId);
-    const [row] = await db
-      .update(talentEducation)
-      .set({ archivedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id)))
-      .returning({ id: talentEducation.id });
-    if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
+    const row = await db.transaction(async (tx) => {
+      const [archived] = await tx
+        .update(talentEducation)
+        .set({ archivedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id)))
+        .returning({ id: talentEducation.id });
+      if (!archived) throw new TRPCError({ code: 'NOT_FOUND' });
+      await emitEvent(tx, {
+        eventType: 'profile.education.archived',
+        subjectUserId: ctx.user.userId,
+        payload: { sourceRef: `talent_education:${archived.id}` },
+        idempotencyKey: `profile.education.archived:${archived.id}:${Date.now()}`,
+      });
+      return archived;
+    });
+    scheduleDrain();
     return row;
   }),
 

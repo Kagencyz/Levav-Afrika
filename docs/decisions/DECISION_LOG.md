@@ -411,3 +411,68 @@ Binds on WP-0101, WP-0102, WP-0103, and every AI capability from Sprint 4 onward
 4. **Contact by consent.** An employer requests contact with a message. The person accepts or declines. Phone and email leave the server only after they accept, or once the person has applied to that employer's job, since applying already shares them.
 5. **Vetting** means Levav checked that the profile belongs to a real, complete person. It does not verify skills or employers: experience and education stay labelled *self-declared* (PROF-001). Changing the name or phone on a vetted profile sends it back for vetting.
 6. **Admin.** Vetting, organisation verification and hire-credit confirmation are admin actions, recorded in `admin_audit_log` (or `job_audit_log` for payments). The application role has no DELETE on any of the new tables.
+
+## PDR-0023 — WRI launch shape: Levav 28 first, bands, member-only, reviews capped
+
+**State:** APPROVED by the product owner, 2026-12-10 · **Requirements:** WRI-001…005, WRI-GOV-001, L28-001…009, EVD-001…004, LEARN-002 · **Builds on:** PDR-0001, PDR-0002, PDR-0007, PDR-0012
+
+The owner's direction (2026-12-10):
+- "the key really is Levav 28, simulations";
+- reviews and recommendations from employers and colleagues are "only like 5–10%";
+- "at least somebody should spend about 15 days or 15 assignments … according to people's pace";
+- "the CV can show what somebody has done, but the WRI should be able to show what somebody can do";
+- "only the person can see it. Employers get it later behind access rules and payment";
+- the owner asked Claude to make the display decision.
+
+1. **Evidence sources, provisional weights.**
+   - Levav 28 (E2) is the primary source.
+   - Peer and employer recommendations together may contribute at most **10%** of any dimension's weight in the provisional coefficient set.
+   - E3 and E4 (verified work, outcomes) enter as their producers ship.
+   - All weights are versioned and labelled provisional (WRI-004). Pilot data and the governance group (§12.4) may revise them, including the recommendation cap.
+2. **Display: bands on the BARS scale, never a number.**
+   - The internal estimate is continuous on the BARS 1–5 scale.
+   - People see one of four bands: **Developing** (below 2.5), **Competent** (2.5 to below 3.5), **Strong** (3.5 to below 4.5) and **Outstanding** (4.5 and above). The cut points are configurable and provisional.
+   - A band is always shown with confidence and coverage (`wri.summary`). Unmeasured dimensions say *not measured* (PDR-0012).
+   - Internal values are never exposed to users or employers (SEC-011).
+   - This supersedes the `{score}` placeholder in `wri.summary`, which becomes `{band}`.
+3. **Baseline.**
+   - Levav 28's baseline readiness report is available after the evidence-sufficiency checkpoint (PDR-0007): 15 assignments, taken at the person's own pace, with no calendar gating.
+   - Assignments 16–28 deepen the evidence afterwards.
+4. **Mindset is evidenced by behaviour.**
+   - Initiative, contribution and service, adaptability and resilience are measured from what people do in tasks, for example designing an impact project or recovering from a mistake. They are never measured from self-report questions.
+   - WRI remains not a personality test (`wri.disclaimer`).
+5. **Visibility.**
+   - The person alone sees their WRI in this release.
+   - The person may create a revocable, expiring share link to their WRI page.
+   - Verified-employer access comes later, behind entitlement, payment and audit (Sprint 6 rules, API-003, SEC-005).
+6. **Learning videos.** A free video library is in scope. Watching never raises WRI (LEARN-002). The Levav 28 report may recommend videos for a person's gaps.
+7. **AI.**
+   - Levav 28 tailoring and rating require an AI provider, recommended to be the Claude API. It is added through a provider adapter with validated structured outputs (AI-001, AI-002, AI-007) and BARS-anchored ratings that cite the observed behaviour.
+   - Low-confidence ratings go to human review.
+   - No penalty is ever based on an AI detector.
+   - Until a key is configured, Levav 28 assessment does not run.
+
+## PDR-0024 — WRI model configuration lives in reviewed, versioned code
+
+**State:** APPROVED (lead decision under PDR-0020), 2026-12-10 · **Supersedes:** WP-0301 in-scope items 1, 4 and 5 as written · **Requirements:** WRI-004, WRI-GOV-001, §48, §49
+
+**Context.** WP-0301 asked for:
+- dimensions and coefficient sets as database reference data;
+- database-enforced immutability;
+- a privileged, audited activation action.
+
+The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as frozen, versioned constants. The independent review (2026-12-10) rightly required this deviation to be decided, not assumed.
+
+**Decision.** The coefficient sets, the dimension list (`wri.dimensions.v1`) and the rubric registry (`bars.v1`) live in code.
+
+**Why this is the stronger control for Levav now:**
+1. **Governed change is the requirement** (WRI-GOV-001).
+   - In code, every change to a weight is a pull request: reviewed, tested against the fixture suite, recorded in git history and released through the deploy log.
+   - A database-editable coefficient can be changed by anyone holding admin access, with nothing but an audit row to show for it. That is the "weight written somewhere and never revisited" failure WP-0301 exists to prevent, moved to a different place.
+2. **Immutability is enforced and testable.**
+   - A published version is frozen, and its coefficient hash is pinned by a test. Changing any value without a new version key fails the build.
+   - Every snapshot stores the version and the hash, so a snapshot can always be matched to the exact coefficients that produced it.
+3. **Exactly one active set.** `ACTIVE_WRI_MODEL` selects it server-side. Activating a new version is a reviewed code change and a deploy, which is both privileged and audited.
+4. **Provisional status and rationale are data in the model object.** `provisional: true` and a per-value `rationale`. Nothing is marked validated.
+
+**What would reopen this:** a governance group (§12.4) that needs to trial coefficient sets without deploys. At that point, add a database registry that *reads* the code-published versions, rather than replacing them.

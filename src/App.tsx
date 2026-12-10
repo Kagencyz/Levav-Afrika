@@ -5,6 +5,7 @@ import Home from '@/pages/Home';
 import TalentDirectory from '@/pages/TalentDirectory';
 import TalentProfile from '@/pages/TalentProfile';
 import TalentRequests from '@/pages/TalentRequests';
+import Readiness from '@/pages/Readiness';
 import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
@@ -63,6 +64,7 @@ function AnimatedRoutes() {
             <Route path="/talent" element={<TalentDirectory />} />
             <Route path="/talent/requests" element={<TalentRequests />} />
             <Route path="/talent/:id" element={<TalentProfile />} />
+            <Route path="/wri" element={<Readiness />} />
             <Route path="/booking/:talentId" element={<Booking />} />
             <Route path="/employers" element={<Employers />} />
             <Route path="/opportunities" element={<Opportunities />} />

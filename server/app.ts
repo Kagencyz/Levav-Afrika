@@ -5,6 +5,8 @@ import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { appRouter } from './router.js';
 import { createContext } from './context.js';
 import { buildAuthCookie } from './lib/jwt.js';
+import { timingSafeEqual } from 'node:crypto';
+import { processEvents } from './lib/evidence/pipeline.js';
 
 export const app = new Hono();
 
@@ -49,6 +51,20 @@ app.all('/api/trpc/*', async (c) => {
   });
 
   return response;
+});
+
+// Scheduled sweep of the evidence outbox (vercel.json cron). Vercel sends
+// CRON_SECRET as a bearer token; without the secret configured the endpoint
+// is disabled rather than open.
+app.get('/api/internal/drain-events', async (c) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return c.json({ error: 'disabled' }, 503);
+  const given = Buffer.from(c.req.header('authorization') ?? '');
+  const expected = Buffer.from(`Bearer ${secret}`);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return c.json({ error: 'forbidden' }, 403);
+  const result = await processEvents(500);
+  console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result }));
+  return c.json(result);
 });
 
 // SPA fallback — serve dist/index.html for non-API routes when this app is
