@@ -30,4 +30,4 @@ done
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter role levav_app password '$APP_PASSWORD'"
 
 APP_URL="$(echo "$DB_URL" | sed -E "s#//[^@]+@#//levav_app:$APP_PASSWORD@#")"
-JOBS_IT_ADMIN_URL="$DB_URL" JOBS_IT_DATABASE_URL="$APP_URL" npx vitest run server/routes/jobs.integration.test.ts server/routes/talent.integration.test.ts
+JOBS_IT_ADMIN_URL="$DB_URL" JOBS_IT_DATABASE_URL="$APP_URL" npx vitest run server/routes/jobs.integration.test.ts server/routes/talent.integration.test.ts server/lib/evidence/pipeline.integration.test.ts

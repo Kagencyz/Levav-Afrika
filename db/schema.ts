@@ -895,3 +895,145 @@ export const adminAuditLog = pgTable(
     pgPolicy('admin_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],
 ).enableRLS();
+
+// ───────────────────────── Evidence Graph (WP-0201/0202) ─────────────────────────
+// specs/product-contracts/EVIDENCE_GRAPH_CONTRACT_v1.md. Append-only: the app
+// role may update only status and visibility on a node (column grants in the
+// migration). No DELETE anywhere. Confidence and scores never live on a node.
+
+export const evidenceLevelEnum = pgEnum('evidence_level', ['E0', 'E1', 'E2', 'E3', 'E4']);
+export const evidenceKindEnum = pgEnum('evidence_kind', ['observation', 'evaluation']);
+export const evidenceStatusEnum = pgEnum('evidence_status', ['pending', 'active', 'disputed', 'quarantined', 'withdrawn', 'superseded']);
+export const evidenceVisibilityEnum = pgEnum('evidence_visibility', ['private', 'members', 'public']);
+export const actorRelationshipEnum = pgEnum('evidence_actor_relationship', ['client', 'supervisor', 'employer', 'peer', 'system', 'self']);
+export const domainEventStatusEnum = pgEnum('domain_event_status', ['pending', 'processed', 'parked']);
+
+const DIMENSION_LIST_SQL = `ARRAY['critical_thinking','problem_solving','initiative_ownership','reliability_execution','communication','collaboration_teamwork','adaptability_learning','professional_discipline','leadership_readiness','contribution_service']::text[]`;
+
+/** Versioned vocabulary of evidence types (WP-0201 decision 1: reference table, not enum). */
+export const evidenceTypes = pgTable(
+  'evidence_types',
+  {
+    key: varchar('key', { length: 80 }).primaryKey(),
+    level: evidenceLevelEnum('level').notNull(),
+    kind: evidenceKindEnum('kind').notNull(),
+    description: varchar('description', { length: 300 }).notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [
+    pgPolicy('evidence_types_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+  ],
+).enableRLS();
+
+/** The outbox. Producers write here in the same transaction as their domain change. */
+export const domainEvents = pgTable(
+  'domain_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventType: varchar('event_type', { length: 80 }).notNull(),
+    subjectUserId: uuid('subject_user_id').references(() => users.id),
+    payload: jsonb('payload').notNull(),
+    idempotencyKey: varchar('idempotency_key', { length: 200 }).notNull(),
+    status: domainEventStatusEnum('status').notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: varchar('last_error', { length: 1000 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('domain_events_idempotency_unique').on(table.idempotencyKey),
+    index('domain_events_pending_idx').on(table.status, table.createdAt),
+    index('domain_events_subject_idx').on(table.subjectUserId, table.eventType),
+    pgPolicy('domain_events_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('domain_events_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('domain_events_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+export const evidenceNodes = pgTable(
+  'evidence_nodes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    subjectUserId: uuid('subject_user_id').notNull().references(() => users.id),
+    level: evidenceLevelEnum('level').notNull(),
+    kind: evidenceKindEnum('kind').notNull(),
+    evidenceType: varchar('evidence_type', { length: 80 }).notNull().references(() => evidenceTypes.key),
+    sourceSystem: varchar('source_system', { length: 60 }).notNull(),
+    sourceRef: varchar('source_ref', { length: 200 }).notNull(),
+    sourceEventId: uuid('source_event_id').notNull().references(() => domainEvents.id),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    /** Model identity for instrument-produced evaluations (e.g. an AI rater). */
+    actorModel: varchar('actor_model', { length: 120 }),
+    actorRelationship: actorRelationshipEnum('actor_relationship').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+    workContext: jsonb('work_context').notNull().default(sql`'{}'::jsonb`),
+    eligibleDimensions: text('eligible_dimensions').array().notNull().default(sql`ARRAY[]::text[]`),
+    payload: jsonb('payload').notNull(),
+    instrumentVersion: varchar('instrument_version', { length: 120 }),
+    visibility: evidenceVisibilityEnum('visibility').notNull().default('private'),
+    status: evidenceStatusEnum('status').notNull().default('active'),
+    statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
+    supersedesId: uuid('supersedes_id').references((): AnyPgColumn => evidenceNodes.id),
+    idempotencyKey: varchar('idempotency_key', { length: 200 }).notNull(),
+  },
+  (table) => [
+    uniqueIndex('evidence_nodes_idempotency_unique').on(table.idempotencyKey),
+    index('evidence_nodes_subject_idx').on(table.subjectUserId, table.status),
+    index('evidence_nodes_source_idx').on(table.sourceSystem, table.sourceRef),
+    check('evidence_dimensions_valid', sql.raw(`eligible_dimensions <@ ${DIMENSION_LIST_SQL}`)),
+    // An evaluation must name its rubric and its rater (contract §4).
+    check('evidence_evaluation_instrument', sql`${table.kind} <> 'evaluation' OR (${table.instrumentVersion} IS NOT NULL AND (${table.actorUserId} IS NOT NULL OR ${table.actorModel} IS NOT NULL))`),
+    pgPolicy('evidence_nodes_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('evidence_nodes_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('evidence_nodes_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+/** Every status transition, forever (contract §6). Insert and read only. */
+export const evidenceStatusHistory = pgTable(
+  'evidence_status_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nodeId: uuid('node_id').notNull().references(() => evidenceNodes.id),
+    fromStatus: evidenceStatusEnum('from_status'),
+    toStatus: evidenceStatusEnum('to_status').notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    reason: varchar('reason', { length: 80 }).notNull(),
+    note: varchar('note', { length: 1000 }),
+    // clock_timestamp, not now(): transitions in one transaction keep their real order.
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    index('evidence_status_history_node_idx').on(table.nodeId, table.createdAt),
+    pgPolicy('evidence_status_history_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('evidence_status_history_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// ───────────────────────── WRI snapshots (WP-0303) ─────────────────────────
+// Immutable. Insert and read only: a model change writes new snapshots and
+// never rewrites the past (WRI-004, §48).
+
+export const wriSnapshots = pgTable(
+  'wri_snapshots',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    subjectUserId: uuid('subject_user_id').notNull().references(() => users.id),
+    modelVersion: varchar('model_version', { length: 40 }).notNull(),
+    coefficientsHash: varchar('coefficients_hash', { length: 64 }).notNull(),
+    triggerEventId: uuid('trigger_event_id').references(() => domainEvents.id),
+    evidenceWindowStart: timestamp('evidence_window_start', { withTimezone: true }),
+    evidenceWindowEnd: timestamp('evidence_window_end', { withTimezone: true }),
+    outputs: jsonb('outputs').notNull(),
+    contributions: jsonb('contributions').notNull(),
+    excluded: jsonb('excluded').notNull(),
+    computedAt: timestamp('computed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('wri_snapshots_subject_idx').on(table.subjectUserId, table.computedAt),
+    pgPolicy('wri_snapshots_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('wri_snapshots_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();

@@ -1,0 +1,346 @@
+// WP-0202 / WP-0303. The event pipeline (Evidence Graph contract §8):
+//
+//   domain action ─▶ domain_events (outbox, same transaction)
+//                 ─▶ processEvents(): the ONLY writer of evidence nodes
+//                 ─▶ wri.recalculation.queued ─▶ immutable wri_snapshots
+//
+// Nothing here runs inside the request that produced the evidence: the
+// request commits its outbox row and returns; draining happens after the
+// response (waitUntil) or on the scheduled sweep.
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../../../db/connection.js';
+import { domainEvents, evidenceNodes, evidenceStatusHistory, wriSnapshots } from '../../../db/schema.js';
+import { WRI_DIMENSIONS, STATUS_TRANSITIONS, type EvidenceStatus, type WriDimension } from '../wri/dimensions.js';
+import { computeWri, type EngineEvidence } from '../wri/engine.js';
+import { ACTIVE_WRI_MODEL, modelHash } from '../wri/model.js';
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Runner = Tx | typeof db;
+
+export const MAX_ATTEMPTS = 5;
+export const RECALC_EVENT = 'wri.recalculation.queued';
+
+// ───────── Producing side ─────────
+
+export interface EmitInput {
+  eventType: string;
+  subjectUserId: string | null;
+  payload: Record<string, unknown>;
+  idempotencyKey: string;
+}
+
+/** Writes an event to the outbox. Call inside the producer's own transaction. */
+export async function emitEvent(runner: Runner, input: EmitInput) {
+  await runner
+    .insert(domainEvents)
+    .values({ ...input, payload: input.payload })
+    .onConflictDoNothing({ target: domainEvents.idempotencyKey });
+}
+
+// ───────── Status transitions (contract §6) ─────────
+
+export async function transitionNode(
+  tx: Tx,
+  input: { nodeId: string; to: EvidenceStatus; actorUserId: string | null; reason: string; note?: string | null },
+) {
+  const [node] = await tx
+    .select({ id: evidenceNodes.id, status: evidenceNodes.status, subjectUserId: evidenceNodes.subjectUserId, dims: evidenceNodes.eligibleDimensions })
+    .from(evidenceNodes)
+    .where(eq(evidenceNodes.id, input.nodeId))
+    .for('update')
+    .limit(1);
+  if (!node) return null;
+  if (!STATUS_TRANSITIONS[node.status].includes(input.to)) return null;
+  await tx.update(evidenceNodes).set({ status: input.to, statusChangedAt: new Date() }).where(eq(evidenceNodes.id, node.id));
+  await tx.insert(evidenceStatusHistory).values({
+    nodeId: node.id,
+    fromStatus: node.status,
+    toStatus: input.to,
+    actorUserId: input.actorUserId,
+    reason: input.reason,
+    note: input.note ?? null,
+  });
+  return node;
+}
+
+// ───────── Producers: event → evidence nodes ─────────
+
+const ratingSchema = z.object({ level: z.number().int().min(1).max(5), behaviour: z.string().trim().min(3).max(1000) });
+
+const claimPayload = z.object({ sourceRef: z.string().min(1).max(200), occurredAt: z.string().datetime(), claim: z.record(z.unknown()), workContext: z.record(z.unknown()).default({}) });
+const withdrawPayload = z.object({ sourceRef: z.string().min(1).max(200) });
+const ratedPayload = z.object({
+  sourceRef: z.string().min(1).max(200),
+  occurredAt: z.string().datetime(),
+  instrumentVersion: z.string().min(1).max(120),
+  actorModel: z.string().max(120).nullable().default(null),
+  actorUserId: z.string().uuid().nullable().default(null),
+  actorRelationship: z.enum(['client', 'supervisor', 'employer', 'peer', 'system']),
+  eligibleDimensions: z.array(z.enum(WRI_DIMENSIONS)).min(1),
+  // `not_exercised` dimensions are simply absent (BARS §3).
+  ratings: z.record(z.enum(WRI_DIMENSIONS), ratingSchema),
+  workContext: z.record(z.unknown()).default({}),
+  detail: z.record(z.unknown()).default({}),
+});
+
+interface ProducerResult {
+  /** True when the subject's readiness inputs changed and WRI must be recomputed. */
+  affectsWri: boolean;
+}
+
+type Producer = (tx: Tx, event: typeof domainEvents.$inferSelect) => Promise<ProducerResult>;
+
+/** E0 claim from the person's own profile: recorded, never rated (contract §2, §5). */
+function claimProducer(evidenceType: string): Producer {
+  return async (tx, event) => {
+    const p = claimPayload.parse(event.payload);
+    const [previous] = await tx
+      .select({ id: evidenceNodes.id })
+      .from(evidenceNodes)
+      .where(and(eq(evidenceNodes.sourceSystem, 'profile'), eq(evidenceNodes.sourceRef, p.sourceRef), eq(evidenceNodes.status, 'active')))
+      .limit(1);
+    const [node] = await tx
+      .insert(evidenceNodes)
+      .values({
+        subjectUserId: event.subjectUserId!,
+        level: 'E0',
+        kind: 'observation',
+        evidenceType,
+        sourceSystem: 'profile',
+        sourceRef: p.sourceRef,
+        sourceEventId: event.id,
+        actorUserId: event.subjectUserId,
+        actorRelationship: 'self',
+        occurredAt: new Date(p.occurredAt),
+        workContext: p.workContext,
+        eligibleDimensions: [],
+        payload: p.claim,
+        visibility: 'private',
+        status: 'active',
+        supersedesId: previous?.id ?? null,
+        idempotencyKey: `node:${event.idempotencyKey}`,
+      })
+      .onConflictDoNothing({ target: evidenceNodes.idempotencyKey })
+      .returning({ id: evidenceNodes.id });
+    if (node) {
+      await tx.insert(evidenceStatusHistory).values({ nodeId: node.id, fromStatus: null, toStatus: 'active', actorUserId: null, reason: 'ingested' });
+      // An edited claim is an amendment: the original is superseded, never rewritten.
+      if (previous) await transitionNode(tx, { nodeId: previous.id, to: 'superseded', actorUserId: null, reason: 'amended' });
+    }
+    return { affectsWri: false };
+  };
+}
+
+function withdrawProducer(): Producer {
+  return async (tx, event) => {
+    const p = withdrawPayload.parse(event.payload);
+    const active = await tx
+      .select({ id: evidenceNodes.id })
+      .from(evidenceNodes)
+      .where(and(eq(evidenceNodes.sourceSystem, 'profile'), eq(evidenceNodes.sourceRef, p.sourceRef), eq(evidenceNodes.status, 'active')));
+    for (const row of active) await transitionNode(tx, { nodeId: row.id, to: 'withdrawn', actorUserId: event.subjectUserId, reason: 'removed_from_profile' });
+    return { affectsWri: false };
+  };
+}
+
+/** A rated piece of evidence (Levav 28 attempt, employer review, recommendation). */
+function ratedProducer(evidenceType: string, level: 'E0' | 'E2' | 'E3', sourceSystem: string): Producer {
+  return async (tx, event) => {
+    const p = ratedPayload.parse(event.payload);
+    const ratingDims = Object.keys(p.ratings) as WriDimension[];
+    // A rater may not rate outside the instrument's declared dimensions.
+    if (ratingDims.some((d) => !p.eligibleDimensions.includes(d))) throw new Error('rating outside eligible dimensions');
+    if (!p.actorModel && !p.actorUserId) throw new Error('an evaluation needs a rater');
+    const [node] = await tx
+      .insert(evidenceNodes)
+      .values({
+        subjectUserId: event.subjectUserId!,
+        level,
+        kind: 'evaluation',
+        evidenceType,
+        sourceSystem,
+        sourceRef: p.sourceRef,
+        sourceEventId: event.id,
+        actorUserId: p.actorUserId,
+        actorModel: p.actorModel,
+        actorRelationship: p.actorRelationship,
+        occurredAt: new Date(p.occurredAt),
+        workContext: p.workContext,
+        eligibleDimensions: p.eligibleDimensions,
+        payload: { ratings: p.ratings, detail: p.detail },
+        instrumentVersion: p.instrumentVersion,
+        visibility: 'private',
+        status: 'active',
+        idempotencyKey: `node:${event.idempotencyKey}`,
+      })
+      .onConflictDoNothing({ target: evidenceNodes.idempotencyKey })
+      .returning({ id: evidenceNodes.id });
+    if (node) await tx.insert(evidenceStatusHistory).values({ nodeId: node.id, fromStatus: null, toStatus: 'active', actorUserId: null, reason: 'ingested' });
+    return { affectsWri: Boolean(node) && ratingDims.length > 0 };
+  };
+}
+
+/** A status change requested elsewhere (dispute, resolution) — recompute only. */
+const statusChangedProducer: Producer = async () => ({ affectsWri: true });
+
+export const PRODUCERS: Record<string, Producer> = {
+  'profile.experience.saved': claimProducer('profile.experience_claim'),
+  'profile.education.saved': claimProducer('profile.education_claim'),
+  'profile.experience.archived': withdrawProducer(),
+  'profile.education.archived': withdrawProducer(),
+  'levav28.attempt.completed': ratedProducer('levav28.scenario_attempt', 'E2', 'levav28'),
+  'evidence.status.changed': statusChangedProducer,
+};
+
+// ───────── WRI recalculation (WP-0303) ─────────
+
+async function loadEngineEvidence(runner: Runner, subjectUserId: string): Promise<EngineEvidence[]> {
+  const rows = await runner
+    .select({
+      id: evidenceNodes.id,
+      level: evidenceNodes.level,
+      kind: evidenceNodes.kind,
+      evidenceType: evidenceNodes.evidenceType,
+      status: evidenceNodes.status,
+      sourceRef: evidenceNodes.sourceRef,
+      actorUserId: evidenceNodes.actorUserId,
+      actorModel: evidenceNodes.actorModel,
+      occurredAt: evidenceNodes.occurredAt,
+      eligibleDimensions: evidenceNodes.eligibleDimensions,
+      payload: evidenceNodes.payload,
+    })
+    .from(evidenceNodes)
+    .where(eq(evidenceNodes.subjectUserId, subjectUserId));
+  return rows.map((row) => {
+    const ratings: EngineEvidence['ratings'] = {};
+    const raw = (row.payload as { ratings?: Record<string, { level?: number }> }).ratings ?? {};
+    for (const [dim, value] of Object.entries(raw)) {
+      if ((WRI_DIMENSIONS as readonly string[]).includes(dim) && value && Number.isInteger(value.level) && value.level! >= 1 && value.level! <= 5) {
+        ratings[dim as WriDimension] = { level: value.level as 1 | 2 | 3 | 4 | 5 };
+      }
+    }
+    return { ...row, ratings };
+  });
+}
+
+export async function recalculate(tx: Tx, subjectUserId: string, triggerEventId: string, asOf: Date) {
+  const evidence = await loadEngineEvidence(tx, subjectUserId);
+  const result = computeWri(evidence, ACTIVE_WRI_MODEL, asOf);
+  const { start, end } = result.outputs.evidenceWindow;
+  const [snapshot] = await tx
+    .insert(wriSnapshots)
+    .values({
+      subjectUserId,
+      modelVersion: ACTIVE_WRI_MODEL.version,
+      coefficientsHash: modelHash(ACTIVE_WRI_MODEL),
+      triggerEventId,
+      evidenceWindowStart: start ? new Date(start) : null,
+      evidenceWindowEnd: end ? new Date(end) : null,
+      outputs: result.outputs,
+      contributions: result.contributions,
+      excluded: result.excluded,
+      computedAt: asOf,
+    })
+    .returning({ id: wriSnapshots.id });
+  return snapshot;
+}
+
+// ───────── The consumer ─────────
+
+async function handle(tx: Tx, event: typeof domainEvents.$inferSelect, now: Date) {
+  if (event.eventType === RECALC_EVENT) {
+    if (!event.subjectUserId) return;
+    // Debounce: a newer pending recalculation for the same person supersedes this one.
+    const [newer] = await tx
+      .select({ id: domainEvents.id })
+      .from(domainEvents)
+      .where(and(
+        eq(domainEvents.eventType, RECALC_EVENT),
+        eq(domainEvents.subjectUserId, event.subjectUserId),
+        eq(domainEvents.status, 'pending'),
+        // Compared in SQL: a JS Date would truncate microseconds and match itself.
+        sql`${domainEvents.createdAt} > (SELECT de.created_at FROM domain_events de WHERE de.id = ${event.id})`,
+      ))
+      .limit(1);
+    if (!newer) await recalculate(tx, event.subjectUserId, event.id, now);
+    return;
+  }
+  const producer = PRODUCERS[event.eventType];
+  if (!producer) throw new Error(`no producer for ${event.eventType}`);
+  const { affectsWri } = await producer(tx, event);
+  if (affectsWri && event.subjectUserId) {
+    await emitEvent(tx, {
+      eventType: RECALC_EVENT,
+      subjectUserId: event.subjectUserId,
+      payload: { cause: event.id },
+      idempotencyKey: `wri.recalc:${event.id}`,
+    });
+  }
+}
+
+/**
+ * Processes up to `limit` pending events, oldest first, one transaction per
+ * event. A failing event is retried, then parked: never half-applied.
+ */
+export async function processEvents(limit = 50, now: () => Date = () => new Date()) {
+  let processed = 0;
+  let failed = 0;
+  // An event that fails waits for the next run rather than retrying at once.
+  const failedThisRun: string[] = [];
+  for (let i = 0; i < limit; i += 1) {
+    const outcome = await db.transaction(async (tx) => {
+      const [event] = await tx
+        .select()
+        .from(domainEvents)
+        .where(failedThisRun.length
+          ? and(eq(domainEvents.status, 'pending'), notInArray(domainEvents.id, failedThisRun))
+          : eq(domainEvents.status, 'pending'))
+        .orderBy(asc(domainEvents.createdAt), asc(domainEvents.id))
+        .for('update', { skipLocked: true })
+        .limit(1);
+      if (!event) return 'empty' as const;
+      try {
+        await tx.transaction(async (inner) => handle(inner, event, now()));
+        await tx.update(domainEvents).set({ status: 'processed', processedAt: now(), attempts: event.attempts + 1 }).where(eq(domainEvents.id, event.id));
+        return 'ok' as const;
+      } catch (error) {
+        const attempts = event.attempts + 1;
+        await tx
+          .update(domainEvents)
+          .set({
+            attempts,
+            lastError: String((error as Error)?.message ?? error).slice(0, 1000),
+            status: attempts >= MAX_ATTEMPTS ? 'parked' : 'pending',
+          })
+          .where(eq(domainEvents.id, event.id));
+        failedThisRun.push(event.id);
+        return 'failed' as const;
+      }
+    });
+    if (outcome === 'empty') break;
+    if (outcome === 'ok') processed += 1;
+    else failed += 1;
+  }
+  return { processed, failed };
+}
+
+/** The member's latest snapshot, if any. */
+export async function latestSnapshot(subjectUserId: string) {
+  const [row] = await db
+    .select()
+    .from(wriSnapshots)
+    .where(eq(wriSnapshots.subjectUserId, subjectUserId))
+    .orderBy(desc(wriSnapshots.computedAt), desc(wriSnapshots.id))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function pendingFor(subjectUserId: string) {
+  const rows = await db
+    .select({ id: domainEvents.id })
+    .from(domainEvents)
+    .where(and(eq(domainEvents.subjectUserId, subjectUserId), inArray(domainEvents.status, ['pending'])))
+    .limit(1);
+  return rows.length > 0;
+}
