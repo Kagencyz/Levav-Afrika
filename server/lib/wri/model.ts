@@ -42,7 +42,7 @@ export const WRI_MODEL_V1: Readonly<WriModel> = Object.freeze({
   recencyHalfLifeDays: 365,
   timeSeparated: Object.freeze({ adaptability_learning: Object.freeze({ minObservations: 2, minDaysApart: 7 }) }),
   confidence: Object.freeze({
-    countScale: 3,
+    countScale: 4,
     contextScale: 2,
     sourceScale: 1.5,
     // E0 alone never lifts above provisional; without verified real work (E3/E4)

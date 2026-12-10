@@ -173,14 +173,18 @@ export function StateMessage({
   title,
   body,
   action,
+  heading = false,
 }: {
   title: string;
   body?: string;
   action?: React.ReactNode;
+  /** Render the title as the page's h1, for pages whose only content is this state. */
+  heading?: boolean;
 }) {
+  const Title = heading ? 'h1' : 'p';
   return (
     <div className="rounded-2xl border border-rule bg-ink/[0.02] px-6 py-14 text-center">
-      <p className="font-display text-xl text-ink">{title}</p>
+      <Title className="font-display text-xl text-ink">{title}</Title>
       {body && <p className="mx-auto mt-2 max-w-md text-sm text-ink/65">{body}</p>}
       {action && <div className="mt-6 flex justify-center">{action}</div>}
     </div>

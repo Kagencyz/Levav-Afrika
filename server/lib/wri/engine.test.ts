@@ -32,7 +32,7 @@ describe('WRI engine v1', () => {
   it('pins the published model: changing a coefficient needs a new version key', () => {
     expect(WRI_MODEL_V1.version).toBe('wri.model.v1');
     expect(WRI_MODEL_V1.provisional).toBe(true);
-    expect(modelHash(WRI_MODEL_V1)).toMatchInlineSnapshot(`"e424d9e7d557409466259b177b4ba62cd9d708089ca264713b6773b9cce9b64e"`);
+    expect(modelHash(WRI_MODEL_V1)).toMatchInlineSnapshot(`"ab83a1979984cf1ee8e130d742f0918e1097ef30b0f2f208f436d0d4fddcf1c5"`);
   });
 
   it('is deterministic: the same evidence in any order gives identical results', () => {

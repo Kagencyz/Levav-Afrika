@@ -1185,3 +1185,48 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `jobs.admin.org.verify` | Verify organisation |
 | `jobs.admin.org.reject` | Reject |
 | `jobs.admin.hireCredit.line` | {credits} hire credit(s) · {org} |
+
+## 22. The member's WRI page (PDR-0023, WP-0305)
+
+Bands, never numbers. Every band is shown with confidence and coverage. Unmeasured dimensions say so.
+
+| Key | Value |
+|---|---|
+| `wri.page.title` | Your readiness |
+| `wri.page.subtitle` | What your evidence shows you can do. Your CV says what you have done; this shows what Levav has seen you do. |
+| `wri.page.private` | Only you can see this. |
+| `wri.entry` | My readiness |
+| `wri.updating` | Updating with your latest evidence. Refresh in a moment. |
+| `wri.empty.body` | Readiness evidence comes from Levav 28 assignments and from work others have verified. The details on your profile are kept as a record of what you told Levav, and do not count. |
+| `wri.empty.action` | Complete my profile |
+| `wri.dimensions.heading` | The ten dimensions |
+| `wri.dimension.critical_thinking` | Critical thinking |
+| `wri.dimension.problem_solving` | Problem solving |
+| `wri.dimension.initiative_ownership` | Initiative and ownership |
+| `wri.dimension.reliability_execution` | Reliability and execution |
+| `wri.dimension.communication` | Communication |
+| `wri.dimension.collaboration_teamwork` | Collaboration and teamwork |
+| `wri.dimension.adaptability_learning` | Adaptability and learning agility |
+| `wri.dimension.professional_discipline` | Professional discipline |
+| `wri.dimension.leadership_readiness` | Leadership readiness |
+| `wri.dimension.contribution_service` | Contribution and service orientation |
+| `wri.notMeasured.no_evidence` | Not measured yet |
+| `wri.notMeasured.needs_time_separated_evidence` | Needs evidence from two occasions at least a week apart |
+| `wri.evidenceCount` | {count} pieces of evidence |
+| `wri.evidenceCount.one` | 1 piece of evidence |
+| `wri.band.help` | Bands describe what your evidence shows. Competent is the expected standard for your role. Strong means you handled the complications a task introduced. Outstanding means you improved the outcome beyond what was asked. Developing means the behaviour was attempted but not yet complete. |
+| `wri.model.provisional` | Levav's readiness model is in its first version. Its settings are provisional and will be reviewed as more evidence comes in. |
+| `evidence.type.profile.experience_claim` | A job on your profile |
+| `evidence.type.profile.education_claim` | Education on your profile |
+| `evidence.type.levav28.scenario_attempt` | Levav 28 assignment |
+| `evidence.type.recommendation.colleague` | Recommendation from a colleague |
+| `evidence.type.review.employer` | Review from an employer |
+| `evidence.status.active` | Counting |
+| `evidence.status.pending` | Waiting for a check |
+| `evidence.status.quarantined` | Under review. Not counting. |
+| `evidence.rated.heading` | What counted |
+| `evidence.date` | {occurredAt} |
+| `dispute.pending.review` | Levav will review this. Until then it does not count towards your readiness. |
+| `dispute.submit` | Submit dispute |
+| `dispute.note.hint` | At least 10 characters. |
+| `dispute.cancel` | Cancel |
