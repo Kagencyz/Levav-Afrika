@@ -270,6 +270,7 @@ export default function TalentProfile() {
         <aside className="h-fit rounded-2xl border border-rule bg-ink/[0.02] p-5 lg:sticky lg:top-28" aria-labelledby="tp-contact">
           <h2 id="tp-contact" ref={contactHeading} tabIndex={-1} className={`${heading} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]`}>{t('talent.view.contact.title')}</h2>
           <div className="mt-3">{contactPanel}</div>
+          <Link to={`/talent/${data.id}/cv`} className={`${secondaryButton} mt-3 w-full`}>{t('cv.employer.print')}</Link>
           {data.cvLink && (
             <a href={data.cvLink} target="_blank" rel="noopener noreferrer nofollow" className={`${secondaryButton} mt-3 w-full`}>
               {t('talent.view.cv')} <ExternalLink size={14} aria-hidden="true" />

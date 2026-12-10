@@ -260,6 +260,9 @@ export default function JobDetail() {
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {applyAction}
+            {ownProfile && data.isOpen && !data.canManage && (
+              <Link to={`/cv/cover-letter?job=${data.id}`} className={secondaryButton}>{t('letter.entry')}</Link>
+            )}
             {isAuthenticated && data.isOpen && (
               <button
                 type="button"
