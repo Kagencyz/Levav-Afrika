@@ -26,6 +26,7 @@ const migratedSurfaces = [
   'src/pages/CoverLetter.tsx',
   'src/pages/EmployerCv.tsx',
   'src/components/cv/CvDocument.tsx',
+  'src/pages/Readiness.tsx',
 ];
 
 const prohibited = [
