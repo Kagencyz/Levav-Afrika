@@ -20,6 +20,7 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/components/jobs/jobUi';
+import { CvImport, type CvDraft } from '@/components/profile/CvImport';
 
 type Province = (typeof ZAMBIA_PROVINCES)[number];
 type Seniority = (typeof SENIORITIES)[number];
@@ -174,9 +175,34 @@ function SkillsInput({ value, onChange }: { value: string[]; onChange: (next: st
   );
 }
 
-function BasicsForm({ profile, fallbackName }: { profile: OwnProfile | null; fallbackName: string }) {
+function BasicsForm({ profile, fallbackName, suggestion }: {
+  profile: OwnProfile | null;
+  fallbackName: string;
+  suggestion: { draft: CvDraft; nonce: number } | null;
+}) {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<Basics>(() => fromProfile(profile, fallbackName));
+  const [appliedNonce, setAppliedNonce] = useState<number | null>(null);
+
+  // A CV draft fills only what is still empty; the member reviews and saves (PDR-0016).
+  useEffect(() => {
+    if (!suggestion || suggestion.nonce === appliedNonce) return;
+    const d = suggestion.draft;
+    setForm((f) => ({
+      ...f,
+      headline: f.headline.trim() ? f.headline : d.headline ?? '',
+      bio: f.bio.trim() ? f.bio : d.summary ?? '',
+      province: f.province || d.province || '',
+      town: f.town.trim() ? f.town : d.town ?? '',
+      seniority: f.seniority || d.seniority || '',
+      skills: f.skills.length ? f.skills : d.skills.slice(0, 30),
+      // Before the first save the form's English is a default, not a choice; after it, it is the member's.
+      languages: d.languages.length && (profile ? !profile.languages?.length : f.languages.length <= 1 && f.languages[0] === 'English')
+        ? d.languages
+        : f.languages,
+    }));
+    setAppliedNonce(suggestion.nonce);
+  }, [suggestion, appliedNonce, profile]);
   const save = trpc.talent.saveOwnProfile.useMutation({ onSuccess: () => utils.talent.getOwnProfile.invalidate() });
   const set = <K extends keyof Basics>(key: K, value: Basics[K]) => {
     if (save.isSuccess) save.reset();
@@ -207,6 +233,9 @@ function BasicsForm({ profile, fallbackName }: { profile: OwnProfile | null; fal
   return (
     <form onSubmit={onSubmit} className="space-y-6" aria-labelledby="basics-title" noValidate={false}>
       <h2 id="basics-title" className={sectionTitle}>{t('talent.edit.section.basics')}</h2>
+      {appliedNonce !== null && !save.isSuccess && (
+        <p role="status" className="rounded-xl border border-malachite/30 bg-malachite/[0.06] px-4 py-3 text-sm text-ink">{t('cvImport.basics.applied')}</p>
+      )}
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="pf-name" className={fieldLabel}>{t('talent.field.name')}</label>
@@ -321,17 +350,77 @@ function SelfDeclared() {
 const thisYear = new Date().getFullYear();
 const yearInput = `${fieldClass} mt-2`;
 
-function ExperienceSection({ items }: { items: OwnProfile['experience'] }) {
+function Suggestions<T>({ items, describe, onReview, onSkip }: {
+  items: T[];
+  describe: (item: T) => { title: string; detail: string; needsYear?: boolean };
+  onReview: (index: number) => void;
+  onSkip: (index: number) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="rounded-2xl border border-dashed border-copper/40 p-4">
+      <p className="text-sm font-medium text-ink">{t('cvImport.suggestions.title')}</p>
+      <p className="mt-1 text-xs text-ink/65">{t('cvImport.suggestions.body')}</p>
+      <ul className="mt-3 grid gap-2">
+        {items.map((item, index) => {
+          const d = describe(item);
+          return (
+            <li key={`${d.title}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink/[0.03] px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink">{d.title}</p>
+                <p className="truncate text-xs text-ink/65">{d.detail}{d.needsYear ? ` · ${t('cvImport.suggestions.missingYear')}` : ''}</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" className={secondaryButton} onClick={() => onReview(index)}>{t('cvImport.suggestions.review')}</button>
+                <button type="button" className="min-h-11 px-2 text-sm text-ink/65 underline-offset-4 hover:underline" onClick={() => onSkip(index)}>{t('cvImport.suggestions.dismiss')}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function ExperienceSection({ items, suggestions, onConsume }: {
+  items: OwnProfile['experience'];
+  suggestions: CvDraft['experience'];
+  onConsume: (index: number) => void;
+}) {
   const utils = trpc.useUtils();
   const refresh = () => utils.talent.getOwnProfile.invalidate();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const empty = { title: '', organisationName: '', startYear: '', endYear: '', isCurrent: false, description: '' };
   const [form, setForm] = useState(empty);
-  const save = trpc.talent.saveExperience.useMutation({ onSuccess: () => { refresh(); setEditing(null); } });
+  const [fromSuggestion, setFromSuggestion] = useState<number | null>(null);
+  const save = trpc.talent.saveExperience.useMutation({
+    onSuccess: () => {
+      refresh();
+      setEditing(null);
+      if (fromSuggestion !== null) onConsume(fromSuggestion);
+      setFromSuggestion(null);
+    },
+  });
+  const review = (index: number) => {
+    const s = suggestions[index];
+    if (!s) return;
+    save.reset();
+    setForm({
+      title: s.title,
+      organisationName: s.organisationName,
+      startYear: s.startYear ? String(s.startYear) : '',
+      endYear: s.endYear ? String(s.endYear) : '',
+      isCurrent: s.isCurrent,
+      description: s.description ?? '',
+    });
+    setFromSuggestion(index);
+    setEditing('new');
+  };
   const archive = trpc.talent.archiveExperience.useMutation({ onSuccess: refresh });
 
   const open = (item?: OwnProfile['experience'][number]) => {
     save.reset();
+    setFromSuggestion(null);
     setForm(item ? {
       title: item.title,
       organisationName: item.organisationName,
@@ -377,6 +466,14 @@ function ExperienceSection({ items }: { items: OwnProfile['experience'] }) {
           </li>
         ))}
       </ul>
+      {!editing && (
+        <Suggestions
+          items={suggestions}
+          describe={(s) => ({ title: s.title, detail: `${s.organisationName}${s.startYear ? ` · ${s.startYear}–${s.isCurrent ? t('talent.entry.present') : (s.endYear ?? '')}` : ''}`, needsYear: !s.startYear })}
+          onReview={review}
+          onSkip={onConsume}
+        />
+      )}
       {editing ? (
         <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border border-[#A8541F]/30 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -418,17 +515,44 @@ function ExperienceSection({ items }: { items: OwnProfile['experience'] }) {
   );
 }
 
-function EducationSection({ items }: { items: OwnProfile['education'] }) {
+function EducationSection({ items, suggestions, onConsume }: {
+  items: OwnProfile['education'];
+  suggestions: CvDraft['education'];
+  onConsume: (index: number) => void;
+}) {
   const utils = trpc.useUtils();
   const refresh = () => utils.talent.getOwnProfile.invalidate();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const empty = { institution: '', qualification: '', fieldOfStudy: '', startYear: '', endYear: '' };
   const [form, setForm] = useState(empty);
-  const save = trpc.talent.saveEducation.useMutation({ onSuccess: () => { refresh(); setEditing(null); } });
+  const [fromSuggestion, setFromSuggestion] = useState<number | null>(null);
+  const save = trpc.talent.saveEducation.useMutation({
+    onSuccess: () => {
+      refresh();
+      setEditing(null);
+      if (fromSuggestion !== null) onConsume(fromSuggestion);
+      setFromSuggestion(null);
+    },
+  });
+  const review = (index: number) => {
+    const s = suggestions[index];
+    if (!s) return;
+    save.reset();
+    setForm({
+      institution: s.institution,
+      qualification: s.qualification,
+      fieldOfStudy: s.fieldOfStudy ?? '',
+      startYear: s.startYear ? String(s.startYear) : '',
+      endYear: s.endYear ? String(s.endYear) : '',
+    });
+    setFromSuggestion(index);
+    setEditing('new');
+  };
   const archive = trpc.talent.archiveEducation.useMutation({ onSuccess: refresh });
 
   const open = (item?: OwnProfile['education'][number]) => {
     save.reset();
+    setFromSuggestion(null);
     setForm(item ? {
       institution: item.institution,
       qualification: item.qualification,
@@ -471,6 +595,14 @@ function EducationSection({ items }: { items: OwnProfile['education'] }) {
           </li>
         ))}
       </ul>
+      {!editing && (
+        <Suggestions
+          items={suggestions}
+          describe={(e) => ({ title: `${e.qualification}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ''}`, detail: `${e.institution}${e.endYear ? ` · ${e.endYear}` : ''}` })}
+          onReview={review}
+          onSkip={onConsume}
+        />
+      )}
       {editing ? (
         <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border border-[#A8541F]/30 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -569,6 +701,14 @@ function RequestsSection() {
 export default function ProfileCreate() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const profile = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
+  const [cvSuggestion, setCvSuggestion] = useState<{ draft: CvDraft; nonce: number } | null>(null);
+  const [expSuggestions, setExpSuggestions] = useState<CvDraft['experience']>([]);
+  const [eduSuggestions, setEduSuggestions] = useState<CvDraft['education']>([]);
+  const onDraft = (draft: CvDraft) => {
+    setCvSuggestion({ draft, nonce: Date.now() });
+    setExpSuggestions(draft.experience);
+    setEduSuggestions(draft.education);
+  };
 
   useEffect(() => {
     const previous = document.title;
@@ -608,11 +748,20 @@ export default function ProfileCreate() {
 
       <div className="mt-8 space-y-12">
         {data && <VettingPanel status={data.vettingStatus} note={data.vettingNote} openToEmployers={data.openToEmployers} />}
-        <BasicsForm profile={data} fallbackName={user?.name ?? ''} />
+        <CvImport onDraft={onDraft} />
+        <BasicsForm profile={data} fallbackName={user?.name ?? ''} suggestion={cvSuggestion} />
         {data ? (
           <>
-            <ExperienceSection items={data.experience} />
-            <EducationSection items={data.education} />
+            <ExperienceSection
+              items={data.experience}
+              suggestions={expSuggestions}
+              onConsume={(index) => setExpSuggestions((list) => list.filter((_, i) => i !== index))}
+            />
+            <EducationSection
+              items={data.education}
+              suggestions={eduSuggestions}
+              onConsume={(index) => setEduSuggestions((list) => list.filter((_, i) => i !== index))}
+            />
             <RequestsSection />
           </>
         ) : (

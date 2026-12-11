@@ -22,6 +22,9 @@ end $$;
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
 create function auth.uid() returns uuid language sql as $f$ select null::uuid $f$;
+-- Like Supabase: new tables in public are granted to anon and authenticated by
+-- default, so every migration must revoke what it does not mean to share.
+alter default privileges in schema public grant all on tables to anon, authenticated;
 SQL
 
 for migration in db/migrations/0*.sql; do
@@ -30,4 +33,4 @@ done
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter role levav_app password '$APP_PASSWORD'"
 
 APP_URL="$(echo "$DB_URL" | sed -E "s#//[^@]+@#//levav_app:$APP_PASSWORD@#")"
-JOBS_IT_ADMIN_URL="$DB_URL" JOBS_IT_DATABASE_URL="$APP_URL" npx vitest run --no-file-parallelism server/routes/jobs.integration.test.ts server/routes/talent.integration.test.ts server/lib/evidence/pipeline.integration.test.ts server/routes/dashboard.integration.test.ts
+JOBS_IT_ADMIN_URL="$DB_URL" JOBS_IT_DATABASE_URL="$APP_URL" npx vitest run --no-file-parallelism server/routes/jobs.integration.test.ts server/routes/talent.integration.test.ts server/lib/evidence/pipeline.integration.test.ts server/routes/dashboard.integration.test.ts server/routes/cvImport.integration.test.ts
