@@ -1177,7 +1177,7 @@ export const enZM = {
   "scout.drafts.published": "Published",
   "scout.drafts.open": "Open the advert",
   "scout.warning.employer_not_found": "Check the employer: the name was not found on the page.",
-  "scout.warning.salary_removed": "A salary was removed because its figures are not on the page.",
+  "scout.warning.salary_check": "The advert mentions pay. Levav never copies pay figures, so check the advert and add the salary yourself if you want it shown.",
   "scout.warning.summary_short": "The description is short. Add a sentence or two before publishing.",
   "scout.warning.closing_date_unclear": "Check the closing date on the advert.",
   "scout.warning.apply_email_check": "Several email addresses are on the page. Check this is the one for applications.",

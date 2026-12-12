@@ -60,7 +60,7 @@ vi.mock('../lib/ai/kimi.js', async (original) => {
             summary: 'You will advise the Authority on legal matters, draft and review contracts, and support compliance with the ZAQA Act.',
             requirements: '- Law degree', skills: ['Contract drafting'], category: 'legal', employmentType: 'full_time',
             workMode: 'on_site', seniority: 'mid', province: 'Lusaka', city: 'Lusaka',
-            salaryMin: 99000, salaryMax: null, salaryPeriod: 'month', closingDate: '2099-12-20', applyBy: 'email', applyUrl: null,
+            salaryMentioned: true, closingDate: '2099-12-20', applyBy: 'email', applyUrl: null,
           }],
         },
         usage: { promptTokens: 3000, completionTokens: 400 },
@@ -174,7 +174,7 @@ describe.runIf(enabled)('scout against Postgres as levav_app', () => {
       title: 'Legal Officer', employerName: 'Zambia Qualifications Authority', applyMethod: 'email',
       applyEmail: 'recruitments@zaqa.gov.zm', salaryMin: null, closesAt: '2099-12-20', closed: false,
     });
-    expect(draft!.warnings).toContain('salary_removed');
+    expect(draft!.warnings).toContain('salary_check');
     expect(result.alreadyListed).toBe(false);
     // Contact details never reach the AI (PDR-0026 §3).
     expect(sentToAi.at(-1)).not.toContain('recruitments@zaqa.gov.zm');

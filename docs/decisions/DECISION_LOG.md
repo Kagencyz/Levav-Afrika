@@ -544,6 +544,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. **Safe fetching.** Only http(s); hosts that resolve to private, loopback or link-local addresses are refused (checked inside the socket's DNS lookup), and redirects are re-checked (at most three). A 12 s wall-clock deadline covers the whole exchange, body included; 3 MB cap, decompressed size included; HTML, plain text or PDF only. Pages are parsed in one linear pass, so a hostile page cannot stall the function. Levav identifies itself in the User-Agent.
 6. **Cost control.** Each check or read writes an `ai_usage` row (feature `job_check` or `job_read`) under the admin's advisory lock before any work: at most 40 checks and 80 reads per admin per rolling day, counted separately. Outcome rows record tokens and estimated cost.
 
+**Amendment, 12 Dec 2026 — the scout never fills in pay.** Four review rounds showed that reading a salary from free advert text by rules is not reliable: a figure's period, currency and meaning (salary, allowance, fee, reference) depend on wording that keeps finding new forms, and a wrong pay figure is a COMP-003 breach. Drafts therefore always leave salary empty. When the AI reports that the advert mentions pay, or the page has a pay word followed by a Kwacha figure, the draft asks the admin to check the advert and add the salary by hand. A missing salary is safe; a wrong one is not.
+
 **Out of scope (later).** Scheduled automatic checks; robots.txt-aware crawling of more than one page per source; matching (next).
 
 **Owner note.** Some job boards' terms restrict copying. Levav stores a short summary and sends applicants to the original advert. Employer, government and NGO pages are the safest sources.

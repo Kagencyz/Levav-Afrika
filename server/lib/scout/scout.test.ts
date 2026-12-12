@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FETCH_MAX_BYTES, FetchRefusedError, checkUrl, fetchPage, isBlockedAddress } from './fetchPage';
 import { extractLinks, htmlToText, linkTargets, pageTitle } from './html';
-import { applicationEmail, dateOnPage, numbersOnPage, resolvePicks, salaryEvidence, toDrafts, type AiVacancies } from './vacancy';
+import { applicationEmail, dateOnPage, resolvePicks, toDrafts, type AiVacancies } from './vacancy';
 
 describe('isBlockedAddress', () => {
   it.each([
@@ -203,9 +203,7 @@ Closing date: 2026-12-20`;
     seniority: 'mid',
     province: 'Lusaka',
     city: 'Lusaka',
-    salaryMin: 12500,
-    salaryMax: 15000,
-    salaryPeriod: 'month',
+    salaryMentioned: true as boolean | null,
     closingDate: '2026-12-20',
     applyBy: 'link' as 'link' | 'email' | 'unknown',
     applyUrl: 'https://jobs.zaqa.gov.zm/apply/9' as string | null,
@@ -217,19 +215,32 @@ Closing date: 2026-12-20`;
   it('keeps facts the page states', () => {
     const result = draft({});
     expect(result).toMatchObject({
-      employerName: 'Zambia Qualifications Authority', salaryMin: 12500, salaryMax: 15000, salaryPeriod: 'month',
+      employerName: 'Zambia Qualifications Authority',
       category: 'legal', province: 'Lusaka', applyMethod: 'external_url', applyUrl: 'https://jobs.zaqa.gov.zm/apply/9',
       closesAt: '2026-12-20', closed: false, skills: ['Contract drafting', 'Compliance'],
     });
-    expect(result.warnings).toEqual([]);
+    expect(result.warnings).toEqual(['salary_check']);
   });
 
-  it('removes a salary whose figures are not on the page (COMP-003)', () => {
-    const result = draft({ salaryMin: 20000, salaryMax: 25000 });
+  it('never fills in pay, and asks the admin to check it (PDR-0028 §3 amendment)', () => {
+    const result = draft({});
     expect(result.salaryMin).toBeNull();
     expect(result.salaryMax).toBeNull();
     expect(result.salaryPeriod).toBeNull();
-    expect(result.warnings).toContain('salary_removed');
+    expect(result.warnings).toContain('salary_check');
+  });
+
+  it('does not ask about pay when the advert mentions none', () => {
+    const text = 'ZAMBIA QUALIFICATIONS AUTHORITY. Legal Officer, Lusaka. Apply online. Closing date: 2026-12-20';
+    const result = toDrafts({ vacancies: [{ ...base, salaryMentioned: false }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
+    expect(result.warnings).not.toContain('salary_check');
+  });
+
+  it('asks about pay when the AI says the advert mentions it, even without a figure the server recognises', () => {
+    const text = 'ZAMBIA QUALIFICATIONS AUTHORITY. Legal Officer. Attractive package. Closing date: 2026-12-20';
+    const result = toDrafts({ vacancies: [{ ...base, salaryMentioned: true }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
+    expect(result.warnings).toContain('salary_check');
+    expect(result.salaryMin).toBeNull();
   });
 
   it('uses the advert page when the stated link is not on it', () => {
@@ -257,104 +268,6 @@ Closing date: 2026-12-20`;
     expect(result.category).toBe('other');
     expect(result.seniority).toBe('mid');
     expect(result.warnings).toContain('fields_defaulted');
-  });
-
-  it('reads numbers with thousand separators', () => {
-    expect(numbersOnPage('K12,500 or 1 200 000 and 2.5')).toEqual(new Set([12500, 1200000, 3]));
-  });
-
-  // Reviewer attack cases (DEFECTS_FOUND on 18bbdbb, defect 4): a number on the page is not a salary.
-  it.each([
-    ['a dollar salary', 'Salary: USD 4,500 per month.', 4500, null],
-    ['a reference number', 'Vacancy ref 15000. Apply now.', 15000, null],
-    ['a year and a head count', '2026 intake. 12 positions.', 12, 2026],
-    ['phone digits', 'Call 0977 123 456 for details.', 123456, null],
-  ])('removes %s', (_name, text, min, max) => {
-    const result = toDrafts({ vacancies: [{ ...base, salaryMin: min, salaryMax: max }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
-    expect(result.salaryMin).toBeNull();
-    expect(result.salaryMax).toBeNull();
-    expect(result.warnings).toContain('salary_removed');
-  });
-
-  it('removes a Kwacha salary when the page states no pay period', () => {
-    const text = 'Remuneration: K8,000 negotiable.';
-    const result = toDrafts({ vacancies: [{ ...base, salaryMin: 8000, salaryMax: null, salaryPeriod: 'year' }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
-    expect(result.salaryMin).toBeNull();
-    expect(result.salaryPeriod).toBeNull();
-  });
-
-  it('takes the pay period from the page, not from the AI', () => {
-    const text = 'Salary ZMW 96,000 per annum.';
-    expect(salaryEvidence(text, 96000)).toEqual({ kwacha: true, period: 'year' });
-    expect(salaryEvidence('Pay: K 450 per day', 450)).toEqual({ kwacha: true, period: 'day' });
-    expect(salaryEvidence('Pay: 3,500 kwacha monthly', 3500)).toEqual({ kwacha: true, period: 'month' });
-    expect(salaryEvidence('Workshop 2026 for 3,500 people', 3500).kwacha).toBe(false);
-  });
-
-  // Re-review on a891343, defect 1: the period written closest to the figure wins.
-  it.each([
-    ['Salary: K96,000 per annum, paid monthly.', 'year'],
-    ['Salary: K96,000 per annum. Prepare reports each month.', 'year'],
-    ['Salary: K96,000 per annum (K8,000 per month).', 'year'],
-    ['Monthly pay of K8,000 (K96,000 per annum).', 'month'],
-  ])('reads the period nearest the figure in "%s"', (text, period) => {
-    const value = text.includes('Monthly pay') ? 8000 : 96000;
-    expect(salaryEvidence(text, value)).toEqual({ kwacha: true, period });
-  });
-
-  // Re-review on 8db545d: the period and the pay must be written in the figure's own sentence.
-  it.each([
-    ['annual leave in the next sentence', 'Basic salary: K9,500. Benefits: 24 days annual leave, medical cover.', 9500],
-    ['monthly reports in the next sentence', 'Salary: K120,000. Prepare monthly management reports.', 120000],
-    ['daily duties in the next sentence', 'Salary: K96,000. Daily stock reconciliations.', 96000],
-    ['a monthly allowance in the next sentence', 'Salary: K96,000 (negotiable). Monthly transport allowance provided.', 96000],
-    ['a housing allowance', 'Housing allowance K2,500 per month. Basic salary negotiable.', 2500],
-    ['an application fee', 'Application fee: K150 per applicant. Paid monthly salary.', 150],
-    ['a lunch allowance', 'Lunch allowance K50 per day. Salary as per scale.', 50],
-    ['an allowance after the salary', 'Basic salary K10,000 plus housing allowance K2,000 per month.', 2000],
-    ['a Malawi office figure', 'Salary: 450,000 kwacha per month (Malawi office).', 450000],
-  ])('does not invent a salary from %s', (_name, text, value) => {
-    expect(salaryEvidence(text, value).kwacha).toBe(false);
-  });
-
-  it.each([
-    ['Salary range 12,500 to 15,000 kwacha monthly.', 12500, 'month'],
-    ['Salary range 12,500 to 15,000 kwacha monthly.', 15000, 'month'],
-    ['Salary: K12,500 to 15,000 per month', 15000, 'month'],
-    ['Salary: K12,500 – K15,000 per month.', 12500, 'month'],
-    ['Basic salary K10,000 per month plus housing allowance K2,000.', 10000, 'month'],
-    ['Gross pay K12,500/month', 12500, 'month'],
-    ['Remuneration: ZMW 180,000 p.a. Allowances payable.', 180000, 'year'],
-  ])('keeps the real salary in "%s"', (text, value, period) => {
-    expect(salaryEvidence(text, value)).toEqual({ kwacha: true, period });
-  });
-
-  it('stays fast when a figure repeats thousands of times', () => {
-    const started = Date.now();
-    for (const text of ['Salary K12500 '.repeat(3000), `Salary ${'K12,500 per month, '.repeat(2000)}`, '. '.repeat(20000)]) {
-      salaryEvidence(text.slice(0, 40_000), 12500);
-    }
-    expect(Date.now() - started).toBeLessThan(500);
-  });
-
-  it('removes a salary when the AI period disagrees with the page', () => {
-    const text = 'Salary: K96,000 per annum.';
-    const result = toDrafts({ vacancies: [{ ...base, salaryMin: 96000, salaryMax: null, salaryPeriod: 'month' }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
-    expect(result.salaryMin).toBeNull();
-    expect(result.warnings).toContain('salary_removed');
-  });
-
-  // Re-review on a891343, defect 2: being near a currency word is not enough.
-  it.each([
-    ['a head count', 'Number of posts: 2. Salary: ZMW 15,000 per month', 2],
-    ['years of experience', 'ZMW 8,500 per month. 3 years experience', 3],
-    ['a year', 'Salary in kwacha per month on the 2026 Government scale', 2026],
-    ['a grade', 'Salary ZMW per month, grade 12', 12],
-    ['a reference number', 'Vacancy Ref: K 15000. Allowances paid monthly', 15000],
-    ['a tender ID', 'Tender ZK-2026-0045. 45 days per month', 45],
-    ['a phone number', 'Call 0977 123 456 for salary in kwacha per month', 123456],
-  ])('does not take %s as a salary', (_name, text, value) => {
-    expect(salaryEvidence(text, value).kwacha).toBe(false);
   });
 
   it('keeps a closing date only when the page writes it (invariant 9)', () => {
