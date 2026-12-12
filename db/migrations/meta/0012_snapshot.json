@@ -4914,7 +4914,8 @@
       "schema": "public",
       "values": [
         "cv_import",
-        "job_import"
+        "job_check",
+        "job_read"
       ]
     },
     "public.ai_outcome": {
