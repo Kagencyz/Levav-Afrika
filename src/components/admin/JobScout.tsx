@@ -109,7 +109,7 @@ function Drafts({ result }: { result: ReadResult }) {
     ref.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }, []);
   return (
-    <section ref={ref} aria-live="polite" className="mt-8 scroll-mt-24">
+    <section ref={ref} aria-live="polite" className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-xl text-ink">{t('scout.drafts.title', { source: result.sourceName })}</h3>
         <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-[#8A4316] underline-offset-4 hover:underline">

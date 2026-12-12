@@ -655,7 +655,7 @@ function RequestsSection() {
   }, [requests.isSuccess]);
 
   return (
-    <section id="requests" aria-labelledby="req-title" className="scroll-mt-24 space-y-4">
+    <section id="requests" aria-labelledby="req-title" className="space-y-4">
       <h2 id="req-title" className={sectionTitle}>{t('talent.edit.section.requests')}</h2>
       {respond.isError && <p role="alert" className={alert}>{errorMessage(respond.error)}</p>}
       {requests.data?.length === 0 && <p className="text-sm text-ink/65">{t('talent.requests.empty')}</p>}

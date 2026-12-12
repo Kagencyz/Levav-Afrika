@@ -286,9 +286,40 @@ Closing date: 2026-12-20`;
   it('takes the pay period from the page, not from the AI', () => {
     const text = 'Salary ZMW 96,000 per annum.';
     expect(salaryEvidence(text, 96000)).toEqual({ kwacha: true, period: 'year' });
-    expect(salaryEvidence('K 450 per day', 450)).toEqual({ kwacha: true, period: 'day' });
+    expect(salaryEvidence('Pay: K 450 per day', 450)).toEqual({ kwacha: true, period: 'day' });
     expect(salaryEvidence('Pay: 3,500 kwacha monthly', 3500)).toEqual({ kwacha: true, period: 'month' });
     expect(salaryEvidence('Workshop 2026 for 3,500 people', 3500).kwacha).toBe(false);
+  });
+
+  // Re-review on a891343, defect 1: the period written closest to the figure wins.
+  it.each([
+    ['Salary: K96,000 per annum, paid monthly.', 'year'],
+    ['Salary: K96,000 per annum. Prepare reports each month.', 'year'],
+    ['Salary: K96,000 per annum (K8,000 per month).', 'year'],
+    ['Monthly pay of K8,000 (K96,000 per annum).', 'month'],
+  ])('reads the period nearest the figure in "%s"', (text, period) => {
+    const value = text.includes('Monthly pay') ? 8000 : 96000;
+    expect(salaryEvidence(text, value)).toEqual({ kwacha: true, period });
+  });
+
+  it('removes a salary when the AI period disagrees with the page', () => {
+    const text = 'Salary: K96,000 per annum.';
+    const result = toDrafts({ vacancies: [{ ...base, salaryMin: 96000, salaryMax: null, salaryPeriod: 'month' }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;
+    expect(result.salaryMin).toBeNull();
+    expect(result.warnings).toContain('salary_removed');
+  });
+
+  // Re-review on a891343, defect 2: being near a currency word is not enough.
+  it.each([
+    ['a head count', 'Number of posts: 2. Salary: ZMW 15,000 per month', 2],
+    ['years of experience', 'ZMW 8,500 per month. 3 years experience', 3],
+    ['a year', 'Salary in kwacha per month on the 2026 Government scale', 2026],
+    ['a grade', 'Salary ZMW per month, grade 12', 12],
+    ['a reference number', 'Vacancy Ref: K 15000. Allowances paid monthly', 15000],
+    ['a tender ID', 'Tender ZK-2026-0045. 45 days per month', 45],
+    ['a phone number', 'Call 0977 123 456 for salary in kwacha per month', 123456],
+  ])('does not take %s as a salary', (_name, text, value) => {
+    expect(salaryEvidence(text, value).kwacha).toBe(false);
   });
 
   it('keeps a closing date only when the page writes it (invariant 9)', () => {

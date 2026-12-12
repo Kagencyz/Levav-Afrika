@@ -147,32 +147,54 @@ function numberMentions(text: string): NumberMention[] {
 }
 
 const FOREIGN_CURRENCY = /\b(usd|us\$|eur|gbp|zar|rand)\b|[$€£]/i;
-const KWACHA_NEAR = /\b(zmw|zk|kwacha)\b/i;
+/** The currency marker must touch the figure: "K12,500", "ZMW 12 500", "12,500 kwacha". */
+const KWACHA_BEFORE = /(^|[\s(:;,])(k|zmw|zk)\s?$/i;
+const KWACHA_AFTER = /^\s?(zmw|kwacha)\b/i;
+/** And the figure must be offered as pay, not a reference, grade or count. */
+const PAY_WORD = /\b(salary|salaries|pay|remuneration|wages?|stipend|gross|basic|package|earnings?)\b/i;
 const PERIODS: [RegExp, (typeof SALARY_PERIODS)[number]][] = [
-  [/\b(per|an|a|each)\s+hour\b|\bhourly\b|\/\s?hr\b/i, 'hour'],
-  [/\b(per|a|each)\s+day\b|\bdaily\b|\/\s?day\b/i, 'day'],
-  [/\b(per|a|each)\s+month\b|\bmonthly\b|\/\s?month\b|\bp\.\s?m\.?(?=\s|$|[,;)])|\bper\s+mensem\b/i, 'month'],
-  [/\b(per|a|each)\s+(year|annum)\b|\bannual(ly)?\b|\byearly\b|\bp\.\s?a\.?(?=\s|$|[,;)])/i, 'year'],
+  [/\b(per|an|a|each)\s+hour\b|\bhourly\b|\/\s?hr\b/gi, 'hour'],
+  [/\b(per|a|each)\s+day\b|\bdaily\b|\/\s?day\b/gi, 'day'],
+  [/\b(per|a|each)\s+month\b|\bmonthly\b|\/\s?month\b|\bp\.\s?m\.?(?=\s|$|[,;)])|\bper\s+mensem\b/gi, 'month'],
+  [/\b(per|a|each)\s+(year|annum)\b|\bannual(ly)?\b|\byearly\b|\bp\.\s?a\.?(?=\s|$|[,;)])/gi, 'year'],
 ];
 
+/** The pay period phrase written closest to the figure (not the first one found nearby). */
+function nearestPeriod(text: string, start: number, end: number): (typeof SALARY_PERIODS)[number] | null {
+  const from = Math.max(0, start - 60);
+  const window = text.slice(from, Math.min(text.length, end + 60));
+  let best: { period: (typeof SALARY_PERIODS)[number]; distance: number } | null = null;
+  for (const [pattern, period] of PERIODS) {
+    for (const match of window.matchAll(pattern)) {
+      const at = from + match.index;
+      const finish = at + match[0].length;
+      const distance = at >= end ? at - end : finish <= start ? start - finish : 0;
+      if (!best || distance < best.distance) best = { period, distance };
+    }
+  }
+  return best?.period ?? null;
+}
+
 /**
- * What the page itself says about a salary figure (COMP-003): the number must
- * be written as Kwacha ("K12,500", "ZMW 12 500", "12,500 kwacha") and not
- * beside another currency. Returns the pay period stated near it, if any.
+ * What the page itself says about a salary figure (COMP-003): the Kwacha
+ * marker touches the number ("K12,500", "ZMW 12 500", "12,500 kwacha"), no
+ * other currency is beside it, and pay is named nearby. Returns the period
+ * written closest to the figure, if any.
  */
 export function salaryEvidence(text: string, value: number): { kwacha: boolean; period: (typeof SALARY_PERIODS)[number] | null } {
   let kwacha = false;
   let period: (typeof SALARY_PERIODS)[number] | null = null;
   for (const mention of numberMentions(text)) {
     if (mention.value !== value) continue;
-    const before = text.slice(Math.max(0, mention.start - 12), mention.start);
+    const before = text.slice(Math.max(0, mention.start - 6), mention.start);
+    const after = text.slice(mention.end, mention.end + 8);
     const window = text.slice(Math.max(0, mention.start - 40), Math.min(text.length, mention.end + 40));
+    const near = text.slice(Math.max(0, mention.start - 80), Math.min(text.length, mention.end + 80));
     if (FOREIGN_CURRENCY.test(window)) continue;
-    const markedK = /(^|[^a-z])k\s?$/i.test(before);
-    if (!markedK && !KWACHA_NEAR.test(window)) continue;
+    if (!KWACHA_BEFORE.test(before) && !KWACHA_AFTER.test(after)) continue;
+    if (!PAY_WORD.test(near)) continue;
     kwacha = true;
-    const wide = text.slice(Math.max(0, mention.start - 80), Math.min(text.length, mention.end + 80));
-    period = period ?? PERIODS.find(([pattern]) => pattern.test(wide))?.[1] ?? null;
+    period = period ?? nearestPeriod(text, mention.start, mention.end);
   }
   return { kwacha, period };
 }
@@ -264,8 +286,11 @@ export function toDrafts(
     const offered = [salaryMin, salaryMax].filter((value): value is number => value !== null);
     if (offered.length > 0) {
       const evidence = offered.map((value) => salaryEvidence(page.text, value));
-      const period = evidence.find((item) => item.period)?.period ?? null;
-      if (evidence.every((item) => item.kwacha) && period) {
+      const periods = new Set(evidence.map((item) => item.period).filter(Boolean));
+      const period = periods.size === 1 ? [...periods][0]! : null;
+      const aiPeriod = pick(SALARY_PERIODS, vacancy.salaryPeriod);
+      // Every figure is Kwacha, the page gives one period for them, and it agrees with the AI if the AI named one.
+      if (evidence.every((item) => item.kwacha) && period && (!aiPeriod || aiPeriod === period)) {
         salaryPeriod = period;
       } else {
         salaryMin = null;
