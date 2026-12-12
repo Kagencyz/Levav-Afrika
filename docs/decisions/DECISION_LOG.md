@@ -549,3 +549,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Out of scope (later).** Scheduled automatic checks; robots.txt-aware crawling of more than one page per source; matching (next).
 
 **Owner note.** Some job boards' terms restrict copying. Levav stores a short summary and sends applicants to the original advert. Employer, government and NGO pages are the safest sources.
+
+## PDR-0029 — Listings close themselves when the original advert is gone
+
+**State:** APPROVED (owner, 12 Dec 2026: "Go ahead", freshness check before matches) · **Requirements:** invariant 9, JOB-001, the landing promise "every listing is still open"
+
+**Decision.**
+1. **Daily check.** A Vercel cron (`/api/internal/check-listings`, 04:41 UTC, CRON_SECRET bearer, disabled when the secret is not set) re-reads the original advert behind each open curated listing. Each run takes at most 25 listings, the ones checked longest ago first, within a 45 s budget. No AI, no cost.
+2. **When a listing closes.**
+   - Its closing date has passed.
+   - The advert page says plainly near its top that the job has closed, expired or been filled.
+   - The advert page answers 404 or 410 on two checks in a row.
+3. **When it does not close.** If a site is slow, unreachable or refuses the request, that is "not checked", never "closed". One 404 is noted (`source_misses`), not acted on.
+4. **Audit.** Each automatic close writes `job.auto_close` to `job_audit_log` with the reason, with no human actor. Migration 0013 lets `actor_user_id` be null for that action only, enforced by a check. The admin desk's curated list shows when each advert was last checked, or why it closed.
+5. **Employer listings are not touched**; employers close their own.
