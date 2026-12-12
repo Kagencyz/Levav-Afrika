@@ -4,7 +4,7 @@
 // only firm signals close a listing.
 //
 // Closes when:
-//   - its closing date has ended (the whole closing day counts as open);
+//   - its closing date has passed (closes_at is the end of the closing day, as JobForm writes it);
 //   - the advert page answers 404 or 410 on two checks in a row, at least
 //     MIN_HOURS_BETWEEN_STRIKES apart (one missing page can be a site hiccup,
 //     and a cron delivered twice must not count twice).
@@ -18,7 +18,6 @@ import { FetchRefusedError, fetchPage } from './fetchPage.js';
 export const FRESHNESS_BATCH = 25;
 export const MIN_HOURS_BETWEEN_STRIKES = 20;
 const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 const PER_PAGE_TIMEOUT_MS = 10_000;
 const CONCURRENCY = 4;
 const LAPSED_PER_RUN = 200;
@@ -84,8 +83,8 @@ export async function checkListings(
   const started = Date.now();
   const budget = options.budgetMs ?? 45_000;
   const result: FreshnessResult = { checked: 0, stillOpen: 0, closed: 0, missingOnce: 0, unreachable: 0, closedByDate: 0 };
-  // A closing date is stored as the start of that day: the day has ended once a full day has passed.
-  const dayEnded = new Date(now.getTime() - DAY_MS);
+  // closes_at already marks the end of the closing day (JobForm sends 23:59:59 local time).
+  const dayEnded = now;
 
   // Closing day over: no page needed. Bounded per run; the rest wait for the next run.
   const lapsed = await db

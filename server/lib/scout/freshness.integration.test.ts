@@ -81,13 +81,17 @@ describe.runIf(enabled)('checkListings against Postgres as levav_app', () => {
     const { rows } = await admin!.query<{ id: string }>(
       `insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`, [`fresh-${crypto.randomUUID().slice(0, 8)}@example.com`]);
     poster = rows[0]!.id;
-    const startOfToday = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+    // Stored the way JobForm writes a closing date from a Lusaka browser: 23:59:59 local (21:59:59Z).
+    const endOfDayLusaka = (offsetDays: number) => {
+      const day = new Date(Date.now() + offsetDays * DAY + 2 * 3_600_000).toISOString().slice(0, 10);
+      return new Date(`${day}T21:59:59Z`);
+    };
     await curated('open1');
     await curated('wording1');
     await curated('gone1');
     await curated('timeout1');
-    await curated('today1', { closesAt: startOfToday });
-    await curated('yesterday1', { closesAt: new Date(startOfToday.getTime() - DAY) });
+    await curated('today1', { closesAt: endOfDayLusaka(0) > new Date() ? endOfDayLusaka(0) : endOfDayLusaka(1) });
+    await curated('yesterday1', { closesAt: endOfDayLusaka(-1) });
     const org = await admin!.query<{ id: string }>(`insert into public.organizations (name, organization_type, verification_status) values ('Employer Ltd', 'company', 'verified') returning id`);
     const emp = await admin!.query<{ id: string }>(
       `insert into public.jobs (source, organization_id, posted_by_user_id, employer_name, title, description, category, employment_type, work_mode,
@@ -100,7 +104,7 @@ describe.runIf(enabled)('checkListings against Postgres as levav_app', () => {
   });
   afterAll(async () => { await admin?.end(); });
 
-  it('keeps a listing open through its closing day and closes it once the day has ended', async () => {
+  it('keeps a listing open until the end of its closing day (as the form stores it) and closes it after', async () => {
     await dueOnly([]);
     const result = await checkListings({ fetcher: fakeFetch, limit: 0 });
     expect(result.closedByDate).toBeGreaterThanOrEqual(1);
@@ -129,7 +133,7 @@ describe.runIf(enabled)('checkListings against Postgres as levav_app', () => {
     await dueOnly(['gone1']);
     await Promise.all([run(['gone1']), run(['gone1'])]);
     const again = await row('gone1');
-    expect(again).toMatchObject({ status: 'open', source_misses: 1 });
+    expect(again).toMatchObject({ status: 'open', source_misses: 1 }); // the desk shows 'not found', not 'could not reach'
     expect(new Date(again.source_checked_at).getTime()).toBe(new Date(first.source_checked_at).getTime());
     // A day later: the second strike closes it, once.
     await admin!.query(`update public.jobs set source_checked_at = now() - interval '21 hours' where id = $1`, [ids.gone1]);

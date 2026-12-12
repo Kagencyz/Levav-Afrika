@@ -557,7 +557,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Decision.** Only firm signals close a listing. When in doubt, it stays open.
 1. **Daily check.** A Vercel cron (`/api/internal/check-listings`, 04:41 UTC, CRON_SECRET bearer, disabled when the secret is not set) checks the original advert behind each open curated listing. Each run takes at most 25 listings, the ones attempted longest ago first, within a 45 s budget. No AI, no cost.
 2. **When a listing closes.**
-   - Its closing day has ended. A closing date counts as open for the whole day. The public board and the apply check use the same rule, which fixes a bug that hid listings on their last day.
+   - Its closing date has passed. `closes_at` is the end of the closing day (the job form sends 23:59:59 local time), so auto-close uses the same `closes_at <= now` rule as the public board and the apply check.
    - The advert page answers 404 or 410 on two checks in a row, at least 20 hours apart. The guard sits inside the closing UPDATE, so a cron delivered twice or two runs at once cannot close early or twice.
 3. **What never closes a listing.**
    - The advert's wording. Phrases such as "not open to non-Zambians" made text rules unsafe, so wording is not read at all.
