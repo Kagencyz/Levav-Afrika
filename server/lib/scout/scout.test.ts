@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FETCH_MAX_BYTES, FetchRefusedError, checkUrl, fetchPage, isBlockedAddress } from './fetchPage';
 import { extractLinks, htmlToText, linkTargets, pageTitle } from './html';
-import { applicationEmail, dateOnPage, resolvePicks, toDrafts, type AiVacancies } from './vacancy';
+import { aiVacanciesSchema, applicationEmail, dateOnPage, resolvePicks, toDrafts, type AiVacancies } from './vacancy';
 
 describe('isBlockedAddress', () => {
   it.each([
@@ -183,6 +183,16 @@ describe('html helpers', () => {
       'https://www.zaqa.gov.zm/files/advert.pdf',
     ]);
   });
+});
+
+describe('AI output parsing', () => {
+  it.each([[true, true], ['yes', true], ['Yes', true], ['no', false], ['unclear', false], [null, null], [42, false]])(
+    'reads salaryMentioned %j as %j without failing the read',
+    (given, expected) => {
+      const parsed = aiVacanciesSchema.parse({ vacancies: [{ title: 'Clerk', salaryMentioned: given }] });
+      expect(parsed.vacancies[0]!.salaryMentioned).toBe(expected);
+    },
+  );
 });
 
 describe('vacancy drafting checks', () => {

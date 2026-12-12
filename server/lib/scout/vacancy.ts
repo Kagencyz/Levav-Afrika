@@ -60,7 +60,12 @@ export const aiVacanciesSchema = z.object({
     seniority: z.string().nullable().optional(),
     province: z.string().nullable().optional(),
     city: loose(120),
-    salaryMentioned: z.boolean().nullable().optional(),
+    // Lenient: a model answering "yes"/"no" must not fail the whole read. Anything unclear is false;
+    // the server's own pay hint still applies, and pay is never filled in either way.
+    salaryMentioned: z.preprocess(
+      (value) => (typeof value === 'string' ? /^(true|yes|y)$/i.test(value.trim()) : value),
+      z.boolean().nullable().optional(),
+    ).catch(false),
     closingDate: z.string().nullable().optional(),
     applyBy: z.enum(['link', 'email', 'unknown']).nullable().optional(),
     applyUrl: z.string().nullable().optional(),
