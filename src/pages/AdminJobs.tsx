@@ -7,6 +7,7 @@ import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
+import { JobScout } from '@/components/admin/JobScout';
 import {
   PageShell,
   StateMessage,
@@ -83,6 +84,7 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
@@ -244,6 +246,10 @@ export default function AdminJobs() {
                 </li>
               ))}
             </ul>
+          </TabsContent>
+
+          <TabsContent value="scout" className="mt-6">
+            <JobScout />
           </TabsContent>
 
           <TabsContent value="curate" className="mt-6">

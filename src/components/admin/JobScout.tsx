@@ -1,0 +1,333 @@
+// PDR-0028: the admin desk's job scout. Levav reads vacancy pages from sources
+// the admin controls and drafts each advert; the admin checks every draft in
+// the curated job form and publishes it. Nothing is published from here
+// without that step.
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { inferRouterOutputs } from '@trpc/server';
+import type { AppRouter } from '@api/router';
+import { CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
+import { trpc } from '@/providers/trpc';
+import { locales, t, type CopyKey } from '@/copy';
+import { JobForm, type JobFormInitial } from '@/components/jobs/JobForm';
+import { errorMessage, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+
+type RouterOutputs = inferRouterOutputs<AppRouter>;
+type ReadResult = RouterOutputs['scout']['readVacancy'];
+type CheckResult = RouterOutputs['scout']['checkSource'];
+type Draft = ReadResult['drafts'][number];
+type SourceKind = 'board' | 'employer' | 'government' | 'ngo';
+const KINDS: SourceKind[] = ['board', 'employer', 'government', 'ngo'];
+
+/** Server codes map to approved copy; anything else falls back to the shared message. */
+function scoutError(error: unknown): string | null {
+  if (!error) return null;
+  const code = (error as { message?: string }).message ?? '';
+  const key = `scout.error.${code}`;
+  return key in locales['en-ZM'] ? t(key as CopyKey) : errorMessage(error);
+}
+
+function ErrorLine({ error }: { error: unknown }) {
+  const message = scoutError(error);
+  if (!message) return null;
+  return <p role="alert" className="mt-3 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{message}</p>;
+}
+
+function draftToInitial(draft: Draft, result: ReadResult): JobFormInitial {
+  return {
+    ...draft,
+    requirements: draft.requirements,
+    sourceName: result.sourceName,
+    sourceUrl: result.url,
+  };
+}
+
+function DraftCard({ draft, result, onPublished }: { draft: Draft; result: ReadResult; onPublished: () => void }) {
+  const [open, setOpen] = useState(false);
+  const utils = trpc.useUtils();
+  const publish = trpc.jobs.adminCreateCurated.useMutation({
+    onSuccess: () => {
+      setOpen(false);
+      onPublished();
+      void utils.jobs.adminQueue.invalidate();
+    },
+  });
+
+  return (
+    <li className="rounded-2xl border border-rule bg-paper p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="font-display text-lg text-ink">{draft.title}</h4>
+          <p className="mt-1 text-sm text-ink/65">{draft.employerName}{draft.closesAt ? ` · ${formatDate(draft.closesAt)}` : ''}</p>
+        </div>
+        {publish.isSuccess ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-malachite">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            {t('scout.drafts.published')}
+          </span>
+        ) : draft.closed ? (
+          <span className="rounded-full border border-rule px-3 py-1 text-xs text-ink/65">{t('scout.drafts.closed')}</span>
+        ) : (
+          <button type="button" className={secondaryButton} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+            {open ? t('scout.drafts.hide') : t('scout.drafts.review')}
+          </button>
+        )}
+      </div>
+      {draft.warnings.length > 0 && !publish.isSuccess && (
+        <ul className="mt-4 space-y-1.5 text-sm text-[#8A4316]">
+          {draft.warnings.map((warning) => (
+            <li key={warning} className="flex gap-2"><span aria-hidden="true">•</span>{t(`scout.warning.${warning}` as CopyKey)}</li>
+          ))}
+        </ul>
+      )}
+      {open && !publish.isSuccess && (
+        <div className="mt-6 border-t border-rule pt-6">
+          <JobForm
+            mode="curated"
+            initial={draftToInitial(draft, result)}
+            submitLabel={t('jobs.form.submit.create')}
+            pending={publish.isPending}
+            error={publish.error}
+            onSubmit={(payload, extras) => publish.mutate({
+              ...payload,
+              applyMethod: payload.applyMethod === 'email' ? 'email' : 'external_url',
+              employerName: extras.employerName ?? '',
+              sourceName: extras.sourceName ?? '',
+              sourceUrl: extras.sourceUrl ?? '',
+            })}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Drafts({ result }: { result: ReadResult }) {
+  const [published, setPublished] = useState(0);
+  const ref = useRef<HTMLElement>(null);
+  // Drafts can come from a source further down the page: bring them into view.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }, []);
+  return (
+    <section ref={ref} aria-live="polite" className="mt-8 scroll-mt-24">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-xl text-ink">{t('scout.drafts.title', { source: result.sourceName })}</h3>
+        <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-[#8A4316] underline-offset-4 hover:underline">
+          {t('scout.drafts.open')}
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      </div>
+      {result.alreadyListed && published === 0 && <p className="mt-3 text-sm text-ink/65">{t('scout.drafts.alreadyListed')}</p>}
+      {result.drafts.length === 0 ? (
+        <p className="mt-3 text-sm text-ink/65">{t('scout.drafts.none')}</p>
+      ) : (
+        <ul className="mt-4 space-y-4">
+          {result.drafts.map((draft, index) => (
+            <DraftCard key={`${result.url}-${index}`} draft={draft} result={result} onPublished={() => setPublished((n) => n + 1)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AddSource() {
+  const utils = trpc.useUtils();
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<SourceKind>('employer');
+  const [listingUrl, setListingUrl] = useState('');
+  const save = trpc.scout.saveSource.useMutation({
+    onSuccess: () => {
+      setName('');
+      setListingUrl('');
+      void utils.scout.sources.invalidate();
+    },
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate({ name, kind, listingUrl, active: true });
+  };
+  return (
+    <details className="mt-6 rounded-2xl border border-rule p-5">
+      <summary className="cursor-pointer text-sm font-medium text-ink">{t('scout.add.title')}</summary>
+      <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="scout-name" className="block text-sm font-medium text-ink">{t('scout.add.name')}</label>
+          <input id="scout-name" required minLength={2} maxLength={160} className={`${fieldClass} mt-2`} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="scout-kind" className="block text-sm font-medium text-ink">{t('scout.add.kind')}</label>
+          <select id="scout-kind" className={`${fieldClass} mt-2`} value={kind} onChange={(e) => setKind(e.target.value as SourceKind)}>
+            {KINDS.map((value) => <option key={value} value={value}>{t(`scout.source.kind.${value}` as CopyKey)}</option>)}
+          </select>
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="scout-url" className="block text-sm font-medium text-ink">{t('scout.add.url')}</label>
+          <input id="scout-url" type="url" required maxLength={1000} placeholder="https://" className={`${fieldClass} mt-2`} value={listingUrl} onChange={(e) => setListingUrl(e.target.value)} />
+        </div>
+        <div className="sm:col-span-2">
+          <button type="submit" className={primaryButton} disabled={save.isPending}>
+            {save.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {t('scout.add.submit')}
+          </button>
+          <ErrorLine error={save.error} />
+        </div>
+      </form>
+    </details>
+  );
+}
+
+export function JobScout() {
+  const utils = trpc.useUtils();
+  const status = trpc.scout.status.useQuery();
+  const sources = trpc.scout.sources.useQuery();
+  const [pasted, setPasted] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [check, setCheck] = useState<CheckResult | null>(null);
+  const [read, setRead] = useState<ReadResult | null>(null);
+
+  const afterUse = () => {
+    setBusy(null);
+    void utils.scout.status.invalidate();
+  };
+  const checkSource = trpc.scout.checkSource.useMutation({
+    onSuccess: (result) => {
+      setCheck(result);
+      setRead(null);
+      void utils.scout.sources.invalidate();
+    },
+    onSettled: afterUse,
+  });
+  const readVacancy = trpc.scout.readVacancy.useMutation({ onSuccess: setRead, onSettled: afterUse });
+  const toggle = trpc.scout.saveSource.useMutation({ onSuccess: () => utils.scout.sources.invalidate() });
+
+  const readUrl = (url: string, sourceId?: string) => {
+    setBusy(url);
+    readVacancy.mutate({ url, sourceId });
+  };
+  const available = status.data?.available ?? false;
+  const working = checkSource.isPending || readVacancy.isPending;
+
+  return (
+    <div className="max-w-3xl">
+      <h2 className="font-display text-2xl text-ink">{t('scout.title')}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-ink/65">{t('scout.body')}</p>
+      {status.data && available && <p className="mt-2 text-sm text-ink/65">{t('scout.remaining', { count: status.data.remainingToday })}</p>}
+      {status.data && !available && <p className="mt-4 rounded-xl border border-rule p-4 text-sm text-ink">{t('scout.unavailable')}</p>}
+
+      {available && (
+        <>
+          <form
+            className="mt-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              readUrl(pasted.trim());
+            }}
+          >
+            <label htmlFor="scout-paste" className="block text-sm font-medium text-ink">{t('scout.paste.label')}</label>
+            <p id="scout-paste-hint" className="mt-1 text-sm text-ink/65">{t('scout.paste.hint')}</p>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+              <input
+                id="scout-paste"
+                type="url"
+                required
+                maxLength={1000}
+                placeholder="https://"
+                aria-describedby="scout-paste-hint"
+                className={`${fieldClass} flex-1`}
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+              />
+              <button type="submit" className={primaryButton} disabled={working}>
+                {busy === pasted.trim() && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {t('scout.paste.submit')}
+              </button>
+            </div>
+          </form>
+          <ErrorLine error={readVacancy.error ?? checkSource.error ?? toggle.error} />
+          {read && <Drafts key={read.url} result={read} />}
+
+          <section className="mt-10">
+            <h3 className="font-display text-xl text-ink">{t('scout.sources.title')}</h3>
+            {sources.data && sources.data.length === 0 && <p className="mt-3 text-sm text-ink/65">{t('scout.sources.empty')}</p>}
+            <ul className="mt-4 divide-y divide-rule border-y border-rule">
+              {(sources.data ?? []).map((source) => (
+                <li key={source.id} className="py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{source.name}</p>
+                      <p className="mt-0.5 break-all text-xs text-ink/65">
+                        {t(`scout.source.kind.${source.kind}` as CopyKey)} · {new URL(source.listingUrl).hostname.replace(/^www\./, '')}
+                      </p>
+                    </div>
+                    <p className="text-xs text-ink/65">
+                      {!source.active
+                        ? t('scout.source.paused')
+                        : source.lastCheckedAt
+                          ? t('scout.source.checked', { time: formatDate(source.lastCheckedAt), count: source.lastFoundCount ?? 0 })
+                          : t('scout.source.never')}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {source.active && (
+                      <>
+                        <button
+                          type="button"
+                          className={secondaryButton}
+                          disabled={working}
+                          onClick={() => {
+                            setBusy(source.id);
+                            checkSource.mutate({ sourceId: source.id });
+                          }}
+                        >
+                          {busy === source.id && checkSource.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                          {t('scout.source.check')}
+                        </button>
+                        <button type="button" className={secondaryButton} disabled={working} onClick={() => readUrl(source.listingUrl, source.id)}>
+                          {busy === source.listingUrl && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                          {t('scout.source.readPage')}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className={secondaryButton}
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate({ id: source.id, name: source.name, kind: source.kind, listingUrl: source.listingUrl, active: !source.active })}
+                    >
+                      {source.active ? t('scout.source.pause') : t('scout.source.resume')}
+                    </button>
+                  </div>
+
+                  {check?.sourceId === source.id && (
+                    <div className="mt-5 rounded-2xl border border-rule p-4">
+                      <h4 className="text-sm font-medium text-ink">{t('scout.results.title', { source: check.sourceName })}</h4>
+                      {check.adverts.length === 0 ? (
+                        <p className="mt-2 text-sm text-ink/65">{t('scout.results.empty', { count: check.alreadyListedCount })}</p>
+                      ) : (
+                        <ul className="mt-3 space-y-2">
+                          {check.adverts.map((advert) => (
+                            <li key={advert.url} className="flex flex-wrap items-center justify-between gap-2">
+                              <a href={advert.url} target="_blank" rel="noopener noreferrer" className="min-w-0 break-words text-sm text-ink underline-offset-4 hover:underline">
+                                {advert.title}
+                              </a>
+                              <button type="button" className={secondaryButton} disabled={working} onClick={() => readUrl(advert.url, source.id)}>
+                                {busy === advert.url && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                {t('scout.results.read')}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <AddSource />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

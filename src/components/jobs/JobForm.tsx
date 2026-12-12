@@ -37,6 +37,10 @@ export interface JobFormInitial {
   applyUrl?: string | null;
   applyEmail?: string | null;
   closesAt?: Date | string | null;
+  /** Curated listings only (e.g. a draft from the job scout, PDR-0028). */
+  employerName?: string | null;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
 }
 
 export interface JobPayload {
@@ -122,9 +126,9 @@ export function JobForm({
     applyUrl: initial.applyUrl ?? '',
     applyEmail: initial.applyEmail ?? '',
     closesAt: toDateInput(initial.closesAt),
-    employerName: '',
-    sourceName: '',
-    sourceUrl: '',
+    employerName: initial.employerName ?? '',
+    sourceName: initial.sourceName ?? '',
+    sourceUrl: initial.sourceUrl ?? '',
     noFee: false,
   });
 

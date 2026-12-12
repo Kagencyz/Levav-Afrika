@@ -529,3 +529,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 1. The owner's account (ezramchinzi@gmail.com) was given `access_level = 'admin'` on production at the owner's request, 12 Dec 2026. Admin status is read from the sign-in token, so it takes effect at the next sign-in.
 2. The admin desk opens on an **Overview** tab: live counts of accounts, talent by vetting status, employers by verification status, open and waiting jobs, applications, contact requests, and CV reads and AI spend from `ai_usage`. One read-only query (`admin.overview`), admin-only; every figure is a count of real rows. Each queue with work waiting links to its tab.
 3. Vetting stays a human decision at launch. The existing Vetted badge is the "verified talent" mark; automatic flagging of profiles that meet every requirement comes with readiness evidence.
+
+## PDR-0028 — Job scout: Levav reads real vacancy pages; an admin approves every listing
+
+**State:** APPROVED (owner, 12 Dec 2026: "Jobs supply first"; sources: public job boards, company career pages, government and NGO notices) · **Requirements:** JOB-001, COMP-003, AI-001…AI-007, invariant 9, SEC-004
+
+**Context.** Production had no open jobs, so "Your matches" would be empty for everyone. The owner chose job supply first. Kimi's built-in web search is marked by Moonshot as not recommended for production on K3, and a search-led scout would invite invented vacancies.
+
+**Decision.**
+1. **Sources the admin controls.** `job_sources` (migration 0012) lists the listing pages Levav reads: job boards, employer career pages, government and NGO notices. Admins add, pause and resume sources. Nothing is crawled beyond a source's listing page and the advert pages an admin chooses to read.
+2. **Every vacancy comes from a fetched page.** "Check for new vacancies" fetches the listing page, extracts its links and asks Kimi which are individual adverts. Links already listed on Levav are hidden. "Read advert" fetches one page, or one link the admin pastes, and asks Kimi for job drafts (up to ten per page, for notices listing several posts). Kimi never searches the web.
+3. **Nothing invented reaches a draft.** The server checks each draft against the page text. A salary is kept only if its figures appear on the page (COMP-003). An application email only if it appears verbatim. An application link only if it appears on the page, otherwise the advert page itself. A closing date that has passed marks the draft closed. An employer name not found on the page is flagged. The description is a short summary in Levav's words with a link to the full advert; adverts are not copied.
+4. **An admin approves every listing.** A draft opens in the existing curated job form for the admin to check and edit. It goes live only through `jobs.adminCreateCurated`, which records the source name and link and writes the audit log. Nothing is published automatically.
+5. **Safe fetching.** Only http(s); hosts that resolve to private, loopback or link-local addresses are refused, and redirects are re-checked (at most three). 12 s timeout, 3 MB cap, HTML, plain text or PDF only. Levav identifies itself in the User-Agent.
+6. **Cost control.** Each check or read writes an `ai_usage` row with feature `job_import` under the admin's advisory lock: at most 40 checks and 80 reads per admin per rolling day. Outcome rows record tokens and estimated cost.
+
+**Out of scope (later).** Scheduled automatic checks; robots.txt-aware crawling of more than one page per source; matching (next).
+
+**Owner note.** Some job boards' terms restrict copying. Levav stores a short summary and sends applicants to the original advert. Employer, government and NGO pages are the safest sources.
