@@ -7,6 +7,8 @@ import {
   aiConfig,
   chatJson,
   estimateCostUsd,
+  jsonFromReply,
+  ratesFor,
   redactContact,
   webSearch,
 } from './kimi';
@@ -31,7 +33,7 @@ const answer = (content: string, usage = { prompt_tokens: 100, completion_tokens
 
 describe('aiConfig', () => {
   it('is disabled without a key and defaults to the international endpoint', () => {
-    expect(aiConfig({})).toMatchObject({ enabled: false, baseUrl: 'https://api.moonshot.ai/v1', model: 'kimi-k2.6' });
+    expect(aiConfig({})).toMatchObject({ enabled: false, baseUrl: 'https://api.moonshot.ai/v1', model: 'kimi-k3' });
     expect(aiConfig({ KIMI_API_KEY: ' k ', KIMI_BASE_URL: 'https://api.moonshot.cn/v1/' })).toMatchObject({
       enabled: true, apiKey: 'k', baseUrl: 'https://api.moonshot.cn/v1',
     });
@@ -166,7 +168,43 @@ describe('webSearch', () => {
 });
 
 describe('estimateCostUsd', () => {
-  it('prices tokens at the K2.6 rates', () => {
-    expect(estimateCostUsd({ promptTokens: 1_000_000, completionTokens: 1_000_000 })).toBeCloseTo(4.95);
+  it('prices tokens at the rates of the model used', () => {
+    const million = { promptTokens: 1_000_000, completionTokens: 1_000_000 };
+    expect(estimateCostUsd(million, ratesFor('kimi-k2.6'))).toBeCloseTo(4.95);
+    expect(estimateCostUsd(million, ratesFor('kimi-k3'))).toBeCloseTo(18);
+  });
+});
+
+describe('Kimi K3 requests', () => {
+  const k3 = { ...config, model: 'kimi-k3' };
+  const schema = z.object({ title: z.string() });
+
+  it('sends reasoning effort and max_completion_tokens, and no fixed sampling fields', async () => {
+    const seen: any[] = [];
+    await chatJson(schema, [{ role: 'user', content: 'x' }], {
+      config: k3, temperature: 0.1, maxTokens: 8000, fetchImpl: fakeFetch([answer('{"title":"A"}')], seen),
+    });
+    const body = seen[0].body;
+    expect(body).toMatchObject({ model: 'kimi-k3', reasoning_effort: 'low', max_completion_tokens: 8000 });
+    expect(body).not.toHaveProperty('temperature');
+    expect(body).not.toHaveProperty('max_tokens');
+    expect(body).not.toHaveProperty('response_format');
+  });
+
+  it('reads JSON wrapped in a code fence or a sentence', async () => {
+    const fenced = await chatJson(schema, [{ role: 'user', content: 'x' }], {
+      config: k3, fetchImpl: fakeFetch([answer('Here it is:\n```json\n{"title":"Clerk"}\n```')]),
+    });
+    expect(fenced.data.title).toBe('Clerk');
+    expect(jsonFromReply('Sure. {"title":"Driver"} Done.')).toEqual({ title: 'Driver' });
+  });
+
+  it('skips the repair turn when it would overrun the time budget', async () => {
+    const seen: any[] = [];
+    const error = await chatJson(schema, [{ role: 'user', content: 'x' }], {
+      config: k3, budgetMs: 10_000, fetchImpl: fakeFetch([answer('nope')], seen),
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(AiInvalidOutputError);
+    expect(seen).toHaveLength(1);
   });
 });

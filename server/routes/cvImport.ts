@@ -15,6 +15,7 @@ import {
   aiConfig,
   chatJson,
   estimateCostUsd,
+  ratesFor,
   redactContact,
   type Usage,
 } from '../lib/ai/kimi.js';
@@ -72,7 +73,7 @@ async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'pr
     model: aiConfig().model,
     promptTokens: usage.promptTokens,
     completionTokens: usage.completionTokens,
-    costMicroUsd: Math.round(estimateCostUsd(usage) * 1_000_000),
+    costMicroUsd: Math.round(estimateCostUsd(usage, ratesFor(aiConfig().model)) * 1_000_000),
   });
 }
 
@@ -117,7 +118,7 @@ export const cvImportRouter = router({
           { role: 'system', content: CV_READER_INSTRUCTIONS },
           // Redacted here as well as in the adapter: contact details never leave Levav.
           { role: 'user', content: `CV text:\n"""\n${redactContact(text)}\n"""` },
-        ], { temperature: 0.1, maxTokens: 4000 });
+        ], { temperature: 0.1, reasoningEffort: 'low', maxTokens: 8000 });
         await logOutcome(userId, 'ok', usage);
         return toDraft(data);
       } catch (error) {

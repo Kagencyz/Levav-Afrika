@@ -519,3 +519,5 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Shown only when switched on.** The CV reader appears on the profile page only when `KIMI_API_KEY` is configured (PDR-0025).
 
 **Owner inputs:** a Kimi API key in Vercel (`KIMI_API_KEY`; `KIMI_BASE_URL` only for keys from platform.moonshot.cn).
+
+**Amendment, 12 Dec 2026 — model.** Kimi's K2 series closed to newly registered accounts on 31 October 2026 and retires at the end of December 2026, so the default model is `kimi-k3` (list price $3 / $15 per million input/output tokens; reasoning tokens bill as output). K3 has fixed sampling and always-on reasoning: the adapter sends `reasoning_effort: low` and `max_completion_tokens`, omits temperature and `response_format`, and extracts the JSON object from the reply before validating it. A repair turn runs only if it still fits the 50 s budget inside the 60 s function. Expected cost is a few US cents per CV read, to be confirmed from `ai_usage` on the first real reads. `KIMI_MODEL` overrides the default.
