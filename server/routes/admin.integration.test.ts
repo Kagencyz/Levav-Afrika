@@ -43,6 +43,7 @@ describe.runIf(enabled)('admin.overview against Postgres as levav_app', () => {
     );
     const afterUser = await caller.overview();
     expect(afterUser.users.total).toBe(before.users.total + 1);
+    expect(afterUser.users.lastWeek).toBe(before.users.lastWeek + 1);
 
     // A soft-deleted account no longer counts.
     await admin!.query(`update public.users set deleted_at = now() where id = $1`, [poster!.id]);
@@ -62,6 +63,7 @@ describe.runIf(enabled)('admin.overview against Postgres as levav_app', () => {
 
     const after = await caller.overview();
     expect(after.users.total).toBe(before.users.total);
+    expect(after.users.lastWeek).toBe(before.users.lastWeek);
     expect(after.jobs.open).toBe(before.jobs.open);
     expect(after.organisations.waiting).toBe(before.organisations.waiting);
     expect(after.organisations.verified).toBe(before.organisations.verified);

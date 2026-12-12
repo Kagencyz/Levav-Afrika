@@ -1511,7 +1511,7 @@ Shown only when the CV reader is configured on the server. Levav reads the CV an
 
 ## 25. Admin overview (PDR-0027)
 
-The first tab of the admin desk. Live counts from the database; nothing estimated.
+The first tab of the admin desk. Live counts from the database; nothing estimated except the CV reader's cost, which is labelled as an estimate.
 
 | Key | Value |
 |---|---|
