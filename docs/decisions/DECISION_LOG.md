@@ -549,3 +549,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Out of scope (later).** Scheduled automatic checks; robots.txt-aware crawling of more than one page per source; matching (next).
 
 **Owner note.** Some job boards' terms restrict copying. Levav stores a short summary and sends applicants to the original advert. Employer, government and NGO pages are the safest sources.
+
+## PDR-0029 — Listings close themselves when the original advert is gone
+
+**State:** APPROVED (owner, 12 Dec 2026: "Go ahead", freshness check before matches) · **Requirements:** invariant 9, JOB-001, the landing promise "every listing is still open"
+
+**Decision.** Only firm signals close a listing. When in doubt, it stays open.
+1. **Daily check.** A Vercel cron (`/api/internal/check-listings`, 04:41 UTC, CRON_SECRET bearer, disabled when the secret is not set) checks the original advert behind each open curated listing. Each run takes at most 25 listings, the ones attempted longest ago first, within a 45 s budget. No AI, no cost.
+2. **When a listing closes.**
+   - Its closing date has passed. `closes_at` is the end of the closing day (the job form sends 23:59:59 local time), so auto-close uses the same `closes_at <= now` rule as the public board and the apply check.
+   - The advert page answers 404 or 410 on two checks in a row, at least 20 hours apart. The guard sits inside the closing UPDATE, so a cron delivered twice or two runs at once cannot close early or twice.
+3. **What never closes a listing.**
+   - The advert's wording. Phrases such as "not open to non-Zambians" made text rules unsafe, so wording is not read at all.
+   - A slow, unreachable or refusing site. That is "could not reach", shown as such to the admin, and it resets the strike count.
+4. **Audit.** Each automatic close writes `job.auto_close` to `job_audit_log` with the reason, and with no human actor. Migration 0013 allows a null `actor_user_id` for that action only, enforced by a check. The admin desk shows, for each curated listing, when the advert was last reached, that it could not be reached, or why the listing closed.
+5. **Employer listings are not touched.** Employers close their own.
+6. **Reopening.** There is no reopen action yet, so this design deliberately prefers missing a close over making a wrong one. An admin can still close by hand.

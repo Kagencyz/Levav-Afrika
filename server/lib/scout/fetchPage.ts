@@ -28,6 +28,8 @@ export class FetchRefusedError extends Error {
   constructor(
     public readonly reason: 'bad_url' | 'blocked_host' | 'too_many_redirects' | 'too_large' | 'timeout' | 'http_error' | 'wrong_type' | 'network',
     message: string,
+    /** The HTTP status, for http_error. */
+    public readonly status?: number,
   ) {
     super(message);
     this.name = 'FetchRefusedError';
@@ -239,7 +241,7 @@ export async function fetchPage(raw: string, options: { timeoutMs?: number; allo
       url = checkUrl(new URL(location, url).toString(), { allowLoopbackForTests: allowLoopback });
       continue;
     }
-    if (response.status !== 200) throw new FetchRefusedError('http_error', `The page answered with status ${response.status}.`);
+    if (response.status !== 200) throw new FetchRefusedError('http_error', `The page answered with status ${response.status}.`, response.status);
     const kind = kindOf(String(response.headers['content-type'] ?? ''), url);
     if (!kind) throw new FetchRefusedError('wrong_type', 'Only web pages, text and PDF files can be read.');
     return { url: url.toString(), kind, body: response.body };

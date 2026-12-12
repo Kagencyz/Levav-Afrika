@@ -7,6 +7,7 @@ import { createContext } from './context.js';
 import { buildAuthCookie } from './lib/jwt.js';
 import { timingSafeEqual } from 'node:crypto';
 import { processEvents } from './lib/evidence/pipeline.js';
+import { checkListings } from './lib/scout/freshness.js';
 
 export const app = new Hono();
 
@@ -53,17 +54,32 @@ app.all('/api/trpc/*', async (c) => {
   return response;
 });
 
-// Scheduled sweep of the evidence outbox (vercel.json cron). Vercel sends
-// CRON_SECRET as a bearer token; without the secret configured the endpoint
-// is disabled rather than open.
-app.get('/api/internal/drain-events', async (c) => {
+// Scheduled jobs (vercel.json crons). Vercel sends CRON_SECRET as a bearer
+// token; without the secret configured the endpoints are disabled, not open.
+function cronRefusal(authorization: string | undefined): { error: string; status: 503 | 403 } | null {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return c.json({ error: 'disabled' }, 503);
-  const given = Buffer.from(c.req.header('authorization') ?? '');
+  if (!secret) return { error: 'disabled', status: 503 };
+  const given = Buffer.from(authorization ?? '');
   const expected = Buffer.from(`Bearer ${secret}`);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return c.json({ error: 'forbidden' }, 403);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { error: 'forbidden', status: 403 };
+  return null;
+}
+
+// Sweep of the evidence outbox.
+app.get('/api/internal/drain-events', async (c) => {
+  const refused = cronRefusal(c.req.header('authorization'));
+  if (refused) return c.json({ error: refused.error }, refused.status);
   const result = await processEvents(500);
   console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result }));
+  return c.json(result);
+});
+
+// PDR-0029: re-check the original adverts behind open curated listings.
+app.get('/api/internal/check-listings', async (c) => {
+  const refused = cronRefusal(c.req.header('authorization'));
+  if (refused) return c.json({ error: refused.error }, refused.status);
+  const result = await checkListings();
+  console.log(JSON.stringify({ msg: 'listings.freshness.cron', ...result }));
   return c.json(result);
 });
 

@@ -631,6 +631,12 @@ export const jobs = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     featuredUntil: timestamp('featured_until', { withTimezone: true }),
+    // Curated listings (PDR-0029): when a check last reached the original advert and
+    // got a verdict, when one was last attempted (queue order), and how many
+    // verdicts in a row found it missing.
+    sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
+    sourceAttemptedAt: timestamp('source_attempted_at', { withTimezone: true }),
+    sourceMisses: integer('source_misses').notNull().default(0),
     viewCount: integer('view_count').notNull().default(0),
     applyClickCount: integer('apply_click_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -638,6 +644,8 @@ export const jobs = pgTable(
   },
   (table) => [
     index('jobs_status_published_idx').on(table.status, table.publishedAt),
+    index('jobs_curated_check_idx').on(table.source, table.status, table.sourceAttemptedAt),
+    check('jobs_source_misses_non_negative', sql`${table.sourceMisses} >= 0`),
     index('jobs_org_idx').on(table.organizationId),
     index('jobs_featured_idx').on(table.featuredUntil),
     check(
@@ -759,7 +767,8 @@ export const jobAuditLog = pgTable(
   'job_audit_log',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    actorUserId: uuid('actor_user_id').notNull().references(() => users.id),
+    // Null only for system actions such as 'job.auto_close' (PDR-0029); every human action names its actor.
+    actorUserId: uuid('actor_user_id').references(() => users.id),
     action: varchar('action', { length: 80 }).notNull(),
     entityType: varchar('entity_type', { length: 80 }).notNull(),
     entityId: uuid('entity_id').notNull(),
@@ -768,6 +777,7 @@ export const jobAuditLog = pgTable(
   },
   (table) => [
     index('job_audit_entity_idx').on(table.entityType, table.entityId),
+    check('job_audit_actor_required', sql`${table.actorUserId} IS NOT NULL OR ${table.action} IN ('job.auto_close')`),
     pgPolicy('job_audit_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('job_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],

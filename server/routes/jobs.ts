@@ -187,6 +187,7 @@ function publiclyVisible(now: Date): SQL {
   return and(
     eq(jobs.status, 'open'),
     gt(jobs.expiresAt, now),
+    // closes_at is the end of the closing day (JobForm sends 23:59:59 local), so it is compared as is.
     or(isNull(jobs.closesAt), gt(jobs.closesAt, now)),
   ) as SQL;
 }
@@ -969,6 +970,10 @@ export const jobsRouter = router({
           status: jobs.status,
           expiresAt: jobs.expiresAt,
           applyClickCount: jobs.applyClickCount,
+          reviewNote: jobs.reviewNote,
+          sourceCheckedAt: jobs.sourceCheckedAt,
+          sourceAttemptedAt: jobs.sourceAttemptedAt,
+          sourceMisses: jobs.sourceMisses,
         })
         .from(jobs)
         .where(eq(jobs.source, 'curated'))
