@@ -302,6 +302,41 @@ Closing date: 2026-12-20`;
     expect(salaryEvidence(text, value)).toEqual({ kwacha: true, period });
   });
 
+  // Re-review on 8db545d: the period and the pay must be written in the figure's own sentence.
+  it.each([
+    ['annual leave in the next sentence', 'Basic salary: K9,500. Benefits: 24 days annual leave, medical cover.', 9500],
+    ['monthly reports in the next sentence', 'Salary: K120,000. Prepare monthly management reports.', 120000],
+    ['daily duties in the next sentence', 'Salary: K96,000. Daily stock reconciliations.', 96000],
+    ['a monthly allowance in the next sentence', 'Salary: K96,000 (negotiable). Monthly transport allowance provided.', 96000],
+    ['a housing allowance', 'Housing allowance K2,500 per month. Basic salary negotiable.', 2500],
+    ['an application fee', 'Application fee: K150 per applicant. Paid monthly salary.', 150],
+    ['a lunch allowance', 'Lunch allowance K50 per day. Salary as per scale.', 50],
+    ['an allowance after the salary', 'Basic salary K10,000 plus housing allowance K2,000 per month.', 2000],
+    ['a Malawi office figure', 'Salary: 450,000 kwacha per month (Malawi office).', 450000],
+  ])('does not invent a salary from %s', (_name, text, value) => {
+    expect(salaryEvidence(text, value).kwacha).toBe(false);
+  });
+
+  it.each([
+    ['Salary range 12,500 to 15,000 kwacha monthly.', 12500, 'month'],
+    ['Salary range 12,500 to 15,000 kwacha monthly.', 15000, 'month'],
+    ['Salary: K12,500 to 15,000 per month', 15000, 'month'],
+    ['Salary: K12,500 – K15,000 per month.', 12500, 'month'],
+    ['Basic salary K10,000 per month plus housing allowance K2,000.', 10000, 'month'],
+    ['Gross pay K12,500/month', 12500, 'month'],
+    ['Remuneration: ZMW 180,000 p.a. Allowances payable.', 180000, 'year'],
+  ])('keeps the real salary in "%s"', (text, value, period) => {
+    expect(salaryEvidence(text, value)).toEqual({ kwacha: true, period });
+  });
+
+  it('stays fast when a figure repeats thousands of times', () => {
+    const started = Date.now();
+    for (const text of ['Salary K12500 '.repeat(3000), `Salary ${'K12,500 per month, '.repeat(2000)}`, '. '.repeat(20000)]) {
+      salaryEvidence(text.slice(0, 40_000), 12500);
+    }
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
   it('removes a salary when the AI period disagrees with the page', () => {
     const text = 'Salary: K96,000 per annum.';
     const result = toDrafts({ vacancies: [{ ...base, salaryMin: 96000, salaryMax: null, salaryPeriod: 'month' }] } as AiVacancies, { ...page, text, raw: text }, now)[0]!;

@@ -146,12 +146,13 @@ function numberMentions(text: string): NumberMention[] {
   return found;
 }
 
-const FOREIGN_CURRENCY = /\b(usd|us\$|eur|gbp|zar|rand)\b|[$€£]/i;
+const FOREIGN_CURRENCY = /\b(usd|us\$|eur|gbp|zar|rand|mwk|malawi(an)?|ksh|kes|tzs|tsh|ugx|ngn|naira|bwp|pula)\b|[$€£]/i;
 /** The currency marker must touch the figure: "K12,500", "ZMW 12 500", "12,500 kwacha". */
-const KWACHA_BEFORE = /(^|[\s(:;,])(k|zmw|zk)\s?$/i;
+const KWACHA_BEFORE = /(^|[\s(:;,–-])(k|zmw|zk)\s?$/i;
 const KWACHA_AFTER = /^\s?(zmw|kwacha)\b/i;
-/** And the figure must be offered as pay, not a reference, grade or count. */
-const PAY_WORD = /\b(salary|salaries|pay|remuneration|wages?|stipend|gross|basic|package|earnings?)\b/i;
+const RANGE_JOIN = /^\s*(-|–|—|to)\s*(k|zmw|zk)?\s?$/i;
+const PAY_WORD = /\b(salary|salaries|pay|remuneration|wages?|stipend|gross|basic|package|earnings?)\b/gi;
+const NOT_PAY = /\b(allowances?|fees?|bonus(es)?|commission|levy|deposit|charges?|per\s+diem|subsistence|loans?|advance)\b/gi;
 const PERIODS: [RegExp, (typeof SALARY_PERIODS)[number]][] = [
   [/\b(per|an|a|each)\s+hour\b|\bhourly\b|\/\s?hr\b/gi, 'hour'],
   [/\b(per|a|each)\s+day\b|\bdaily\b|\/\s?day\b/gi, 'day'],
@@ -159,15 +160,47 @@ const PERIODS: [RegExp, (typeof SALARY_PERIODS)[number]][] = [
   [/\b(per|a|each)\s+(year|annum)\b|\bannual(ly)?\b|\byearly\b|\bp\.\s?a\.?(?=\s|$|[,;)])/gi, 'year'],
 ];
 
-/** The pay period phrase written closest to the figure (not the first one found nearby). */
-function nearestPeriod(text: string, start: number, end: number): (typeof SALARY_PERIODS)[number] | null {
-  const from = Math.max(0, start - 60);
-  const window = text.slice(from, Math.min(text.length, end + 60));
+/**
+ * Sentences of the page, with their offsets. A full stop ends a sentence only
+ * when followed by whitespace, so "K12.50" and "p.m." stay whole; a new line
+ * always ends one.
+ */
+function sentences(text: string): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/[.;!?](?=\s)|\n/g)) {
+    const end = match.index + 1;
+    // "p.m." / "p.a." are pay periods, not sentence ends.
+    if (match[0] === '.' && /\b(p\.\s?[ma]|[ap]\.m)\.?$/i.test(text.slice(Math.max(0, end - 5), end))) continue;
+    out.push({ start, end });
+    start = end;
+  }
+  out.push({ start, end: text.length });
+  return out;
+}
+
+const MAX_SALARY_SENTENCE = 600;
+const MAX_SALARY_MENTIONS = 20;
+
+function lastIndex(pattern: RegExp, text: string): number {
+  let last = -1;
+  for (const match of text.matchAll(pattern)) last = match.index;
+  return last;
+}
+
+/**
+ * The period phrase in the figure's own sentence that is written closest to
+ * it, ignoring any phrase with another figure in between (it belongs to that one).
+ */
+function periodInSentence(sentence: string, start: number, end: number, others: NumberMention[]): (typeof SALARY_PERIODS)[number] | null {
   let best: { period: (typeof SALARY_PERIODS)[number]; distance: number } | null = null;
   for (const [pattern, period] of PERIODS) {
-    for (const match of window.matchAll(pattern)) {
-      const at = from + match.index;
+    for (const match of sentence.matchAll(pattern)) {
+      const at = match.index;
       const finish = at + match[0].length;
+      const lo = Math.min(finish, start);
+      const hi = Math.max(at, end);
+      if (others.some((other) => other.start >= lo && other.end <= hi && !(other.start >= start && other.end <= end))) continue;
       const distance = at >= end ? at - end : finish <= start ? start - finish : 0;
       if (!best || distance < best.distance) best = { period, distance };
     }
@@ -176,27 +209,52 @@ function nearestPeriod(text: string, start: number, end: number): (typeof SALARY
 }
 
 /**
- * What the page itself says about a salary figure (COMP-003): the Kwacha
- * marker touches the number ("K12,500", "ZMW 12 500", "12,500 kwacha"), no
- * other currency is beside it, and pay is named nearby. Returns the period
- * written closest to the figure, if any.
+ * What the page itself says about a salary figure (COMP-003). All of this must
+ * hold inside the figure's own sentence, or the figure is not a salary:
+ * - the Kwacha marker touches it ("K12,500", "ZMW 12 500", "12,500 kwacha"),
+ *   or it is the other end of a range whose partner carries the marker;
+ * - no other currency is named in the sentence;
+ * - pay is named, and the nearest pay-or-not-pay word before the figure is a
+ *   pay word ("Basic salary K9,500", not "Housing allowance K2,500");
+ * - a pay period is written in the sentence; the one closest to the figure wins.
  */
 export function salaryEvidence(text: string, value: number): { kwacha: boolean; period: (typeof SALARY_PERIODS)[number] | null } {
-  let kwacha = false;
-  let period: (typeof SALARY_PERIODS)[number] | null = null;
-  for (const mention of numberMentions(text)) {
-    if (mention.value !== value) continue;
-    const before = text.slice(Math.max(0, mention.start - 6), mention.start);
-    const after = text.slice(mention.end, mention.end + 8);
-    const window = text.slice(Math.max(0, mention.start - 40), Math.min(text.length, mention.end + 40));
-    const near = text.slice(Math.max(0, mention.start - 80), Math.min(text.length, mention.end + 80));
-    if (FOREIGN_CURRENCY.test(window)) continue;
-    if (!KWACHA_BEFORE.test(before) && !KWACHA_AFTER.test(after)) continue;
-    if (!PAY_WORD.test(near)) continue;
-    kwacha = true;
-    period = period ?? nearestPeriod(text, mention.start, mention.end);
+  // Bounded work: a real salary sentence is short, and a figure is stated a few
+  // times at most. Longer "sentences" and later repeats are not salary evidence.
+  let tried = 0;
+  for (const bounds of sentences(text)) {
+    if (bounds.end - bounds.start > MAX_SALARY_SENTENCE) continue;
+    const sentence = text.slice(bounds.start, bounds.end);
+    const mentions = numberMentions(sentence);
+    for (let i = 0; i < mentions.length; i += 1) {
+      const mention = mentions[i]!;
+      if (mention.value !== value) continue;
+      if (++tried > MAX_SALARY_MENTIONS) return { kwacha: false, period: null };
+      if (FOREIGN_CURRENCY.test(sentence)) break;
+      const marked = (m: NumberMention) =>
+        KWACHA_BEFORE.test(sentence.slice(Math.max(0, m.start - 6), m.start)) || KWACHA_AFTER.test(sentence.slice(m.end, m.end + 8));
+      const partner = [mentions[i - 1], mentions[i + 1]].find((other) => {
+        if (!other) return false;
+        const between = other.start > mention.end ? sentence.slice(mention.end, other.start) : sentence.slice(other.end, mention.start);
+        return RANGE_JOIN.test(between) && marked(other);
+      });
+      if (!marked(mention) && !partner) continue;
+
+      const before = sentence.slice(0, mention.start);
+      const payBefore = lastIndex(PAY_WORD, before);
+      const notPayBefore = lastIndex(NOT_PAY, before);
+      const payAnywhere = payBefore >= 0 || PAY_WORD.test(sentence.slice(mention.end));
+      PAY_WORD.lastIndex = 0;
+      if (!payAnywhere || notPayBefore > payBefore) continue;
+
+      // A range partner shares the period ("K12,500 – K15,000 per month").
+      const between = mentions.filter((other) => other !== mention && other !== partner);
+      const period = periodInSentence(sentence, mention.start, mention.end, between);
+      if (!period) continue;
+      return { kwacha: true, period };
+    }
   }
-  return { kwacha, period };
+  return { kwacha: false, period: null };
 }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
