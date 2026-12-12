@@ -521,3 +521,11 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Owner inputs:** a Kimi API key in Vercel (`KIMI_API_KEY`; `KIMI_BASE_URL` only for keys from platform.moonshot.cn).
 
 **Amendment, 12 Dec 2026 — model.** Kimi's K2 series closed to newly registered accounts on 31 October 2026 and retires at the end of December 2026, so the default model is `kimi-k3` (list price $3 / $15 per million input/output tokens; reasoning tokens bill as output). K3 has fixed sampling and always-on reasoning: the adapter sends `reasoning_effort: low` and `max_completion_tokens`, omits temperature and `response_format`, and extracts the JSON object from the reply before validating it. A repair turn runs only if it still fits the 50 s budget inside the 60 s function. Expected cost is a few US cents per CV read, to be confirmed from `ai_usage` on the first real reads. `KIMI_MODEL` overrides the default.
+
+## PDR-0027 — Admin desk overview, and the first super admin
+
+**State:** APPROVED (owner, 12 Dec 2026) · **Requirements:** SEC-004, invariant 9
+
+1. The owner's account (ezramchinzi@gmail.com) was given `access_level = 'admin'` on production at the owner's request, 12 Dec 2026. Admin status is read from the sign-in token, so it takes effect at the next sign-in.
+2. The admin desk opens on an **Overview** tab: live counts of accounts, talent by vetting status, employers by verification status, open and waiting jobs, applications, contact requests, and CV reads and AI spend from `ai_usage`. One read-only query (`admin.overview`), admin-only; every figure is a count of real rows. Each queue with work waiting links to its tab.
+3. Vetting stays a human decision at launch. The existing Vetted badge is the "verified talent" mark; automatic flagging of profiles that meet every requirement comes with readiness evidence.
