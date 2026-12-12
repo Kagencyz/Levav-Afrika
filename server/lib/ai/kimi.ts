@@ -11,7 +11,8 @@
  *   KIMI_API_KEY   required to enable AI. Unset: every call throws AiUnavailableError.
  *   KIMI_BASE_URL  default https://api.moonshot.ai/v1 (international platform).
  *                  Keys from platform.moonshot.cn need https://api.moonshot.cn/v1.
- *   KIMI_MODEL     default kimi-k2.6.
+ *   KIMI_MODEL     default kimi-k3. (The K2 series closed to new accounts on
+ *                  31 October 2026 and retires at the end of December 2026.)
  *
  * Privacy: personal contact details must never reach the provider. `redactContact`
  * strips email addresses and phone numbers, and `chatJson`/`webSearch` apply it to
@@ -58,7 +59,7 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
     enabled: apiKey !== null,
     apiKey,
     baseUrl: (env.KIMI_BASE_URL?.trim() || 'https://api.moonshot.ai/v1').replace(/\/+$/, ''),
-    model: env.KIMI_MODEL?.trim() || 'kimi-k2.6',
+    model: env.KIMI_MODEL?.trim() || 'kimi-k3',
   };
 }
 
@@ -130,10 +131,16 @@ export function redactContact(text: string): string {
 }
 
 export interface CallOptions {
-  /** Abort after this many milliseconds. Default 25 s, so a repair turn still fits a 60 s function. */
+  /** Abort one provider call after this many milliseconds. Default 40 s. */
   timeoutMs?: number;
+  /** Total time budget for chatJson, so the work always ends inside the 60 s function limit. Default 50 s. */
+  budgetMs?: number;
+  /** Ignored by K3-series models, whose sampling is fixed. */
   temperature?: number;
+  /** Upper bound on generated tokens, reasoning included on K3. */
   maxTokens?: number;
+  /** K3 thinking depth: low, high or max (provider default max). */
+  reasoningEffort?: 'low' | 'high' | 'max';
   /** Injected in tests. */
   fetchImpl?: typeof fetch;
   config?: AiConfig;
@@ -147,7 +154,7 @@ async function complete(
   if (!config.enabled || !config.apiKey) throw new AiUnavailableError();
   const fetchImpl = options.fetchImpl ?? fetch;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 25_000);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 40_000);
   try {
     const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -201,6 +208,41 @@ async function withUsage<T>(usage: Usage, call: Promise<T>): Promise<T> {
   }
 }
 
+/** True for models with fixed sampling and always-on reasoning (Kimi K3 series). */
+export function isReasoningModel(model: string) {
+  return /^kimi-k3/.test(model);
+}
+
+/** Request fields the chosen model accepts. K3 rejects sampling overrides and uses max_completion_tokens. */
+function generationFields(options: CallOptions, json: boolean): Record<string, unknown> {
+  const model = (options.config ?? aiConfig()).model;
+  if (isReasoningModel(model)) {
+    return {
+      reasoning_effort: options.reasoningEffort ?? 'low',
+      ...(options.maxTokens ? { max_completion_tokens: options.maxTokens } : {}),
+    };
+  }
+  return {
+    ...(json ? { response_format: { type: 'json_object' } } : {}),
+    temperature: options.temperature ?? 0.3,
+    ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+  };
+}
+
+/** Pull the JSON object out of a reply that may wrap it in a code fence or a sentence. */
+export function jsonFromReply(text: string): unknown {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = (fenced ? fenced[1] : text).trim();
+  try {
+    return JSON.parse(body);
+  } catch {
+    const start = body.indexOf('{');
+    const end = body.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(body.slice(start, end + 1));
+    throw new SyntaxError('no JSON object');
+  }
+}
+
 export async function chatJson<S extends ZodTypeAny>(
   schema: S,
   messages: Message[],
@@ -208,21 +250,21 @@ export async function chatJson<S extends ZodTypeAny>(
 ): Promise<{ data: output<S>; usage: Usage }> {
   const usage: Usage = { promptTokens: 0, completionTokens: 0 };
   const conversation = redactAll(messages);
+  const started = Date.now();
+  const budget = options.budgetMs ?? 50_000;
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const remaining = budget - (Date.now() - started);
+    // A repair turn only runs if it can still finish inside the function's limit.
+    if (attempt > 0 && remaining < 15_000) break;
     const response = await withUsage(usage, complete(
-      {
-        messages: conversation,
-        response_format: { type: 'json_object' },
-        temperature: options.temperature ?? 0.3,
-        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
-      },
-      options,
+      { messages: conversation, ...generationFields(options, true) },
+      { ...options, timeoutMs: Math.min(options.timeoutMs ?? 40_000, Math.max(remaining, 5_000)) },
     ));
     addUsage(usage, response);
     const text = response.choices[0]?.message.content ?? '';
     let problem: string;
     try {
-      const parsed = schema.safeParse(JSON.parse(text));
+      const parsed = schema.safeParse(jsonFromReply(text));
       if (parsed.success) return { data: parsed.data as output<S>, usage };
       problem = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
     } catch {
@@ -252,7 +294,7 @@ export async function webSearch(
   let searches = 0;
   for (let round = 0; round < (options.maxRounds ?? 4); round += 1) {
     const response = await withUsage(usage, complete(
-      { messages: conversation, tools: [WEB_SEARCH_TOOL], temperature: options.temperature ?? 0.3 },
+      { messages: conversation, tools: [WEB_SEARCH_TOOL], ...generationFields(options, false) },
       options,
     ));
     addUsage(usage, response);
@@ -275,7 +317,12 @@ export async function webSearch(
 
 /** Rough USD cost for logs and budgets. Rates are per million tokens; keep in step with the provider's price list. */
 export const KIMI_K2_6_RATES = { inputPerMillion: 0.95, outputPerMillion: 4.0 } as const;
-export function estimateCostUsd(usage: Usage, rates: { inputPerMillion: number; outputPerMillion: number } = KIMI_K2_6_RATES) {
+/** Kimi K3 list price (cache miss), checked 12 Dec 2026. Reasoning tokens bill as output. */
+export const KIMI_K3_RATES = { inputPerMillion: 3.0, outputPerMillion: 15.0 } as const;
+export function ratesFor(model: string) {
+  return isReasoningModel(model) ? KIMI_K3_RATES : KIMI_K2_6_RATES;
+}
+export function estimateCostUsd(usage: Usage, rates: { inputPerMillion: number; outputPerMillion: number } = ratesFor(aiConfig().model)) {
   return (usage.promptTokens * rates.inputPerMillion + usage.completionTokens * rates.outputPerMillion) / 1_000_000;
 }
 
