@@ -20,7 +20,7 @@ import {
 } from '../lib/ai/kimi.js';
 import { CvTextError, extractCvText } from '../lib/cvImport/extractText.js';
 import { FetchRefusedError, checkUrl, fetchPage, type FetchedPage } from '../lib/scout/fetchPage.js';
-import { extractLinks, htmlToText, pageTitle } from '../lib/scout/html.js';
+import { extractLinks, htmlToText, linkTargets, pageTitle } from '../lib/scout/html.js';
 import {
   PICK_INSTRUCTIONS,
   VACANCY_INSTRUCTIONS,
@@ -31,19 +31,20 @@ import {
   toDrafts,
 } from '../lib/scout/vacancy.js';
 
-/** Checks plus reads per admin per rolling day (PDR-0028 §6). */
-export const SCOUT_USES_PER_DAY = 120;
+/** Per admin per rolling day (PDR-0028 §6). */
+export const SCOUT_LIMITS = { job_check: 40, job_read: 80 } as const;
+type ScoutFeature = keyof typeof SCOUT_LIMITS;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_TEXT = 120;
 const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
 
-async function usedToday(userId: string, now: Date) {
+async function usedToday(userId: string, feature: ScoutFeature, now: Date) {
   const [row] = await db
     .select({ total: count() })
     .from(aiUsage)
     .where(and(
       eq(aiUsage.userId, userId),
-      eq(aiUsage.feature, 'job_import'),
+      eq(aiUsage.feature, feature),
       eq(aiUsage.outcome, 'started'),
       gte(aiUsage.createdAt, new Date(now.getTime() - DAY_MS)),
     ));
@@ -51,28 +52,28 @@ async function usedToday(userId: string, now: Date) {
 }
 
 /** Same pattern as the CV reader: count and record under a per-admin lock, before any work. */
-async function reserveUse(userId: string, now: Date) {
+async function reserveUse(userId: string, feature: ScoutFeature, now: Date) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`job_import:${userId}`}))`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`${feature}:${userId}`}))`);
     const [row] = await tx
       .select({ total: count() })
       .from(aiUsage)
       .where(and(
         eq(aiUsage.userId, userId),
-        eq(aiUsage.feature, 'job_import'),
+        eq(aiUsage.feature, feature),
         eq(aiUsage.outcome, 'started'),
         gte(aiUsage.createdAt, new Date(now.getTime() - DAY_MS)),
       ));
-    if (Number(row?.total ?? 0) >= SCOUT_USES_PER_DAY) return false;
-    await tx.insert(aiUsage).values({ userId, feature: 'job_import', outcome: 'started', model: aiConfig().model });
+    if (Number(row?.total ?? 0) >= SCOUT_LIMITS[feature]) return false;
+    await tx.insert(aiUsage).values({ userId, feature, outcome: 'started', model: aiConfig().model });
     return true;
   });
 }
 
-async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
+async function logOutcome(userId: string, feature: ScoutFeature, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
   await db.insert(aiUsage).values({
     userId,
-    feature: 'job_import',
+    feature,
     outcome,
     model: aiConfig().model,
     promptTokens: usage.promptTokens,
@@ -81,16 +82,16 @@ async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'pr
   });
 }
 
-async function startUse(userId: string) {
+async function startUse(userId: string, feature: ScoutFeature) {
   if (!aiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-  if (!(await reserveUse(userId, new Date()))) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'SCOUT_LIMIT' });
+  if (!(await reserveUse(userId, feature, new Date()))) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'SCOUT_LIMIT' });
 }
 
-async function fetchOrRefuse(userId: string, url: string): Promise<FetchedPage> {
+async function fetchOrRefuse(userId: string, feature: ScoutFeature, url: string): Promise<FetchedPage> {
   try {
     return await fetchPage(url);
   } catch (error) {
-    await logOutcome(userId, 'rejected_input', NO_USAGE);
+    await logOutcome(userId, feature, 'rejected_input', NO_USAGE);
     if (error instanceof FetchRefusedError) throw new TRPCError({ code: 'BAD_REQUEST', message: `SCOUT_FETCH_${error.reason.toUpperCase()}` });
     throw error;
   }
@@ -106,17 +107,17 @@ function precheck(raw: string) {
   }
 }
 
-async function aiFailure(userId: string, error: unknown): Promise<never> {
+async function aiFailure(userId: string, feature: ScoutFeature, error: unknown): Promise<never> {
   if (error instanceof AiInvalidOutputError) {
-    await logOutcome(userId, 'invalid_output', error.usage);
+    await logOutcome(userId, feature, 'invalid_output', error.usage);
     throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'SCOUT_READ_FAILED' });
   }
   if (error instanceof AiProviderError) {
-    await logOutcome(userId, 'provider_error', error.usage);
+    await logOutcome(userId, feature, 'provider_error', error.usage);
     throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'AI_PROVIDER_ERROR' });
   }
   if (error instanceof AiUnavailableError) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-  await logOutcome(userId, 'provider_error', NO_USAGE);
+  await logOutcome(userId, feature, 'provider_error', NO_USAGE);
   throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI_PROVIDER_ERROR' });
 }
 
@@ -127,10 +128,10 @@ async function alreadyListed(urls: string[]) {
   return new Set(rows.map((row) => row.url).filter((url): url is string => Boolean(url)));
 }
 
-async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string }> {
+async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string; links?: Set<string> }> {
   if (page.kind === 'html') {
     const raw = page.body.toString('utf8');
-    return { text: htmlToText(raw), title: pageTitle(raw), raw };
+    return { text: htmlToText(raw), title: pageTitle(raw), raw, links: linkTargets(raw, page.url) };
   }
   if (page.kind === 'text') {
     const raw = page.body.toString('utf8');
@@ -151,10 +152,9 @@ const sourceInput = z.object({
 export const scoutRouter = router({
   status: adminProcedure.query(async ({ ctx }) => {
     const available = aiConfig().enabled;
-    return {
-      available,
-      remainingToday: available ? Math.max(0, SCOUT_USES_PER_DAY - (await usedToday(ctx.user.userId, new Date()))) : 0,
-    };
+    const now = new Date();
+    const left = async (feature: ScoutFeature) => (available ? Math.max(0, SCOUT_LIMITS[feature] - (await usedToday(ctx.user.userId, feature, now))) : 0);
+    return { available, checksLeft: await left('job_check'), readsLeft: await left('job_read') };
   }),
 
   sources: adminProcedure.query(async () => db
@@ -202,11 +202,12 @@ export const scoutRouter = router({
     const [source] = await db.select().from(jobSources).where(eq(jobSources.id, input.sourceId));
     if (!source) throw new TRPCError({ code: 'NOT_FOUND' });
     if (!source.active) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'SCOUT_SOURCE_PAUSED' });
-    await startUse(userId);
+    const feature: ScoutFeature = 'job_check';
+    await startUse(userId, feature);
 
-    const page = await fetchOrRefuse(userId, source.listingUrl);
+    const page = await fetchOrRefuse(userId, feature, source.listingUrl);
     if (page.kind !== 'html') {
-      await logOutcome(userId, 'rejected_input', NO_USAGE);
+      await logOutcome(userId, feature, 'rejected_input', NO_USAGE);
       throw new TRPCError({ code: 'BAD_REQUEST', message: 'SCOUT_FETCH_WRONG_TYPE' });
     }
     const listed = extractLinks(page.body.toString('utf8'), page.url);
@@ -225,10 +226,10 @@ export const scoutRouter = router({
         adverts = resolvePicks(result.data, fresh);
         usage = result.usage;
       } catch (error) {
-        return aiFailure(userId, error);
+        return aiFailure(userId, feature, error);
       }
     }
-    await logOutcome(userId, 'ok', usage);
+    await logOutcome(userId, feature, 'ok', usage);
     const checkedAt = new Date();
     await db.update(jobSources).set({ lastCheckedAt: checkedAt, lastFoundCount: adverts.length }).where(eq(jobSources.id, source.id));
     return { sourceId: source.id, sourceName: source.name, listingUrl: page.url, adverts, alreadyListedCount: known.size, checkedAt };
@@ -245,19 +246,20 @@ export const scoutRouter = router({
         sourceName = source?.name ?? null;
       }
       precheck(input.url);
-      await startUse(userId);
+      const feature: ScoutFeature = 'job_read';
+      await startUse(userId, feature);
 
-      const page = await fetchOrRefuse(userId, input.url);
+      const page = await fetchOrRefuse(userId, feature, input.url);
       let content: Awaited<ReturnType<typeof pageText>>;
       try {
         content = await pageText(page);
       } catch (error) {
-        await logOutcome(userId, 'rejected_input', NO_USAGE);
+        await logOutcome(userId, feature, 'rejected_input', NO_USAGE);
         if (error instanceof CvTextError) throw new TRPCError({ code: 'BAD_REQUEST', message: error.code === 'TOO_LARGE' ? 'SCOUT_FETCH_TOO_LARGE' : 'SCOUT_NO_TEXT' });
         throw error;
       }
       if (content.text.replace(/\s/g, '').length < MIN_TEXT) {
-        await logOutcome(userId, 'rejected_input', NO_USAGE);
+        await logOutcome(userId, feature, 'rejected_input', NO_USAGE);
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'SCOUT_NO_TEXT' });
       }
 
@@ -269,15 +271,15 @@ export const scoutRouter = router({
           // Redacted here as well as in the adapter. The server, not the AI, picks the application email (PDR-0028 §3).
           { role: 'user', content: `Page address: ${page.url}\nPage title: ${content.title ?? '(none)'}\n\nPage text:\n"""\n${redactContact(content.text)}\n"""` },
         ], { reasoningEffort: 'low', maxTokens: 9000, budgetMs: 42_000, timeoutMs: 38_000 });
-        await logOutcome(userId, 'ok', usage);
+        await logOutcome(userId, feature, 'ok', usage);
         return {
           url: page.url,
           sourceName: name,
           alreadyListed: known.size > 0,
-          drafts: toDrafts(data, { url: page.url, text: content.text, raw: content.raw, sourceName: name }),
+          drafts: toDrafts(data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links }),
         };
       } catch (error) {
-        return aiFailure(userId, error);
+        return aiFailure(userId, feature, error);
       }
     }),
 });

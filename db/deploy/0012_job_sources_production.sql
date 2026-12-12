@@ -1,10 +1,10 @@
 -- Levav job scout: production deploy of migration 0012_job_sources (PDR-0028).
--- Additive only: one enum value, one enum, one table, four seeded sources. No existing data changes.
+-- Additive only: two enum values, one enum, one table, four seeded sources. No existing data changes.
 -- Runs as ONE transaction: if anything fails, nothing changes.
 -- (ALTER TYPE ... ADD VALUE is allowed in a transaction on Postgres 12+ because the new value is not used in it.)
 -- Rollback (while the table holds nothing worth keeping):
 --   DROP TABLE public.job_sources; DROP TYPE public.job_source_kind;
---   The 'job_import' enum value cannot be dropped without recreating ai_feature; it is harmless if unused.
+--   The 'job_check' and 'job_read' enum values cannot be dropped without recreating ai_feature; they are harmless if unused.
 
 BEGIN;
 
@@ -22,7 +22,8 @@ BEGIN
 END
 $$;
 
-ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_import';
+ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_check';
+ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_read';
 CREATE TYPE "public"."job_source_kind" AS ENUM('board', 'employer', 'government', 'ngo');
 CREATE TABLE "job_sources" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

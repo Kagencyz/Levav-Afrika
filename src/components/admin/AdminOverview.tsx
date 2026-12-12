@@ -100,6 +100,7 @@ export function AdminOverview({ onOpenTab }: { onOpenTab: (tab: string) => void 
         </Card>
         <Card title={t('admin.overview.ai')}>
           <Figure value={d.ai.readsLast30Days} label={t('admin.overview.ai.reads')} />
+          <Figure value={d.ai.scoutLast30Days} label={t('admin.overview.ai.scout')} />
           <p className="self-end text-sm text-ink-muted">
             {t('admin.overview.ai.cost', { month: usd(d.ai.costLast30DaysUsd), total: usd(d.ai.costAllTimeUsd) })}
           </p>

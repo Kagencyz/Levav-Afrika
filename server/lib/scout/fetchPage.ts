@@ -55,7 +55,10 @@ export function isBlockedAddress(address: string): boolean {
     const mapped = v6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isBlockedAddress(mapped[1]!);
     return (
-      v6 === '::' || v6 === '::1'
+      v6.startsWith('::') // unspecified, loopback, IPv4-compatible (::a.b.c.d / ::7f00:1) and mapped forms
+      || v6.startsWith('2002:') // 6to4 embeds an IPv4 address
+      || v6.startsWith('2001:0:') || v6.startsWith('2001::') // Teredo
+      || v6.startsWith('100::') // discard-only
       || v6.startsWith('fc') || v6.startsWith('fd') // unique local
       || /^fe[89ab]/.test(v6) // link-local
       || v6.startsWith('ff') // multicast
@@ -136,11 +139,28 @@ function decoder(encoding: string | undefined) {
 interface RawResponse { status: number; headers: http.IncomingHttpHeaders; body: Buffer }
 
 function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promise<RawResponse> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolveOuter, rejectOuter) => {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) return reject(new FetchRefusedError('timeout', 'The page took too long to answer.'));
+    if (remaining <= 0) return rejectOuter(new FetchRefusedError('timeout', 'The page took too long to answer.'));
+    // Wall-clock deadline for the whole exchange, body included. The socket's
+    // own timeout only measures idle time, so a server dripping a byte at a
+    // time could otherwise hold the request open (PDR-0028 §5).
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const resolve = (value: RawResponse) => finish(() => resolveOuter(value));
+    const reject = (error: unknown) => finish(() => rejectOuter(error));
+    let req: http.ClientRequest | undefined;
+    const timer = setTimeout(() => {
+      req?.destroy();
+      reject(new FetchRefusedError('timeout', 'The page took too long to answer.'));
+    }, remaining);
     const client = url.protocol === 'https:' ? https : http;
-    const req = client.request(url, {
+    req = client.request(url, {
       method: 'GET',
       lookup: guardedLookup(allowLoopback),
       agent: false,
@@ -162,6 +182,7 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
         res.destroy();
         return reject(new FetchRefusedError('too_large', 'The page is too large to read.'));
       }
+      res.on('error', () => reject(new FetchRefusedError('network', 'The page could not be read.')));
       const unzip = decoder(res.headers['content-encoding'] as string | undefined);
       const stream = unzip ? res.pipe(unzip) : res;
       const chunks: Buffer[] = [];
@@ -190,7 +211,7 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
       });
     });
     req.on('timeout', () => {
-      req.destroy();
+      req?.destroy();
       reject(new FetchRefusedError('timeout', 'The page took too long to answer.'));
     });
     req.on('error', (error: NodeJS.ErrnoException) => {

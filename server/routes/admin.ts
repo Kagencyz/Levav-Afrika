@@ -28,7 +28,8 @@ export const adminRouter = router({
         (select count(*) from job_applications where created_at >= now() - interval '7 days') as applications_week,
         (select count(*) from contact_requests where status = 'pending') as contact_pending,
         (select count(*) from contact_requests where status = 'accepted') as contact_accepted,
-        (select count(*) from ai_usage where outcome = 'started' and created_at >= now() - interval '30 days') as ai_reads_month,
+        (select count(*) from ai_usage where feature = 'cv_import' and outcome = 'started' and created_at >= now() - interval '30 days') as ai_reads_month,
+        (select count(*) from ai_usage where feature in ('job_check', 'job_read') and outcome = 'started' and created_at >= now() - interval '30 days') as ai_scout_month,
         (select coalesce(sum(cost_micro_usd), 0) from ai_usage where created_at >= now() - interval '30 days') as ai_cost_month,
         (select coalesce(sum(cost_micro_usd), 0) from ai_usage) as ai_cost_total
     `);
@@ -48,6 +49,7 @@ export const adminRouter = router({
       contactRequests: { waiting: n(row.contact_pending), accepted: n(row.contact_accepted) },
       ai: {
         readsLast30Days: n(row.ai_reads_month),
+        scoutLast30Days: n(row.ai_scout_month),
         costLast30DaysUsd: n(row.ai_cost_month) / 1_000_000,
         costAllTimeUsd: n(row.ai_cost_total) / 1_000_000,
       },

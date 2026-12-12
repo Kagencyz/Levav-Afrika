@@ -213,8 +213,19 @@ export function JobScout() {
     <div className="max-w-3xl">
       <h2 className="font-display text-2xl text-ink">{t('scout.title')}</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink/65">{t('scout.body')}</p>
-      {status.data && available && <p className="mt-2 text-sm text-ink/65">{t('scout.remaining', { count: status.data.remainingToday })}</p>}
+      {status.data && available && (
+        <p className="mt-2 text-sm text-ink/65">{t('scout.remaining', { checks: status.data.checksLeft, reads: status.data.readsLeft })}</p>
+      )}
       {status.data && !available && <p className="mt-4 rounded-xl border border-rule p-4 text-sm text-ink">{t('scout.unavailable')}</p>}
+      {(status.isLoading || (available && sources.isLoading)) && (
+        <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          {t('scout.loading')}
+        </p>
+      )}
+      {(status.isError || sources.isError) && (
+        <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{t('scout.loadError')}</p>
+      )}
 
       {available && (
         <>

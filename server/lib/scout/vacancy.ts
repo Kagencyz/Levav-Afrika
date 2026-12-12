@@ -131,12 +131,74 @@ const squash = (text: string) => text.toLowerCase().replace(/\s+/g, ' ');
 
 /** Every number written on the page, with thousand separators removed. */
 export function numbersOnPage(text: string): Set<number> {
-  const found = new Set<number>();
+  return new Set(numberMentions(text).map((mention) => mention.value));
+}
+
+interface NumberMention { value: number; start: number; end: number }
+
+function numberMentions(text: string): NumberMention[] {
+  const found: NumberMention[] = [];
   for (const match of text.matchAll(/\d{1,3}(?:[, ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)) {
     const value = Number(match[0].replace(/[, ]/g, ''));
-    if (Number.isFinite(value)) found.add(Math.round(value));
+    if (Number.isFinite(value)) found.push({ value: Math.round(value), start: match.index, end: match.index + match[0].length });
+    if (found.length > 5000) break;
   }
   return found;
+}
+
+const FOREIGN_CURRENCY = /\b(usd|us\$|eur|gbp|zar|rand)\b|[$€£]/i;
+const KWACHA_NEAR = /\b(zmw|zk|kwacha)\b/i;
+const PERIODS: [RegExp, (typeof SALARY_PERIODS)[number]][] = [
+  [/\b(per|an|a|each)\s+hour\b|\bhourly\b|\/\s?hr\b/i, 'hour'],
+  [/\b(per|a|each)\s+day\b|\bdaily\b|\/\s?day\b/i, 'day'],
+  [/\b(per|a|each)\s+month\b|\bmonthly\b|\/\s?month\b|\bp\.\s?m\.?(?=\s|$|[,;)])|\bper\s+mensem\b/i, 'month'],
+  [/\b(per|a|each)\s+(year|annum)\b|\bannual(ly)?\b|\byearly\b|\bp\.\s?a\.?(?=\s|$|[,;)])/i, 'year'],
+];
+
+/**
+ * What the page itself says about a salary figure (COMP-003): the number must
+ * be written as Kwacha ("K12,500", "ZMW 12 500", "12,500 kwacha") and not
+ * beside another currency. Returns the pay period stated near it, if any.
+ */
+export function salaryEvidence(text: string, value: number): { kwacha: boolean; period: (typeof SALARY_PERIODS)[number] | null } {
+  let kwacha = false;
+  let period: (typeof SALARY_PERIODS)[number] | null = null;
+  for (const mention of numberMentions(text)) {
+    if (mention.value !== value) continue;
+    const before = text.slice(Math.max(0, mention.start - 12), mention.start);
+    const window = text.slice(Math.max(0, mention.start - 40), Math.min(text.length, mention.end + 40));
+    if (FOREIGN_CURRENCY.test(window)) continue;
+    const markedK = /(^|[^a-z])k\s?$/i.test(before);
+    if (!markedK && !KWACHA_NEAR.test(window)) continue;
+    kwacha = true;
+    const wide = text.slice(Math.max(0, mention.start - 80), Math.min(text.length, mention.end + 80));
+    period = period ?? PERIODS.find(([pattern]) => pattern.test(wide))?.[1] ?? null;
+  }
+  return { kwacha, period };
+}
+
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/** True when the page writes this date in a common form (invariant 9: dates come from the page). */
+export function dateOnPage(text: string, date: Date): boolean {
+  const lower = text.toLowerCase();
+  const y = date.getUTCFullYear();
+  const m = date.getUTCMonth();
+  const d = date.getUTCDate();
+  const month = MONTHS[m]!;
+  const mon = month.slice(0, 3);
+  const dd = String(d).padStart(2, '0');
+  const mm = String(m + 1).padStart(2, '0');
+  const day = `0?${d}(st|nd|rd|th)?`;
+  const name = `(${month}|${mon}\\.?)`;
+  const patterns = [
+    new RegExp(`\\b${day}\\s*(of\\s+)?${name},?\\s*${y}\\b`),
+    new RegExp(`\\b${name}\\s+${day},?\\s*${y}\\b`),
+    new RegExp(`\\b0?${d}[/.-]0?${m + 1}[/.-](${y}|${String(y).slice(2)})\\b`),
+    new RegExp(`\\b${y}[/.-]${mm}[/.-]${dd}\\b`),
+    new RegExp(`\\b${y}\\s+${mm}\\s+${dd}\\b`),
+  ];
+  return patterns.some((pattern) => pattern.test(lower));
 }
 
 function toWhole(value: unknown): number | null {
@@ -145,11 +207,23 @@ function toWhole(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed > 0 && parsed <= 100_000_000 ? Math.round(parsed) : null;
 }
 
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
+const EMAIL = /^[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){0,6}\.[A-Z]{2,24}$/i;
+
+/** Emails written on the page. Checked word by word, so the work stays linear in page size. */
+function emailsOnPage(text: string): string[] {
+  const found = new Set<string>();
+  for (const word of text.split(/[\s,;:<>()[\]"']+/)) {
+    if (word.length > 254 || !word.includes('@')) continue;
+    const candidate = word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+    if (EMAIL.test(candidate)) found.add(candidate.toLowerCase());
+    if (found.size > 50) break;
+  }
+  return [...found];
+}
 
 /** The page's most likely application email, chosen by the server, never the AI. */
 export function applicationEmail(text: string): { email: string | null; certain: boolean } {
-  const emails = [...new Set((text.match(EMAIL) ?? []).map((email) => email.toLowerCase()))];
+  const emails = emailsOnPage(text);
   if (emails.length === 0) return { email: null, certain: false };
   if (emails.length === 1) return { email: emails[0]!, certain: true };
   const preferred = emails.filter((email) => /recruit|career|vacanc|jobs?@|hr@|humanresource|apply|application/.test(email));
@@ -169,11 +243,11 @@ function parseDate(value: unknown): Date | null {
  */
 export function toDrafts(
   ai: AiVacancies,
-  page: { url: string; text: string; raw: string; sourceName: string },
+  page: { url: string; text: string; raw: string; sourceName: string; links?: Set<string> },
   now: Date = new Date(),
 ): VacancyDraft[] {
   const text = squash(page.text);
-  const numbers = numbersOnPage(page.text);
+  const textUrls = new Set(page.text.split(/\s+/).map((word) => word.replace(/[),.;:'"\]]+$/, '')).filter((word) => /^https:\/\/[^\s]+\.[^\s]+/.test(word)));
   const email = applicationEmail(page.text);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
@@ -183,17 +257,23 @@ export function toDrafts(
     const employerName = (vacancy.employerName ?? '').trim().slice(0, 255);
     if (!employerName || !text.includes(squash(employerName))) warnings.add('employer_not_found');
 
+    // A salary survives only when the page writes each figure as Kwacha and states the period (COMP-003).
     let salaryMin = toWhole(vacancy.salaryMin);
     let salaryMax = toWhole(vacancy.salaryMax);
+    let salaryPeriod: (typeof SALARY_PERIODS)[number] | null = null;
     const offered = [salaryMin, salaryMax].filter((value): value is number => value !== null);
-    if (offered.some((value) => !numbers.has(value))) {
-      salaryMin = null;
-      salaryMax = null;
-      warnings.add('salary_removed');
+    if (offered.length > 0) {
+      const evidence = offered.map((value) => salaryEvidence(page.text, value));
+      const period = evidence.find((item) => item.period)?.period ?? null;
+      if (evidence.every((item) => item.kwacha) && period) {
+        salaryPeriod = period;
+      } else {
+        salaryMin = null;
+        salaryMax = null;
+        warnings.add('salary_removed');
+      }
     }
     if (salaryMin !== null && salaryMax !== null && salaryMax < salaryMin) [salaryMin, salaryMax] = [salaryMax, salaryMin];
-    const hasSalary = salaryMin !== null || salaryMax !== null;
-    const salaryPeriod = hasSalary ? (pick(SALARY_PERIODS, vacancy.salaryPeriod) ?? 'month') : null;
 
     const category = pick(JOB_CATEGORIES, vacancy.category);
     const employmentType = pick(EMPLOYMENT_TYPES, vacancy.employmentType);
@@ -204,15 +284,24 @@ export function toDrafts(
     const description = (vacancy.summary ?? '').trim().slice(0, 1200);
     if (description.length < 80) warnings.add('summary_short');
 
-    const closing = parseDate(vacancy.closingDate);
+    let closing = parseDate(vacancy.closingDate);
+    if (closing && !dateOnPage(page.text, closing)) closing = null;
     if (vacancy.closingDate && !closing) warnings.add('closing_date_unclear');
     const closed = Boolean(closing && closing.getTime() < today.getTime());
 
     // Application route: a link must appear on the page; otherwise the advert page itself.
     const statedUrl = typeof vacancy.applyUrl === 'string' ? vacancy.applyUrl.trim() : '';
-    const urlOnPage = /^https:\/\//i.test(statedUrl) && (page.raw.includes(statedUrl) || page.text.includes(statedUrl));
+    // The link must be a real link on the page (an <a href>, or a whole web address in the text), not any substring.
+    let normalised: string | null = null;
+    try {
+      const parsed = new URL(statedUrl);
+      if (parsed.protocol === 'https:' && parsed.hostname.includes('.')) normalised = parsed.toString();
+    } catch {
+      normalised = null;
+    }
+    const urlOnPage = normalised !== null && (Boolean(page.links?.has(normalised)) || textUrls.has(statedUrl) || textUrls.has(normalised));
     let applyMethod: 'external_url' | 'email' = 'external_url';
-    let applyUrl: string | null = urlOnPage ? statedUrl : (page.url.startsWith('https://') ? page.url : null);
+    let applyUrl: string | null = urlOnPage ? normalised : (page.url.startsWith('https://') ? page.url : null);
     let applyEmail: string | null = null;
     if (vacancy.applyBy === 'email' && email.email) {
       applyMethod = 'email';

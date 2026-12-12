@@ -1,6 +1,7 @@
 -- PDR-0028: job scout. Listing pages the scout reads (admin-managed), and a
 -- second AI feature for the usage log. Additive only.
-ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_import';--> statement-breakpoint
+ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_check';--> statement-breakpoint
+ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'job_read';--> statement-breakpoint
 CREATE TYPE "public"."job_source_kind" AS ENUM('board', 'employer', 'government', 'ngo');--> statement-breakpoint
 CREATE TABLE "job_sources" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

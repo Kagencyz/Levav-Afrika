@@ -69,7 +69,7 @@ vi.mock('../lib/ai/kimi.js', async (original) => {
   };
 });
 
-import { scoutRouter, SCOUT_USES_PER_DAY } from './scout.js';
+import { scoutRouter, SCOUT_LIMITS } from './scout.js';
 
 const admin = enabled ? new Pool({ connectionString: adminUrl }) : null;
 
@@ -161,7 +161,7 @@ describe.runIf(enabled)('scout against Postgres as levav_app', () => {
     expect(source).toMatchObject({ last_found_count: 2 });
     expect(source.last_checked_at).not.toBeNull();
     const { rows: usage } = await admin!.query(
-      `select outcome, cost_micro_usd from public.ai_usage where user_id = $1 and feature = 'job_import' order by created_at`, [adminUser.userId]);
+      `select outcome, cost_micro_usd from public.ai_usage where user_id = $1 and feature = 'job_check' order by created_at`, [adminUser.userId]);
     expect(usage.map((row) => row.outcome)).toEqual(['started', 'ok']);
     expect(usage[1].cost_micro_usd).toBeGreaterThan(0);
   });
@@ -198,17 +198,20 @@ describe.runIf(enabled)('scout against Postgres as levav_app', () => {
     expect(rows[0]).toMatchObject({ outcome: 'invalid_output', prompt_tokens: 100 });
   });
 
-  it('stops at the daily limit, and parallel requests cannot overrun it', async () => {
+  it('stops at 80 reads a day, parallel requests cannot overrun it, and checks keep their own 40', async () => {
     const { rows: [used] } = await admin!.query<{ n: number }>(
-      `select count(*)::int as n from public.ai_usage where user_id = $1 and outcome = 'started'`, [adminUser.userId]);
-    const left = SCOUT_USES_PER_DAY - used!.n;
+      `select count(*)::int as n from public.ai_usage where user_id = $1 and feature = 'job_read' and outcome = 'started'`, [adminUser.userId]);
+    const left = SCOUT_LIMITS.job_read - used!.n;
     await admin!.query(
-      `insert into public.ai_usage (user_id, feature, outcome, model) select $1, 'job_import', 'started', 'kimi-k3' from generate_series(1, $2)`,
+      `insert into public.ai_usage (user_id, feature, outcome, model) select $1, 'job_read', 'started', 'kimi-k3' from generate_series(1, $2)`,
       [adminUser.userId, left - 2],
     );
     const attempts = await Promise.allSettled(Array.from({ length: 5 }, () => asAdmin().readVacancy({ url: `${base}/jobs/legal-officer` })));
     expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(2);
     expect(attempts.filter((attempt) => attempt.status === 'rejected' && (attempt.reason as { message?: string }).message === 'SCOUT_LIMIT')).toHaveLength(3);
-    expect((await asAdmin().status()).remainingToday).toBe(0);
+    const status = await asAdmin().status();
+    expect(status.readsLeft).toBe(0);
+    expect(status.checksLeft).toBe(SCOUT_LIMITS.job_check - 1);
+    expect(SCOUT_LIMITS).toEqual({ job_check: 40, job_read: 80 });
   });
 });
