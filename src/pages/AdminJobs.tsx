@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { JobForm } from '@/components/jobs/JobForm';
+import { AdminOverview } from '@/components/admin/AdminOverview';
 import {
   PageShell,
   StateMessage,
@@ -36,6 +37,7 @@ export default function AdminJobs() {
   const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
+  const [tab, setTab] = useState('overview');
   const refresh = () => utils.jobs.adminQueue.invalidate();
   const vetTalent = trpc.talent.adminVetTalent.useMutation({ onSuccess: () => utils.talent.adminVettingQueue.invalidate() });
   const reviewOrg = trpc.talent.adminReviewOrganization.useMutation({ onSuccess: () => utils.talent.adminOrganizationQueue.invalidate() });
@@ -62,7 +64,7 @@ export default function AdminJobs() {
   const orgRows = orgQueue.data ?? [];
 
   return (
-    <PageShell narrow>
+    <PageShell>
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('jobs.admin.title')}</h1>
       {mutationError && (
         <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">{errorMessage(mutationError)}</p>
@@ -73,8 +75,9 @@ export default function AdminJobs() {
           <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" aria-hidden="true" />
         </div>
       ) : (
-        <Tabs defaultValue="review" className="mt-6">
+        <Tabs value={tab} onValueChange={setTab} className="mt-6">
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-ink/[0.04] p-1">
+            <TabsTrigger className="min-h-11" value="overview">{t('admin.tab.overview')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
@@ -83,6 +86,10 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="overview" className="mt-6">
+            <AdminOverview onOpenTab={setTab} />
+          </TabsContent>
 
           <TabsContent value="review" className="mt-6">
             {data.pendingJobs.length === 0 && <StateMessage title={t('jobs.admin.empty')} />}

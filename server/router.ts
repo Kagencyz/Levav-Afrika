@@ -10,6 +10,7 @@ import { taxonomyRouter } from './routes/taxonomy.js';
 import { jobsRouter } from './routes/jobs.js';
 import { wriRouter } from './routes/wri.js';
 import { cvImportRouter } from './routes/cvImport.js';
+import { adminRouter } from './routes/admin.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -23,6 +24,7 @@ export const appRouter = router({
   talent: talentRouter,
   wri: wriRouter,
   cvImport: cvImportRouter,
+  admin: adminRouter,
 });
 
 export type AppRouter = typeof appRouter;

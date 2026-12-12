@@ -929,7 +929,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.featured.submit` | Submit payment |
 | `jobs.featured.done` | Payment submitted. Featuring starts once Levav confirms it, usually within a few working hours. |
 | `jobs.featured.unavailable` | Featured placement cannot be bought right now. Your job stays listed in full. |
-| `jobs.admin.title` | Jobs desk |
+| `jobs.admin.title` | Admin desk |
 | `jobs.admin.tab.review` | Review ({count}) |
 | `jobs.admin.tab.payments` | Payments ({count}) |
 | `jobs.admin.tab.curate` | Add vacancy |
@@ -1508,3 +1508,39 @@ Shown only when the CV reader is configured on the server. Levav reads the CV an
 | `cvImport.error.CV_READ_FAILED` | We could not read this CV clearly. Try again, or fill in your profile below. |
 | `cvImport.error.AI_PROVIDER_ERROR` | The CV reader is not responding. Try again in a few minutes. |
 | `cvImport.error.AI_UNAVAILABLE` | The CV reader is switched off at the moment. Fill in your profile below. |
+
+## 25. Admin overview (PDR-0027)
+
+The first tab of the admin desk. Live counts from the database; nothing estimated.
+
+| Key | Value |
+|---|---|
+| `admin.tab.overview` | Overview |
+| `admin.overview.title` | What is happening on Levav |
+| `admin.overview.updated` | Counted {time} |
+| `admin.overview.refresh` | Count again |
+| `admin.overview.error` | We could not load the overview. Count again in a moment. |
+| `admin.overview.people` | People |
+| `admin.overview.people.total` | Accounts |
+| `admin.overview.people.week` | {count} joined in the last 7 days |
+| `admin.overview.talent` | Talent profiles |
+| `admin.overview.talent.waiting` | Waiting for vetting |
+| `admin.overview.talent.vetted` | Vetted |
+| `admin.overview.talent.draft` | Started, not sent for vetting |
+| `admin.overview.talent.rejected` | Not vetted |
+| `admin.overview.orgs` | Employers |
+| `admin.overview.orgs.waiting` | Waiting for verification |
+| `admin.overview.orgs.verified` | Verified |
+| `admin.overview.jobs` | Jobs |
+| `admin.overview.jobs.open` | Open now |
+| `admin.overview.jobs.waiting` | Waiting for review |
+| `admin.overview.applications` | Applications |
+| `admin.overview.applications.total` | All time |
+| `admin.overview.applications.week` | {count} in the last 7 days |
+| `admin.overview.contact` | Contact requests |
+| `admin.overview.contact.waiting` | Waiting for the person to answer |
+| `admin.overview.contact.accepted` | Accepted |
+| `admin.overview.ai` | CV reader (Kimi) |
+| `admin.overview.ai.reads` | CV reads, last 30 days |
+| `admin.overview.ai.cost` | Spent: {month} in 30 days · {total} in all |
+| `admin.overview.act` | Review now |
