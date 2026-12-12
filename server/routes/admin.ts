@@ -22,7 +22,7 @@ export const adminRouter = router({
         (select count(*) from talents where vetting_status = 'rejected') as talents_rejected,
         (select count(*) from organizations where archived_at is null and verification_status in ('pending', 'in_review')) as orgs_waiting,
         (select count(*) from organizations where archived_at is null and verification_status = 'verified') as orgs_verified,
-        (select count(*) from jobs where status = 'open' and expires_at > now() and (closes_at is null or closes_at > now())) as jobs_open,
+        (select count(*) from jobs where status = 'open' and expires_at > now() and (closes_at is null or closes_at > now() - interval '1 day')) as jobs_open,
         (select count(*) from jobs where status = 'pending_review') as jobs_pending,
         (select count(*) from job_applications) as applications_total,
         (select count(*) from job_applications where created_at >= now() - interval '7 days') as applications_week,

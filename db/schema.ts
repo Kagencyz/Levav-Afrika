@@ -631,9 +631,11 @@ export const jobs = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     featuredUntil: timestamp('featured_until', { withTimezone: true }),
-    // Curated listings: when the original advert was last checked, and how many
-    // checks in a row found it missing (PDR-0029).
+    // Curated listings (PDR-0029): when a check last reached the original advert and
+    // got a verdict, when one was last attempted (queue order), and how many
+    // verdicts in a row found it missing.
     sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
+    sourceAttemptedAt: timestamp('source_attempted_at', { withTimezone: true }),
     sourceMisses: integer('source_misses').notNull().default(0),
     viewCount: integer('view_count').notNull().default(0),
     applyClickCount: integer('apply_click_count').notNull().default(0),
@@ -642,7 +644,7 @@ export const jobs = pgTable(
   },
   (table) => [
     index('jobs_status_published_idx').on(table.status, table.publishedAt),
-    index('jobs_curated_check_idx').on(table.source, table.status, table.sourceCheckedAt),
+    index('jobs_curated_check_idx').on(table.source, table.status, table.sourceAttemptedAt),
     check('jobs_source_misses_non_negative', sql`${table.sourceMisses} >= 0`),
     index('jobs_org_idx').on(table.organizationId),
     index('jobs_featured_idx').on(table.featuredUntil),

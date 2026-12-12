@@ -1616,12 +1616,12 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 
 ## 27. Listing freshness (PDR-0029)
 
-Admin desk, curated listings. Levav re-reads each original advert every day and closes a listing only when the advert is clearly gone.
+Admin desk, curated listings. Levav re-reads each original advert every day and closes a listing only when its closing day has ended or the advert has been taken down.
 
 | Key | Value |
 |---|---|
 | `jobs.admin.curated.checked` | Original advert checked {time} |
 | `jobs.admin.curated.notChecked` | Original advert not checked yet |
-| `jobs.admin.autoClosed.AUTO_CLOSED_CLOSING_DATE` | Closed automatically: the closing date passed |
-| `jobs.admin.autoClosed.AUTO_CLOSED_ADVERT_CLOSED` | Closed automatically: the original advert says it has closed |
+| `jobs.admin.curated.unreachable` | Could not reach the original advert on {time}. Open it to check it is still live. |
+| `jobs.admin.autoClosed.AUTO_CLOSED_CLOSING_DATE` | Closed automatically: the closing day has ended |
 | `jobs.admin.autoClosed.AUTO_CLOSED_ADVERT_MISSING` | Closed automatically: the original advert was taken down |

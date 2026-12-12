@@ -1,5 +1,5 @@
 {
-  "id": "81dc247e-d763-422d-9461-98267cb8c049",
+  "id": "aab55aa6-c2b7-45e9-8c91-6ef44d4d0615",
   "prevId": "ff41bb6d-72b3-4b0e-aded-4efbc19c9742",
   "version": "7",
   "dialect": "postgresql",
@@ -2995,6 +2995,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "source_attempted_at": {
+          "name": "source_attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source_misses": {
           "name": "source_misses",
           "type": "integer",
@@ -3069,7 +3075,7 @@
               "nulls": "last"
             },
             {
-              "expression": "source_checked_at",
+              "expression": "source_attempted_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

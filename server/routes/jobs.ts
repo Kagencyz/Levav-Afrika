@@ -187,7 +187,8 @@ function publiclyVisible(now: Date): SQL {
   return and(
     eq(jobs.status, 'open'),
     gt(jobs.expiresAt, now),
-    or(isNull(jobs.closesAt), gt(jobs.closesAt, now)),
+    // A closing date is a whole day: the listing stays open until that day has ended (PDR-0029).
+    or(isNull(jobs.closesAt), gt(jobs.closesAt, new Date(now.getTime() - DAY_MS))),
   ) as SQL;
 }
 
@@ -400,7 +401,7 @@ export const jobsRouter = router({
 
     const isPublic = job.status === 'open'
       && job.expiresAt > now
-      && (!job.closesAt || job.closesAt > now);
+      && (!job.closesAt || job.closesAt.getTime() + DAY_MS > now.getTime());
     if (!isPublic && !canManage) {
       // A tracked/applied job that has since closed stays readable to that person.
       const hasHistory = ctx.user
@@ -971,6 +972,7 @@ export const jobsRouter = router({
           applyClickCount: jobs.applyClickCount,
           reviewNote: jobs.reviewNote,
           sourceCheckedAt: jobs.sourceCheckedAt,
+          sourceAttemptedAt: jobs.sourceAttemptedAt,
         })
         .from(jobs)
         .where(eq(jobs.source, 'curated'))
