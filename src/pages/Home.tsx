@@ -132,7 +132,9 @@ function Hero({ total }: { total: number | undefined }) {
               className="mt-6 font-display text-[clamp(3rem,10.5vw,6.75rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-balance lg:mt-8"
             />
             <Reveal trigger="mount" delay={0.3} className="mt-8 lg:hidden">
-              <PeopleStrip photos={PEOPLE} />
+              {/* Hidden at lg, but its eager image still downloads: a tiny `sizes` there
+                  makes it reuse the 640 file the mosaic already fetches. */}
+              <PeopleStrip photos={PEOPLE} sizes="(min-width: 1024px) 1px, 33vw" />
             </Reveal>
             <Reveal trigger="mount" delay={0.45}>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('landing.hero.body')}</p>
@@ -145,7 +147,7 @@ function Hero({ total }: { total: number | undefined }) {
           <Reveal trigger="mount" delay={0.3} className="hidden lg:col-span-5 lg:block">
             <PeopleMosaic photos={PEOPLE}>
               {liveCount && (
-                <div className="absolute bottom-2 left-8 rounded-full border border-rule bg-paper px-4 py-2 shadow-sm">
+                <div className="relative mt-5 ml-4 inline-flex rounded-full border border-rule bg-paper px-4 py-2 shadow-sm">
                   {liveCount}
                 </div>
               )}
@@ -329,7 +331,7 @@ function Tools() {
           <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.tools.body')}</p>
         </div>
         <Reveal className="mx-auto w-full max-w-[460px] lg:col-span-5">
-          <PeopleStrip photos={TOOL_PHOTOS} priority={false} />
+          <PeopleStrip photos={TOOL_PHOTOS} priority={false} sizes="(min-width: 1024px) 150px, 33vw" />
         </Reveal>
       </div>
       <RevealList className="mt-10 border-b border-rule">

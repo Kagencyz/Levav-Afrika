@@ -42,9 +42,9 @@ export function PeopleMosaic({ photos, children }: { photos: PersonPhoto[]; chil
       <div aria-hidden="true" className="absolute left-0 top-[8%] aspect-square w-[44%] rounded-full bg-malachite" />
       <div aria-hidden="true" className="absolute -bottom-2 right-0 aspect-square w-[32%] rounded-full bg-copper" />
       <div className="relative grid grid-cols-2 items-center gap-4 px-4">
-        <Arch photo={first} eager sizes="22vw" ratio={3 / 5} className="row-span-2" />
-        <Arch photo={second} eager sizes="18vw" ratio={4 / 5} className="" />
-        <Arch photo={third} eager={false} sizes="18vw" ratio={4 / 5} className="" />
+        <Arch photo={first} eager sizes="(min-width: 1024px) 250px, 22vw" ratio={3 / 5} className="row-span-2" />
+        <Arch photo={second} eager sizes="(min-width: 1024px) 250px, 18vw" ratio={4 / 5} className="" />
+        <Arch photo={third} eager={false} sizes="(min-width: 1024px) 250px, 18vw" ratio={4 / 5} className="" />
       </div>
       {children}
     </div>
@@ -52,7 +52,9 @@ export function PeopleMosaic({ photos, children }: { photos: PersonPhoto[]; chil
 }
 
 /** Phones and tablets: three arches in a row, short enough to keep search in view. */
-export function PeopleStrip({ photos, priority = true }: { photos: PersonPhoto[]; priority?: boolean }) {
+/** `sizes` must describe the rendered width, or high-density screens fetch the
+    1280 file for a 150 px arch. */
+export function PeopleStrip({ photos, priority = true, sizes = '33vw' }: { photos: PersonPhoto[]; priority?: boolean; sizes?: string }) {
   const trio = photos.slice(0, 3);
   if (trio.length < 3) return null;
   return (
@@ -65,7 +67,7 @@ export function PeopleStrip({ photos, priority = true }: { photos: PersonPhoto[]
             key={photo.small}
             photo={photo}
             eager={priority && index === 0}
-            sizes="33vw"
+            sizes={sizes}
             ratio={index === 1 ? 3 / 4.4 : 3 / 4}
             className=""
           />
