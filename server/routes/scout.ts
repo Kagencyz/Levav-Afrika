@@ -2,7 +2,7 @@
 // admin controls and turns advert pages into drafts. It never publishes: a
 // draft goes live only through jobs.adminCreateCurated, after an admin checks it.
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { aiUsage, jobSources, jobs } from '../../db/schema.js';
@@ -168,7 +168,7 @@ export const scoutRouter = router({
       lastFoundCount: jobSources.lastFoundCount,
     })
     .from(jobSources)
-    .orderBy(desc(jobSources.active), asc(jobSources.name))),
+    .orderBy(asc(jobSources.name), asc(jobSources.createdAt))),
 
   saveSource: adminProcedure.input(sourceInput).mutation(async ({ ctx, input }) => {
     const listingUrl = precheck(input.listingUrl).toString();

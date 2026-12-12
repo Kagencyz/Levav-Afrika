@@ -132,6 +132,13 @@ html.lenis body {
 
   html {
     scroll-behavior: smooth;
+    /* Keep focused and scrolled-to elements clear of the sticky header and,
+       on phones, the fixed bottom bar (WCAG 2.4.11). */
+    scroll-padding-top: 5.5rem;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 768px) {
+    html { scroll-padding-bottom: 1.5rem; }
   }
 
   ::selection {

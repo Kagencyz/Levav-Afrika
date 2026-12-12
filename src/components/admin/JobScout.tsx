@@ -149,7 +149,7 @@ function AddSource() {
   };
   return (
     <details className="mt-6 rounded-2xl border border-rule p-5">
-      <summary className="cursor-pointer text-sm font-medium text-ink">{t('scout.add.title')}</summary>
+      <summary className="cursor-pointer rounded-md text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] focus-visible:ring-offset-2 focus-visible:ring-offset-paper">{t('scout.add.title')}</summary>
       <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="scout-name" className="block text-sm font-medium text-ink">{t('scout.add.name')}</label>
@@ -199,14 +199,15 @@ export function JobScout() {
     onSettled: afterUse,
   });
   const readVacancy = trpc.scout.readVacancy.useMutation({ onSuccess: setRead, onSettled: afterUse });
+  const available = status.data?.available ?? false;
+  const working = checkSource.isPending || readVacancy.isPending;
   const toggle = trpc.scout.saveSource.useMutation({ onSuccess: () => utils.scout.sources.invalidate() });
 
   const readUrl = (url: string, sourceId?: string) => {
+    if (working) return;
     setBusy(url);
     readVacancy.mutate({ url, sourceId });
   };
-  const available = status.data?.available ?? false;
-  const working = checkSource.isPending || readVacancy.isPending;
 
   return (
     <div className="max-w-3xl">
@@ -238,7 +239,7 @@ export function JobScout() {
                 value={pasted}
                 onChange={(e) => setPasted(e.target.value)}
               />
-              <button type="submit" className={primaryButton} disabled={working}>
+              <button type="submit" className={primaryButton} aria-disabled={working}>
                 {busy === pasted.trim() && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {t('scout.paste.submit')}
               </button>
@@ -274,8 +275,9 @@ export function JobScout() {
                         <button
                           type="button"
                           className={secondaryButton}
-                          disabled={working}
+                          aria-disabled={working}
                           onClick={() => {
+                            if (working) return;
                             setBusy(source.id);
                             checkSource.mutate({ sourceId: source.id });
                           }}
@@ -283,7 +285,7 @@ export function JobScout() {
                           {busy === source.id && checkSource.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                           {t('scout.source.check')}
                         </button>
-                        <button type="button" className={secondaryButton} disabled={working} onClick={() => readUrl(source.listingUrl, source.id)}>
+                        <button type="button" className={secondaryButton} aria-disabled={working} onClick={() => readUrl(source.listingUrl, source.id)}>
                           {busy === source.listingUrl && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                           {t('scout.source.readPage')}
                         </button>
@@ -292,8 +294,8 @@ export function JobScout() {
                     <button
                       type="button"
                       className={secondaryButton}
-                      disabled={toggle.isPending}
-                      onClick={() => toggle.mutate({ id: source.id, name: source.name, kind: source.kind, listingUrl: source.listingUrl, active: !source.active })}
+                      aria-disabled={toggle.isPending}
+                      onClick={() => !toggle.isPending && toggle.mutate({ id: source.id, name: source.name, kind: source.kind, listingUrl: source.listingUrl, active: !source.active })}
                     >
                       {source.active ? t('scout.source.pause') : t('scout.source.resume')}
                     </button>
@@ -311,7 +313,7 @@ export function JobScout() {
                               <a href={advert.url} target="_blank" rel="noopener noreferrer" className="min-w-0 break-words text-sm text-ink underline-offset-4 hover:underline">
                                 {advert.title}
                               </a>
-                              <button type="button" className={secondaryButton} disabled={working} onClick={() => readUrl(advert.url, source.id)}>
+                              <button type="button" className={secondaryButton} aria-disabled={working} onClick={() => readUrl(advert.url, source.id)}>
                                 {busy === advert.url && readVacancy.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                                 {t('scout.results.read')}
                               </button>

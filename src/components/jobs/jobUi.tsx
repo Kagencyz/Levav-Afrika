@@ -49,9 +49,9 @@ export function locationLabel(job: { city: string | null; province: string | nul
 export const fieldClass =
   'w-full rounded-xl border border-rule bg-ink/[0.04] px-4 py-3 text-base text-ink placeholder:text-ink/65 outline-none transition-colors focus:border-[#A8541F] focus-visible:ring-2 focus-visible:ring-[#A8541F]/30';
 export const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#A8541F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#A8541F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 export const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink/[0.14] bg-ink/[0.04] px-4 py-2.5 text-sm font-medium text-ink/80 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink/[0.14] bg-ink/[0.04] px-4 py-2.5 text-sm font-medium text-ink/80 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F] disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 export function Chip({
   active,
