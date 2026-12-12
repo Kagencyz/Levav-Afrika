@@ -1046,7 +1046,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1068,5 +1068,33 @@ export const aiUsage = pgTable(
     check('ai_usage_non_negative', sql`${table.promptTokens} >= 0 AND ${table.completionTokens} >= 0 AND ${table.costMicroUsd} >= 0`),
     pgPolicy('ai_usage_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('ai_usage_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// ───────────────────────── Job sources (PDR-0028) ─────────────────────────
+// Listing pages the job scout reads. Admin-managed; the scout never crawls
+// beyond a source's listing page and the advert pages an admin chooses to read.
+export const jobSourceKindEnum = pgEnum('job_source_kind', ['board', 'employer', 'government', 'ngo']);
+
+export const jobSources = pgTable(
+  'job_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 160 }).notNull(),
+    kind: jobSourceKindEnum('kind').notNull(),
+    listingUrl: varchar('listing_url', { length: 1000 }).notNull(),
+    active: boolean('active').notNull().default(true),
+    lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+    lastFoundCount: integer('last_found_count'),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('job_sources_listing_url_unique').on(table.listingUrl),
+    check('job_sources_https', sql`${table.listingUrl} ~ '^https?://'`),
+    pgPolicy('job_sources_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('job_sources_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('job_sources_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
   ],
 ).enableRLS();

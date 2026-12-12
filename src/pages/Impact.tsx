@@ -404,7 +404,7 @@ function OpportunityHub({
   ];
 
   return (
-    <section ref={hubRef} className="relative py-20 lg:py-24 bg-paper scroll-mt-20">
+    <section ref={hubRef} className="relative py-20 lg:py-24 bg-paper">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Tab bar */}
         <div className="flex flex-wrap items-center gap-2 mb-8">

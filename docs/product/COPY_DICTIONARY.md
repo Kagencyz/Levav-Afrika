@@ -1540,7 +1540,76 @@ The first tab of the admin desk. Live counts from the database; nothing estimate
 | `admin.overview.contact` | Contact requests |
 | `admin.overview.contact.waiting` | Waiting for the person to answer |
 | `admin.overview.contact.accepted` | Accepted |
-| `admin.overview.ai` | CV reader (Kimi) |
+| `admin.overview.ai` | AI service (Kimi) |
 | `admin.overview.ai.reads` | CV read attempts, last 30 days |
+| `admin.overview.ai.scout` | Job scout checks and reads, last 30 days |
 | `admin.overview.ai.cost` | Estimated cost: {month} in 30 days · {total} in all |
 | `admin.overview.act` | Review now |
+
+## 26. Job scout (PDR-0028)
+
+Admin desk only. Levav reads vacancy pages from sources the admin controls; every listing is checked and published by an admin.
+
+| Key | Value |
+|---|---|
+| `admin.tab.scout` | Find jobs |
+| `scout.title` | Find real vacancies |
+| `scout.body` | Levav reads vacancy pages from the sources below and drafts each advert for you. Nothing goes live until you check it and publish it. Each listing links to the original advert. |
+| `scout.remaining` | Left today: {checks} checks, {reads} reads |
+| `scout.loading` | Loading the job scout |
+| `scout.loadError` | The job scout could not load. Refresh the page in a moment. |
+| `scout.unavailable` | The job scout needs the AI service, which is switched off at the moment. You can still add jobs by hand in "Add a vacancy". |
+| `scout.paste.label` | Vacancy link |
+| `scout.paste.hint` | Paste the address of one advert, or of a page listing several posts. |
+| `scout.paste.submit` | Read advert |
+| `scout.sources.title` | Sources |
+| `scout.sources.empty` | No sources yet. Add the vacancy page of a job board, employer, government body or NGO. |
+| `scout.source.kind.board` | Job board |
+| `scout.source.kind.employer` | Employer |
+| `scout.source.kind.government` | Government |
+| `scout.source.kind.ngo` | NGO or UN |
+| `scout.source.never` | Not checked yet |
+| `scout.source.checked` | Checked {time} · {count} new |
+| `scout.source.paused` | Paused |
+| `scout.source.check` | Check for new vacancies |
+| `scout.source.readPage` | Read this page |
+| `scout.source.pause` | Pause |
+| `scout.source.resume` | Resume |
+| `scout.add.title` | Add a source |
+| `scout.add.name` | Name |
+| `scout.add.kind` | Type |
+| `scout.add.url` | Vacancy page address |
+| `scout.add.submit` | Add source |
+| `scout.results.title` | New adverts on {source} |
+| `scout.results.empty` | No new adverts on this page. {count} already listed on Levav. |
+| `scout.results.read` | Read advert |
+| `scout.drafts.title` | Drafts from {source} |
+| `scout.drafts.none` | This page does not advertise a vacancy that Levav could read. Open it yourself, or add the job by hand. |
+| `scout.drafts.alreadyListed` | This advert is already listed on Levav. |
+| `scout.drafts.closed` | Closing date has passed |
+| `scout.drafts.review` | Check and publish |
+| `scout.drafts.hide` | Hide form |
+| `scout.drafts.published` | Published |
+| `scout.drafts.open` | Open the advert |
+| `scout.warning.employer_not_found` | Check the employer: the name was not found on the page. |
+| `scout.warning.salary_check` | The advert mentions pay. Levav never copies pay figures, so check the advert and add the salary yourself if you want it shown. |
+| `scout.warning.summary_short` | The description is short. Add a sentence or two before publishing. |
+| `scout.warning.closing_date_unclear` | Check the closing date on the advert. |
+| `scout.warning.apply_email_check` | Several email addresses are on the page. Check this is the one for applications. |
+| `scout.warning.apply_method_unknown` | The advert does not say clearly how to apply. Applicants will be sent to the advert page. |
+| `scout.warning.fields_defaulted` | Some details were not clear and have default values. Check the category, type and level. |
+| `scout.error.SCOUT_LIMIT` | You have used today's reads. Try again tomorrow. |
+| `scout.error.SCOUT_FETCH_BAD_URL` | That is not a web page address Levav can read. |
+| `scout.error.SCOUT_FETCH_BLOCKED_HOST` | That address is not a public web page. |
+| `scout.error.SCOUT_FETCH_TOO_MANY_REDIRECTS` | That page redirects too many times. Open it and copy the final address. |
+| `scout.error.SCOUT_FETCH_TOO_LARGE` | That page is too large to read. |
+| `scout.error.SCOUT_FETCH_TIMEOUT` | That page took too long to answer. Try again later. |
+| `scout.error.SCOUT_FETCH_HTTP_ERROR` | That page could not be opened. It may have moved or been taken down. |
+| `scout.error.SCOUT_FETCH_WRONG_TYPE` | Levav can read web pages, text and PDF files only. |
+| `scout.error.SCOUT_FETCH_NETWORK` | That site could not be reached. Try again later. |
+| `scout.error.SCOUT_NO_TEXT` | That page has no text to read. It may be a picture of the advert. |
+| `scout.error.SCOUT_READ_FAILED` | Levav could not read that page clearly. Open it and add the job by hand. |
+| `scout.error.SCOUT_SOURCE_PAUSED` | This source is paused. Resume it first. |
+| `scout.error.SCOUT_SOURCE_EXISTS` | That vacancy page is already a source. |
+| `scout.error.AI_PROVIDER_ERROR` | The AI service is not responding. Try again in a few minutes. |
+| `scout.error.AI_UNAVAILABLE` | The AI service is switched off at the moment. |
