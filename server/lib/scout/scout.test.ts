@@ -186,7 +186,10 @@ describe('html helpers', () => {
 });
 
 describe('AI output parsing', () => {
-  it.each([[true, true], ['yes', true], ['Yes', true], ['no', false], ['unclear', false], [null, null], [42, false]])(
+  it.each([
+    [true, true], [false, false], ['yes', true], ['Yes', true], ['yes, K5000', true], [1, true], ['unclear', true], [{}, true],
+    ['no', false], [' No ', false], ['false', false], [0, false], [null, null],
+  ])(
     'reads salaryMentioned %j as %j without failing the read',
     (given, expected) => {
       const parsed = aiVacanciesSchema.parse({ vacancies: [{ title: 'Clerk', salaryMentioned: given }] });

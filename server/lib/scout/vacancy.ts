@@ -60,12 +60,15 @@ export const aiVacanciesSchema = z.object({
     seniority: z.string().nullable().optional(),
     province: z.string().nullable().optional(),
     city: loose(120),
-    // Lenient: a model answering "yes"/"no" must not fail the whole read. Anything unclear is false;
-    // the server's own pay hint still applies, and pay is never filled in either way.
-    salaryMentioned: z.preprocess(
-      (value) => (typeof value === 'string' ? /^(true|yes|y)$/i.test(value.trim()) : value),
-      z.boolean().nullable().optional(),
-    ).catch(false),
+    // Lenient: a model answering "yes"/"no" must not fail the whole read. Only a clear "no" is false;
+    // anything unclear counts as "mentioned", which costs at most one extra "check pay" reminder.
+    // Pay is never filled in either way (PDR-0028 amendment).
+    salaryMentioned: z.preprocess((value) => {
+      if (value === null || value === undefined || typeof value === 'boolean') return value;
+      if (typeof value === 'string' && /^\s*(false|no|n|none)\s*$/i.test(value)) return false;
+      if (value === 0) return false;
+      return true;
+    }, z.boolean().nullable().optional()).catch(true),
     closingDate: z.string().nullable().optional(),
     applyBy: z.enum(['link', 'email', 'unknown']).nullable().optional(),
     applyUrl: z.string().nullable().optional(),
