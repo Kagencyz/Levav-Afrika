@@ -281,6 +281,13 @@ export default function AdminJobs() {
                     <p className="text-xs text-ink/65">
                       {job.employerName} · {job.sourceName} · {label('jobs.status', job.status)} · {formatDate(job.expiresAt)} · {job.applyClickCount}
                     </p>
+                    <p className="text-xs text-ink/65">
+                      {job.reviewNote?.startsWith('AUTO_CLOSED_')
+                        ? t(`jobs.admin.autoClosed.${job.reviewNote}` as CopyKey)
+                        : job.sourceCheckedAt
+                          ? t('jobs.admin.curated.checked', { time: formatDate(job.sourceCheckedAt) })
+                          : t('jobs.admin.curated.notChecked')}
+                    </p>
                   </div>
                   {job.status === 'open' && (
                     <button type="button" className={secondaryButton} disabled={closeJob.isPending} onClick={() => closeJob.mutate({ id: job.id })}>

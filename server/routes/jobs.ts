@@ -969,6 +969,8 @@ export const jobsRouter = router({
           status: jobs.status,
           expiresAt: jobs.expiresAt,
           applyClickCount: jobs.applyClickCount,
+          reviewNote: jobs.reviewNote,
+          sourceCheckedAt: jobs.sourceCheckedAt,
         })
         .from(jobs)
         .where(eq(jobs.source, 'curated'))

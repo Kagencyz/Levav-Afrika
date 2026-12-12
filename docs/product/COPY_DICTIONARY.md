@@ -1613,3 +1613,15 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.error.SCOUT_SOURCE_EXISTS` | That vacancy page is already a source. |
 | `scout.error.AI_PROVIDER_ERROR` | The AI service is not responding. Try again in a few minutes. |
 | `scout.error.AI_UNAVAILABLE` | The AI service is switched off at the moment. |
+
+## 27. Listing freshness (PDR-0029)
+
+Admin desk, curated listings. Levav re-reads each original advert every day and closes a listing only when the advert is clearly gone.
+
+| Key | Value |
+|---|---|
+| `jobs.admin.curated.checked` | Original advert checked {time} |
+| `jobs.admin.curated.notChecked` | Original advert not checked yet |
+| `jobs.admin.autoClosed.AUTO_CLOSED_CLOSING_DATE` | Closed automatically: the closing date passed |
+| `jobs.admin.autoClosed.AUTO_CLOSED_ADVERT_CLOSED` | Closed automatically: the original advert says it has closed |
+| `jobs.admin.autoClosed.AUTO_CLOSED_ADVERT_MISSING` | Closed automatically: the original advert was taken down |
