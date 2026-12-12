@@ -1,5 +1,8 @@
 // Admin overview: one read-only snapshot of what is happening across Levav,
-// for the admin desk. Counts of real rows only; nothing estimated (invariant 9).
+// for the admin desk. Counts of real rows only (invariant 9). Each count uses the
+// same filter as the screen it summarises: "open" jobs match publiclyVisible()
+// in jobs.ts, employers match adminOrganizationQueue (not archived), accounts
+// exclude soft-deleted users. AI cost is the estimate recorded in ai_usage.
 import { sql } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
 import { adminProcedure, router } from '../trpc.js';
@@ -11,15 +14,15 @@ export const adminRouter = router({
   overview: adminProcedure.query(async () => {
     const result = await db.execute(sql`
       select
-        (select count(*) from users) as users_total,
-        (select count(*) from users where created_at >= now() - interval '7 days') as users_week,
+        (select count(*) from users where deleted_at is null) as users_total,
+        (select count(*) from users where deleted_at is null and created_at >= now() - interval '7 days') as users_week,
         (select count(*) from talents where vetting_status = 'draft') as talents_draft,
         (select count(*) from talents where vetting_status = 'pending') as talents_pending,
         (select count(*) from talents where vetting_status = 'vetted') as talents_vetted,
         (select count(*) from talents where vetting_status = 'rejected') as talents_rejected,
-        (select count(*) from organizations where verification_status in ('pending', 'in_review')) as orgs_waiting,
-        (select count(*) from organizations where verification_status = 'verified') as orgs_verified,
-        (select count(*) from jobs where status = 'open' and expires_at > now()) as jobs_open,
+        (select count(*) from organizations where archived_at is null and verification_status in ('pending', 'in_review')) as orgs_waiting,
+        (select count(*) from organizations where archived_at is null and verification_status = 'verified') as orgs_verified,
+        (select count(*) from jobs where status = 'open' and expires_at > now() and (closes_at is null or closes_at > now())) as jobs_open,
         (select count(*) from jobs where status = 'pending_review') as jobs_pending,
         (select count(*) from job_applications) as applications_total,
         (select count(*) from job_applications where created_at >= now() - interval '7 days') as applications_week,

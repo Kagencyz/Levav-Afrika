@@ -24,13 +24,47 @@ describe.runIf(enabled)('admin.overview against Postgres as levav_app', () => {
       .createCaller({ user: { userId: crypto.randomUUID(), email: 'a@example.com', accessLevel: 'admin' }, session: {} })
       .overview();
     const { rows } = await admin!.query(`select
-      (select count(*)::int from users) as users,
+      (select count(*)::int from users where deleted_at is null) as users,
       (select count(*)::int from talents where vetting_status = 'pending') as waiting,
       (select count(*)::int from job_applications) as applications`);
     expect(overview.users.total).toBe(rows[0].users);
     expect(overview.talent.waiting).toBe(rows[0].waiting);
     expect(overview.applications.total).toBe(rows[0].applications);
     expect(overview.ai.costAllTimeUsd).toBeGreaterThanOrEqual(0);
+  });
+
+  it('counts only what each queue and the public site would show', async () => {
+    const caller = adminRouter.createCaller({ user: { userId: crypto.randomUUID(), email: 'a@example.com', accessLevel: 'admin' }, session: {} });
+    const before = await caller.overview();
+
+    const { rows: [poster] } = await admin!.query<{ id: string }>(
+      `insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`,
+      [`overview-${crypto.randomUUID().slice(0, 8)}@example.com`],
+    );
+    const afterUser = await caller.overview();
+    expect(afterUser.users.total).toBe(before.users.total + 1);
+
+    // A soft-deleted account no longer counts.
+    await admin!.query(`update public.users set deleted_at = now() where id = $1`, [poster!.id]);
+    // An open, unexpired job whose closing date has passed is not "open now" (matches publiclyVisible()).
+    await admin!.query(
+      `insert into public.jobs (source, posted_by_user_id, employer_name, title, description, category,
+         employment_type, work_mode, seniority, apply_method, apply_url, source_url, source_name, status, expires_at, closes_at)
+       values ('curated', $1, 'Closed Ltd', 'Closed role', 'Closing date has passed.', 'accounting-finance',
+         'full_time', 'on_site', 'senior', 'external_url', 'https://example.com/apply', 'https://example.com/job', 'Example', 'open', now() + interval '30 days', now() - interval '1 day')`,
+      [poster!.id],
+    );
+    // Archived organisations are not waiting and not verified (matches adminOrganizationQueue).
+    await admin!.query(
+      `insert into public.organizations (name, organization_type, verification_status, archived_at)
+       values ('Archived pending', 'company', 'pending', now()), ('Archived verified', 'company', 'verified', now())`,
+    );
+
+    const after = await caller.overview();
+    expect(after.users.total).toBe(before.users.total);
+    expect(after.jobs.open).toBe(before.jobs.open);
+    expect(after.organisations.waiting).toBe(before.organisations.waiting);
+    expect(after.organisations.verified).toBe(before.organisations.verified);
   });
 
   it('refuses members who are not admins, and signed-out callers', async () => {

@@ -1541,6 +1541,6 @@ The first tab of the admin desk. Live counts from the database; nothing estimate
 | `admin.overview.contact.waiting` | Waiting for the person to answer |
 | `admin.overview.contact.accepted` | Accepted |
 | `admin.overview.ai` | CV reader (Kimi) |
-| `admin.overview.ai.reads` | CV reads, last 30 days |
-| `admin.overview.ai.cost` | Spent: {month} in 30 days · {total} in all |
+| `admin.overview.ai.reads` | CV read attempts, last 30 days |
+| `admin.overview.ai.cost` | Estimated cost: {month} in 30 days · {total} in all |
 | `admin.overview.act` | Review now |

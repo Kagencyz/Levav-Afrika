@@ -1,6 +1,6 @@
 // PDR-0027: the admin desk's first tab. Live counts of real rows, with a
-import type { ReactNode } from 'react';
 // shortcut to the tab where each queue is worked.
+import type { ReactNode } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
