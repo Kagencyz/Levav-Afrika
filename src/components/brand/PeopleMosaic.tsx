@@ -15,10 +15,10 @@ function archRadius(ratio: number) {
 
 function Arch({ photo, eager, sizes, ratio, className }: { photo: PersonPhoto; eager: boolean; sizes: string; ratio: number; className: string }) {
   return (
-    <div style={{ ...archRadius(ratio), aspectRatio: String(ratio) }} className={`relative overflow-hidden bg-copper/15 ${className}`}>
+    <div style={{ ...archRadius(ratio), aspectRatio: String(ratio) }} className={`relative overflow-hidden bg-[#E7DCCD] ${className}`}>
       <img
         src={photo.small}
-        srcSet={`${photo.small} 640w, ${photo.large} 1280w`}
+        srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
         sizes={sizes}
         alt={photo.alt}
         width={640}
@@ -52,7 +52,7 @@ export function PeopleMosaic({ photos, children }: { photos: PersonPhoto[]; chil
 }
 
 /** Phones and tablets: three arches in a row, short enough to keep search in view. */
-export function PeopleStrip({ photos }: { photos: PersonPhoto[] }) {
+export function PeopleStrip({ photos, priority = true }: { photos: PersonPhoto[]; priority?: boolean }) {
   const trio = photos.slice(0, 3);
   if (trio.length < 3) return null;
   return (
@@ -64,7 +64,7 @@ export function PeopleStrip({ photos }: { photos: PersonPhoto[] }) {
           <Arch
             key={photo.small}
             photo={photo}
-            eager={index === 0}
+            eager={priority && index === 0}
             sizes="33vw"
             ratio={index === 1 ? 3 / 4.4 : 3 / 4}
             className=""

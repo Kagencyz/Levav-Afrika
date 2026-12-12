@@ -10,7 +10,7 @@ import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobU
 import { RevealText } from '@/components/motion/RevealText';
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
 import { PeopleMosaic, PeopleStrip } from '@/components/brand/PeopleMosaic';
-import { PEOPLE } from '@/assets/people';
+import { PEOPLE, TOOL_PHOTOS } from '@/assets/people';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -112,8 +112,8 @@ function Hero({ total }: { total: number | undefined }) {
   );
 
   // With the owner's photographs: type on the left, people on the right.
-  // Phones keep search above the photographs, so the first thing a job
-  // seeker can do is still the first thing they see.
+  // Phones show a short photo strip under the headline; search still sits
+  // inside the first screen.
   if (PEOPLE.length >= 3) {
     return (
       <section className={`${shell} overflow-x-clip pb-16 pt-8 sm:pb-24 sm:pt-14`}>
@@ -131,6 +131,9 @@ function Hero({ total }: { total: number | undefined }) {
               text={t('landing.hero.title')}
               className="mt-6 font-display text-[clamp(3rem,10.5vw,6.75rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-balance lg:mt-8"
             />
+            <Reveal trigger="mount" delay={0.3} className="mt-8 lg:hidden">
+              <PeopleStrip photos={PEOPLE} />
+            </Reveal>
             <Reveal trigger="mount" delay={0.45}>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('landing.hero.body')}</p>
             </Reveal>
@@ -149,9 +152,6 @@ function Hero({ total }: { total: number | undefined }) {
             </PeopleMosaic>
           </Reveal>
 
-          <Reveal trigger="mount" delay={0.5} className="lg:hidden">
-            <PeopleStrip photos={PEOPLE} />
-          </Reveal>
         </div>
       </section>
     );
@@ -323,8 +323,15 @@ function Rules() {
 function Tools() {
   return (
     <section className={`${shell} py-16 sm:py-24`}>
-      <SectionHead label={t('landing.tools.label')} title={t('landing.tools.title')} />
-      <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.tools.body')}</p>
+      <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-7">
+          <SectionHead label={t('landing.tools.label')} title={t('landing.tools.title')} />
+          <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.tools.body')}</p>
+        </div>
+        <Reveal className="mx-auto w-full max-w-[460px] lg:col-span-5">
+          <PeopleStrip photos={TOOL_PHOTOS} priority={false} />
+        </Reveal>
+      </div>
       <RevealList className="mt-10 border-b border-rule">
         {TOOLS.map((tool) => (
           <RevealItem key={tool.to} className="grid gap-3 border-t border-rule py-7 md:grid-cols-12 md:items-center">
