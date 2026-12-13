@@ -1,6 +1,6 @@
 // PDR-0032: the Levav Pledge. Signed once, by typing your own name, before
 // using the workspace. The wording comes from COPY_DICTIONARY §30.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
@@ -15,7 +15,7 @@ function PledgeText() {
     <ol className="mt-8 space-y-5 border-t border-ink pt-6">
       {ITEMS.map((n) => (
         <li key={n} className="flex gap-4">
-          <span aria-hidden="true" className="font-display text-2xl leading-none text-copper-deep">{n}</span>
+          <span aria-hidden="true" className="w-6 shrink-0 font-display text-2xl leading-none tabular-nums text-copper-deep">{n}</span>
           <p className="text-lg leading-relaxed text-ink">
             <strong className="font-semibold">{t(`pledge.item${n}.title` as CopyKey)}</strong>{' '}
             {t(`pledge.item${n}.body` as CopyKey)}
@@ -44,6 +44,8 @@ export default function Pledge() {
   const [name, setName] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [tried, setTried] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const acceptRef = useRef<HTMLInputElement>(null);
 
   const nameError = tried && name.trim().length < 2;
   const acceptError = tried && !accepted;
@@ -51,7 +53,10 @@ export default function Pledge() {
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setTried(true);
-    if (name.trim().length < 2 || !accepted || !status.data || sign.isPending) return;
+    // A failed submit takes focus to the first field to fix, so its error is read out.
+    if (name.trim().length < 2) return nameRef.current?.focus();
+    if (!accepted) return acceptRef.current?.focus();
+    if (!status.data || sign.isPending) return;
     sign.mutate({ version: status.data.version, name: name.trim(), accept: true });
   }
 
@@ -88,6 +93,7 @@ export default function Pledge() {
             <label htmlFor="pledge-name" className="mt-5 block text-sm font-medium text-ink">{t('pledge.name.label')}</label>
             <p id="pledge-name-help" className="mt-1 text-sm text-ink/65">{t('pledge.name.help')}</p>
             <input
+              ref={nameRef}
               id="pledge-name"
               name="name"
               autoComplete="name"
@@ -98,10 +104,11 @@ export default function Pledge() {
               aria-describedby={nameError ? 'pledge-name-help pledge-name-error' : 'pledge-name-help'}
               className="mt-2 block w-full max-w-md rounded-xl border border-ink/25 bg-paper px-4 py-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]"
             />
-            {nameError && <p id="pledge-name-error" className="mt-2 text-sm text-red-800">{t('pledge.error.name')}</p>}
+            {nameError && <p id="pledge-name-error" role="alert" className="mt-2 text-sm text-red-800">{t('pledge.error.name')}</p>}
 
             <label className="mt-6 flex min-h-11 cursor-pointer items-start gap-3 text-base text-ink">
               <input
+                ref={acceptRef}
                 type="checkbox"
                 checked={accepted}
                 onChange={(event) => setAccepted(event.target.checked)}
@@ -111,7 +118,7 @@ export default function Pledge() {
               />
               <span className="font-medium">{t('pledge.accept')}</span>
             </label>
-            {acceptError && <p id="pledge-accept-error" className="mt-1 text-sm text-red-800">{t('pledge.error.accept')}</p>}
+            {acceptError && <p id="pledge-accept-error" role="alert" className="mt-1 text-sm text-red-800">{t('pledge.error.accept')}</p>}
 
             {signError && <p role="alert" className="mt-4 text-sm text-red-800">{signError}</p>}
 
@@ -119,6 +126,7 @@ export default function Pledge() {
               {sign.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {sign.isPending ? t('pledge.signing') : t('pledge.submit')}
             </button>
+            <span role="status" className="sr-only">{sign.isPending ? t('pledge.signing') : ''}</span>
           </form>
         )}
         <p className="mt-8 max-w-xl text-sm text-ink/65">{t('pledge.note')}</p>
