@@ -1662,3 +1662,45 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 | `scout.error.SCOUT_NOT_A_FEED` | That address is not an RSS or Atom feed. Add it as a web page instead. |
 | `scout.error.SCOUT_NO_VACANCY` | Levav read this page but found no vacancy on it. |
 | `scout.error.ALREADY_LISTED` | This advert is already listed on Levav. |
+
+## 29. Your matches (PDR-0031)
+
+The member's matches page and its dashboard panel. Each match says why it fits and what is worth knowing. There is no percentage or score anywhere.
+
+| Key | Value |
+|---|---|
+| `matches.nav` | Your matches |
+| `matches.title` | Your matches |
+| `matches.subtitle` | Open jobs that fit your profile, and why each one fits. |
+| `matches.basis` | Matched on what your profile says: your role, skills, experience, level and where you are. Your readiness index and anything you post are not used. |
+| `matches.loading` | Finding your matches… |
+| `matches.count` | {count} open jobs fit your profile. |
+| `matches.count.one` | 1 open job fits your profile. |
+| `matches.count.capped` | {count} open jobs fit your profile. These are the closest {shown}. |
+| `matches.noProfile.title` | Create your profile to see your matches |
+| `matches.noProfile.body` | Levav matches open jobs to the role, skills and place on your profile. |
+| `matches.noProfile.action` | Create your profile |
+| `matches.thin.title` | Add your role or skills to see matches |
+| `matches.thin.body` | Your profile has no role, skills or experience yet, so there is nothing to match on. |
+| `matches.thin.action` | Edit your profile |
+| `matches.empty.title` | No open jobs match your profile yet |
+| `matches.empty.body` | New jobs are added every morning. You can also browse every open job. |
+| `matches.empty.action` | Browse all jobs |
+| `matches.better` | Adding skills and experience to your profile gives you better matches. |
+| `matches.better.action` | Edit your profile |
+| `matches.why` | Why it fits |
+| `matches.notes` | Worth knowing |
+| `matches.reason.role` | It is for the role on your profile: {role}. |
+| `matches.reason.field` | It is in your field: {field}. |
+| `matches.reason.experience` | You have worked as {title}. |
+| `matches.reason.skills` | Skills it asks for that are on your profile: {skills}. |
+| `matches.reason.level` | It is at your level: {level}. |
+| `matches.reason.place` | It is in {province}, where you are. |
+| `matches.reason.remote` | It can be done remotely. |
+| `matches.note.missingSkills` | Skills it asks for that are not on your profile: {skills}. |
+| `matches.note.level` | It is advertised for a different level: {level}. |
+| `matches.note.elsewhere` | It is in {place}. |
+| `matches.view` | View the job |
+| `matches.dashboard.title` | Your matches |
+| `matches.dashboard.none` | No matches yet. New jobs are added every morning. |
+| `matches.dashboard.all` | See all your matches |

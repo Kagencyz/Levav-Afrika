@@ -21,6 +21,7 @@ import ProfileCreate from '@/pages/ProfileCreate';
 import JobApply from '@/pages/JobApply';
 import EmployerJobs from '@/pages/EmployerJobs';
 import MyJobs from '@/pages/MyJobs';
+import Matches from '@/pages/Matches';
 import AdminJobs from '@/pages/AdminJobs';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -65,6 +66,14 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/matches"
+              element={
+                <ProtectedRoute>
+                  <Matches />
                 </ProtectedRoute>
               }
             />

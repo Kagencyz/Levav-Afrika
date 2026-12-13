@@ -43,7 +43,9 @@ export function postedLabel(publishedAt: Date | string | null) {
 }
 
 export function locationLabel(job: { city: string | null; province: string | null; country: string }) {
-  return [job.city, job.province].filter(Boolean).join(', ') || job.country;
+  // "Lusaka, Lusaka" names one place twice: show the city only when it differs from the province.
+  const city = job.city && job.province && job.city.trim().toLowerCase() === job.province.trim().toLowerCase() ? null : job.city;
+  return [city, job.province].filter(Boolean).join(', ') || job.country;
 }
 
 export const fieldClass =
@@ -101,16 +103,19 @@ export interface JobCardData {
   employerVerified: boolean;
 }
 
-export function JobCard({ job, featured = false }: { job: JobCardData; featured?: boolean }) {
+/** `bare` drops the card's own border, for a card that sits inside another panel (Your matches). */
+export function JobCard({ job, featured = false, bare = false }: { job: JobCardData; featured?: boolean; bare?: boolean }) {
   const salary = formatSalary(job);
   return (
     <Link
       to={`/jobs/${job.id}`}
       className={cn(
         'group block rounded-2xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]',
-        featured
-          ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04] hover:border-[#A8541F]/70'
-          : 'border-rule bg-ink/[0.02] hover:border-ink/[0.2] hover:bg-ink/[0.04]',
+        bare
+          ? 'rounded-b-none border-0 border-b border-rule hover:bg-ink/[0.03]'
+          : featured
+            ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04] hover:border-[#A8541F]/70'
+            : 'border-rule bg-ink/[0.02] hover:border-ink/[0.2] hover:bg-ink/[0.04]',
       )}
     >
       <div className="flex items-start justify-between gap-3">
