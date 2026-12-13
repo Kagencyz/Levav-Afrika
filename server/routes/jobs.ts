@@ -104,12 +104,17 @@ const employerJobInput = jobFields
   })
   .superRefine(refineJob);
 
-const curatedJobInput = jobFields
+const curatedJobFields = jobFields.extend({
+  employerName: z.string().trim().min(2).max(255),
+  sourceName: z.string().trim().min(2).max(255),
+  sourceUrl: httpsUrl,
+  applyMethod: z.enum(['external_url', 'email']),
+});
+
+const curatedJobInput = curatedJobFields
   .extend({
-    employerName: z.string().trim().min(2).max(255),
-    sourceName: z.string().trim().min(2).max(255),
-    sourceUrl: httpsUrl,
-    applyMethod: z.enum(['external_url', 'email']),
+    /** PDR-0030 §7: the morning-scout post this listing comes from, so it is recorded by id, not by title. */
+    scoutDraft: z.object({ id: z.string().uuid(), index: z.number().int().min(0).max(49) }).optional(),
   })
   .superRefine(refineJob);
 
@@ -1111,6 +1116,19 @@ export const jobsRouter = router({
       // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
       // (or a double press) cannot both publish the same post.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`curate:${input.sourceUrl}`}))`);
+      const { scoutDraft, ...listing } = input;
+      if (scoutDraft) {
+        // A queued post already published (under any title) is not published twice.
+        const [draftRow] = await tx
+          .select({ published: jobDrafts.publishedJobIds })
+          .from(jobDrafts)
+          .where(eq(jobDrafts.id, scoutDraft.id))
+          .for('update');
+        if (!draftRow) throw new TRPCError({ code: 'NOT_FOUND' });
+        if ((draftRow.published as Record<string, string>)[String(scoutDraft.index)]) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+        }
+      }
       const [duplicate] = await tx
         .select({ id: jobs.id })
         .from(jobs)
@@ -1123,10 +1141,10 @@ export const jobsRouter = router({
           source: 'curated',
           organizationId: null,
           postedByUserId: ctx.user.userId,
-          employerName: input.employerName,
-          sourceName: input.sourceName,
-          sourceUrl: input.sourceUrl,
-          ...commonColumns(input),
+          employerName: listing.employerName,
+          sourceName: listing.sourceName,
+          sourceUrl: listing.sourceUrl,
+          ...commonColumns(listing),
           status: 'open',
           publishedAt: now,
           expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
@@ -1140,8 +1158,14 @@ export const jobsRouter = router({
         entityId: job.id,
         detail: { sourceUrl: input.sourceUrl },
       });
-      // PDR-0030: a queued morning-scout draft is done once every post on it is live.
-      // Which posts are live is read from the listings themselves, never from the browser.
+      // PDR-0030: record which post this is, then a queued draft is done once every post on
+      // it is live — recorded by id, or (for a listing made outside the queue) by title.
+      if (scoutDraft) {
+        await tx
+          .update(jobDrafts)
+          .set({ publishedJobIds: sql`${jobDrafts.publishedJobIds} || jsonb_build_object(${String(scoutDraft.index)}::text, ${job.id}::text)`, updatedAt: now })
+          .where(eq(jobDrafts.id, scoutDraft.id));
+      }
       await tx
         .update(jobDrafts)
         .set({ status: 'published', decidedByUserId: ctx.user.userId, decidedAt: now, updatedAt: now })
@@ -1149,12 +1173,13 @@ export const jobsRouter = router({
           or(eq(jobDrafts.advertUrl, input.sourceUrl), eq(jobDrafts.pageUrl, input.sourceUrl)),
           eq(jobDrafts.status, 'pending'),
           sql`not exists (
-            select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) as post
-             where not exists (
+            select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) with ordinality as post(value, n)
+             where not (${jobDrafts.publishedJobIds} ? ((n - 1)::text))
+               and not exists (
                select 1 from jobs live
                 where live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
                   and live.status = 'open'
-                  and lower(live.title) = lower(post->>'title')))`,
+                  and lower(live.title) = lower(post.value->>'title')))`,
         ));
       return job;
     });

@@ -41,7 +41,7 @@ function draftToInitial(draft: Draft, result: ReadResult): JobFormInitial {
   };
 }
 
-function DraftCard({ draft, result, onPublished, alreadyPublished = false }: { draft: Draft; result: ReadResult; onPublished: () => void; alreadyPublished?: boolean }) {
+function DraftCard({ draft, result, onPublished, alreadyPublished = false, scoutDraft }: { draft: Draft; result: ReadResult; onPublished: () => void; alreadyPublished?: boolean; scoutDraft?: { id: string; index: number } }) {
   const [open, setOpen] = useState(false);
   const utils = trpc.useUtils();
   const publish = trpc.jobs.adminCreateCurated.useMutation({
@@ -96,6 +96,7 @@ function DraftCard({ draft, result, onPublished, alreadyPublished = false }: { d
               employerName: extras.employerName ?? '',
               sourceName: extras.sourceName ?? '',
               sourceUrl: extras.sourceUrl ?? '',
+              scoutDraft,
             })}
           />
         </div>
@@ -163,7 +164,7 @@ function QueueRow({ item }: { item: QueueItem }) {
       {item.status === 'pending' && (
         <ul className="mt-4 space-y-4">
           {item.drafts.map((draft, index) => (
-            <DraftCard key={`${item.id}-${index}`} draft={draft} result={result} alreadyPublished={draft.published} onPublished={() => void utils.scout.queue.invalidate()} />
+            <DraftCard key={`${item.id}-${index}`} draft={draft} result={result} alreadyPublished={draft.published} scoutDraft={{ id: item.id, index }} onPublished={() => void utils.scout.queue.invalidate()} />
           ))}
         </ul>
       )}

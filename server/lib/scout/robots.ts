@@ -15,7 +15,9 @@ interface Rule { allow: boolean; pattern: string }
 
 /** Decodes %XX for unreserved characters and upper-cases the rest, so equal paths compare equal. */
 export function normalise(path: string): string {
-  return path.replace(/%[0-9a-fA-F]{2}/g, (escape) => {
+  // RFC 9309: characters outside ASCII are compared in their UTF-8 percent-encoded form.
+  const ascii = path.replace(/[^\x00-\x7F]+/g, (run) => encodeURIComponent(run));
+  return ascii.replace(/%[0-9a-fA-F]{2}/g, (escape) => {
     const char = String.fromCharCode(parseInt(escape.slice(1), 16));
     return /[A-Za-z0-9\-._~]/.test(char) ? char : escape.toUpperCase();
   });

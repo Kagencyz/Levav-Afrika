@@ -284,6 +284,26 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     expect(await asAdmin.skipDraft({ id })).toMatchObject({ status: 'published' });
   });
 
+  it('a post published with an edited title is still recorded as live, and cannot be published again', async () => {
+    await reset();
+    const id = await queueRow('/job/records-officer');
+    await runMorningSlot();
+    const asAdmin = scoutRouter.createCaller({ user: adminUser, session: {} });
+    const item = (await asAdmin.queue()).items.find((entry) => entry.id === id)!;
+    const draft = item.drafts[0]!;
+    const publish = (title: string) => jobsRouter.createCaller({ user: adminUser, session: {} }).adminCreateCurated({
+      title, description: draft.description, category: draft.category, employmentType: draft.employmentType,
+      workMode: draft.workMode, seniority: draft.seniority, province: draft.province ?? undefined, skills: draft.skills,
+      applyMethod: 'external_url', applyUrl: item.pageUrl!, employerName: draft.employerName, sourceName: item.sourceName, sourceUrl: item.pageUrl!,
+      scoutDraft: { id, index: 0 },
+    } as never);
+    await publish(`${draft.title} (Kafue)`);
+    expect(await row(id)).toMatchObject({ status: 'published' });
+    await expect(publish(draft.title)).rejects.toMatchObject({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+    const live = await admin!.query(`select count(*)::int as n from public.jobs where source_url = $1`, [item.pageUrl]);
+    expect(live.rows[0].n).toBe(1);
+  });
+
   it('an admin\'s Skip wins over a slot that is reading the same advert', async () => {
     await reset();
     const id = await queueRow('/slow/clerk');

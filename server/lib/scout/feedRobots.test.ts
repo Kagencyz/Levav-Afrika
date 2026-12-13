@@ -96,6 +96,10 @@ describe('review fixes: feeds never invent links; robots matching (RFC 9309)', (
     expect(isAllowed(rulesFor('User-agent:\nDisallow: /\n'), '/jobs')).toBe(true);
   });
 
+  it('matches rules written with non-ASCII characters against encoded paths', () => {
+    expect(isAllowed(rulesFor('User-agent: *\nDisallow: /emplois/é\n'), '/emplois/%C3%A9')).toBe(false);
+  });
+
   it('compares percent-encoded and plain paths as equal', () => {
     const rules = rulesFor('User-agent: *\nDisallow: /vacancies/%7Eold\n');
     expect(isAllowed(rules, '/vacancies/~old')).toBe(false);

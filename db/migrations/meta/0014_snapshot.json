@@ -2548,6 +2548,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "published_job_ids": {
+          "name": "published_job_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "page_url": {
           "name": "page_url",
           "type": "varchar(1000)",

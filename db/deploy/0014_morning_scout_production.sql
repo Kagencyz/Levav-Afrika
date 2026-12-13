@@ -32,6 +32,7 @@ CREATE TABLE "job_drafts" (
 	"advert_title" varchar(300) NOT NULL,
 	"status" "job_draft_status" DEFAULT 'queued' NOT NULL,
 	"drafts" jsonb,
+	"published_job_ids" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"page_url" varchar(1000),
 	"error_code" varchar(60),
 	"attempts" integer DEFAULT 0 NOT NULL,

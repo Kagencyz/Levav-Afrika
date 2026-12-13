@@ -1137,6 +1137,8 @@ export const jobDrafts = pgTable(
     status: jobDraftStatusEnum('status').notNull().default('queued'),
     /** The checked drafts for this advert page (VacancyDraft[]), set when status becomes 'pending'. */
     drafts: jsonb('drafts'),
+    /** Which posts went live: { "<post index>": "<job id>" }. Recorded on publish, so an edited title still counts (PDR-0030 §7). */
+    publishedJobIds: jsonb('published_job_ids').default({}).notNull(),
     /** The page address that finally answered, after redirects. */
     pageUrl: varchar('page_url', { length: 1000 }),
     errorCode: varchar('error_code', { length: 60 }),

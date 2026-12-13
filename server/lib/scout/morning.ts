@@ -19,10 +19,12 @@ export const MAX_ATTEMPTS = 3;
 /** A claimed row nobody finished within this long belongs to a slot that was stopped. */
 export const CLAIM_STALE_MS = 90_000;
 /**
- * Worst case per step: robots 6 s + page 8 s + AI 32 s + robots on adverts ≈ 52 s,
- * inside Vercel's 60 s. The admin buttons keep the longer defaults.
+ * Worst case per step: robots 6 s + page 8 s (redirect robots usually cached; a new
+ * origin adds up to 6 s) + AI 28 s + robots on adverts 6 s ≈ 48–54 s, inside Vercel's
+ * 60 s. A slot that is stopped anyway costs little: its claim retries in about two hours.
+ * The admin buttons keep the longer defaults.
  */
-export const MORNING_TIMING: ScoutTiming = { fetchTimeoutMs: 8_000, aiBudgetMs: 32_000, aiTimeoutMs: 28_000 };
+export const MORNING_TIMING: ScoutTiming = { fetchTimeoutMs: 8_000, aiBudgetMs: 28_000, aiTimeoutMs: 24_000 };
 
 export interface SlotResult {
   step: 'read' | 'discover' | 'idle';

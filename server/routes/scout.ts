@@ -131,6 +131,7 @@ export const scoutRouter = router({
       advertTitle: jobDrafts.advertTitle,
       status: jobDrafts.status,
       drafts: jobDrafts.drafts,
+      publishedJobIds: jobDrafts.publishedJobIds,
       pageUrl: jobDrafts.pageUrl,
       errorCode: jobDrafts.errorCode,
       createdAt: jobDrafts.createdAt,
@@ -152,7 +153,9 @@ export const scoutRouter = router({
     type Draft = Awaited<ReturnType<typeof readAdvert>>['drafts'][number];
     const shape = (row: (typeof pending)[number]) => {
       const drafts = Array.isArray(row.drafts) ? (row.drafts as Draft[]) : [];
-      return { ...row, drafts: drafts.map((draft) => ({ ...draft, published: isLive(row, draft.title) })) };
+      const recorded = (row.publishedJobIds ?? {}) as Record<string, string>;
+      const { publishedJobIds: _ids, ...rest } = row;
+      return { ...rest, drafts: drafts.map((draft, index) => ({ ...draft, published: Boolean(recorded[String(index)]) || isLive(row, draft.title) })) };
     };
     const counts = { pending: 0, queued: 0, failed: 0 };
     for (const row of totals) counts[row.status as keyof typeof counts] = Number(row.total);
@@ -167,7 +170,7 @@ export const scoutRouter = router({
     const [row] = await db
       .update(jobDrafts)
       .set({
-        status: sql`case when exists (
+        status: sql`case when ${jobDrafts.publishedJobIds} <> '{}'::jsonb or exists (
           select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) as post
             join jobs live on live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
                           and live.status = 'open'
