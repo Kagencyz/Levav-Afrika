@@ -565,3 +565,18 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Audit.** Each automatic close writes `job.auto_close` to `job_audit_log` with the reason, and with no human actor. Migration 0013 allows a null `actor_user_id` for that action only, enforced by a check. The admin desk shows, for each curated listing, when the advert was last reached, that it could not be reached, or why the listing closed.
 5. **Employer listings are not touched.** Employers close their own.
 6. **Reopening.** There is no reopen action yet, so this design deliberately prefers missing a close over making a wrong one. An admin can still close by hand.
+
+## PDR-0030 — The automatic morning scout: feeds, site rules and a review queue
+
+**State:** APPROVED (owner, 13 Dec 2026: "technology needs to be much smarter, that people don't do a lot of manual work"; "Should we build an RSS feeds?" → yes; "everything else that you have said, I'm going to go with you") · **Requirements:** JOB-001, COMP-003, AI-001…AI-007, invariant 9
+
+**Decision.**
+1. **Feeds as sources.** A source is read as an HTML page or as an RSS/Atom feed (`job_sources.listing_type`). A feed whose every item is one advert (`jobs_only`, e.g. a WP Job Manager job feed) needs no AI to pick adverts. A mixed feed (news plus vacancies) or a page still asks the AI to pick, from the links on the page only. First feeds, both checked by hand: Job Search Zambia's job feed, and ZAQA's site feed.
+2. **Site rules.** The scout obeys each site's robots.txt, as search engines do. Rules naming it (`LevavJobScout`) win over `*`, and the longest match wins. A missing robots.txt allows everything. A site error or timeout means "not this run". Disallowed adverts are never queued or read.
+3. **Morning run.** Twelve daily Vercel cron slots (02:07–05:49 UTC; each fires within its hour on Hobby) call `/api/internal/morning-scout`, which needs the CRON_SECRET bearer. Each slot does one bounded step inside 60 s:
+   - if adverts are queued, read up to 3 of them into drafts;
+   - otherwise, discover new adverts from sources not checked in 20 hours, at most 15 per source.
+   Slot order does not matter. Rows are claimed atomically, so slots never read the same advert twice. A failed read is retried up to 3 times. Limit and outage errors give the attempt back and stop the slot.
+4. **Review queue.** Drafts wait in `job_drafts` (queued → pending → published or skipped, or failed with a reason). Admins see "Waiting for you" on Find jobs, check each draft in the prefilled curated form and publish it, or Skip it. Publishing through `jobs.adminCreateCurated` marks a single-post draft done. A page with several posts stays until the admin skips it. Skipped and published adverts are never found again. **Nothing is published automatically.**
+5. **Cost.** The automatic run uses its own daily pool: 40 checks and 80 reads, recorded in `ai_usage` with no member, allowed for scout features only by a check constraint. "Run the scout now" runs one slot on that pool.
+6. **Unchanged.** Every PDR-0028 safeguard still applies: safe fetching, redaction, server-chosen apply email, no pay figures, and an admin publishes.

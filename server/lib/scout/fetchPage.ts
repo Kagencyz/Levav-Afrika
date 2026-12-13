@@ -15,7 +15,7 @@ export const FETCH_MAX_BYTES = 3 * 1024 * 1024;
 export const FETCH_MAX_REDIRECTS = 3;
 const USER_AGENT = 'LevavJobScout/1.0 (+https://www.levavtalent.com; vacancy listings with links to the original)';
 
-export type PageKind = 'html' | 'text' | 'pdf';
+export type PageKind = 'html' | 'text' | 'pdf' | 'feed';
 
 export interface FetchedPage {
   /** The URL that finally answered, after redirects. */
@@ -124,6 +124,8 @@ function kindOf(contentType: string, url: URL): PageKind | null {
   if (type === 'text/html' || type === 'application/xhtml+xml') return 'html';
   if (type === 'application/pdf' || (type === 'application/octet-stream' && url.pathname.toLowerCase().endsWith('.pdf'))) return 'pdf';
   if (type === 'text/plain') return 'text';
+  // RSS and Atom (PDR-0030). Generic XML is accepted too; feed parsing decides whether it is a feed.
+  if (type === 'application/rss+xml' || type === 'application/atom+xml' || type === 'application/xml' || type === 'text/xml') return 'feed';
   if (!type && url.pathname.toLowerCase().endsWith('.pdf')) return 'pdf';
   return null;
 }
@@ -169,7 +171,7 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
       timeout: remaining,
       headers: {
         'user-agent': USER_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/pdf;q=0.9,text/plain;q=0.8',
+        accept: 'text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml;q=0.9,application/pdf;q=0.9,text/plain;q=0.8',
         'accept-encoding': 'gzip, deflate, br',
         'accept-language': 'en-GB,en;q=0.9',
       },

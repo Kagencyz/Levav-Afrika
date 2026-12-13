@@ -1063,7 +1063,8 @@ export const aiUsage = pgTable(
   'ai_usage',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull().references(() => users.id),
+    // Null only for the automatic morning scout (PDR-0030); every member action names its user.
+    userId: uuid('user_id').references(() => users.id),
     feature: aiFeatureEnum('feature').notNull(),
     outcome: aiOutcomeEnum('outcome').notNull(),
     model: varchar('model', { length: 80 }).notNull(),
@@ -1076,6 +1077,7 @@ export const aiUsage = pgTable(
   (table) => [
     index('ai_usage_user_feature_idx').on(table.userId, table.feature, table.createdAt),
     check('ai_usage_non_negative', sql`${table.promptTokens} >= 0 AND ${table.completionTokens} >= 0 AND ${table.costMicroUsd} >= 0`),
+    check('ai_usage_user_required', sql`${table.userId} IS NOT NULL OR ${table.feature} IN ('job_check', 'job_read')`),
     pgPolicy('ai_usage_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('ai_usage_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],
@@ -1085,6 +1087,8 @@ export const aiUsage = pgTable(
 // Listing pages the job scout reads. Admin-managed; the scout never crawls
 // beyond a source's listing page and the advert pages an admin chooses to read.
 export const jobSourceKindEnum = pgEnum('job_source_kind', ['board', 'employer', 'government', 'ngo']);
+/** How a source is read (PDR-0030): an HTML listing page, or an RSS/Atom feed. */
+export const jobSourceListingEnum = pgEnum('job_source_listing', ['page', 'feed']);
 
 export const jobSources = pgTable(
   'job_sources',
@@ -1093,6 +1097,9 @@ export const jobSources = pgTable(
     name: varchar('name', { length: 160 }).notNull(),
     kind: jobSourceKindEnum('kind').notNull(),
     listingUrl: varchar('listing_url', { length: 1000 }).notNull(),
+    listingType: jobSourceListingEnum('listing_type').notNull().default('page'),
+    // A feed whose every item is a single job advert (e.g. a WP Job Manager job feed): no AI needed to pick adverts.
+    jobsOnly: boolean('jobs_only').notNull().default(false),
     active: boolean('active').notNull().default(true),
     lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
     lastFoundCount: integer('last_found_count'),
@@ -1106,5 +1113,41 @@ export const jobSources = pgTable(
     pgPolicy('job_sources_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('job_sources_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
     pgPolicy('job_sources_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// ───────────────────────── Morning scout queue (PDR-0030) ─────────────────────────
+// One row per advert page the scout has found. 'queued' rows are read by the
+// next scheduled slot; 'pending' rows hold drafts waiting for an admin; nothing
+// is published from here: publishing goes through jobs.adminCreateCurated.
+export const jobDraftStatusEnum = pgEnum('job_draft_status', ['queued', 'pending', 'published', 'skipped', 'failed']);
+
+export const jobDrafts = pgTable(
+  'job_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    sourceId: uuid('source_id').references(() => jobSources.id),
+    sourceName: varchar('source_name', { length: 160 }).notNull(),
+    advertUrl: varchar('advert_url', { length: 1000 }).notNull(),
+    advertTitle: varchar('advert_title', { length: 300 }).notNull(),
+    status: jobDraftStatusEnum('status').notNull().default('queued'),
+    /** The checked drafts for this advert page (VacancyDraft[]), set when status becomes 'pending'. */
+    drafts: jsonb('drafts'),
+    /** The page address that finally answered, after redirects. */
+    pageUrl: varchar('page_url', { length: 1000 }),
+    errorCode: varchar('error_code', { length: 60 }),
+    attempts: integer('attempts').notNull().default(0),
+    decidedByUserId: uuid('decided_by_user_id').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('job_drafts_advert_url_unique').on(table.advertUrl),
+    index('job_drafts_status_idx').on(table.status, table.createdAt),
+    check('job_drafts_attempts_non_negative', sql`${table.attempts} >= 0`),
+    pgPolicy('job_drafts_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('job_drafts_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('job_drafts_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
   ],
 ).enableRLS();

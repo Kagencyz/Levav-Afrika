@@ -1626,3 +1626,30 @@ Admin desk, curated listings. Levav re-reads each original advert every day and 
 | `jobs.admin.curated.unreachable` | Could not reach the original advert on {time}. Open it to check it is still live. |
 | `jobs.admin.autoClosed.AUTO_CLOSED_CLOSING_DATE` | Closed automatically: the closing date passed |
 | `jobs.admin.autoClosed.AUTO_CLOSED_ADVERT_MISSING` | Closed automatically: the original advert was taken down |
+
+## 28. Morning scout (PDR-0030)
+
+Admin desk, Find jobs. Every morning Levav checks the sources and reads new adverts into drafts; an admin publishes or skips each one.
+
+| Key | Value |
+|---|---|
+| `scout.queue.title` | Waiting for you ({count}) |
+| `scout.queue.body` | Every morning Levav checks your sources and reads new adverts into drafts. Check each one and publish it, or skip it. Nothing goes live on its own. |
+| `scout.queue.reading` | {count} new adverts found. Levav reads them in the next morning runs. |
+| `scout.queue.empty` | Nothing waiting. New drafts appear here after the morning run. |
+| `scout.queue.runNow` | Run the scout now |
+| `scout.queue.ranRead` | Done: {count} new drafts are ready to check. |
+| `scout.queue.ranDiscover` | Done: {count} new adverts found. Press again to read them. |
+| `scout.queue.ranIdle` | Done: every source was already checked today. |
+| `scout.queue.skip` | Skip |
+| `scout.queue.failed` | Levav could not read this advert. Open it to check it yourself. |
+| `scout.queue.failedTitle` | Adverts Levav could not read ({count}) |
+| `scout.source.feed` | Feed |
+| `scout.add.listing` | How Levav reads it |
+| `scout.add.listing.page` | Web page |
+| `scout.add.listing.feed` | RSS or Atom feed |
+| `scout.add.jobsOnly` | Every item in this feed is a job advert |
+| `scout.error.SCOUT_ROBOTS_DISALLOWED` | This site asks automated readers not to visit that page, so Levav will not read it. Open it yourself instead. |
+| `scout.error.SCOUT_NOT_A_FEED` | That address is not an RSS or Atom feed. Add it as a web page instead. |
+| `scout.error.SCOUT_NO_VACANCY` | Levav read this page but found no vacancy on it. |
+| `scout.error.ALREADY_LISTED` | This advert is already listed on Levav. |

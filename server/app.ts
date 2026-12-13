@@ -8,6 +8,7 @@ import { buildAuthCookie } from './lib/jwt.js';
 import { timingSafeEqual } from 'node:crypto';
 import { processEvents } from './lib/evidence/pipeline.js';
 import { checkListings } from './lib/scout/freshness.js';
+import { runMorningSlot } from './lib/scout/morning.js';
 
 export const app = new Hono();
 
@@ -80,6 +81,15 @@ app.get('/api/internal/check-listings', async (c) => {
   if (refused) return c.json({ error: refused.error }, refused.status);
   const result = await checkListings();
   console.log(JSON.stringify({ msg: 'listings.freshness.cron', ...result }));
+  return c.json(result);
+});
+
+// PDR-0030: one morning-scout slot (several daily slots in vercel.json; each reads or discovers).
+app.get('/api/internal/morning-scout', async (c) => {
+  const refused = cronRefusal(c.req.header('authorization'));
+  if (refused) return c.json({ error: refused.error }, refused.status);
+  const result = await runMorningSlot();
+  console.log(JSON.stringify({ msg: 'scout.morning.cron', ...result }));
   return c.json(result);
 });
 

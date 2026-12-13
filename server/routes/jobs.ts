@@ -13,6 +13,7 @@ import {
   organizations,
   talents,
   users,
+  jobDrafts,
 } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
 import {
@@ -1130,6 +1131,16 @@ export const jobsRouter = router({
         entityId: job.id,
         detail: { sourceUrl: input.sourceUrl },
       });
+      // PDR-0030: a queued morning-scout draft for this advert is now done. A page that
+      // advertised several posts stays in the queue until the admin finishes it with Skip.
+      await tx
+        .update(jobDrafts)
+        .set({ status: 'published', decidedByUserId: ctx.user.userId, decidedAt: now, updatedAt: now })
+        .where(and(
+          or(eq(jobDrafts.advertUrl, input.sourceUrl), eq(jobDrafts.pageUrl, input.sourceUrl)),
+          eq(jobDrafts.status, 'pending'),
+          sql`coalesce(jsonb_array_length(${jobDrafts.drafts}), 0) <= 1`,
+        ));
       return job;
     });
   }),
