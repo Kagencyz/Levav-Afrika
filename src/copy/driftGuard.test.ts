@@ -9,7 +9,6 @@ const migratedSurfaces = [
   'src/pages/Auth.tsx',
   'src/pages/Welcome.tsx',
   'src/lib/onboardingRouting.ts',
-  'src/pages/SkillGap.tsx',
   'src/pages/Opportunities.tsx',
   'src/pages/JobDetail.tsx',
   'src/pages/JobApply.tsx',
@@ -59,11 +58,8 @@ const prohibited = [
   /\bit's important to note\b/i,
 ];
 
-// WP-0004 migrates only the WRI empty state inside SkillGap. This pre-existing
-// learning-plan sentence remains owned by that surface's later packet.
-const grandfathered = [
-  ['src/pages/SkillGap.tsx', 'Implement robust error handling patterns'],
-] as const;
+// SkillGap, the only surface with a grandfathered line, was deleted with the prototype (13 Dec 2026).
+const grandfathered: readonly (readonly [path: string, text: string])[] = [];
 
 describe('copy drift guard', () => {
   it('keeps prohibited product language out of migrated surfaces', () => {
