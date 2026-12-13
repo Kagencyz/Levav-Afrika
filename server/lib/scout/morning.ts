@@ -81,7 +81,7 @@ async function discoverStep(result: SlotResult, robots: ReturnType<typeof robots
         .returning({ id: jobDrafts.id });
       result.queuedNew += inserted.length;
     }
-    await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: adverts.length, lastError: null }).where(eq(jobSources.id, source.id));
+    await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: adverts.length, lastError: null, lastErrorAt: null }).where(eq(jobSources.id, source.id));
   } catch (error) {
     if (!(error instanceof ScoutError)) throw error;
     if (notTheAdvertsFault(error)) {
@@ -95,7 +95,7 @@ async function discoverStep(result: SlotResult, robots: ReturnType<typeof robots
     // counts as today's check. Either way the desk shows why.
     await db
       .update(jobSources)
-      .set({ ...(error.kind === 'transient' ? {} : { lastCheckedAt: new Date() }), lastFoundCount: null, lastError: error.code.slice(0, 60) })
+      .set({ ...(error.kind === 'transient' ? {} : { lastCheckedAt: new Date() }), lastFoundCount: null, lastError: error.code.slice(0, 60), lastErrorAt: new Date() })
       .where(eq(jobSources.id, source.id));
   }
 }

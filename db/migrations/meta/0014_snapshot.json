@@ -2789,6 +2789,12 @@
           "type": "varchar(60)",
           "primaryKey": false,
           "notNull": false
+        },
+        "last_error_at": {
+          "name": "last_error_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

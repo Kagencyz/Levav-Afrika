@@ -89,6 +89,10 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
         res.writeHead(503);
         return res.end();
       }
+      if (url === '/down-feed') {
+        res.writeHead(503);
+        return res.end();
+      }
       if (url === '/hop') {
         res.writeHead(302, { location: '/private/secret' });
         return res.end();
@@ -296,6 +300,14 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     await admin!.query(`update public.job_drafts set attempts = 3, updated_at = now() - interval '10 minutes' where id = $1`, [id]);
     await runMorningSlot();
     expect(await row(id)).toMatchObject({ status: 'failed', error_code: 'SCOUT_READ_FAILED' });
+  });
+
+  it('a source that is down keeps its retry claim but records the real time it failed', async () => {
+    await reset();
+    await admin!.query(`insert into public.job_sources (name, kind, listing_url, listing_type, jobs_only) values ('Down feed', 'board', $1, 'feed', true)`, [`${base}/down-feed`]);
+    await runMorningSlot();
+    const { rows } = await admin!.query(`select last_error, last_error_at > now() - interval '1 minute' as failed_now, last_checked_at < now() - interval '17 hours' as claim_kept from public.job_sources where name = 'Down feed'`);
+    expect(rows[0]).toMatchObject({ last_error: 'SCOUT_FETCH_HTTP_ERROR', failed_now: true, claim_kept: true });
   });
 
   it('with no active source, the run says so', async () => {

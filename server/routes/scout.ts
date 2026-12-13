@@ -62,6 +62,7 @@ export const scoutRouter = router({
       lastCheckedAt: jobSources.lastCheckedAt,
       lastFoundCount: jobSources.lastFoundCount,
       lastError: jobSources.lastError,
+      lastErrorAt: jobSources.lastErrorAt,
     })
     .from(jobSources)
     .orderBy(asc(jobSources.name), asc(jobSources.createdAt))),
@@ -96,12 +97,12 @@ export const scoutRouter = router({
       found = await discoverAdverts(source, ctx.user.userId);
     } catch (error) {
       if (error instanceof ScoutError && (error.kind === 'input' || error.kind === 'transient')) {
-        await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: null, lastError: error.code.slice(0, 60) }).where(eq(jobSources.id, source.id));
+        await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: null, lastError: error.code.slice(0, 60), lastErrorAt: new Date() }).where(eq(jobSources.id, source.id));
       }
       return scoutCall(() => Promise.reject(error));
     }
     const checkedAt = new Date();
-    await db.update(jobSources).set({ lastCheckedAt: checkedAt, lastFoundCount: found.adverts.length, lastError: null }).where(eq(jobSources.id, source.id));
+    await db.update(jobSources).set({ lastCheckedAt: checkedAt, lastFoundCount: found.adverts.length, lastError: null, lastErrorAt: null }).where(eq(jobSources.id, source.id));
     return { sourceId: source.id, sourceName: source.name, listingUrl: found.listingUrl, adverts: found.adverts, alreadyListedCount: found.alreadyListedCount, checkedAt };
   }),
 

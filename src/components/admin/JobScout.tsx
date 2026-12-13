@@ -196,13 +196,13 @@ function WaitingQueue() {
         </button>
       </div>
       <p className="mt-2 text-sm text-ink/65">{t('scout.queue.body')}</p>
-      {counts.queued > 0 && <p className="mt-2 text-sm text-ink/65">{t('scout.queue.reading', { count: counts.queued })}</p>}
+      {counts.queued > 0 && <p className="mt-2 text-sm text-ink/65">{(counts.queued === 1 ? t('scout.queue.reading.one') : t('scout.queue.reading', { count: counts.queued }))}</p>}
       {ran && !ran.stoppedBy && (
         <p role="status" className="mt-2 text-sm text-ink/65">
           {ran.step === 'read'
-            ? t('scout.queue.ranRead', { count: ran.pending })
+            ? (ran.pending === 1 ? t('scout.queue.ranRead.one') : t('scout.queue.ranRead', { count: ran.pending }))
             : ran.step === 'discover' && ran.queuedNew > 0
-              ? t('scout.queue.ranDiscover', { count: ran.queuedNew })
+              ? (ran.queuedNew === 1 ? t('scout.queue.ranDiscover.one') : t('scout.queue.ranDiscover', { count: ran.queuedNew }))
               : ran.step === 'discover'
                 ? t('scout.queue.ranNone')
                 : ran.noSources
@@ -393,8 +393,8 @@ export function JobScout() {
                     <p className="text-xs text-ink/65">
                       {!source.active
                         ? t('scout.source.paused')
-                        : source.lastError && source.lastCheckedAt
-                          ? t('scout.source.failed', { time: formatDate(source.lastCheckedAt) })
+                        : source.lastError && (source.lastErrorAt ?? source.lastCheckedAt)
+                          ? t('scout.source.failed', { time: formatDate((source.lastErrorAt ?? source.lastCheckedAt)!) })
                           : source.lastCheckedAt
                           ? t('scout.source.checked', { time: formatDate(source.lastCheckedAt), count: source.lastFoundCount ?? 0 })
                           : t('scout.source.never')}
