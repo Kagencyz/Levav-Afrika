@@ -1324,6 +1324,7 @@ export const enZM = {
   "pledge.closing.line": "Building the Intelligent Workforce of Tomorrow, Today.",
   "pledge.before": "Type your name and tick the box to make the pledge.",
   "pledge.preamble": "Before you set up your profile, make the Levav Pledge.",
+  "pledge.preamble.existing": "Before you continue, make the Levav Pledge.",
   "pledge.preamble.how": "You will go through {count} commitments, one at a time. Read each one and confirm it. Then you sign your declaration.",
   "pledge.begin": "Begin the pledge",
   "pledge.step": "Commitment {n} of {total}",

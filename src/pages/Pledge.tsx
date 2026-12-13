@@ -182,7 +182,10 @@ export default function Pledge() {
       <>
         <Beliefs />
         <div className="mt-8 max-w-xl border-t border-ink pt-6">
-          <p className="text-lg font-semibold text-ink">{t('pledge.preamble')}</p>
+          <p className="text-lg font-semibold text-ink">
+            {/* Talent who already have a profile are not setting one up. */}
+            {status.data.required ? t('pledge.preamble.existing') : t('pledge.preamble')}
+          </p>
           <p className="mt-2 text-base leading-relaxed text-ink/80">{t('pledge.preamble.how', { count: TOTAL })}</p>
           <p className="mt-4 text-base font-medium text-ink">{t('pledge.lead')}</p>
           <button ref={beginRef} type="button" className={`${primaryButton} mt-6`} onClick={() => setStep(1)}>{t('pledge.begin')}</button>
