@@ -1690,7 +1690,7 @@ The member's matches page and its dashboard panel. Each match says why it fits a
 | `matches.better.action` | Edit your profile |
 | `matches.why` | Why it fits |
 | `matches.notes` | Worth knowing |
-| `matches.reason.role` | It is a {role} role, the role on your profile. |
+| `matches.reason.role` | It is for the role on your profile: {role}. |
 | `matches.reason.field` | It is in your field: {field}. |
 | `matches.reason.experience` | You have worked as {title}. |
 | `matches.reason.skills` | Skills it asks for that are on your profile: {skills}. |
@@ -1698,7 +1698,7 @@ The member's matches page and its dashboard panel. Each match says why it fits a
 | `matches.reason.place` | It is in {province}, where you are. |
 | `matches.reason.remote` | It can be done remotely. |
 | `matches.note.missingSkills` | Skills it asks for that are not on your profile: {skills}. |
-| `matches.note.level` | It is advertised at {level} level. |
+| `matches.note.level` | It is advertised for a different level: {level}. |
 | `matches.note.elsewhere` | It is in {place}. |
 | `matches.view` | View the job |
 | `matches.dashboard.title` | Your matches |

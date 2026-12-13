@@ -43,7 +43,9 @@ export function postedLabel(publishedAt: Date | string | null) {
 }
 
 export function locationLabel(job: { city: string | null; province: string | null; country: string }) {
-  return [job.city, job.province].filter(Boolean).join(', ') || job.country;
+  // "Lusaka, Lusaka" names one place twice: show the city only when it differs from the province.
+  const city = job.city && job.province && job.city.trim().toLowerCase() === job.province.trim().toLowerCase() ? null : job.city;
+  return [city, job.province].filter(Boolean).join(', ') || job.country;
 }
 
 export const fieldClass =

@@ -126,4 +126,16 @@ describe.runIf(enabled)('jobs.myMatches against Postgres as levav_app', () => {
     const role = result.matches.find((match) => match.job.id === ids.role);
     expect(role?.reasons).toContainEqual({ kind: 'experience', title: 'Accountant' });
   });
+
+  it('never reads a role into part of the member\'s own title, and treats blank skills as none', async () => {
+    const { rows } = await admin!.query<{ id: string }>(`select id from public.talents where user_id = $1`, [member.userId]);
+    await admin!.query(`delete from public.talent_experience where talent_id = $1`, [rows[0]!.id]);
+    await admin!.query(`insert into public.talent_experience (talent_id, title, organisation_name, start_year) values ($1, 'Assistant to the Accountant', 'Zambeef', 2019)`, [rows[0]!.id]);
+    const result = await matchesFor(member);
+    expect(result.matches.flatMap((match) => match.reasons).some((reason) => reason.kind === 'experience')).toBe(false);
+    expect(result.total).toBe(0);
+    await admin!.query(`delete from public.talent_experience where talent_id = $1`, [rows[0]!.id]);
+    await admin!.query(`update public.talents set skills = '["", "  "]'::jsonb where id = $1`, [rows[0]!.id]);
+    expect(await matchesFor(member)).toMatchObject({ state: 'thin' });
+  });
 });

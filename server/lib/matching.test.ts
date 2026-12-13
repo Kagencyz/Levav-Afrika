@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familiesForCategory, matchJob, roleFromTitle, type MatchJob, type MatchProfile } from './matching';
+import { familiesForCategory, matchJob, roleForOwnTitle, roleFromTitle, type MatchJob, type MatchProfile } from './matching';
 
 const profile: MatchProfile = {
   roleId: 'role-accountant',
@@ -84,6 +84,16 @@ describe('roleFromTitle', () => {
     expect(roleFromTitle('Senior Accountant – Lusaka', names)).toBe('a');
     expect(roleFromTitle('Accounts Assistant (Contract)', names)).toBe('b');
     expect(roleFromTitle('Nursery Teacher', names)).toBeNull();
+  });
+});
+
+describe('roleForOwnTitle', () => {
+  const names = [{ normalized: 'accountant', roleId: 'a' }];
+  it('only takes a member\'s title as a role when it is exactly that role', () => {
+    expect(roleForOwnTitle('Accountant', names)).toBe('a');
+    expect(roleForOwnTitle(' accountant. ', names)).toBe('a');
+    expect(roleForOwnTitle('Assistant to the Accountant', names)).toBeNull();
+    expect(roleForOwnTitle('Senior Accountant', names)).toBeNull();
   });
 });
 

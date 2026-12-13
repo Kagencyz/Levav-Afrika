@@ -178,6 +178,17 @@ export function titleKey(value: string): string {
 }
 
 /**
+ * The role a member's own experience title IS: only an exact match to a role name
+ * or alias ("Accountant", "Bursar"). Never a guess from part of the title, so
+ * "Assistant to the Accountant" stays as the member wrote it (PDR-0016).
+ */
+export function roleForOwnTitle(title: string, names: { normalized: string; roleId: string }[]): string | null {
+  const key = titleKey(title);
+  if (!key) return null;
+  return names.find((name) => name.normalized === key)?.roleId ?? null;
+}
+
+/**
  * The role a job title names: the longest role name or alias found in it as whole
  * words ("Senior Accountant – Lusaka" finds "accountant"). This interprets the job,
  * never the member, so it is shown as a reason only when it equals the member's own role.

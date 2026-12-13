@@ -7,6 +7,7 @@ import { cardColumns, publiclyVisible } from './jobsQuery.js';
 import {
   familiesForCategory,
   matchJob,
+  roleForOwnTitle,
   roleFromTitle,
   titleKey,
   type MatchNote,
@@ -70,8 +71,8 @@ export async function findMatches(userId: string, now = new Date()): Promise<Mat
     openCards(now),
   ]);
 
-  const skills = Array.isArray(talent.skills) ? talent.skills : [];
-  if (!talent.roleId && skills.length === 0 && experience.length === 0) return { state: 'thin', total: 0, matches: [] };
+  const skills = (Array.isArray(talent.skills) ? talent.skills : []).filter((skill) => typeof skill === 'string' && skill.trim() !== '');
+  if (!talent.roleId && skills.length === 0 && experience.every((entry) => entry.title.trim() === '')) return { state: 'thin', total: 0, matches: [] };
 
   const names = [...roles.map((role) => ({ normalized: titleKey(role.name), roleId: role.id })), ...aliases];
   const familyOf = new Map(roles.map((role) => [role.id, role.familySlug]));
@@ -83,7 +84,8 @@ export async function findMatches(userId: string, now = new Date()): Promise<Mat
     seniority: talent.seniority as Seniority | null,
     province: talent.province,
     skills,
-    experience: experience.map((entry) => ({ title: entry.title, roleId: roleFromTitle(entry.title, names) })),
+    // The member's titles are used as written: a role only when the title is exactly that role.
+    experience: experience.map((entry) => ({ title: entry.title, roleId: roleForOwnTitle(entry.title, names) })),
   };
 
   const found = [];

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Bookmark,
-  Briefcase,
   Check,
   FileText,
   Gauge,
@@ -154,7 +153,6 @@ const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
   { key: 'nav.cvBuilder', to: '/cv', icon: FileText },
   { key: 'wri.entry', to: '/wri', icon: Gauge },
   { key: 'nav.requests', to: '/profile/create#requests', icon: MailQuestion },
-  { key: 'nav.findJobs', to: '/opportunities', icon: Briefcase },
   { key: 'workspace.profile.edit', to: '/profile/create', icon: UserRound },
 ];
 
