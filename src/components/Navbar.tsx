@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase } from 'lucide-react';
+import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase, Target } from 'lucide-react';
 import { t, type CopyKey } from '@/copy';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -209,6 +209,10 @@ export default function Navbar() {
                     <LayoutDashboard size={15} className="mr-1" />
                     {t('nav.dashboard')}
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleNavigate('/matches')} className="font-body cursor-pointer text-ink/80">
+                    <Target size={15} className="mr-1" />
+                    {t('matches.nav')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-ink/80">
                     <Bookmark size={15} className="mr-1" />
                     {t('jobs.nav.mine')}
@@ -379,6 +383,7 @@ export default function Navbar() {
                 {isAuthenticated && (
                   <div className="mt-2">
                     {[
+                    { to: '/matches', text: t('matches.nav') },
                     { to: '/my-jobs', text: t('jobs.nav.mine') },
                     { to: '/profile/create#requests', text: t('nav.requests') },
                       { to: '/employer/jobs', text: t('jobs.nav.employer') },

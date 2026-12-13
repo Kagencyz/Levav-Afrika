@@ -16,6 +16,8 @@ import {
   jobDrafts,
 } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
+import { cardColumns, publiclyVisible } from '../lib/jobsQuery.js';
+import { findMatches } from '../lib/myMatches.js';
 import {
   EMPLOYER_SETTABLE_STATUSES,
   EMPLOYMENT_TYPES,
@@ -188,16 +190,6 @@ function commonColumns(input: JobFields) {
   };
 }
 
-/** Conditions every publicly visible listing satisfies. */
-function publiclyVisible(now: Date): SQL {
-  return and(
-    eq(jobs.status, 'open'),
-    gt(jobs.expiresAt, now),
-    // closes_at is the end of the closing day (JobForm sends 23:59:59 local), so it is compared as is.
-    or(isNull(jobs.closesAt), gt(jobs.closesAt, now)),
-  ) as SQL;
-}
-
 async function requireEmployer(userId: string) {
   const membership = await employerMembership(userId);
   if (!membership) {
@@ -222,30 +214,6 @@ async function requireOwnJob(jobId: string, organizationId: string) {
   return job;
 }
 
-const cardColumns = {
-  id: jobs.id,
-  title: jobs.title,
-  employerName: jobs.employerName,
-  source: jobs.source,
-  sourceName: jobs.sourceName,
-  category: jobs.category,
-  employmentType: jobs.employmentType,
-  workMode: jobs.workMode,
-  seniority: jobs.seniority,
-  province: jobs.province,
-  city: jobs.city,
-  country: jobs.country,
-  salaryMin: jobs.salaryMin,
-  salaryMax: jobs.salaryMax,
-  salaryCurrency: jobs.salaryCurrency,
-  salaryPeriod: jobs.salaryPeriod,
-  applyMethod: jobs.applyMethod,
-  skills: jobs.skills,
-  publishedAt: jobs.publishedAt,
-  closesAt: jobs.closesAt,
-  featuredUntil: jobs.featuredUntil,
-  employerVerified: sql<boolean>`coalesce(${organizations.verificationStatus} = 'verified', false)`,
-};
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -307,6 +275,9 @@ export const jobsRouter = router({
     payments: payeeConfig(),
     listingLifetimeDays: LISTING_LIFETIME_DAYS,
   })),
+
+  /** PDR-0031: open jobs that fit the signed-in member's own profile, each with its reasons. */
+  myMatches: authedProcedure.query(({ ctx }) => findMatches(ctx.user.userId)),
 
   search: publicProcedure.input(searchInput).query(async ({ input }) => {
     const now = new Date();

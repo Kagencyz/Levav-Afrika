@@ -9,6 +9,7 @@ import {
   Gauge,
   Loader2,
   MailQuestion,
+  Target,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -148,6 +149,7 @@ function NextSteps({ data }: { data: Summary }) {
 }
 
 const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
+  { key: 'matches.nav', to: '/matches', icon: Target },
   { key: 'jobs.nav.mine', to: '/my-jobs', icon: Bookmark },
   { key: 'nav.cvBuilder', to: '/cv', icon: FileText },
   { key: 'wri.entry', to: '/wri', icon: Gauge },
@@ -155,6 +157,50 @@ const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
   { key: 'nav.findJobs', to: '/opportunities', icon: Briefcase },
   { key: 'workspace.profile.edit', to: '/profile/create', icon: UserRound },
 ];
+
+/** PDR-0031: the top three matches. Hidden until there is a profile with something to match on. */
+function MatchesPanel() {
+  const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
+  const data = matches.data;
+  if (!data || data.state !== 'ok') return null;
+  return (
+    <section aria-labelledby="ws-matches" className="border-t border-ink pt-5">
+      <h2 id="ws-matches" className="label-mono text-ink-muted">{t('matches.dashboard.title')}</h2>
+      {data.total === 0 ? (
+        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{t('matches.dashboard.none')}</p>
+      ) : (
+        <>
+          <p className="mt-4 text-base text-ink-muted">
+            {data.total === 1 ? t('matches.count.one') : t('matches.count', { count: data.total })}
+          </p>
+          <ul className="mt-3 border-b border-rule">
+            {data.matches.slice(0, 3).map((match) => (
+              <li key={match.job.id} className="border-t border-rule">
+                <Link
+                  to={`/jobs/${match.job.id}`}
+                  className="flex min-h-14 items-center gap-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+                >
+                  <span className="flex-1">
+                    <span className="block font-medium text-ink">{match.job.title}</span>
+                    <span className="block text-sm text-ink-muted">{match.job.employerName}</span>
+                  </span>
+                  <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Link
+        to="/matches"
+        className="mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
+      >
+        {t('matches.dashboard.all')}
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
 
 function Tools() {
   return (
@@ -272,6 +318,8 @@ export default function Dashboard() {
             <ProfilePanel profile={data.talentProfile} />
             <NextSteps data={data} />
           </div>
+
+          <MatchesPanel />
 
           <Tools />
 

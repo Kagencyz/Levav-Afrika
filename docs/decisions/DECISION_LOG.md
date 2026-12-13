@@ -587,3 +587,24 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
    - **One source per slot:** a slot claims its source with one atomic UPDATE before spending, so overlapping slots pay once. The claim counts as "checked 18 hours ago", so a slot that is stopped is retried in about two hours. Levav's own limit or the AI switch gives the source its turn back. The automatic run uses tighter time limits (page 8 s, AI 32 s), so a step fits in 60 s.
    - **Publishing:** one open listing per post per advert, enforced on the server under a lock (`ALREADY_PUBLISHED`). A post published from the queue is recorded by its job id (`job_drafts.published_job_ids`), so editing its title before publishing still counts. Listings made outside the queue are matched by title. A queued draft becomes published when all of its posts are live. Skip records `published` if any post went live.
    - **Queue:** an admin's Skip always wins over a running slot. Rows abandoned by stopped slots are retired as failed. Waiting adverts are listed and can be skipped. Counts are exact. A run that stops on the limit or the AI switch shows that error rather than "Done".
+
+## PDR-0031 — Your matches: explainable, profile-based job matching
+
+**State:** APPROVED (owner, 13 Dec 2026: "Let's go", after the agreed order scout → Your matches → QuickWork → Levav 28) · **Requirements:** JOB-001, JOB-002 (partly), WRI-002, EMP-003 (applied to members), FEED-008, PDR-0016, invariants 3, 4, 7, 9 and 12
+
+**Context.** Real supply now arrives every morning (PDR-0030). Members need to see which open jobs fit them, and why, without a black box.
+
+**Decision.**
+1. **Inputs.** Only what the member entered and confirmed: their role (and its career family), skills, experience titles, level and province. On the job side: its role (or the role its title names), its category, skills, level, place and work mode. WRI, Evidence Confidence, social activity and protected characteristics are never inputs (WRI-002, FEED-008).
+2. **A match needs a real connection.** That means a shared role, a shared career field, past experience in the job's role, or at least one skill the job asks for. Place and level alone never make a match. They only order the list and add notes.
+3. **Reasons, not a score.** Every match lists "Why it fits" (role, field, experience, skills, level, place or remote) and "Worth knowing" (skills it asks for that are not on the profile, a level two or more steps away, a different place). The ranking weight is internal and never sent to the browser. There is no percentage or fit score anywhere.
+4. **Interpreting the job, never the member.** The job's role comes from its own role field, or else the longest role name or alias its title contains as whole words. A category with no clear career family maps to none rather than a guess. The member's role, skills and experience are used exactly as they entered them (PDR-0016).
+5. **Where.** A "Your matches" page at `/matches` (signed in), shown closest first, up to 30. There is a panel with the top three on the dashboard, and a link in the workspace tools. It has clear states for no profile, a profile with nothing to match on, and no matches.
+6. **Cost.** No AI and no paid service: matching runs in the server on each request over at most the 500 newest open listings.
+
+**Out of scope (later).**
+- Using verified evidence (QuickWork, Levav 28) to strengthen skill reasons (JOB-002 in full).
+- Synonym matching of skills.
+- Match alerts by email or WhatsApp.
+- Saved preferences such as work mode and pay.
+- Employer-side candidate matching.

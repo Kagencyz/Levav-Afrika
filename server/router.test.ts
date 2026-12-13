@@ -76,6 +76,7 @@ const ALLOWED_PROCEDURES = [
   'jobs.recordView',
   'jobs.requestFeatured',
   'jobs.requestHireCredits',
+  'jobs.myMatches',
   'jobs.search',
   'jobs.setApplicationStatus',
   'jobs.trackerList',
