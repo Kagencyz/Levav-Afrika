@@ -58,6 +58,7 @@ export const scoutRouter = router({
       active: jobSources.active,
       lastCheckedAt: jobSources.lastCheckedAt,
       lastFoundCount: jobSources.lastFoundCount,
+      lastError: jobSources.lastError,
     })
     .from(jobSources)
     .orderBy(asc(jobSources.name), asc(jobSources.createdAt))),
@@ -87,9 +88,17 @@ export const scoutRouter = router({
     const [source] = await db.select().from(jobSources).where(eq(jobSources.id, input.sourceId));
     if (!source) throw new TRPCError({ code: 'NOT_FOUND' });
     if (!source.active) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'SCOUT_SOURCE_PAUSED' });
-    const found = await scoutCall(() => discoverAdverts(source, ctx.user.userId));
+    let found: Awaited<ReturnType<typeof discoverAdverts>>;
+    try {
+      found = await discoverAdverts(source, ctx.user.userId);
+    } catch (error) {
+      if (error instanceof ScoutError && error.kind === 'input') {
+        await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: null, lastError: error.code.slice(0, 60) }).where(eq(jobSources.id, source.id));
+      }
+      return scoutCall(() => Promise.reject(error));
+    }
     const checkedAt = new Date();
-    await db.update(jobSources).set({ lastCheckedAt: checkedAt, lastFoundCount: found.adverts.length }).where(eq(jobSources.id, source.id));
+    await db.update(jobSources).set({ lastCheckedAt: checkedAt, lastFoundCount: found.adverts.length, lastError: null }).where(eq(jobSources.id, source.id));
     return { sourceId: source.id, sourceName: source.name, listingUrl: found.listingUrl, adverts: found.adverts, alreadyListedCount: found.alreadyListedCount, checkedAt };
   }),
 

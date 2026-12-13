@@ -54,10 +54,11 @@ async function discoverStep(result: SlotResult, robots: ReturnType<typeof robots
           .returning({ id: jobDrafts.id });
         result.queuedNew += inserted.length;
       }
-      await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: adverts.length }).where(eq(jobSources.id, source.id));
+      await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: adverts.length, lastError: null }).where(eq(jobSources.id, source.id));
     } catch (error) {
-      // A source that fails today is tried again tomorrow, not every slot.
-      await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: 0 }).where(eq(jobSources.id, source.id));
+      // A source that fails today is tried again tomorrow, not every slot, and the desk shows why.
+      const code = error instanceof ScoutError ? error.code : 'SCOUT_FETCH_NETWORK';
+      await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: null, lastError: code.slice(0, 60) }).where(eq(jobSources.id, source.id));
       if (error instanceof ScoutError && (error.kind === 'limit' || error.kind === 'unavailable')) {
         result.stoppedBy = error.code;
         return;

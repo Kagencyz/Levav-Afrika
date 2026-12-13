@@ -2783,6 +2783,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

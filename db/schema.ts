@@ -1103,6 +1103,8 @@ export const jobSources = pgTable(
     active: boolean('active').notNull().default(true),
     lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
     lastFoundCount: integer('last_found_count'),
+    /** Why the last check failed (a scout.error code), or null if it succeeded (PDR-0030). */
+    lastError: varchar('last_error', { length: 60 }),
     createdByUserId: uuid('created_by_user_id').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

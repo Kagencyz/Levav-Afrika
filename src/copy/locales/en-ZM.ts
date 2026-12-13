@@ -1211,6 +1211,8 @@ export const enZM = {
   "scout.queue.runNow": "Run the scout now",
   "scout.queue.ranRead": "Done: {count} new drafts are ready to check.",
   "scout.queue.ranDiscover": "Done: {count} new adverts found. Press again to read them.",
+  "scout.queue.ranNone": "Done: no new adverts on the sources checked.",
+  "scout.source.failed": "Could not read it on {time}. See why below.",
   "scout.queue.ranIdle": "Done: every source was already checked today.",
   "scout.queue.skip": "Skip",
   "scout.queue.failed": "Levav could not read this advert. Open it to check it yourself.",

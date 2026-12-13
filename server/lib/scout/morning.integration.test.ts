@@ -152,6 +152,17 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     expect(again).toMatchObject({ step: 'discover', queuedNew: 0 });
   });
 
+  it('a source that cannot be read records why, instead of looking like "0 new"', async () => {
+    await admin!.query(`update public.job_sources set active = false`);
+    await admin!.query(`insert into public.job_sources (name, kind, listing_url, listing_type, jobs_only) values ('Gone feed', 'board', $1, 'feed', true)`, [`${base}/missing-feed`]);
+    await admin!.query(`update public.job_drafts set status = 'skipped' where status in ('queued', 'pending')`);
+    const result = await runMorningSlot();
+    expect(result).toMatchObject({ step: 'discover', sourcesChecked: 1, queuedNew: 0 });
+    const { rows } = await admin!.query(`select last_error, last_found_count, last_checked_at from public.job_sources where name = 'Gone feed'`);
+    expect(rows[0]).toMatchObject({ last_error: 'SCOUT_FETCH_HTTP_ERROR', last_found_count: null });
+    expect(rows[0].last_checked_at).not.toBeNull();
+  });
+
   it('the database refuses usage rows without a member except for the scout', async () => {
     await expect(admin!.query(`insert into public.ai_usage (user_id, feature, outcome, model) values (null, 'cv_import', 'started', 'kimi-k3')`))
       .rejects.toThrow(/ai_usage_user_required/);

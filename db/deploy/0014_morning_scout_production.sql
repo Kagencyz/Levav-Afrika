@@ -5,7 +5,7 @@
 -- Rollback (as ONE transaction, after rolling the app back):
 --   DELETE FROM public.job_sources WHERE listing_type = 'feed';  -- only if nothing references them
 --   DROP TABLE public.job_drafts; DROP TYPE public.job_draft_status;
---   ALTER TABLE public.job_sources DROP COLUMN jobs_only, DROP COLUMN listing_type; DROP TYPE public.job_source_listing;
+--   ALTER TABLE public.job_sources DROP COLUMN last_error, DROP COLUMN jobs_only, DROP COLUMN listing_type; DROP TYPE public.job_source_listing;
 --   ALTER TABLE public.ai_usage DROP CONSTRAINT ai_usage_user_required;
 --   ALTER TABLE public.ai_usage ALTER COLUMN user_id SET NOT NULL;  -- only while no scout rows have a null user
 
@@ -45,6 +45,7 @@ ALTER TABLE "job_drafts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "ai_usage" ALTER COLUMN "user_id" DROP NOT NULL;
 ALTER TABLE "job_sources" ADD COLUMN "listing_type" "job_source_listing" DEFAULT 'page' NOT NULL;
 ALTER TABLE "job_sources" ADD COLUMN "jobs_only" boolean DEFAULT false NOT NULL;
+ALTER TABLE "job_sources" ADD COLUMN "last_error" varchar(60);
 ALTER TABLE "job_drafts" ADD CONSTRAINT "job_drafts_source_id_job_sources_id_fk" FOREIGN KEY ("source_id") REFERENCES "public"."job_sources"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "job_drafts" ADD CONSTRAINT "job_drafts_decided_by_user_id_users_id_fk" FOREIGN KEY ("decided_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
 CREATE UNIQUE INDEX "job_drafts_advert_url_unique" ON "job_drafts" USING btree ("advert_url");

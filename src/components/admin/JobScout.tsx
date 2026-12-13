@@ -196,8 +196,10 @@ function WaitingQueue() {
         <p role="status" className="mt-2 text-sm text-ink/65">
           {runNow.data.step === 'read'
             ? t('scout.queue.ranRead', { count: runNow.data.pending })
-            : runNow.data.step === 'discover'
+            : runNow.data.step === 'discover' && runNow.data.queuedNew > 0
               ? t('scout.queue.ranDiscover', { count: runNow.data.queuedNew })
+              : runNow.data.step === 'discover'
+                ? t('scout.queue.ranNone')
               : t('scout.queue.ranIdle')}
         </p>
       )}
@@ -376,11 +378,16 @@ export function JobScout() {
                     <p className="text-xs text-ink/65">
                       {!source.active
                         ? t('scout.source.paused')
-                        : source.lastCheckedAt
+                        : source.lastError && source.lastCheckedAt
+                          ? t('scout.source.failed', { time: formatDate(source.lastCheckedAt) })
+                          : source.lastCheckedAt
                           ? t('scout.source.checked', { time: formatDate(source.lastCheckedAt), count: source.lastFoundCount ?? 0 })
                           : t('scout.source.never')}
                     </p>
                   </div>
+                  {source.active && source.lastError && (
+                    <p className="mt-2 text-sm text-ink/65">{scoutError({ message: source.lastError })}</p>
+                  )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {source.active && (
                       <>
