@@ -8,9 +8,23 @@ export function pledgeRequiredFor(pathname: string): boolean {
   return !OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-/** Only a path on this site: never another site, never back to the pledge. */
+const FALLBACK = '/dashboard';
+const PROBE_ORIGIN = 'https://levav.invalid';
+
+/**
+ * Only a path on this site: never another site, never back to the pledge.
+ * Anything with whitespace, control characters or backslashes is refused
+ * (browsers strip tabs and newlines from URLs, so "/\t/evil" means "//evil"),
+ * and what remains must resolve to this origin.
+ */
 export function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/dashboard';
-  if (raw === '/pledge' || raw.startsWith('/pledge?') || raw.startsWith('/pledge#')) return '/dashboard';
-  return raw;
+  if (!raw || !raw.startsWith('/') || /[\s\\\u0000-\u001F\u007F]/.test(raw)) return FALLBACK;
+  let url: URL;
+  try {
+    url = new URL(raw, PROBE_ORIGIN);
+  } catch {
+    return FALLBACK;
+  }
+  if (url.origin !== PROBE_ORIGIN || url.pathname === '/pledge' || url.pathname.startsWith('/pledge/')) return FALLBACK;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

@@ -53,6 +53,10 @@ describe.runIf(enabled)('pledge against Postgres as levav_app', () => {
     await expect(caller(ada).sign({ version: PLEDGE_VERSION, name: '   ', accept: true })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(caller(ada).sign({ version: PLEDGE_VERSION, name: 'Ada Phiri', accept: false as never })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(caller(ada).sign({ version: '2020-01-01', name: 'Ada Phiri', accept: true })).rejects.toMatchObject({ code: 'CONFLICT', message: 'PLEDGE_CHANGED' });
+    // A signature needs real letters: no zero-width, control or format characters.
+    for (const name of ['\u200b\u200b', 'Ada\nPhiri', 'Ada\u0000Phiri', 'Ada Phiri\u0007', '12', '--']) {
+      await expect(caller(ada).sign({ version: PLEDGE_VERSION, name, accept: true })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    }
     expect((await caller(ada).status()).signed).toBe(false);
   });
 

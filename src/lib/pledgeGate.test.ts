@@ -19,5 +19,11 @@ describe('pledge gate', () => {
     expect(safeNext('//evil.example')).toBe('/dashboard');
     expect(safeNext('/\\evil.example')).toBe('/dashboard');
     expect(safeNext('/pledge?next=/x')).toBe('/dashboard');
+    for (const sneaky of ['/\t/evil.example', '/\n/evil.example', '/\r\\evil.example', '/ /evil.example', '/%09/evil.example', '/\u0000/x']) {
+      const next = safeNext(sneaky);
+      expect(new URL(next, 'https://levavtalent.com/pledge').origin).toBe('https://levavtalent.com');
+    }
+    expect(safeNext('/\t/evil.example')).toBe('/dashboard');
+    expect(safeNext('/./pledge')).toBe('/dashboard');
   });
 });

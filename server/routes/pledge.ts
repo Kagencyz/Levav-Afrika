@@ -7,9 +7,18 @@ import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { pledgeSignatures } from '../../db/schema.js';
 import { authedProcedure, router } from '../trpc.js';
+import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 
-/** Bump when the wording in COPY_DICTIONARY §30 changes: members are asked to sign again. */
-export const PLEDGE_VERSION = '2026-12-13';
+export { PLEDGE_VERSION };
+
+/** Letters only count: zero-width, control and format characters never make a signature. */
+const signedName = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .refine((name) => !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name), { message: 'PLEDGE_NAME_INVALID' })
+  .refine((name) => (name.match(/\p{L}/gu) ?? []).length >= 2, { message: 'PLEDGE_NAME_INVALID' });
 
 export const pledgeRouter = router({
   /** Whether the caller has signed the current version, and when. */
@@ -32,7 +41,7 @@ export const pledgeRouter = router({
   sign: authedProcedure
     .input(z.object({
       version: z.string().max(20),
-      name: z.string().trim().min(2).max(120),
+      name: signedName,
       accept: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {

@@ -5,8 +5,9 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
-import { PageShell, errorMessage, formatDate, primaryButton } from '@/components/jobs/jobUi';
+import { PageShell, formatDate, primaryButton } from '@/components/jobs/jobUi';
 import { safeNext } from '@/lib/pledgeGate';
+import { PLEDGE_VERSION } from '@api/lib/pledgeVersion';
 
 const ITEMS = [1, 2, 3, 4, 5] as const;
 
@@ -37,9 +38,6 @@ export default function Pledge() {
       utils.pledge.status.setData(undefined, data);
       navigate(next, { replace: true });
     },
-    onError: (error) => {
-      if (error.message === 'PLEDGE_CHANGED') void utils.pledge.status.invalidate();
-    },
   });
   const [name, setName] = useState('');
   const [accepted, setAccepted] = useState(false);
@@ -56,13 +54,21 @@ export default function Pledge() {
     // A failed submit takes focus to the first field to fix, so its error is read out.
     if (name.trim().length < 2) return nameRef.current?.focus();
     if (!accepted) return acceptRef.current?.focus();
-    if (!status.data || sign.isPending) return;
-    sign.mutate({ version: status.data.version, name: name.trim(), accept: true });
+    if (sign.isPending) return;
+    // The version this page's wording belongs to, never the server's: an old tab cannot sign a newer pledge.
+    sign.mutate({ version: PLEDGE_VERSION, name: name.trim(), accept: true });
   }
 
-  const signError = sign.error
-    ? sign.error.message === 'PLEDGE_CHANGED' ? t('pledge.error.PLEDGE_CHANGED') : errorMessage(sign.error)
-    : null;
+  // Only approved copy reaches the member, never a server's raw message.
+  const signError = !sign.error
+    ? null
+    : sign.error.message === 'PLEDGE_CHANGED'
+      ? t('pledge.error.PLEDGE_CHANGED')
+      : /PLEDGE_NAME_INVALID|too_small|too_big/.test(sign.error.message)
+        ? t('pledge.error.name')
+        : t('global.error.generic.title');
+  // A tab built with older wording than the server's is told to reload before it can sign.
+  const outdated = Boolean(status.data && status.data.version !== PLEDGE_VERSION && !status.data.signed);
 
   return (
     <PageShell narrow>
@@ -77,7 +83,14 @@ export default function Pledge() {
             {t('pledge.loading')}
           </p>
         ) : status.isError ? (
-          <p role="alert" className="text-sm text-red-800">{errorMessage(status.error)}</p>
+          <p role="alert" className="text-sm text-red-800">{t('global.error.generic.title')}</p>
+        ) : outdated ? (
+          <div>
+            <p role="alert" className="text-base text-ink">{t('pledge.error.PLEDGE_CHANGED')}</p>
+            <button type="button" className={`${primaryButton} mt-5`} onClick={() => window.location.reload()}>
+              {t('pledge.reload')}
+            </button>
+          </div>
         ) : status.data.signed ? (
           <div>
             <p role="status" className="text-base text-ink">

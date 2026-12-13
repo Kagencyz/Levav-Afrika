@@ -1735,5 +1735,6 @@ Every member signs once, before they reach their workspace. The wording is the o
 | `pledge.loading` | Loading the pledge… |
 | `pledge.error.name` | Type your full name to sign. |
 | `pledge.error.accept` | Tick the box to make the pledge. |
-| `pledge.error.PLEDGE_CHANGED` | The pledge has just been updated. Read the new wording and sign again. |
+| `pledge.error.PLEDGE_CHANGED` | The pledge has just been updated. Reload this page to read the new wording, then sign. |
+| `pledge.reload` | Reload the page |
 | `pledge.nav` | The Levav Pledge |
