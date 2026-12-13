@@ -90,12 +90,19 @@ export default function Pledge() {
   const [accepted, setAccepted] = useState(false);
   const [tried, setTried] = useState(false);
   const stepHeading = useRef<HTMLHeadingElement>(null);
+  const beginRef = useRef<HTMLButtonElement>(null);
+  const visited = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const acceptRef = useRef<HTMLInputElement>(null);
 
   // Each new step starts at the top and its heading takes focus, so it is read out.
   useEffect(() => {
-    if (step === 0) return;
+    if (step === 0) {
+      // Coming back to the preamble lands on "Begin the pledge"; the first visit leaves focus alone.
+      if (visited.current) beginRef.current?.focus();
+      return;
+    }
+    visited.current = true;
     window.scrollTo({ top: 0 });
     stepHeading.current?.focus();
   }, [step]);
@@ -178,7 +185,7 @@ export default function Pledge() {
           <p className="text-lg font-semibold text-ink">{t('pledge.preamble')}</p>
           <p className="mt-2 text-base leading-relaxed text-ink/80">{t('pledge.preamble.how', { count: TOTAL })}</p>
           <p className="mt-4 text-base font-medium text-ink">{t('pledge.lead')}</p>
-          <button type="button" className={`${primaryButton} mt-6`} onClick={() => setStep(1)}>{t('pledge.begin')}</button>
+          <button ref={beginRef} type="button" className={`${primaryButton} mt-6`} onClick={() => setStep(1)}>{t('pledge.begin')}</button>
         </div>
       </>
     );
