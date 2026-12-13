@@ -1,7 +1,7 @@
 // PDR-0032: the Levav Pledge. Signed once, by typing your own name, before
 // using the workspace. The wording comes from COPY_DICTIONARY §30.
 import { useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
@@ -9,7 +9,7 @@ import { PageShell, formatDate, primaryButton } from '@/components/jobs/jobUi';
 import { safeNext } from '@/lib/pledgeGate';
 import { PLEDGE_VERSION } from '@api/lib/pledgeVersion';
 
-const ITEMS = [1, 2, 3, 4, 5] as const;
+const ITEMS = [1, 2, 3, 4, 5, 6] as const;
 
 function PledgeText() {
   return (
@@ -64,6 +64,8 @@ export default function Pledge() {
     ? null
     : sign.error.message === 'PLEDGE_CHANGED'
       ? t('pledge.error.PLEDGE_CHANGED')
+      : sign.error.message === 'PLEDGE_TALENT_ONLY'
+        ? t('pledge.error.PLEDGE_TALENT_ONLY')
       : /PLEDGE_NAME_INVALID|too_small|too_big/.test(sign.error.message)
         ? t('pledge.error.name')
         : t('global.error.generic.title');
@@ -72,7 +74,8 @@ export default function Pledge() {
 
   return (
     <PageShell narrow>
-      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('pledge.title')}</h1>
+      <p className="label-mono text-copper-deep">{t('pledge.kicker')}</p>
+      <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('pledge.title')}</h1>
       <p className="mt-3 max-w-xl text-lg text-ink/80">{t('pledge.intro')}</p>
       <PledgeText />
 
@@ -84,6 +87,11 @@ export default function Pledge() {
           </p>
         ) : status.isError ? (
           <p role="alert" className="text-sm text-red-800">{t('global.error.generic.title')}</p>
+        ) : !status.data.required && !status.data.signed ? (
+          <div>
+            <p className="text-base text-ink">{t('pledge.talentOnly')}</p>
+            <Link to="/profile/create" className={`${primaryButton} mt-5`}>{t('pledge.talentOnly.action')}</Link>
+          </div>
         ) : outdated ? (
           <div>
             <p role="alert" className="text-base text-ink">{t('pledge.error.PLEDGE_CHANGED')}</p>

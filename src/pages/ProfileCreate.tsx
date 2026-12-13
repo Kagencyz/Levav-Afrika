@@ -203,7 +203,13 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
     }));
     setAppliedNonce(suggestion.nonce);
   }, [suggestion, appliedNonce, profile]);
-  const save = trpc.talent.saveOwnProfile.useMutation({ onSuccess: () => utils.talent.getOwnProfile.invalidate() });
+  const save = trpc.talent.saveOwnProfile.useMutation({
+    onSuccess: () => {
+      void utils.talent.getOwnProfile.invalidate();
+      // A new talent profile makes the pledge due (PDR-0032).
+      void utils.pledge.status.invalidate();
+    },
+  });
   const set = <K extends keyof Basics>(key: K, value: Basics[K]) => {
     if (save.isSuccess) save.reset();
     setForm((f) => ({ ...f, [key]: value }));

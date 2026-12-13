@@ -1707,22 +1707,25 @@ The member's matches page and its dashboard panel. Each match says why it fits a
 
 ## 30. The Levav Pledge (PDR-0032)
 
-Every member signs once, before they reach their workspace. The wording is the owner's (approved 13 Dec 2026). Changing it means a new `PLEDGE_VERSION`, and members sign again.
+A mindset pledge for talent: everyone with a talent profile signs it once, before using their workspace. Employers and QuickWork clients do not sign. The wording is the owner's (13 Dec 2026). Changing it means a new `PLEDGE_VERSION`, and talent sign again.
 
 | Key | Value |
 |---|---|
 | `pledge.title` | The Levav Pledge |
-| `pledge.intro` | Levav opens doors to work. It also asks something of each of us: to grow. |
+| `pledge.kicker` | Grow Zambia |
+| `pledge.intro` | This is a mindset pledge. A great future for Zambia starts with the people who do its work, and with the way we think. Levav opens doors to work. It also asks each of us to grow. |
 | `pledge.item1.title` | I think hard. |
 | `pledge.item1.body` | I ask why, find the real problem, and check my facts before I act. |
 | `pledge.item2.title` | I am a solution. |
 | `pledge.item2.body` | When I see a problem, I bring an answer, not only a complaint. |
 | `pledge.item3.title` | I work hard. |
 | `pledge.item3.body` | I keep my word on time, quality and honesty, and I finish what I start. |
-| `pledge.item4.title` | I build Zambia and Africa |
-| `pledge.item4.body` | through the work I do and the way I do it. |
-| `pledge.item5.title` | I keep learning. |
-| `pledge.item5.body` | Every task, whether it goes well or badly, is a chance to grow. |
+| `pledge.item4.title` | I make my workplace intentional. |
+| `pledge.item4.body` | I bring my best thinking to the people I work with, not only my hours. |
+| `pledge.item5.title` | I build Zambia and Africa |
+| `pledge.item5.body` | through the work I do and the way I do it. |
+| `pledge.item6.title` | I keep learning. |
+| `pledge.item6.body` | Every task, whether it goes well or badly, is a chance to grow. |
 | `pledge.before` | Before you start on Levav, read and sign the pledge. |
 | `pledge.name.label` | Your full name |
 | `pledge.name.help` | Type your name to sign. |
@@ -1738,3 +1741,6 @@ Every member signs once, before they reach their workspace. The wording is the o
 | `pledge.error.PLEDGE_CHANGED` | The pledge has just been updated. Reload this page to read the new wording, then sign. |
 | `pledge.reload` | Reload the page |
 | `pledge.nav` | The Levav Pledge |
+| `pledge.talentOnly` | The pledge is for talent on Levav. When you create your talent profile, you will be asked to sign it. |
+| `pledge.talentOnly.action` | Create your talent profile |
+| `pledge.error.PLEDGE_TALENT_ONLY` | The pledge is for talent. Create your talent profile first. |

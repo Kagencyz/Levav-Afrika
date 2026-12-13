@@ -34,9 +34,13 @@ const caller = (who: Person | null) => pledgeRouter.createCaller({ user: who, se
 describe.runIf(enabled)('pledge against Postgres as levav_app', () => {
   let ada: Person;
   let ben: Person;
+  let employer: Person;
   beforeAll(async () => {
     ada = await person('ada');
     ben = await person('ben');
+    employer = await person('employer');
+    // Ada and Ben are talent; the employer has no talent profile.
+    for (const who of [ada, ben]) await admin!.query(`insert into public.talents (user_id, name) values ($1, 'Talent')`, [who.userId]);
   });
   afterAll(async () => {
     await admin?.end();
@@ -46,6 +50,14 @@ describe.runIf(enabled)('pledge against Postgres as levav_app', () => {
   it('requires a signed-in member', async () => {
     await expect(caller(null).status()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(caller(null).sign({ version: PLEDGE_VERSION, name: 'Ada Phiri', accept: true })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('asks only talent to sign: employers and clients are never asked and cannot sign', async () => {
+    expect(await caller(employer).status()).toMatchObject({ required: false, signed: false });
+    expect(await caller(ada).status()).toMatchObject({ required: true, signed: false });
+    await expect(caller(employer).sign({ version: PLEDGE_VERSION, name: 'Busy Employer', accept: true })).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'PLEDGE_TALENT_ONLY' });
+    const { rows } = await admin!.query(`select count(*)::int as n from public.pledge_signatures where user_id = $1`, [employer.userId]);
+    expect(rows[0].n).toBe(0);
   });
 
   it('starts unsigned, and refuses a blank name, no tick, or an old version', async () => {

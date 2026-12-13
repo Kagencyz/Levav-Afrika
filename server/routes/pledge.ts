@@ -1,11 +1,12 @@
-// PDR-0032: the Levav Pledge. Every member signs the current version once,
+// PDR-0032: the Levav Pledge, a mindset pledge for talent. Every member with a
+// talent profile signs the current version once,
 // typing their own name. Signatures are kept for good, one per version.
 // It is a commitment to a standard, not a contract, and never an input to WRI.
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
-import { pledgeSignatures } from '../../db/schema.js';
+import { pledgeSignatures, talents } from '../../db/schema.js';
 import { authedProcedure, router } from '../trpc.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 
@@ -20,9 +21,16 @@ const signedName = z
   .refine((name) => !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name), { message: 'PLEDGE_NAME_INVALID' })
   .refine((name) => (name.match(/\p{L}/gu) ?? []).length >= 2, { message: 'PLEDGE_NAME_INVALID' });
 
+/** The pledge is for talent: anyone with a talent profile (PDR-0032 §1). */
+async function isTalent(userId: string): Promise<boolean> {
+  const [row] = await db.select({ id: talents.id }).from(talents).where(eq(talents.userId, userId)).limit(1);
+  return Boolean(row);
+}
+
 export const pledgeRouter = router({
   /** Whether the caller has signed the current version, and when. */
   status: authedProcedure.query(async ({ ctx }) => {
+    const talent = await isTalent(ctx.user.userId);
     const [current] = await db
       .select({ signedAt: pledgeSignatures.signedAt, signedName: pledgeSignatures.signedName })
       .from(pledgeSignatures)
@@ -31,6 +39,8 @@ export const pledgeRouter = router({
       .limit(1);
     return {
       version: PLEDGE_VERSION,
+      /** Only talent are asked to sign; employers and QuickWork clients are not. */
+      required: talent,
       signed: Boolean(current),
       signedAt: current?.signedAt ?? null,
       signedName: current?.signedName ?? null,
@@ -47,6 +57,7 @@ export const pledgeRouter = router({
     .mutation(async ({ ctx, input }) => {
       // The member signs the words they were shown: an old page cannot sign a newer pledge.
       if (input.version !== PLEDGE_VERSION) throw new TRPCError({ code: 'CONFLICT', message: 'PLEDGE_CHANGED' });
+      if (!(await isTalent(ctx.user.userId))) throw new TRPCError({ code: 'FORBIDDEN', message: 'PLEDGE_TALENT_ONLY' });
       await db
         .insert(pledgeSignatures)
         .values({ userId: ctx.user.userId, version: PLEDGE_VERSION, signedName: input.name })
@@ -56,6 +67,6 @@ export const pledgeRouter = router({
         .from(pledgeSignatures)
         .where(and(eq(pledgeSignatures.userId, ctx.user.userId), eq(pledgeSignatures.version, PLEDGE_VERSION)))
         .limit(1);
-      return { version: PLEDGE_VERSION, signed: true, signedAt: row!.signedAt, signedName: row!.signedName };
+      return { version: PLEDGE_VERSION, required: true, signed: true, signedAt: row!.signedAt, signedName: row!.signedName };
     }),
 });

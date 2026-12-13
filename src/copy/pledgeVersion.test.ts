@@ -8,7 +8,7 @@ import { locales } from './index';
 
 function pledgeWordingDigest(): string {
   const strings = locales['en-ZM'] as Record<string, string>;
-  const keys = ['pledge.title', 'pledge.intro', ...[1, 2, 3, 4, 5].flatMap((n) => [`pledge.item${n}.title`, `pledge.item${n}.body`])];
+  const keys = ['pledge.title', 'pledge.kicker', 'pledge.intro', ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`pledge.item${n}.title`, `pledge.item${n}.body`])];
   return createHash('sha256').update(keys.map((key) => strings[key] ?? '').join('\n')).digest('hex');
 }
 
