@@ -284,7 +284,7 @@ Day 15 opportunity expansion gates on evidence, never on the calendar. Provision
 
 **The load-bearing decision.** QuickWork is designed against a **payment provider adapter**, not against a provider. Adding, swapping or running multiple providers — by country, payment method, commercial terms or capability — must never require redesigning QuickWork. Zambia is the starting market and must not become an architectural limitation.
 
-**Providers to evaluate for Zambia:** Flutterwave, TechPay, and one further credible local gateway. Selection weighs the whole operating relationship, not API convenience: mobile money, cards, ZMW support, settlement periods, fees, payout, refunds, payment-protection capability, reliability, reconciliation, dispute handling, integration and support quality, regulatory standing, and ability to expand across African markets.
+**Providers to evaluate for Zambia:** Flutterwave, TechPay, and one further credible local gateway. *(Superseded 13 Dec 2026 by PDR-0034: Lenco is the provider.)* Selection weighs the whole operating relationship, not API convenience: mobile money, cards, ZMW support, settlement periods, fees, payout, refunds, payment-protection capability, reliability, reconciliation, dispute handling, integration and support quality, regulatory standing, and ability to expand across African markets.
 
 **Assignment lifecycle** — product states, independent of how any provider moves money:
 
@@ -422,7 +422,7 @@ The owner chose *"Start without AI, add next"* and *"Free basic, paid extras"*.
    - a CV generated from their Levav profile, in two templates, saved as PDF by the browser;
    - a cover-letter draft built from their profile and a job, which they edit;
    - a checklist of gaps.
-2. **Paid extras arrive with the payment gateway (Techpay):** tailored copies per job, saved versions, more templates, AI assistance. They are not shown as locked features before they can be bought.
+2. **Paid extras arrive with the payment gateway (Lenco, per PDR-0034; Techpay at the time):** tailored copies per job, saved versions, more templates, AI assistance. They are not shown as locked features before they can be bought.
 3. **No score.** CV quality is a checklist, never a number, so it cannot be confused with WRI.
 4. **Drafts state only what the person declared.** AI, when added, must follow AI-004 and AI-007: every change is shown and accepted by the person.
 ## PDR-0023 — WRI launch shape: Levav 28 first, bands, member-only, reviews capped
@@ -630,3 +630,127 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
    - It is a commitment to a standard, not a contract or the Terms.
    - It is never an input to WRI, matching or ranking. Readiness comes from evidence, not promises.
    - The gate is a product step, not access control. Protected data stays enforced on the server, as before.
+
+## PDR-0033: QuickWork, capable and available, not idle
+
+**State:** APPROVED in principle by the owner, 13 Dec 2026. Payments stay gated on PDR-0008 and the Lenco answers below.
+**Requirements:** QW-001…QW-010, PROF-001, SEC-004, WRI-001…003, invariants 1, 5, 7, 8, 9 and 11
+**Builds on:** PDR-0008 (provider-agnostic payments), PDR-0021 (vetted talent, verified employers), PDR-0023 (WRI shape), PDR-0032 (the pledge)
+
+**The owner's direction (13 Dec 2026):**
+- Only verified talent take part. Talent list their open time, for example "3 hours", "4 hours" or "1–2 weeks".
+- Startups, shops and larger businesses book them.
+- The culture is working, not sitting idle: people looking for a formal job do what they can to make an impact.
+- Clients who book through Levav can see talent before hiring: their comments and the kind of work they have done.
+- Talent with no reviews yet still appear if they are verified and have posted their free time.
+- The client's review records when the talent started, whether they made excuses, and whether the work was complete, with uploaded proof. That review counts.
+- Real Work counts for up to 20% of WRI. Levav 28 is the rest.
+
+**Decision.**
+
+1. **Who takes part.**
+   - **Talent:** only verified (vetted) talent who have signed the pledge can post availability or be booked.
+   - **Clients:** anyone signed in with a verified phone number can book: an individual, a shop, a startup or a large company. Businesses can also verify their PACRA registration, which shows as a badge.
+   - **Dashboards:** QuickWork clients need no employer subscription. The employer dashboard stays a paid plan.
+
+2. **Availability, posted by talent (QW-001).**
+   - What they do (role and skills), their open time windows (dates and times, or "hours this week"), and their rate in kwacha (per hour or per job).
+   - Where they can work: an area of a town, remote, or both.
+   - The smallest and largest jobs they will take.
+   - They can pause it without losing their history.
+
+3. **Tasks, posted by clients (QW-002).** Guided by category. Every task states:
+   - what needs doing;
+   - when and where;
+   - the budget;
+   - what counts as done.
+
+   The AI scoper comes later, and it never invents a price.
+
+4. **What clients see before booking.**
+   - **Talent cards:** photo (initials if it does not load), name, the verified tick for vetted talent only, role, skills, availability, rate and Work Record.
+   - **Reviews:** with client type, job type and date.
+   - **New talent:** a talent with no reviews shows "Verified · new on QuickWork". There is never a made-up score.
+   - **Not shown:** no earnings totals and no live "online" dot.
+   - **Who sees what:**
+     - Visitors who are not signed in see nothing (PDR-0021).
+     - Verified employers on a paid plan also see the WRI band, always with confidence and coverage (PDR-0023).
+   - The server enforces every one of these rules (SEC-004).
+
+5. **The booking and its record (QW-003).**
+   - The task card is the agreement: scope, time, place, price, what counts as done, and cancellation terms. Both sides accept it.
+   - Every state change is dated and recorded in the audit log, in the PDR-0008 lifecycle.
+   - **Check-in:** the talent checks in at the start time, and the client confirms. This is a fact, not tracking (QW-005).
+
+6. **The client's closing review (QW-006, QW-007).** A client can review only a job they booked and paid for through Levav, and only after payment is released. The form adapts to the type of work and asks about what the client observed:
+   - **Start:** on time, a little late, late, or did not come. This is checked against the check-in.
+   - **Communication:** they kept me informed, raised problems early and did not make excuses.
+   - **Completion:** fully, mostly, partly or not done, measured against what counts as done.
+   - **Quality** and **initiative**, each on a 1–5 scale where every point is described.
+   - **Would you book them again?**
+   - A short comment.
+   - **Proof:** the client and the talent can each upload proof of completed work, such as photos, documents or links. Proof is private by default: only the talent, that client and Levav's reviewers can see it, because a restaurant's books are not for strangers. It is shown to others only if both agree.
+
+   Talent also review the client. Neither review is shown until both are submitted or 14 days have passed.
+
+7. **Every finished job counts, and effort is rewarded.**
+   - **The Work Record:** a paid job, even one hour long, adds a verified line to the talent's Work Record (type, date, hours, client type), whether or not the client writes a review. A missing review is the client's loss, not the talent's.
+   - **What WRI reads:** the evidence of behaviour from paid work: being on time, finishing, communicating, showing initiative, being booked again, and taking on work outside one's field (adaptability). This feeds the readiness dimensions, mindset included. Being active alone is never scored: behaviour is evidence, presence is not (PDR-0023 §4).
+   - **The overqualified:** someone with a master's who keeps a restaurant's books for a day is showing initiative and adaptability. They are never marked down.
+
+8. **Real Work in WRI (amends PDR-0023 §1).**
+   - **The cap:** QuickWork reviews and verified-employer reviews together add up to 20% of a dimension's weight. Levav 28 is the primary source. This replaces the 10% recommendation cap for verified work only. Unverified colleague recommendations stay inside the existing cap.
+   - **When it starts counting:** after 3 reviewed QuickWorks from at least 2 different clients.
+   - **No penalty for no QuickWork:** someone without QuickWork is not marked down. Their WRI comes from Levav 28 alone.
+   - **Guards against gaming:**
+     - Each client counts once towards the cap.
+     - Reciprocal or suspicious reviews go to the manual review queue (§27).
+     - One outlier cannot sink a person.
+     - Older evidence counts for less over time.
+   - **Confidence:** verified real work (E3) is what lets confidence reach High.
+   - **Explainability:** every change can be explained, for example "3 clients rated you on time" (invariant 11).
+
+9. **Payments (PDR-0008, QW-008).**
+   - Payments go through the payment adapter, with Lenco as the provider (PDR-0034).
+   - **The target flow:**
+     1. The client pays when booking.
+     2. The client confirms the work is done. If the client does nothing, payment releases after 3 days.
+     3. Levav pays out to the talent's mobile money, taking its service fee at that moment.
+     4. Levav never offers a wallet or a stored balance.
+   - **Before this can launch:** Lenco and a lawyer must confirm in writing that a marketplace may hold a client's payment briefly in Levav's Lenco account (National Payment Systems Act).
+   - **The fallback if not:** the client pays a small booking fee through Lenco, then pays the talent directly by mobile money when the work is done. Both confirm the payment, and then reviews open.
+   - **Still to decide:** the fee level, refunds, partial completion, no-shows, cancellations and disputes. They are decided before QuickWork launches commercially.
+
+10. **Culture and copy.**
+    - QuickWork is presented as working and making an impact while you look for a formal role: "Capable and available. Not idle."
+    - Paid work is never called volunteering, and Levav Impact stays separate (IMPACT-002).
+    - All copy comes from the dictionary.
+
+**Build order:**
+1. Availability, tasks, talent cards and visibility rules.
+2. Booking, the agreement and check-in.
+3. Payments, once Lenco is confirmed.
+4. Closing reviews and proof.
+5. The Work Record, and Real Work evidence into WRI.
+
+## PDR-0034: Lenco is Levav's payment provider everywhere
+
+**State:** APPROVED by the owner, 13 Dec 2026: "let's replace Techpay everywhere. We haven't signed up with Techpay, but we are signed up with Lenco."
+**Amends:** PDR-0008 (provider selection), PDR-0033 §9
+
+**Decision.**
+1. **Lenco is the first and only provider** behind the PDR-0008 payment adapter. Its operator, BroadPay Zambia Limited, is licensed by the Bank of Zambia as a Payment System Business.
+2. **Scope:** every paid feature uses Lenco: Featured jobs, hire credit, paid CV extras, subscriptions and QuickWork.
+3. **What Lenco is used for:**
+   - mobile-money and card collections;
+   - payouts to MTN, Airtel and Zamtel numbers;
+   - webhooks to confirm each payment.
+4. **How Lenco is connected:**
+   - The adapter stays provider-agnostic, so swapping or adding a provider later needs no redesign.
+   - Webhooks are verified before Levav trusts any payment status.
+   - Every payment is idempotent and reconciled.
+5. **Before anything goes live:**
+   - a Lenco API key in Vercel, sandbox first, set by the owner and never shared in chat;
+   - Lenco's fee schedule;
+   - written answers from Lenco and a lawyer on whether a marketplace may briefly hold a client's payment (PDR-0033 §9).
+6. **Techpay was never integrated in code.** It appears only in planning documents, which now point here.
