@@ -1791,3 +1791,119 @@ A mindset pledge for talent: everyone with a talent profile signs it once, befor
 | `pledge.reload` | Reload the page |
 | `pledge.nav` | The Levav Pledge |
 | `jobs.error.PLEDGE_REQUIRED` | Make the Levav Pledge before you set up your profile. |
+
+## 31. QuickWork, step 1 (PDR-0033)
+
+QuickWork pages: talent cards, availability and tasks. "Capable and available. Not idle." Paid work, never volunteering (IMPACT-002). Talent cards never show earnings or an "online" dot.
+
+| Key | Value |
+|---|---|
+| `nav.quickwork` | QuickWork |
+| `quickwork.title` | QuickWork |
+| `quickwork.tagline` | Capable and available. Not idle. |
+| `quickwork.intro` | Verified Levav talent list the hours they are free. Businesses of any size book them for a few hours, a day or a short project. Every finished job becomes part of a talent's work record. |
+| `quickwork.tab.talent` | Find talent |
+| `quickwork.tab.post` | Post a task |
+| `quickwork.tab.mine` | My availability |
+| `quickwork.tab.tasks` | Open tasks |
+| `quickwork.filter.category` | Type of work |
+| `quickwork.filter.province` | Province |
+| `quickwork.filter.any` | Any |
+| `quickwork.filter.remote` | Remote only |
+| `quickwork.loading` | Loading… |
+| `quickwork.count` | {count} talent available |
+| `quickwork.count.one` | 1 talent available |
+| `quickwork.empty.talent` | No talent match these filters yet. Try another type of work or province. |
+| `quickwork.more` | Show more |
+| `quickwork.card.verified` | Verified |
+| `quickwork.card.new` | New on QuickWork |
+| `quickwork.card.free` | Free |
+| `quickwork.card.onSite` | On site |
+| `quickwork.card.remote` | Remote |
+| `quickwork.card.from` | From {date} |
+| `quickwork.card.until` | Until {date} |
+| `quickwork.card.hours` | {min}–{max} hours a job |
+| `quickwork.rate.hour` | K{amount} an hour |
+| `quickwork.rate.day` | K{amount} a day |
+| `quickwork.rate.job` | K{amount} a job |
+| `quickwork.day.mon` | Mon |
+| `quickwork.day.tue` | Tue |
+| `quickwork.day.wed` | Wed |
+| `quickwork.day.thu` | Thu |
+| `quickwork.day.fri` | Fri |
+| `quickwork.day.sat` | Sat |
+| `quickwork.day.sun` | Sun |
+| `quickwork.listing.heading` | Your availability |
+| `quickwork.listing.body` | Tell businesses what you do, when you are free and your rate. You can pause it at any time. |
+| `quickwork.listing.offer` | What you offer |
+| `quickwork.listing.offer.help` | One line, for example "Bookkeeping for small businesses". |
+| `quickwork.listing.category` | Type of work |
+| `quickwork.listing.skills` | Skills |
+| `quickwork.listing.skills.help` | Separate skills with commas. |
+| `quickwork.listing.windows` | When you are free |
+| `quickwork.listing.windows.help` | Add the days and times you can work each week. |
+| `quickwork.listing.addWindow` | Add a time |
+| `quickwork.listing.removeWindow` | Remove |
+| `quickwork.listing.day` | Day |
+| `quickwork.listing.from` | From |
+| `quickwork.listing.to` | To |
+| `quickwork.listing.availableFrom` | Available from (optional) |
+| `quickwork.listing.availableUntil` | Available until (optional) |
+| `quickwork.listing.rate` | Your rate (kwacha) |
+| `quickwork.listing.rateUnit` | Per |
+| `quickwork.unit.hour` | Hour |
+| `quickwork.unit.day` | Day |
+| `quickwork.unit.job` | Job |
+| `quickwork.listing.minHours` | Fewest hours a job (optional) |
+| `quickwork.listing.maxHours` | Most hours a job (optional) |
+| `quickwork.listing.where` | Where you can work |
+| `quickwork.listing.onSite` | On site |
+| `quickwork.listing.remote` | Remote |
+| `quickwork.listing.province` | Province |
+| `quickwork.listing.town` | Area or town (optional) |
+| `quickwork.listing.save` | Save my availability |
+| `quickwork.listing.saving` | Saving… |
+| `quickwork.listing.saved` | Saved. Businesses can now see your card. |
+| `quickwork.listing.active` | Your card is visible to businesses. |
+| `quickwork.listing.paused` | Your card is paused. Businesses cannot see it. |
+| `quickwork.listing.pause` | Pause my card |
+| `quickwork.listing.resume` | Show my card again |
+| `quickwork.standing.QW_NEEDS_PROFILE` | QuickWork is for verified Levav talent. Set up your talent profile first. |
+| `quickwork.standing.QW_NEEDS_PROFILE.action` | Set up my profile |
+| `quickwork.standing.QW_NEEDS_VETTING` | Your profile is not verified yet. Once Levav has verified it, you can list your time here. |
+| `quickwork.standing.QW_NEEDS_VETTING.action` | View my profile |
+| `quickwork.standing.PLEDGE_REQUIRED` | Make the Levav Pledge to take part in QuickWork. |
+| `quickwork.standing.PLEDGE_REQUIRED.action` | Make the pledge |
+| `quickwork.task.heading` | Post a task |
+| `quickwork.task.body` | Describe the work, when and where it happens, your budget and what counts as done. Verified talent will see it. |
+| `quickwork.task.title` | Task title |
+| `quickwork.task.title.help` | For example "Balance our restaurant's books for November". |
+| `quickwork.task.details` | What needs doing |
+| `quickwork.task.doneMeans` | What counts as done |
+| `quickwork.task.doneMeans.help` | For example "A balanced ledger and a one-page summary". |
+| `quickwork.task.category` | Type of work |
+| `quickwork.task.where` | Where |
+| `quickwork.task.remote` | It can be done remotely |
+| `quickwork.task.province` | Province |
+| `quickwork.task.town` | Area or town (optional) |
+| `quickwork.task.startsOn` | Start date |
+| `quickwork.task.hours` | Hours needed |
+| `quickwork.task.budget` | Budget (kwacha) |
+| `quickwork.task.budgetUnit` | Per |
+| `quickwork.task.submit` | Post the task |
+| `quickwork.task.posting` | Posting… |
+| `quickwork.task.posted` | Posted. Verified talent can now see it. |
+| `quickwork.task.mine` | Your tasks |
+| `quickwork.task.none` | You have not posted a task yet. |
+| `quickwork.task.close` | Close this task |
+| `quickwork.task.status.open` | Open |
+| `quickwork.task.status.closed` | Closed |
+| `quickwork.task.when` | Starts {date} · {hours} hours |
+| `quickwork.task.budgetLine` | Budget: {amount} |
+| `quickwork.task.done` | Done means: {text} |
+| `quickwork.tasks.heading` | Open tasks |
+| `quickwork.tasks.empty` | No open tasks match these filters yet. |
+| `quickwork.tasks.count` | {count} open tasks |
+| `quickwork.tasks.count.one` | 1 open task |
+| `quickwork.error.QW_TOO_MANY_TASKS` | You have 20 open tasks. Close one before posting another. |
+| `quickwork.error.invalid` | Check the highlighted details and try again. |

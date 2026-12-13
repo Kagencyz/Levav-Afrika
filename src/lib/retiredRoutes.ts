@@ -9,7 +9,6 @@ export const RETIRED_ROUTES: readonly (readonly [from: string, to: string])[] = 
   ['/feed', '/'],
   ['/learn', '/'],
   ['/impact', '/'],
-  ['/quickwork', '/opportunities'],
   ['/smart-match', '/opportunities'],
   ['/market-intel', '/opportunities'],
   ['/levav28', '/wri'],
