@@ -10,6 +10,9 @@ describe('pledge gate', () => {
     expect(pledgeRequiredFor('/auth')).toBe(false);
     expect(pledgeRequiredFor('/about')).toBe(false);
     expect(pledgeRequiredFor('/pledgex')).toBe(true);
+    // Never interrupt someone building their profile (unconfirmed CV suggestions live on that page).
+    expect(pledgeRequiredFor('/profile/create')).toBe(false);
+    expect(pledgeRequiredFor('/profile')).toBe(true);
   });
 
   it('returns only to a page on this site', () => {
