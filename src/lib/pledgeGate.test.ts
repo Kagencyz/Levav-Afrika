@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pledgeRequiredFor, safeNext } from './pledgeGate';
+import { pledgeBeforeProfile, pledgeRequiredFor, safeNext } from './pledgeGate';
 
 describe('pledge gate', () => {
   it('asks for the pledge everywhere except the pledge, sign-in and company pages', () => {
@@ -10,9 +10,10 @@ describe('pledge gate', () => {
     expect(pledgeRequiredFor('/auth')).toBe(false);
     expect(pledgeRequiredFor('/about')).toBe(false);
     expect(pledgeRequiredFor('/pledgex')).toBe(true);
-    // Never interrupt someone building their profile (unconfirmed CV suggestions live on that page).
-    expect(pledgeRequiredFor('/profile/create')).toBe(false);
-    expect(pledgeRequiredFor('/profile')).toBe(true);
+    expect(pledgeRequiredFor('/profile/create')).toBe(true);
+    expect(pledgeBeforeProfile('/profile/create')).toBe(true);
+    expect(pledgeBeforeProfile('/profile')).toBe(false);
+    expect(pledgeBeforeProfile('/dashboard')).toBe(false);
   });
 
   it('returns only to a page on this site', () => {

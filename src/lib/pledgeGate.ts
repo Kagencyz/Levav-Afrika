@@ -1,16 +1,19 @@
 // PDR-0032: where a signed-in member who has not signed the Levav Pledge may
 // still go, and where they return to after signing.
 
-/**
- * Pages a member can open before signing: the pledge itself, sign-in, the company pages,
- * and the profile builder. A new talent is never pulled out of building their profile:
- * unconfirmed CV suggestions live only on that page (PDR-0016). The pledge comes up
- * as soon as they leave it.
- */
-const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact', '/profile/create'];
+/** Pages a member can open before signing: the pledge itself, sign-in and the company pages. */
+const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact'];
+
+/** Setting up a talent profile always starts with the pledge, even before someone is talent. */
+const PROFILE_PATH = '/profile/create';
 
 export function pledgeRequiredFor(pathname: string): boolean {
   return !OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/** True for the profile builder: the pledge comes first there for everyone. */
+export function pledgeBeforeProfile(pathname: string): boolean {
+  return pathname === PROFILE_PATH || pathname.startsWith(`${PROFILE_PATH}/`);
 }
 
 const FALLBACK = '/dashboard';

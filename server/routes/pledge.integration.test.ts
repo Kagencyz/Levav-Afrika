@@ -19,6 +19,7 @@ vi.mock('../../db/connection.js', async () => {
 });
 
 import { PLEDGE_VERSION, pledgeRouter } from './pledge.js';
+import { talentRouter } from './talent.js';
 
 interface Person { userId: string; email: string; accessLevel: 'standard' }
 const admin = enabled ? new Pool({ connectionString: process.env.JOBS_IT_ADMIN_URL }) : null;
@@ -52,12 +53,22 @@ describe.runIf(enabled)('pledge against Postgres as levav_app', () => {
     await expect(caller(null).sign({ version: PLEDGE_VERSION, name: 'Ada Phiri', accept: true })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
-  it('asks only talent to sign: employers and clients are never asked and cannot sign', async () => {
+  it('asks only talent: employers and clients are never required to sign', async () => {
     expect(await caller(employer).status()).toMatchObject({ required: false, signed: false });
     expect(await caller(ada).status()).toMatchObject({ required: true, signed: false });
-    await expect(caller(employer).sign({ version: PLEDGE_VERSION, name: 'Busy Employer', accept: true })).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'PLEDGE_TALENT_ONLY' });
-    const { rows } = await admin!.query(`select count(*)::int as n from public.pledge_signatures where user_id = $1`, [employer.userId]);
-    expect(rows[0].n).toBe(0);
+  });
+
+  it('refuses to set up a new talent profile until the pledge is signed', async () => {
+    const newcomer = await person('newcomer');
+    const profile = {
+      name: 'Chola Mwale', headline: 'Accountant', province: 'Lusaka', skills: ['Excel'], languages: ['English'],
+      availability: 'now', openToEmployers: true,
+    };
+    const talentApi = talentRouter.createCaller({ user: newcomer, session: {} });
+    await expect(talentApi.saveOwnProfile(profile as never)).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'PLEDGE_REQUIRED' });
+    await caller(newcomer).sign({ version: PLEDGE_VERSION, name: 'Chola Mwale', accept: true });
+    await expect(talentApi.saveOwnProfile(profile as never)).resolves.toMatchObject({ id: expect.any(String) });
+    expect(await caller(newcomer).status()).toMatchObject({ required: true, signed: true });
   });
 
   it('starts unsigned, and refuses a blank name, no tick, or an old version', async () => {

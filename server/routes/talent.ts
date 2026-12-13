@@ -13,9 +13,11 @@ import {
   organizations,
   talentEducation,
   talentExperience,
+  pledgeSignatures,
   talents,
   users,
 } from '../../db/schema.js';
+import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
@@ -183,6 +185,15 @@ export const talentRouter = router({
       .from(talents)
       .where(eq(talents.userId, ctx.user.userId))
       .limit(1);
+    // PDR-0032: a talent profile is set up only after the Levav Pledge (current version).
+    if (!existing) {
+      const [signed] = await db
+        .select({ id: pledgeSignatures.id })
+        .from(pledgeSignatures)
+        .where(and(eq(pledgeSignatures.userId, ctx.user.userId), eq(pledgeSignatures.version, PLEDGE_VERSION)))
+        .limit(1);
+      if (!signed) throw new TRPCError({ code: 'FORBIDDEN', message: 'PLEDGE_REQUIRED' });
+    }
     // A vetted identity cannot be swapped out: a new name or phone goes back for vetting.
     const identityChanged = existing?.vettingStatus === 'vetted'
       && (existing.name !== values.name || (existing.phone ?? null) !== values.phone);

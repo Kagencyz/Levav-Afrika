@@ -39,7 +39,10 @@ export const pledgeRouter = router({
       .limit(1);
     return {
       version: PLEDGE_VERSION,
-      /** Only talent are asked to sign; employers and QuickWork clients are not. */
+      /**
+       * Talent must sign. Anyone else is asked only when they start a talent profile
+       * (the server refuses a new profile without it); employers and clients never are.
+       */
       required: talent,
       signed: Boolean(current),
       signedAt: current?.signedAt ?? null,
@@ -57,7 +60,6 @@ export const pledgeRouter = router({
     .mutation(async ({ ctx, input }) => {
       // The member signs the words they were shown: an old page cannot sign a newer pledge.
       if (input.version !== PLEDGE_VERSION) throw new TRPCError({ code: 'CONFLICT', message: 'PLEDGE_CHANGED' });
-      if (!(await isTalent(ctx.user.userId))) throw new TRPCError({ code: 'FORBIDDEN', message: 'PLEDGE_TALENT_ONLY' });
       await db
         .insert(pledgeSignatures)
         .values({ userId: ctx.user.userId, version: PLEDGE_VERSION, signedName: input.name })
@@ -67,6 +69,6 @@ export const pledgeRouter = router({
         .from(pledgeSignatures)
         .where(and(eq(pledgeSignatures.userId, ctx.user.userId), eq(pledgeSignatures.version, PLEDGE_VERSION)))
         .limit(1);
-      return { version: PLEDGE_VERSION, required: true, signed: true, signedAt: row!.signedAt, signedName: row!.signedName };
+      return { version: PLEDGE_VERSION, required: await isTalent(ctx.user.userId), signed: true, signedAt: row!.signedAt, signedName: row!.signedName };
     }),
 });
