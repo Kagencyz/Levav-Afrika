@@ -8,7 +8,10 @@ import { locales } from './index';
 
 function pledgeWordingDigest(): string {
   const strings = locales['en-ZM'] as Record<string, string>;
-  const keys = ['pledge.title', 'pledge.kicker', 'pledge.intro', ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`pledge.item${n}.title`, `pledge.item${n}.body`])];
+  // Every line of the pledge's wording, in a fixed order.
+  const wording = /^pledge\.(kicker|title|tagline|belief\d+|lead|item\d+\.(title|body)|declaration\.(title|line\d+)|closing\.(name|line))$/;
+  const keys = Object.keys(strings).filter((key) => wording.test(key)).sort();
+  expect(keys).toHaveLength(54);
   return createHash('sha256').update(keys.map((key) => strings[key] ?? '').join('\n')).digest('hex');
 }
 

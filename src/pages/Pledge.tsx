@@ -9,21 +9,40 @@ import { PageShell, formatDate, primaryButton } from '@/components/jobs/jobUi';
 import { safeNext } from '@/lib/pledgeGate';
 import { PLEDGE_VERSION } from '@api/lib/pledgeVersion';
 
-const ITEMS = [1, 2, 3, 4, 5, 6] as const;
+const ITEMS = Array.from({ length: 15 }, (_, index) => index + 1);
+const BELIEFS = [1, 2, 3] as const;
+const DECLARATION = Array.from({ length: 14 }, (_, index) => index + 1);
 
+/** The owner's pledge, verbatim from COPY_DICTIONARY §30. */
 function PledgeText() {
   return (
-    <ol className="mt-8 space-y-5 border-t border-ink pt-6">
-      {ITEMS.map((n) => (
-        <li key={n} className="flex gap-4">
-          <span aria-hidden="true" className="w-6 shrink-0 font-display text-2xl leading-none tabular-nums text-copper-deep">{n}</span>
-          <p className="text-lg leading-relaxed text-ink">
-            <strong className="font-semibold">{t(`pledge.item${n}.title` as CopyKey)}</strong>{' '}
-            {t(`pledge.item${n}.body` as CopyKey)}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <>
+      <div className="mt-6 space-y-4 text-lg leading-relaxed text-ink/80">
+        {BELIEFS.map((n) => <p key={n}>{t(`pledge.belief${n}` as CopyKey)}</p>)}
+        <p className="font-medium text-ink">{t('pledge.lead')}</p>
+      </div>
+      <ol className="mt-8 space-y-6 border-t border-ink pt-6">
+        {ITEMS.map((n) => (
+          <li key={n} className="flex gap-4">
+            <span aria-hidden="true" className="w-8 shrink-0 font-display text-xl leading-7 tabular-nums text-copper-deep">
+              {String(n).padStart(2, '0')}
+            </span>
+            <div>
+              <p className="text-lg font-semibold leading-7 text-ink">{t(`pledge.item${n}.title` as CopyKey)}</p>
+              <p className="mt-1 text-base leading-relaxed text-ink/80">{t(`pledge.item${n}.body` as CopyKey)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <section aria-labelledby="pledge-declaration" className="mt-10 border-t border-ink pt-6">
+        <h2 id="pledge-declaration" className="font-display text-2xl text-ink">{t('pledge.declaration.title')}</h2>
+        <div className="mt-4 space-y-2 text-lg leading-relaxed text-ink">
+          {DECLARATION.map((n) => <p key={n}>{t(`pledge.declaration.line${n}` as CopyKey)}</p>)}
+        </div>
+        <p className="mt-8 label-mono text-ink-muted">{t('pledge.closing.name')}</p>
+        <p className="mt-1 text-sm text-ink/65">{t('pledge.closing.line')}</p>
+      </section>
+    </>
   );
 }
 
@@ -76,7 +95,7 @@ export default function Pledge() {
     <PageShell narrow>
       <p className="label-mono text-copper-deep">{t('pledge.kicker')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('pledge.title')}</h1>
-      <p className="mt-3 max-w-xl text-lg text-ink/80">{t('pledge.intro')}</p>
+      <p className="mt-3 max-w-xl text-lg font-medium text-ink">{t('pledge.tagline')}</p>
       <PledgeText />
 
       <div className="mt-10 border-t border-rule pt-6">
