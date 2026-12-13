@@ -284,7 +284,7 @@ Day 15 opportunity expansion gates on evidence, never on the calendar. Provision
 
 **The load-bearing decision.** QuickWork is designed against a **payment provider adapter**, not against a provider. Adding, swapping or running multiple providers — by country, payment method, commercial terms or capability — must never require redesigning QuickWork. Zambia is the starting market and must not become an architectural limitation.
 
-**Providers to evaluate for Zambia:** Flutterwave, TechPay, and one further credible local gateway. Selection weighs the whole operating relationship, not API convenience: mobile money, cards, ZMW support, settlement periods, fees, payout, refunds, payment-protection capability, reliability, reconciliation, dispute handling, integration and support quality, regulatory standing, and ability to expand across African markets.
+**Providers to evaluate for Zambia:** Flutterwave, TechPay, and one further credible local gateway. *(Superseded 13 Dec 2026 by PDR-0034: Lenco is the provider.)* Selection weighs the whole operating relationship, not API convenience: mobile money, cards, ZMW support, settlement periods, fees, payout, refunds, payment-protection capability, reliability, reconciliation, dispute handling, integration and support quality, regulatory standing, and ability to expand across African markets.
 
 **Assignment lifecycle** — product states, independent of how any provider moves money:
 
@@ -422,7 +422,7 @@ The owner chose *"Start without AI, add next"* and *"Free basic, paid extras"*.
    - a CV generated from their Levav profile, in two templates, saved as PDF by the browser;
    - a cover-letter draft built from their profile and a job, which they edit;
    - a checklist of gaps.
-2. **Paid extras arrive with the payment gateway (Techpay):** tailored copies per job, saved versions, more templates, AI assistance. They are not shown as locked features before they can be bought.
+2. **Paid extras arrive with the payment gateway (Lenco, per PDR-0034; Techpay at the time):** tailored copies per job, saved versions, more templates, AI assistance. They are not shown as locked features before they can be bought.
 3. **No score.** CV quality is a checklist, never a number, so it cannot be confused with WRI.
 4. **Drafts state only what the person declared.** AI, when added, must follow AI-004 and AI-007: every change is shown and accepted by the person.
 ## PDR-0023 — WRI launch shape: Levav 28 first, bands, member-only, reviews capped
@@ -689,7 +689,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
    - **Explainability:** every change can be explained, for example "3 clients rated you on time" (invariant 11).
 
 9. **Payments (PDR-0008, QW-008).**
-   - Payments go through the payment adapter, with Lenco as the first provider.
+   - Payments go through the payment adapter, with Lenco as the provider (PDR-0034).
    - **The target flow:**
      1. The client pays when booking.
      2. The client confirms the work is done. If the client does nothing, payment releases after 3 days.
@@ -710,3 +710,25 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 3. Payments, once Lenco is confirmed.
 4. Closing reviews and proof.
 5. The Work Record, and Real Work evidence into WRI.
+
+## PDR-0034: Lenco is Levav's payment provider everywhere
+
+**State:** APPROVED by the owner, 13 Dec 2026: "let's replace Techpay everywhere. We haven't signed up with Techpay, but we are signed up with Lenco."
+**Amends:** PDR-0008 (provider selection), PDR-0033 §9
+
+**Decision.**
+1. **Lenco is the first and only provider** behind the PDR-0008 payment adapter. Its operator, BroadPay Zambia Limited, is licensed by the Bank of Zambia as a Payment System Business.
+2. **Scope:** every paid feature uses Lenco: Featured jobs, hire credit, paid CV extras, subscriptions and QuickWork.
+3. **What Lenco is used for:**
+   - mobile-money and card collections;
+   - payouts to MTN, Airtel and Zamtel numbers;
+   - webhooks to confirm each payment.
+4. **How Lenco is connected:**
+   - The adapter stays provider-agnostic, so swapping or adding a provider later needs no redesign.
+   - Webhooks are verified before Levav trusts any payment status.
+   - Every payment is idempotent and reconciled.
+5. **Before anything goes live:**
+   - a Lenco API key in Vercel, sandbox first, set by the owner and never shared in chat;
+   - Lenco's fee schedule;
+   - written answers from Lenco and a lawyer on whether a marketplace may briefly hold a client's payment (PDR-0033 §9).
+6. **Techpay was never integrated in code.** It appears only in planning documents, which now point here.

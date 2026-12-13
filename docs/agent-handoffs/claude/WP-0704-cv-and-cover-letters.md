@@ -16,7 +16,7 @@
    - Contact details print only if they were released.
    - A footer states that experience and education are self-declared (PROF-001).
 
-## Paid later (needs Techpay, WP-0705)
+## Paid later (needs Lenco, PDR-0034; was Techpay, WP-0705)
 Tailored CV copies per job with skills matching, saved versions and letters, extra templates, AI rewriting with accept/reject on each change (AI-004).
 
 ## Acceptance
