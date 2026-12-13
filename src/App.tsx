@@ -23,6 +23,7 @@ import EmployerJobs from '@/pages/EmployerJobs';
 import MyJobs from '@/pages/MyJobs';
 import Matches from '@/pages/Matches';
 import Pledge from '@/pages/Pledge';
+import QuickWork from '@/pages/QuickWork';
 import AdminJobs from '@/pages/AdminJobs';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -67,6 +68,14 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/quickwork"
+              element={
+                <ProtectedRoute>
+                  <QuickWork />
                 </ProtectedRoute>
               }
             />

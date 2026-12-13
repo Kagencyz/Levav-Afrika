@@ -21,6 +21,7 @@ import {
  */
 const talentLinks: { label: CopyKey; path: string }[] = [
   { label: 'nav.findJobs', path: '/opportunities' },
+  { label: 'nav.quickwork', path: '/quickwork' },
   { label: 'nav.beFound', path: '/profile/create' },
   { label: 'nav.cvBuilder', path: '/cv' },
   { label: 'wri.entry', path: '/wri' },

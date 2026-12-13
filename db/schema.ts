@@ -14,6 +14,7 @@ import {
   index,
   integer,
   boolean,
+  date,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { anonRole, authUid, authUsers, authenticatedRole } from 'drizzle-orm/supabase';
@@ -1286,5 +1287,78 @@ export const paymentEvents = pgTable(
     index('payment_events_reference_idx').on(table.reference),
     pgPolicy('payment_events_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('payment_events_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
+// PDR-0033: QuickWork. "Capable and available. Not idle."
+export const quickworkRateUnitEnum = pgEnum('quickwork_rate_unit', ['hour', 'day', 'job']);
+export const quickworkListingStatusEnum = pgEnum('quickwork_listing_status', ['active', 'paused']);
+export const quickworkTaskStatusEnum = pgEnum('quickwork_task_status', ['open', 'closed']);
+
+/** A verified talent's open time and terms. One per talent; pausing keeps it and its history. */
+export const quickworkAvailability = pgTable(
+  'quickwork_availability',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** What they do, in one line: "Bookkeeping for small businesses". */
+    offer: varchar('offer', { length: 160 }).notNull(),
+    category: varchar('category', { length: 40 }).notNull(),
+    skills: jsonb('skills').$type<string[]>().notNull().default([]),
+    /** Weekly open windows: [{ day: 'mon'…'sun', from: '09:00', to: '12:00' }]. */
+    windows: jsonb('windows').$type<{ day: string; from: string; to: string }[]>().notNull().default([]),
+    availableFrom: date('available_from'),
+    availableUntil: date('available_until'),
+    rateNgwee: integer('rate_ngwee').notNull(),
+    rateUnit: quickworkRateUnitEnum('rate_unit').notNull(),
+    minHours: integer('min_hours'),
+    maxHours: integer('max_hours'),
+    province: varchar('province', { length: 80 }),
+    town: varchar('town', { length: 120 }),
+    onSite: boolean('on_site').notNull().default(true),
+    remote: boolean('remote').notNull().default(false),
+    status: quickworkListingStatusEnum('status').notNull().default('active'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('quickwork_availability_talent_unique').on(table.talentId),
+    index('quickwork_availability_browse_idx').on(table.status, table.category, table.province),
+    check('quickwork_availability_rate_positive', sql`${table.rateNgwee} > 0`),
+    check('quickwork_availability_mode', sql`${table.onSite} OR ${table.remote}`),
+    check('quickwork_availability_hours', sql`(${table.minHours} IS NULL OR ${table.minHours} > 0) AND (${table.maxHours} IS NULL OR ${table.minHours} IS NULL OR ${table.maxHours} >= ${table.minHours})`),
+    ...servicePolicies('quickwork_availability'),
+  ],
+).enableRLS();
+
+/** A client's task: what needs doing, when and where, the budget and what counts as done. */
+export const quickworkTasks = pgTable(
+  'quickwork_tasks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clientUserId: uuid('client_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }).notNull(),
+    details: text('details').notNull(),
+    doneMeans: varchar('done_means', { length: 600 }).notNull(),
+    category: varchar('category', { length: 40 }).notNull(),
+    province: varchar('province', { length: 80 }),
+    town: varchar('town', { length: 120 }),
+    remote: boolean('remote').notNull().default(false),
+    startsOn: date('starts_on').notNull(),
+    hours: integer('hours').notNull(),
+    budgetNgwee: integer('budget_ngwee').notNull(),
+    budgetUnit: quickworkRateUnitEnum('budget_unit').notNull(),
+    status: quickworkTaskStatusEnum('status').notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('quickwork_tasks_browse_idx').on(table.status, table.startsOn),
+    index('quickwork_tasks_client_idx').on(table.clientUserId, table.createdAt),
+    check('quickwork_tasks_budget_positive', sql`${table.budgetNgwee} > 0`),
+    check('quickwork_tasks_hours', sql`${table.hours} BETWEEN 1 AND 744`),
+    check('quickwork_tasks_place', sql`${table.remote} OR ${table.province} IS NOT NULL`),
+    ...servicePolicies('quickwork_tasks'),
   ],
 ).enableRLS();
