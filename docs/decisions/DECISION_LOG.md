@@ -754,3 +754,14 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
    - Lenco's fee schedule;
    - written answers from Lenco and a lawyer on whether a marketplace may briefly hold a client's payment (PDR-0033 §9).
 6. **Techpay was never integrated in code.** It appears only in planning documents, which now point here.
+7. **Built ahead of the key** (13 Dec 2026), branch `feat/payments-lenco`:
+   - **Tables:** `payments`, `payouts` and the insert-only `payment_events` (migration 0016).
+   - **Adapter:** the provider adapter plus `LencoProvider`, covering collection, status, payout and the signed webhook.
+   - **State machine:** it only ever moves forward and is idempotent.
+   - **Amount checks:** a "successful" payment whose amount or currency is wrong is held as `needs_review` and is never fulfilled.
+   - **Webhook:** `POST /api/webhooks/lenco` verifies the signature, records the event once and confirms the status with Lenco before applying it.
+   - **Reconciliation:** `/api/internal/payments-reconcile` (CRON_SECRET) settles payments still waiting after 2 minutes.
+   - **API:** `payments.config` and `payments.status`, the latter for the member's own payments only.
+   - **Switched off until set:** `LENCO_API_KEY` enables payments. `LENCO_PAYOUT_ACCOUNT_ID` (the account or sub-account that is debited) enables payouts. `LENCO_BASE_URL` overrides the endpoint for the sandbox.
+   - **Not yet:** no paid feature calls it yet. Featured jobs, hire credit and QuickWork connect to it as each one is priced.
+   - **To confirm with the sandbox key:** the auth header (`Authorization: Bearer`, assumed) and the webhook body form. Both accepted forms are verified.

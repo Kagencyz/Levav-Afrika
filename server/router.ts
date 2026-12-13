@@ -13,6 +13,7 @@ import { cvImportRouter } from './routes/cvImport.js';
 import { adminRouter } from './routes/admin.js';
 import { scoutRouter } from './routes/scout.js';
 import { pledgeRouter } from './routes/pledge.js';
+import { paymentsRouter } from './routes/payments.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -30,6 +31,8 @@ export const appRouter = router({
   scout: scoutRouter,
   // PDR-0032: the Levav Pledge.
   pledge: pledgeRouter,
+  // PDR-0034: payments (Lenco), read-only for members.
+  payments: paymentsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -77,6 +77,8 @@ const ALLOWED_PROCEDURES = [
   'jobs.requestFeatured',
   'jobs.requestHireCredits',
   'jobs.myMatches',
+  'payments.config',
+  'payments.status',
   'pledge.sign',
   'pledge.status',
   'jobs.search',
