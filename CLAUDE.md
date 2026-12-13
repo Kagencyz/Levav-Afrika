@@ -51,6 +51,7 @@ Established by running commands, not by reading documents.
 - **`npm run typecheck` covers the server only and exits 0 while the frontend has 156 errors.** Being fixed in WP-0002. Until then, treat a green typecheck as meaningless for `src/`.
 - **`npm run build` succeeds**, producing one 2,523 kB JS chunk (638 kB gzip). No code splitting.
 - **Frontend reality:** 37 pages; 12 files call tRPC, 41 use `localStorage`, 15 run on `MOCK_*` arrays. Levav 28, WRI, QuickWork, Impact, Feed, Learn and Champions exist only as `src/lib/levavData.ts` prototype data.
+- **Update 13 Dec 2026:** WRI is now real (server-derived, PR #36). The retired prototype pages and `levavData.ts` were deleted; their concepts are archived in `docs/product/PROTOTYPE_REFERENCE.md`. Levav 28, QuickWork, Impact, Feed and Learn are not built yet.
 
 ## Product invariants Claude enforces on every review
 

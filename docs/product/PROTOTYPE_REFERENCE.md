@@ -17,7 +17,9 @@
 | **Levav Learn** | Planned. Prototype archived here | §21 | `prototype-archive/learn.jpg` |
 | **Professional feed** | Planned. Prototype archived here | §23 | `prototype-archive/feed.jpg` |
 | Skill gap, Smart match | Superseded by WRI explanations and "Your matches" | §12, §18 | `skill-gap.jpg`, `smart-match.jpg` |
-| Messages, Projects, Employer analytics | Planned later | §16, §17 | `messages.jpg`, `projects.jpg`, `employer-analytics.jpg` |
+| Messages | Planned later (contact requests today) | none | `messages.jpg` |
+| Projects, milestone payments | Planned with QuickWork | §14 | `projects.jpg` |
+| Employer analytics | Planned once real hiring data exists | §16 | `employer-analytics.jpg` |
 
 ---
 
@@ -34,9 +36,24 @@ Tagline: "28 days. One transformed professional."
 
 **Prototype screen.** The screen showed four phase cards, "You are on Day N of 28" with a percentage bar, a row of day tiles (future days locked), today's card (number, phase badge, title, subtitle, three tasks), and a "Your journey" panel (days done, tasks crushed, current phase). Tasks were typed action, reflection, quiz, upload or external, and many linked out to QuickWork, Learn or Impact.
 
-**What the PRD adds (build to this).** §13 makes Levav 28 an *adaptive workforce simulation*. The user enters a persistent simulated workplace with a manager, colleagues and realistic tasks, and the experience must feel like entering a workplace, not answering a questionnaire. The first 28 days set a readiness baseline, and readiness keeps evolving afterwards. Levav 28 results feed WRI as evidence through the server pipeline, never as a client-computed score (invariants 1 and 11).
+**What the PRD requires (build to this, not to the prototype).** §13 makes Levav 28 an *adaptive workforce simulation*. The user enters a persistent simulated workplace with a manager, colleagues and realistic tasks, and the experience must feel like entering a workplace, not answering a questionnaire. The first 28 days set a readiness baseline, and readiness keeps evolving afterwards. Results feed WRI as evidence through the server pipeline, never as a client-computed score (invariants 1 and 11).
 
-**The prototype's 28-day plan** (content worth reusing as scenario seeds):
+**Where the prototype contradicts the PRD (do not carry these over):**
+- **Structure.** The prototype used four 7-day phases. §13.3 sets six:
+  - Days 1–5: Baseline and work habits.
+  - Days 6–10: Reasoning and execution.
+  - Days 11–15: Complexity and collaboration, ending in an evidence-sufficiency checkpoint.
+  - Days 16–21: Pressure and adaptability.
+  - Days 22–27: Integrated workplace performance, a multi-day capstone.
+  - Day 28: Baseline readiness report and next plan.
+- **Day 28.** The prototype ended with "Levav Graduate" and a certificate. L28-006 forbids presenting Day 28 as graduation: the report recommends a next path.
+- **Day 15.** The checkpoint depends on evidence sufficiency, not on reaching the calendar day (L28-005).
+- **Assessment versus development.** Not every activity affects WRI (L28-003). The prototype's course completions, star reviews and self-ratings are not readiness evidence (invariant 6).
+- **Links.** Task links to /skill-gap, /learn and similar retired pages no longer exist.
+
+The CONFRONT / DISSECT / OWN / EXECUTE names are the owner's language and may survive as voice. Their weekly structure may not.
+
+**The prototype's 28-day plan.** It is kept as a record of tone and of task ideas only. It is not a scenario design; rework any item into a §13.3 work scenario before use.
 ### CONFRONT
 
 **Day 1: Meet Yourself.** _Honest self-assessment. Who are you really?_
@@ -197,7 +214,7 @@ Tagline: "28 days. One transformed professional."
 
 **Prototype gig fields.** Title, description, category, skills, budget, duration, location, employer, employer rating, posted date, deadline, applicant count, and status (open, in progress, completed, closed). After completion: a review and a rating.
 
-**What the PRD adds.** §14: QuickWork is "not a side-gig board" but Levav's immediate economic-activation and E3 evidence engine. It serves both talent between roles and startups that need capability before a permanent hire. Engagement types: micro-task, hourly capacity, fixed project. Completed, verified work becomes evidence. It needs real payments (Techpay), dispute handling and verified clients before it can go live.
+**What the PRD adds.** §14: QuickWork is "not a side-gig board" but Levav's immediate economic-activation and E3 evidence engine. It serves both talent between roles and startups that need capability before a permanent hire. Engagement types (§14.1, full list): micro-task, hourly capacity, fixed project, short contract, fractional role, recurring support, and outcome-based assignment. Completed, verified work becomes evidence. It needs real payments (Techpay), dispute handling and verified clients before it can go live.
 
 ---
 
@@ -207,7 +224,7 @@ Tagline: "28 days. One transformed professional."
 
 **Prototype fields.** Organisation, type (education, environment and so on), location, description, hours required, skills, commitment.
 
-**What the PRD adds (firm rules).** §20: Impact is a first-class contribution system. Only verified organisations publish opportunities (IMPACT-001). Its types are skilled volunteering, community projects, mentorship and professional service, and pro bono assignments. It must never become disguised unpaid employment: contribution is shown as contribution, never as a job, and the user must know which pathway they are on. Participation never raises WRI on its own (IMPACT-002, invariant 5). Only verified outcomes count as evidence.
+**What the PRD adds (firm rules).** §20: Impact is a first-class contribution system. Only verified organisations publish opportunities (IMPACT-001). Its types (IMPACT-001, full list) are skilled volunteering, community projects, mentorship and professional service, pro bono professional assignments, time-bound campaigns and field initiatives, and organisational service placements with defined outputs. It must never become disguised unpaid employment: contribution is shown as contribution, never as a job, and the user must know which pathway they are on. Participation never raises WRI on its own (IMPACT-002, invariant 5). Only sufficiently verified observations count as evidence (IMPACT-002).
 
 ---
 
@@ -233,4 +250,4 @@ Tagline: "28 days. One transformed professional."
 - **Smart match:** sample job matches with salaries. It is superseded by "Your matches", which must use real listings and plain reasons, and no invented salaries (COMP-003).
 - **Messages:** a two-pane inbox. Real contact goes through contact requests today (/profile/create#requests).
 - **Projects, milestone payments, contracts:** client and talent project rooms, all tied to QuickWork payments. Planned with QuickWork.
-- **Employer analytics:** "Track your recruitment performance", a recruitment overview with funnel and cost-per-hire figures. Planned under §16 once real hiring data exists.
+- **Employer analytics:** "Track your recruitment performance", a recruitment overview with funnel and cost-per-hire figures. Planned under §16 (Employer Intelligence) once real hiring data exists.
