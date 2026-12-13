@@ -3,16 +3,19 @@
 // fills. Nothing here publishes: a draft goes live only through
 // jobs.adminCreateCurated, after an admin checks it.
 import { TRPCError } from '@trpc/server';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
-import { jobDrafts, jobSources } from '../../db/schema.js';
+import { jobDrafts, jobSources, jobs } from '../../db/schema.js';
 import { adminProcedure, router } from '../trpc.js';
 import { aiConfig } from '../lib/ai/kimi.js';
 import { runMorningSlot } from '../lib/scout/morning.js';
 import { SCOUT_LIMITS, ScoutError, discoverAdverts, precheck, readAdvert, usedToday, type ScoutFeature } from '../lib/scout/pipeline.js';
 
 export { SCOUT_LIMITS };
+
+const QUEUE_LIST_LIMIT = 200;
+const FAILED_LIST_LIMIT = 30;
 
 /** Maps a pipeline refusal to the tRPC error the client turns into approved copy (scout.error.*). */
 async function scoutCall<T>(work: () => Promise<T>): Promise<T> {
@@ -92,7 +95,7 @@ export const scoutRouter = router({
     try {
       found = await discoverAdverts(source, ctx.user.userId);
     } catch (error) {
-      if (error instanceof ScoutError && error.kind === 'input') {
+      if (error instanceof ScoutError && (error.kind === 'input' || error.kind === 'transient')) {
         await db.update(jobSources).set({ lastCheckedAt: new Date(), lastFoundCount: null, lastError: error.code.slice(0, 60) }).where(eq(jobSources.id, source.id));
       }
       return scoutCall(() => Promise.reject(error));
@@ -114,37 +117,67 @@ export const scoutRouter = router({
       return scoutCall(() => readAdvert(input.url, sourceName, ctx.user.userId));
     }),
 
-  /** Drafts the morning scout prepared, waiting for an admin (and recent ones it could not read). */
+  /**
+   * The review queue: every draft waiting for an admin (oldest first), the adverts
+   * still to be read, and the most recent ones Levav could not read. Counts are exact
+   * even where a list is shortened. Which posts are already live comes from the listings.
+   */
   queue: adminProcedure.query(async () => {
-    const rows = await db
-      .select({
-        id: jobDrafts.id,
-        sourceName: jobDrafts.sourceName,
-        advertUrl: jobDrafts.advertUrl,
-        advertTitle: jobDrafts.advertTitle,
-        status: jobDrafts.status,
-        drafts: jobDrafts.drafts,
-        pageUrl: jobDrafts.pageUrl,
-        errorCode: jobDrafts.errorCode,
-        createdAt: jobDrafts.createdAt,
-      })
-      .from(jobDrafts)
-      .where(inArray(jobDrafts.status, ['pending', 'queued', 'failed']))
-      .orderBy(desc(jobDrafts.createdAt))
-      .limit(100);
-    return rows.map((row) => ({
-      ...row,
-      drafts: Array.isArray(row.drafts) ? (row.drafts as Awaited<ReturnType<typeof readAdvert>>['drafts']) : [],
-    }));
+    const columns = {
+      id: jobDrafts.id,
+      sourceName: jobDrafts.sourceName,
+      advertUrl: jobDrafts.advertUrl,
+      advertTitle: jobDrafts.advertTitle,
+      status: jobDrafts.status,
+      drafts: jobDrafts.drafts,
+      pageUrl: jobDrafts.pageUrl,
+      errorCode: jobDrafts.errorCode,
+      createdAt: jobDrafts.createdAt,
+    };
+    const [pending, queued, failed, totals] = await Promise.all([
+      db.select(columns).from(jobDrafts).where(eq(jobDrafts.status, 'pending')).orderBy(asc(jobDrafts.createdAt)).limit(QUEUE_LIST_LIMIT),
+      db.select(columns).from(jobDrafts).where(eq(jobDrafts.status, 'queued')).orderBy(asc(jobDrafts.createdAt)).limit(QUEUE_LIST_LIMIT),
+      db.select(columns).from(jobDrafts).where(eq(jobDrafts.status, 'failed')).orderBy(desc(jobDrafts.createdAt)).limit(FAILED_LIST_LIMIT),
+      db.select({ status: jobDrafts.status, total: count() }).from(jobDrafts).where(inArray(jobDrafts.status, ['pending', 'queued', 'failed'])).groupBy(jobDrafts.status),
+    ]);
+    const urls = [...new Set(pending.flatMap((row) => [row.advertUrl, row.pageUrl].filter((url): url is string => Boolean(url))))];
+    const live = urls.length === 0 ? [] : await db
+      .select({ url: jobs.sourceUrl, title: jobs.title })
+      .from(jobs)
+      .where(and(inArray(jobs.sourceUrl, urls), eq(jobs.status, 'open')));
+    const liveKeys = new Set(live.map((row) => `${row.url}\n${row.title.toLowerCase()}`));
+    const isLive = (row: { advertUrl: string; pageUrl: string | null }, title: string) =>
+      liveKeys.has(`${row.pageUrl ?? row.advertUrl}\n${title.toLowerCase()}`) || liveKeys.has(`${row.advertUrl}\n${title.toLowerCase()}`);
+    type Draft = Awaited<ReturnType<typeof readAdvert>>['drafts'][number];
+    const shape = (row: (typeof pending)[number]) => {
+      const drafts = Array.isArray(row.drafts) ? (row.drafts as Draft[]) : [];
+      return { ...row, drafts: drafts.map((draft) => ({ ...draft, published: isLive(row, draft.title) })) };
+    };
+    const counts = { pending: 0, queued: 0, failed: 0 };
+    for (const row of totals) counts[row.status as keyof typeof counts] = Number(row.total);
+    return { items: [...pending, ...queued, ...failed].map(shape), counts };
   }),
 
-  /** An admin decides not to publish a queued advert. Kept, never deleted, so it is not found again. */
+  /**
+   * An admin finishes with a queued advert. Kept, never deleted, so it is not found again.
+   * If any of its posts went live it is recorded as published, so the record matches what happened.
+   */
   skipDraft: adminProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     const [row] = await db
       .update(jobDrafts)
-      .set({ status: 'skipped', decidedByUserId: ctx.user.userId, decidedAt: new Date(), updatedAt: new Date() })
+      .set({
+        status: sql`case when exists (
+          select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) as post
+            join jobs live on live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
+                          and live.status = 'open'
+                          and lower(live.title) = lower(post->>'title')
+        ) then 'published'::job_draft_status else 'skipped'::job_draft_status end`,
+        decidedByUserId: ctx.user.userId,
+        decidedAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(and(eq(jobDrafts.id, input.id), inArray(jobDrafts.status, ['pending', 'failed', 'queued'])))
-      .returning({ id: jobDrafts.id });
+      .returning({ id: jobDrafts.id, status: jobDrafts.status });
     if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
     return row;
   }),

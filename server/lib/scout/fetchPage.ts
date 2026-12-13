@@ -230,7 +230,15 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
 }
 
 /** Fetches one public page under PDR-0028 §5. Throws FetchRefusedError. */
-export async function fetchPage(raw: string, options: { timeoutMs?: number; allowLoopbackForTests?: boolean } = {}): Promise<FetchedPage> {
+export async function fetchPage(
+  raw: string,
+  options: {
+    timeoutMs?: number;
+    allowLoopbackForTests?: boolean;
+    /** Called before following each redirect; throw to refuse it (PDR-0030: robots.txt per hop). */
+    beforeRedirect?: (target: string) => Promise<void>;
+  } = {},
+): Promise<FetchedPage> {
   const deadline = Date.now() + (options.timeoutMs ?? FETCH_TIMEOUT_MS);
   const allowLoopback = loopbackAllowed(options.allowLoopbackForTests);
   let url = checkUrl(raw, { allowLoopbackForTests: allowLoopback });
@@ -241,6 +249,7 @@ export async function fetchPage(raw: string, options: { timeoutMs?: number; allo
       if (!location) throw new FetchRefusedError('http_error', 'The page redirected nowhere.');
       if (hop === FETCH_MAX_REDIRECTS) throw new FetchRefusedError('too_many_redirects', 'The page redirected too many times.');
       url = checkUrl(new URL(location, url).toString(), { allowLoopbackForTests: allowLoopback });
+      if (options.beforeRedirect) await options.beforeRedirect(url.toString());
       continue;
     }
     if (response.status !== 200) throw new FetchRefusedError('http_error', `The page answered with status ${response.status}.`, response.status);

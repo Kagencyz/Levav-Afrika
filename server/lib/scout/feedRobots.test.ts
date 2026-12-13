@@ -74,3 +74,40 @@ Disallow: /
     expect(isAllowed(rulesFor('User-agent: *\nDisallow: /\n'), '/countries/zambia')).toBe(false);
   });
 });
+
+describe('review fixes: feeds never invent links; robots matching (RFC 9309)', () => {
+  it('uses an RSS guid only when it is a full permalink', () => {
+    const xml = `<rss><channel>
+      <item><title>Accountant</title><guid isPermaLink="false">12345</guid></item>
+      <item><title>Clerk</title><guid isPermaLink='false'>https://jobs.example.zm/clerk</guid></item>
+      <item><title>Driver</title><guid>/job/driver</guid></item>
+      <item><title>Nurse</title><guid>https://jobs.example.zm/nurse</guid></item>
+    </channel></rss>`;
+    expect(parseFeed(xml, 'https://jobs.example.zm/feed')?.map((item) => item.url)).toEqual(['https://jobs.example.zm/nurse']);
+  });
+
+  it('matches the scout by product token, ignoring a version', () => {
+    const rules = rulesFor('User-agent: LevavJobScout/1.0\nDisallow: /\n\nUser-agent: *\nAllow: /\n');
+    expect(isAllowed(rules, '/jobs')).toBe(false);
+  });
+
+  it('does not treat another bot\'s group, or an empty agent line, as the scout\'s', () => {
+    expect(isAllowed(rulesFor('User-agent: Levav\nDisallow: /\n'), '/jobs')).toBe(true);
+    expect(isAllowed(rulesFor('User-agent:\nDisallow: /\n'), '/jobs')).toBe(true);
+  });
+
+  it('compares percent-encoded and plain paths as equal', () => {
+    const rules = rulesFor('User-agent: *\nDisallow: /vacancies/%7Eold\n');
+    expect(isAllowed(rules, '/vacancies/~old')).toBe(false);
+    expect(isAllowed(rulesFor('User-agent: *\nDisallow: /vacancies/~old\n'), '/vacancies/%7eold')).toBe(false);
+  });
+
+  it('treats a rate-limited robots.txt (429) as "not this run", not as allow-all', async () => {
+    const { robotsChecker } = await import('./robots');
+    const { FetchRefusedError } = await import('./fetchPage');
+    const check = robotsChecker((async () => { throw new FetchRefusedError('http_error', 'busy', 429); }) as never);
+    expect(await check('https://x.zm/jobs')).toBe('unavailable');
+    const missing = robotsChecker((async () => { throw new FetchRefusedError('http_error', 'gone', 404); }) as never);
+    expect(await missing('https://x.zm/jobs')).toBe('allowed');
+  });
+});

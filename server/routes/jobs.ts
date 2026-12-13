@@ -1108,6 +1108,15 @@ export const jobsRouter = router({
   adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(async ({ ctx, input }) => {
     const now = new Date();
     return db.transaction(async (tx) => {
+      // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
+      // (or a double press) cannot both publish the same post.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`curate:${input.sourceUrl}`}))`);
+      const [duplicate] = await tx
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(and(eq(jobs.sourceUrl, input.sourceUrl), eq(jobs.status, 'open'), sql`lower(${jobs.title}) = lower(${input.title})`))
+        .limit(1);
+      if (duplicate) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
       const [job] = await tx
         .insert(jobs)
         .values({
@@ -1131,15 +1140,21 @@ export const jobsRouter = router({
         entityId: job.id,
         detail: { sourceUrl: input.sourceUrl },
       });
-      // PDR-0030: a queued morning-scout draft for this advert is now done. A page that
-      // advertised several posts stays in the queue until the admin finishes it with Skip.
+      // PDR-0030: a queued morning-scout draft is done once every post on it is live.
+      // Which posts are live is read from the listings themselves, never from the browser.
       await tx
         .update(jobDrafts)
         .set({ status: 'published', decidedByUserId: ctx.user.userId, decidedAt: now, updatedAt: now })
         .where(and(
           or(eq(jobDrafts.advertUrl, input.sourceUrl), eq(jobDrafts.pageUrl, input.sourceUrl)),
           eq(jobDrafts.status, 'pending'),
-          sql`coalesce(jsonb_array_length(${jobDrafts.drafts}), 0) <= 1`,
+          sql`not exists (
+            select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) as post
+             where not exists (
+               select 1 from jobs live
+                where live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
+                  and live.status = 'open'
+                  and lower(live.title) = lower(post->>'title')))`,
         ));
       return job;
     });

@@ -45,9 +45,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_TEXT = 120;
 const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
 
-/** A refusal with a stable code; routes map it to approved copy (scout.error.*). */
+/**
+ * A refusal with a stable code; routes map it to approved copy (scout.error.*).
+ * kind: 'input' = this address will not work (bad, blocked, missing, disallowed);
+ * 'transient' = the site erred or timed out, so try again in a later run;
+ * 'limit' / 'unavailable' = Levav's own allowance or AI switch, not the advert's fault;
+ * 'ai' = the AI call failed.
+ */
 export class ScoutError extends Error {
-  constructor(public readonly code: string, public readonly kind: 'input' | 'limit' | 'ai' | 'unavailable' = 'input') {
+  constructor(public readonly code: string, public readonly kind: 'input' | 'transient' | 'limit' | 'ai' | 'unavailable' = 'input') {
     super(code);
     this.name = 'ScoutError';
   }
@@ -104,17 +110,42 @@ export function precheck(raw: string) {
   }
 }
 
-async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>): Promise<FetchedPage> {
-  const verdict = await robots(url);
-  if (verdict !== 'allowed') {
+/** Time limits. The automatic run uses tighter ones so a whole step fits in Vercel's 60 s. */
+export interface ScoutTiming { fetchTimeoutMs?: number; aiBudgetMs?: number; aiTimeoutMs?: number }
+
+function robotsRefusal(verdict: RobotsVerdict): ScoutError | null {
+  if (verdict === 'allowed') return null;
+  return verdict === 'disallowed'
+    ? new ScoutError('SCOUT_ROBOTS_DISALLOWED')
+    : new ScoutError('SCOUT_FETCH_NETWORK', 'transient');
+}
+
+/** A site error, timeout or rate limit is "not this run"; anything else is about the address itself. */
+function fetchRefusal(error: FetchRefusedError): ScoutError {
+  const code = `SCOUT_FETCH_${error.reason.toUpperCase()}`;
+  const transient = error.reason === 'timeout' || error.reason === 'network'
+    || (error.reason === 'http_error' && (error.status === undefined || error.status >= 500 || error.status === 429 || error.status === 408));
+  return new ScoutError(code, transient ? 'transient' : 'input');
+}
+
+async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>, timing: ScoutTiming = {}): Promise<FetchedPage> {
+  const refused = robotsRefusal(await robots(url));
+  if (refused) {
     await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
-    throw new ScoutError(verdict === 'disallowed' ? 'SCOUT_ROBOTS_DISALLOWED' : 'SCOUT_FETCH_NETWORK');
+    throw refused;
   }
   try {
-    return await fetchPage(url);
+    // Every redirect target is checked against its own site's robots.txt as well.
+    return await fetchPage(url, {
+      timeoutMs: timing.fetchTimeoutMs,
+      beforeRedirect: async (target) => {
+        const hop = robotsRefusal(await robots(target));
+        if (hop) throw hop;
+      },
+    });
   } catch (error) {
     await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
-    if (error instanceof FetchRefusedError) throw new ScoutError(`SCOUT_FETCH_${error.reason.toUpperCase()}`);
+    if (error instanceof FetchRefusedError) throw fetchRefusal(error);
     throw error;
   }
 }
@@ -157,10 +188,11 @@ export async function discoverAdverts(
   source: SourceForScout,
   actor: Actor,
   robots: (url: string) => Promise<RobotsVerdict> = robotsChecker(),
+  timing: ScoutTiming = {},
 ): Promise<Discovery> {
   const feature: ScoutFeature = 'job_check';
   await startUse(actor, feature);
-  const page = await fetchOrRefuse(actor, feature, source.listingUrl, robots);
+  const page = await fetchOrRefuse(actor, feature, source.listingUrl, robots, timing);
 
   let candidates: { url: string; text: string }[];
   if (page.kind === 'feed' || source.listingType === 'feed') {
@@ -190,7 +222,7 @@ export async function discoverAdverts(
         { role: 'system', content: PICK_INSTRUCTIONS },
         // Redacted here as well as in the adapter: contact details never leave Levav (PDR-0026 §3).
         { role: 'user', content: redactContact(`Listing page: ${page.url}\n\nLinks:\n${linksForPrompt(fresh)}`) },
-      ], { reasoningEffort: 'low', maxTokens: 4000, budgetMs: 40_000, timeoutMs: 35_000 });
+      ], { reasoningEffort: 'low', maxTokens: 4000, budgetMs: timing.aiBudgetMs ?? 40_000, timeoutMs: timing.aiTimeoutMs ?? 35_000 });
       adverts = resolvePicks(result.data, fresh);
       usage = result.usage;
     } catch (error) {
@@ -225,11 +257,12 @@ export async function readAdvert(
   sourceName: string | null,
   actor: Actor,
   robots: (url: string) => Promise<RobotsVerdict> = robotsChecker(),
+  timing: ScoutTiming = {},
 ): Promise<Reading> {
   precheck(url);
   const feature: ScoutFeature = 'job_read';
   await startUse(actor, feature);
-  const page = await fetchOrRefuse(actor, feature, url, robots);
+  const page = await fetchOrRefuse(actor, feature, url, robots, timing);
 
   let content: Awaited<ReturnType<typeof pageText>>;
   try {
@@ -252,7 +285,7 @@ export async function readAdvert(
       { role: 'system', content: VACANCY_INSTRUCTIONS },
       // Redacted here as well as in the adapter. The server, not the AI, picks the application email (PDR-0028 §3).
       { role: 'user', content: `Page address: ${page.url}\nPage title: ${content.title ?? '(none)'}\n\nPage text:\n"""\n${redactContact(content.text)}\n"""` },
-    ], { reasoningEffort: 'low', maxTokens: 9000, budgetMs: 42_000, timeoutMs: 38_000 });
+    ], { reasoningEffort: 'low', maxTokens: 9000, budgetMs: timing.aiBudgetMs ?? 42_000, timeoutMs: timing.aiTimeoutMs ?? 38_000 });
   } catch (error) {
     return aiFailure(actor, feature, error);
   }

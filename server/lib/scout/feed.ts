@@ -43,6 +43,22 @@ function atomLink(entry: string, lowerEntry: string): string {
   return fallback;
 }
 
+/**
+ * An RSS <guid> is a link only when it says so: isPermaLink is not "false" and
+ * the value is already a full http(s) address. It is never resolved against
+ * the feed's address, so Levav never makes up a link the feed does not contain.
+ */
+function permalinkGuid(entry: string, lowerEntry: string): string {
+  const open = lowerEntry.indexOf('<guid');
+  if (open === -1) return '';
+  const openEnd = entry.indexOf('>', open);
+  if (openEnd === -1) return '';
+  const tag = entry.slice(open, openEnd + 1);
+  if (/\bispermalink\s*=\s*["']\s*false\s*["']/i.test(tag)) return '';
+  const value = text(between(entry, lowerEntry, 'guid', 0, entry.length));
+  return /^https?:\/\//i.test(value) ? value : '';
+}
+
 function date(raw: string): Date | null {
   if (!raw) return null;
   const parsed = new Date(raw);
@@ -69,7 +85,9 @@ export function parseFeed(xml: string, feedUrl: string): FeedItem[] | null {
     const lowerEntry = lower.slice(open, close);
     from = close + tag.length + 3;
     const title = text(between(entry, lowerEntry, 'title', 0, entry.length));
-    const rawLink = isRss ? text(between(entry, lowerEntry, 'link', 0, entry.length)) || text(between(entry, lowerEntry, 'guid', 0, entry.length)) : atomLink(entry, lowerEntry);
+    const rawLink = isRss ? text(between(entry, lowerEntry, 'link', 0, entry.length)) || permalinkGuid(entry, lowerEntry) : atomLink(entry, lowerEntry);
+    // No link means no advert: an empty value must never resolve to the feed's own address.
+    if (!rawLink.trim()) continue;
     let url: URL;
     try {
       url = new URL(decodeEntities(rawLink.trim()), base);

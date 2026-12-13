@@ -1,14 +1,25 @@
 // PDR-0030: the scout follows each site's robots.txt, as search engines do.
 // - Rules for our agent name win over the '*' group; within a group the
 //   longest matching Allow/Disallow wins (Allow on a tie), with '*' and '$'.
-// - A missing robots.txt (4xx) allows everything. A site error, timeout or
-//   refusal means "do not visit this site in this run" (the cautious reading,
-//   as search engines treat a 5xx).
+// - A missing robots.txt (4xx) allows everything. A site error, timeout,
+//   rate limit (429) or refusal means "do not visit this site in this run"
+//   (the cautious reading, as search engines treat a 5xx).
+// - User-agent lines match on the product token only (RFC 9309), so
+//   "LevavJobScout/1.0" applies to the scout; percent-encoding is normalised
+//   on both sides so "%7E" and "~" compare equal.
 import { FetchRefusedError, fetchPage } from './fetchPage.js';
 
 export const SCOUT_AGENT = 'levavjobscout';
 
 interface Rule { allow: boolean; pattern: string }
+
+/** Decodes %XX for unreserved characters and upper-cases the rest, so equal paths compare equal. */
+export function normalise(path: string): string {
+  return path.replace(/%[0-9a-fA-F]{2}/g, (escape) => {
+    const char = String.fromCharCode(parseInt(escape.slice(1), 16));
+    return /[A-Za-z0-9\-._~]/.test(char) ? char : escape.toUpperCase();
+  });
+}
 export type RobotsVerdict = 'allowed' | 'disallowed' | 'unavailable';
 
 /** Parses robots.txt into the rules that apply to the scout. Bounded: 500 kB, 2,000 rules. */
@@ -28,7 +39,9 @@ export function rulesFor(robots: string, agent = SCOUT_AGENT): Rule[] {
         current = { agents: [], rules: [] };
         groups.push(current);
       }
-      current.agents.push(value.toLowerCase());
+      // RFC 9309: match the product token, ignoring any version ("Name/1.0"). Empty lines name no one.
+      const token = value.toLowerCase().split('/')[0]!.trim();
+      if (token) current.agents.push(token);
       lastWasAgent = true;
       continue;
     }
@@ -36,9 +49,9 @@ export function rulesFor(robots: string, agent = SCOUT_AGENT): Rule[] {
     if (!current || (key !== 'allow' && key !== 'disallow')) continue;
     if (++count > 2000) break;
     if (key === 'disallow' && value === '') continue; // "Disallow:" with no path allows all
-    current.rules.push({ allow: key === 'allow', pattern: value });
+    current.rules.push({ allow: key === 'allow', pattern: normalise(value) });
   }
-  const mine = groups.filter((group) => group.agents.some((name) => name !== '*' && agent.includes(name)));
+  const mine = groups.filter((group) => group.agents.some((name) => name === agent));
   const chosen = mine.length > 0 ? mine : groups.filter((group) => group.agents.includes('*'));
   return chosen.flatMap((group) => group.rules);
 }
@@ -62,7 +75,8 @@ function matches(pattern: string, path: string): boolean {
 }
 
 /** Whether these rules let the scout fetch this path (path plus query, e.g. "/jobs?page=2"). */
-export function isAllowed(rules: Rule[], path: string): boolean {
+export function isAllowed(rules: Rule[], rawPath: string): boolean {
+  const path = normalise(rawPath);
   let best: Rule | null = null;
   for (const rule of rules) {
     if (!matches(rule.pattern, path)) continue;
@@ -79,7 +93,7 @@ export function robotsChecker(fetcher: typeof fetchPage = fetchPage) {
       const page = await fetcher(`${origin}/robots.txt`, { timeoutMs: 6_000 });
       return page.kind === 'text' || page.kind === 'html' ? rulesFor(page.body.toString('utf8')) : [];
     } catch (error) {
-      if (error instanceof FetchRefusedError && error.reason === 'http_error' && error.status && error.status >= 400 && error.status < 500) return [];
+      if (error instanceof FetchRefusedError && error.reason === 'http_error' && error.status && error.status >= 400 && error.status < 500 && error.status !== 429 && error.status !== 408) return [];
       if (error instanceof FetchRefusedError && error.reason === 'wrong_type') return [];
       return 'unavailable';
     }

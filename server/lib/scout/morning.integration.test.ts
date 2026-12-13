@@ -5,6 +5,10 @@
  * queued adverts into pending drafts, robots.txt is obeyed, usage is recorded
  * as the system, publishing marks the draft done, Skip keeps it from returning,
  * nothing is published by the scout itself, and the queue is admin only.
+ * Review fixes (DEFECTS_FOUND on 5d73872): a site error is retried, a redirect
+ * into a disallowed path is refused, overlapping slots pay once, a post is
+ * published once and the record matches, Skip wins over a slot, stuck rows
+ * are retired, and Levav's own limit gives the source its turn back.
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -39,6 +43,8 @@ vi.mock('../ai/kimi.js', async (original) => {
     chatJson: vi.fn(async (_schema: unknown, messages: { content: string }[]) => {
       const prompt = messages.map((m) => m.content).join('\n');
       aiCalls.push(prompt.includes('Links:') ? 'pick' : 'read');
+      const vacancy = (title: string) => ({ title, employerName: 'Kafue Water', summary: 'Keep the records of the water utility in order, prepare monthly reports and support the finance team with filing.', skills: ['Filing'], category: 'administration', employmentType: 'full_time', workMode: 'on_site', seniority: 'entry', province: 'Lusaka', applyBy: 'link', applyUrl: null, salaryMentioned: false });
+      if (prompt.includes('TWO POSTS')) return { data: { vacancies: [vacancy('Accountant'), vacancy('Driver')] }, usage: { promptTokens: 1200, completionTokens: 300 } };
       const title = prompt.match(/<h1>([^<]+)<\/h1>|Page title: ([^\n]+)/)?.[2] ?? 'Clerk';
       return {
         data: { vacancies: [{ title, employerName: 'Kafue Water', summary: 'Keep the records of the water utility in order, prepare monthly reports and support the finance team with filing.', skills: ['Filing'], category: 'administration', employmentType: 'full_time', workMode: 'on_site', seniority: 'entry', province: 'Lusaka', applyBy: 'link', applyUrl: null, salaryMentioned: false }] },
@@ -59,6 +65,17 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
   let base = '';
   let adminUser: { userId: string; email: string; accessLevel: 'admin' };
   let member: { userId: string; email: string; accessLevel: 'standard' };
+  const hits = { flaky: 0 };
+  /** Isolates a test: no active source, nothing waiting in the queue. */
+  const reset = async () => {
+    await admin!.query(`update public.job_sources set active = false`);
+    await admin!.query(`update public.job_drafts set status = 'skipped' where status in ('queued', 'pending')`);
+  };
+  const queueRow = async (path: string) => {
+    const { rows } = await admin!.query<{ id: string }>(`insert into public.job_drafts (source_name, advert_url, advert_title) values ('Test feed', $1, $2) returning id`, [`${base}${path}`, path]);
+    return rows[0]!.id;
+  };
+  const row = async (id: string) => (await admin!.query(`select status::text, attempts, error_code, drafts from public.job_drafts where id = $1`, [id])).rows[0];
   const advert = (title: string) => `<html><head><title>${title}</title></head><body><h1>${title}</h1><p>Kafue Water invites applications for the position of ${title} in Lusaka. ${'The holder keeps records in good order. '.repeat(5)}</p></body></html>`;
 
   beforeAll(async () => {
@@ -67,6 +84,33 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
       if (url === '/robots.txt') {
         res.writeHead(200, { 'content-type': 'text/plain' });
         return res.end('User-agent: *\nDisallow: /private/\n');
+      }
+      if (url === '/flaky/clerk' && (hits.flaky += 1) === 1) {
+        res.writeHead(503);
+        return res.end();
+      }
+      if (url === '/hop') {
+        res.writeHead(302, { location: '/private/secret' });
+        return res.end();
+      }
+      if (url === '/two') {
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end(`<html><head><title>TWO POSTS</title></head><body><h1>TWO POSTS</h1><p>Kafue Water is hiring an Accountant and a Driver in Lusaka. ${'Both posts keep records in good order. '.repeat(5)}</p></body></html>`);
+      }
+      if (url === '/slow/clerk') {
+        setTimeout(() => {
+          res.writeHead(200, { 'content-type': 'text/html' });
+          res.end(advert('slow clerk'));
+        }, 400);
+        return;
+      }
+      if (url === '/feed2') {
+        res.writeHead(200, { 'content-type': 'application/rss+xml' });
+        return res.end(`<rss><channel><item><title>Welder</title><link>${base}/job/welder</link></item></channel></rss>`);
+      }
+      if (url === '/flaky/clerk') {
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end(advert('flaky clerk'));
       }
       if (url === '/feed') {
         res.writeHead(200, { 'content-type': 'application/rss+xml' });
@@ -109,7 +153,7 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
   });
 
   it('a later slot reads queued adverts into pending drafts, three at a time, as the system', async () => {
-    await admin!.query(`update public.job_drafts set updated_at = now() - interval '5 minutes'`);
+    // Fresh rows need no waiting: pressing "Run the scout now" again reads them straight away.
     const result = await runMorningSlot();
     expect(result).toMatchObject({ step: 'read', read: 3, pending: 3 });
     const { rows } = await admin!.query(`select status::text, count(*)::int as n from public.job_drafts group by status order by status::text`);
@@ -126,14 +170,15 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     await expect(scoutRouter.createCaller({ user: member, session: {} }).queue()).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(scoutRouter.createCaller({ user: null, session: {} }).runNow()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     const queue = await scoutRouter.createCaller({ user: adminUser, session: {} }).queue();
-    const pending = queue.filter((item) => item.status === 'pending');
+    const pending = queue.items.filter((item) => item.status === 'pending');
     expect(pending).toHaveLength(3);
+    expect(queue.counts).toMatchObject({ pending: 3, queued: 1 });
     expect(pending[0]!.drafts[0]).toMatchObject({ employerName: 'Kafue Water', salaryMin: null });
   });
 
   it('publishing a draft through adminCreateCurated marks it done; Skip keeps another from coming back', async () => {
     const asAdmin = scoutRouter.createCaller({ user: adminUser, session: {} });
-    const [first, second] = (await asAdmin.queue()).filter((item) => item.status === 'pending');
+    const [first, second] = (await asAdmin.queue()).items.filter((item) => item.status === 'pending');
     const draft = first!.drafts[0]!;
     await jobsRouter.createCaller({ user: adminUser, session: {} }).adminCreateCurated({
       title: draft.title, description: draft.description, category: draft.category, employmentType: draft.employmentType,
@@ -161,6 +206,101 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     const { rows } = await admin!.query(`select last_error, last_found_count, last_checked_at from public.job_sources where name = 'Gone feed'`);
     expect(rows[0]).toMatchObject({ last_error: 'SCOUT_FETCH_HTTP_ERROR', last_found_count: null });
     expect(rows[0].last_checked_at).not.toBeNull();
+  });
+
+  it('a site error is "not this run": the advert stays queued and is read on a later try', async () => {
+    await reset();
+    const id = await queueRow('/flaky/clerk');
+    const first = await runMorningSlot();
+    expect(first).toMatchObject({ step: 'read', read: 1, pending: 0, failed: 0 });
+    expect(await row(id)).toMatchObject({ status: 'queued', attempts: 1, error_code: 'SCOUT_FETCH_HTTP_ERROR' });
+    // Within 90 s nobody re-claims it (the previous try may still be running).
+    expect(await runMorningSlot()).toMatchObject({ read: 0 });
+    await admin!.query(`update public.job_drafts set updated_at = now() - interval '5 minutes' where id = $1`, [id]);
+    expect(await runMorningSlot()).toMatchObject({ step: 'read', read: 1, pending: 1 });
+    expect(await row(id)).toMatchObject({ status: 'pending', attempts: 2 });
+  });
+
+  it('a redirect into a path robots.txt disallows is refused, and the advert is never read', async () => {
+    await reset();
+    const id = await queueRow('/hop');
+    const before = aiCalls.length;
+    await runMorningSlot();
+    expect(await row(id)).toMatchObject({ status: 'failed', error_code: 'SCOUT_ROBOTS_DISALLOWED' });
+    expect(aiCalls.length).toBe(before);
+  });
+
+  it('overlapping slots claim a source once and spend one check between them', async () => {
+    await reset();
+    await admin!.query(`insert into public.job_sources (name, kind, listing_url, listing_type, jobs_only) values ('Feed two', 'board', $1, 'feed', true)`, [`${base}/feed2`]);
+    const since = (await admin!.query(`select now() as t`)).rows[0].t;
+    const results = await Promise.all([runMorningSlot(), runMorningSlot()]);
+    expect(results.reduce((sum, result) => sum + result.sourcesChecked, 0)).toBe(1);
+    const spent = await admin!.query(`select count(*)::int as n from public.ai_usage where user_id is null and feature = 'job_check' and outcome = 'started' and created_at >= $1`, [since]);
+    expect(spent.rows[0].n).toBe(1);
+    const source = await admin!.query(`select last_checked_at > now() - interval '1 minute' as fresh from public.job_sources where name = 'Feed two'`);
+    expect(source.rows[0].fresh).toBe(true);
+  });
+
+  it('Levav\'s own daily limit gives the source its turn back instead of using up its day', async () => {
+    await reset();
+    await admin!.query(`insert into public.job_sources (name, kind, listing_url, listing_type, jobs_only) values ('Feed three', 'board', $1, 'feed', true)`, [`${base}/feed2?three`]);
+    await admin!.query(`insert into public.ai_usage (user_id, feature, outcome, model) select null, 'job_check', 'started', 'limit-test' from generate_series(1, 40)`);
+    try {
+      expect(await runMorningSlot()).toMatchObject({ step: 'discover', stoppedBy: 'SCOUT_LIMIT' });
+      const source = await admin!.query(`select last_checked_at from public.job_sources where name = 'Feed three'`);
+      expect(source.rows[0].last_checked_at).toBeNull();
+    } finally {
+      await admin!.query(`delete from public.ai_usage where model = 'limit-test'`);
+    }
+  });
+
+  it('a page with two posts: each is published once, the queue knows which are live, and the record ends as published', async () => {
+    await reset();
+    const id = await queueRow('/two');
+    await runMorningSlot();
+    const asAdmin = scoutRouter.createCaller({ user: adminUser, session: {} });
+    const item = (await asAdmin.queue()).items.find((entry) => entry.id === id)!;
+    expect(item.drafts.map((draft) => draft.title)).toEqual(['Accountant', 'Driver']);
+    const draft = item.drafts[0]!;
+    const publish = () => jobsRouter.createCaller({ user: adminUser, session: {} }).adminCreateCurated({
+      title: draft.title, description: draft.description, category: draft.category, employmentType: draft.employmentType,
+      workMode: draft.workMode, seniority: draft.seniority, province: draft.province ?? undefined, skills: draft.skills,
+      applyMethod: 'external_url', applyUrl: item.pageUrl!, employerName: draft.employerName, sourceName: item.sourceName, sourceUrl: item.pageUrl!,
+    } as never);
+    await publish();
+    await expect(publish()).rejects.toMatchObject({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+    const live = await admin!.query(`select count(*)::int as n from public.jobs where source_url = $1`, [item.pageUrl]);
+    expect(live.rows[0].n).toBe(1);
+    // Still waiting for the second post, and the first shows as live after a reload.
+    expect(await row(id)).toMatchObject({ status: 'pending' });
+    const again = (await asAdmin.queue()).items.find((entry) => entry.id === id)!;
+    expect(again.drafts.map((entry) => entry.published)).toEqual([true, false]);
+    // Finishing with Skip records what happened: a post went live.
+    expect(await asAdmin.skipDraft({ id })).toMatchObject({ status: 'published' });
+  });
+
+  it('an admin\'s Skip wins over a slot that is reading the same advert', async () => {
+    await reset();
+    const id = await queueRow('/slow/clerk');
+    const slot = runMorningSlot();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await scoutRouter.createCaller({ user: adminUser, session: {} }).skipDraft({ id });
+    await slot;
+    expect(await row(id)).toMatchObject({ status: 'skipped' });
+  });
+
+  it('rows left behind by stopped slots are retired, not left "waiting" for ever', async () => {
+    await reset();
+    const id = await queueRow('/job/stuck');
+    await admin!.query(`update public.job_drafts set attempts = 3, updated_at = now() - interval '10 minutes' where id = $1`, [id]);
+    await runMorningSlot();
+    expect(await row(id)).toMatchObject({ status: 'failed', error_code: 'SCOUT_READ_FAILED' });
+  });
+
+  it('with no active source, the run says so', async () => {
+    await reset();
+    expect(await runMorningSlot()).toMatchObject({ step: 'idle', noSources: true });
   });
 
   it('the database refuses usage rows without a member except for the scout', async () => {
