@@ -8,6 +8,20 @@
 
 **Recovering the code.** The full prototype is in git history. Check out commit `6187b32` (the last `main` before deletion) to see any page as it was.
 
+## The owner's intent (13 Dec 2026, in his words, lightly edited)
+
+> The backbone of why we created Levav is that people should see what somebody can do, not just what they have written. Employees struggle to find a place that does not only use their CVs but creates opportunities for them to show what they can do beyond what is written.
+
+**Levav 28.** CONFRONT, DISSECT, OWN and EXECUTE are really about critical thinking and diligence. Employers struggle to find these qualities. Levav 28 gives both employees and employers an opportunity: the employee shows what they can do, and the employer sees it.
+
+**QuickWork.** It is designed to help qualified people who have been waiting a long time for formal jobs:
+- **For talent.** Only verified talents can take part. A person lists their time, for example "I've got a 3-hour window", or 4 hours, 1 week or 2 weeks, and makes some money while they wait. The goal is to move away from "I've just been looking for a job".
+- **For buyers.** A new startup can hire an accountant for 4 hours at a small rate instead of paying an old consulting firm. A shop can get someone to run its errands.
+
+Levav aims at great jobs, but not everyone will get one at once.
+
+---
+
 | Concept | Status | PRD section | Screenshot |
 |---|---|---|---|
 | **WRI** (readiness) | **Built for real** (PR #36). Unaffected | §12 | (live at /wri) |

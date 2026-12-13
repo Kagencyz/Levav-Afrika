@@ -15,7 +15,7 @@ export const FETCH_MAX_BYTES = 3 * 1024 * 1024;
 export const FETCH_MAX_REDIRECTS = 3;
 const USER_AGENT = 'LevavJobScout/1.0 (+https://www.levavtalent.com; vacancy listings with links to the original)';
 
-export type PageKind = 'html' | 'text' | 'pdf';
+export type PageKind = 'html' | 'text' | 'pdf' | 'feed';
 
 export interface FetchedPage {
   /** The URL that finally answered, after redirects. */
@@ -124,6 +124,8 @@ function kindOf(contentType: string, url: URL): PageKind | null {
   if (type === 'text/html' || type === 'application/xhtml+xml') return 'html';
   if (type === 'application/pdf' || (type === 'application/octet-stream' && url.pathname.toLowerCase().endsWith('.pdf'))) return 'pdf';
   if (type === 'text/plain') return 'text';
+  // RSS and Atom (PDR-0030). Generic XML is accepted too; feed parsing decides whether it is a feed.
+  if (type === 'application/rss+xml' || type === 'application/atom+xml' || type === 'application/xml' || type === 'text/xml') return 'feed';
   if (!type && url.pathname.toLowerCase().endsWith('.pdf')) return 'pdf';
   return null;
 }
@@ -169,7 +171,7 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
       timeout: remaining,
       headers: {
         'user-agent': USER_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/pdf;q=0.9,text/plain;q=0.8',
+        accept: 'text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml;q=0.9,application/pdf;q=0.9,text/plain;q=0.8',
         'accept-encoding': 'gzip, deflate, br',
         'accept-language': 'en-GB,en;q=0.9',
       },
@@ -228,7 +230,15 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
 }
 
 /** Fetches one public page under PDR-0028 §5. Throws FetchRefusedError. */
-export async function fetchPage(raw: string, options: { timeoutMs?: number; allowLoopbackForTests?: boolean } = {}): Promise<FetchedPage> {
+export async function fetchPage(
+  raw: string,
+  options: {
+    timeoutMs?: number;
+    allowLoopbackForTests?: boolean;
+    /** Called before following each redirect; throw to refuse it (PDR-0030: robots.txt per hop). */
+    beforeRedirect?: (target: string) => Promise<void>;
+  } = {},
+): Promise<FetchedPage> {
   const deadline = Date.now() + (options.timeoutMs ?? FETCH_TIMEOUT_MS);
   const allowLoopback = loopbackAllowed(options.allowLoopbackForTests);
   let url = checkUrl(raw, { allowLoopbackForTests: allowLoopback });
@@ -239,6 +249,7 @@ export async function fetchPage(raw: string, options: { timeoutMs?: number; allo
       if (!location) throw new FetchRefusedError('http_error', 'The page redirected nowhere.');
       if (hop === FETCH_MAX_REDIRECTS) throw new FetchRefusedError('too_many_redirects', 'The page redirected too many times.');
       url = checkUrl(new URL(location, url).toString(), { allowLoopbackForTests: allowLoopback });
+      if (options.beforeRedirect) await options.beforeRedirect(url.toString());
       continue;
     }
     if (response.status !== 200) throw new FetchRefusedError('http_error', `The page answered with status ${response.status}.`, response.status);

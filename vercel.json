@@ -19,6 +19,54 @@
     {
       "path": "/api/internal/check-listings",
       "schedule": "41 4 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=1",
+      "schedule": "7 2 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=2",
+      "schedule": "27 2 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=3",
+      "schedule": "47 2 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=4",
+      "schedule": "7 3 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=5",
+      "schedule": "27 3 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=6",
+      "schedule": "47 3 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=7",
+      "schedule": "7 4 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=8",
+      "schedule": "27 4 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=9",
+      "schedule": "51 4 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=10",
+      "schedule": "9 5 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=11",
+      "schedule": "29 5 * * *"
+    },
+    {
+      "path": "/api/internal/morning-scout?slot=12",
+      "schedule": "49 5 * * *"
     }
   ],
   "functions": {
