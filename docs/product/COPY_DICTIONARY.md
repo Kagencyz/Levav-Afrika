@@ -1704,3 +1704,36 @@ The member's matches page and its dashboard panel. Each match says why it fits a
 | `matches.dashboard.title` | Your matches |
 | `matches.dashboard.none` | No matches yet. New jobs are added every morning. |
 | `matches.dashboard.all` | See all your matches |
+
+## 30. The Levav Pledge (PDR-0032)
+
+Every member signs once, before they reach their workspace. The wording is the owner's (approved 13 Dec 2026). Changing it means a new `PLEDGE_VERSION`, and members sign again.
+
+| Key | Value |
+|---|---|
+| `pledge.title` | The Levav Pledge |
+| `pledge.intro` | Levav opens doors to work. It also asks something of each of us: to grow. |
+| `pledge.item1.title` | I think hard. |
+| `pledge.item1.body` | I ask why, find the real problem, and check my facts before I act. |
+| `pledge.item2.title` | I am a solution. |
+| `pledge.item2.body` | When I see a problem, I bring an answer, not only a complaint. |
+| `pledge.item3.title` | I work hard. |
+| `pledge.item3.body` | I keep my word on time, quality and honesty, and I finish what I start. |
+| `pledge.item4.title` | I build Zambia and Africa |
+| `pledge.item4.body` | through the work I do and the way I do it. |
+| `pledge.item5.title` | I keep learning. |
+| `pledge.item5.body` | Every task, whether it goes well or badly, is a chance to grow. |
+| `pledge.before` | Before you start on Levav, read and sign the pledge. |
+| `pledge.name.label` | Your full name |
+| `pledge.name.help` | Type your name to sign. |
+| `pledge.accept` | I make this pledge. |
+| `pledge.submit` | Sign the pledge |
+| `pledge.signing` | Signing… |
+| `pledge.signed` | Signed by {name} on {date}. |
+| `pledge.continue` | Continue |
+| `pledge.note` | The pledge is a commitment to a standard. It is not a contract, and signing it does not change your readiness index. |
+| `pledge.loading` | Loading the pledge… |
+| `pledge.error.name` | Type your full name to sign. |
+| `pledge.error.accept` | Tick the box to make the pledge. |
+| `pledge.error.PLEDGE_CHANGED` | The pledge has just been updated. Read the new wording and sign again. |
+| `pledge.nav` | The Levav Pledge |

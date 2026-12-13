@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { pledgeRequiredFor, safeNext } from './pledgeGate';
+
+describe('pledge gate', () => {
+  it('asks for the pledge everywhere except the pledge, sign-in and company pages', () => {
+    expect(pledgeRequiredFor('/dashboard')).toBe(true);
+    expect(pledgeRequiredFor('/opportunities')).toBe(true);
+    expect(pledgeRequiredFor('/welcome')).toBe(true);
+    expect(pledgeRequiredFor('/pledge')).toBe(false);
+    expect(pledgeRequiredFor('/auth')).toBe(false);
+    expect(pledgeRequiredFor('/about')).toBe(false);
+    expect(pledgeRequiredFor('/pledgex')).toBe(true);
+  });
+
+  it('returns only to a page on this site', () => {
+    expect(safeNext('/jobs/123?x=1#apply')).toBe('/jobs/123?x=1#apply');
+    expect(safeNext(null)).toBe('/dashboard');
+    expect(safeNext('https://evil.example')).toBe('/dashboard');
+    expect(safeNext('//evil.example')).toBe('/dashboard');
+    expect(safeNext('/\\evil.example')).toBe('/dashboard');
+    expect(safeNext('/pledge?next=/x')).toBe('/dashboard');
+  });
+});

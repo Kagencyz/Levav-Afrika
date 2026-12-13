@@ -1,0 +1,128 @@
+// PDR-0032: the Levav Pledge. Signed once, by typing your own name, before
+// using the workspace. The wording comes from COPY_DICTIONARY §30.
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { Loader2 } from 'lucide-react';
+import { trpc } from '@/providers/trpc';
+import { t, type CopyKey } from '@/copy';
+import { PageShell, errorMessage, formatDate, primaryButton } from '@/components/jobs/jobUi';
+import { safeNext } from '@/lib/pledgeGate';
+
+const ITEMS = [1, 2, 3, 4, 5] as const;
+
+function PledgeText() {
+  return (
+    <ol className="mt-8 space-y-5 border-t border-ink pt-6">
+      {ITEMS.map((n) => (
+        <li key={n} className="flex gap-4">
+          <span aria-hidden="true" className="font-display text-2xl leading-none text-copper-deep">{n}</span>
+          <p className="text-lg leading-relaxed text-ink">
+            <strong className="font-semibold">{t(`pledge.item${n}.title` as CopyKey)}</strong>{' '}
+            {t(`pledge.item${n}.body` as CopyKey)}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export default function Pledge() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const next = safeNext(params.get('next'));
+  const utils = trpc.useUtils();
+  const status = trpc.pledge.status.useQuery(undefined, { retry: 1 });
+  const sign = trpc.pledge.sign.useMutation({
+    onSuccess: (data) => {
+      utils.pledge.status.setData(undefined, data);
+      navigate(next, { replace: true });
+    },
+    onError: (error) => {
+      if (error.message === 'PLEDGE_CHANGED') void utils.pledge.status.invalidate();
+    },
+  });
+  const [name, setName] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [tried, setTried] = useState(false);
+
+  const nameError = tried && name.trim().length < 2;
+  const acceptError = tried && !accepted;
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setTried(true);
+    if (name.trim().length < 2 || !accepted || !status.data || sign.isPending) return;
+    sign.mutate({ version: status.data.version, name: name.trim(), accept: true });
+  }
+
+  const signError = sign.error
+    ? sign.error.message === 'PLEDGE_CHANGED' ? t('pledge.error.PLEDGE_CHANGED') : errorMessage(sign.error)
+    : null;
+
+  return (
+    <PageShell narrow>
+      <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('pledge.title')}</h1>
+      <p className="mt-3 max-w-xl text-lg text-ink/80">{t('pledge.intro')}</p>
+      <PledgeText />
+
+      <div className="mt-10 border-t border-rule pt-6">
+        {status.isPending ? (
+          <p role="status" className="inline-flex items-center gap-2 text-sm text-ink/65">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            {t('pledge.loading')}
+          </p>
+        ) : status.isError ? (
+          <p role="alert" className="text-sm text-red-800">{errorMessage(status.error)}</p>
+        ) : status.data.signed ? (
+          <div>
+            <p role="status" className="text-base text-ink">
+              {t('pledge.signed', { name: status.data.signedName ?? '', date: formatDate(status.data.signedAt) })}
+            </p>
+            <button type="button" className={`${primaryButton} mt-5`} onClick={() => navigate(next, { replace: true })}>
+              {t('pledge.continue')}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <p className="text-sm text-ink/65">{t('pledge.before')}</p>
+            <label htmlFor="pledge-name" className="mt-5 block text-sm font-medium text-ink">{t('pledge.name.label')}</label>
+            <p id="pledge-name-help" className="mt-1 text-sm text-ink/65">{t('pledge.name.help')}</p>
+            <input
+              id="pledge-name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              maxLength={120}
+              onChange={(event) => setName(event.target.value)}
+              aria-invalid={nameError || undefined}
+              aria-describedby={nameError ? 'pledge-name-help pledge-name-error' : 'pledge-name-help'}
+              className="mt-2 block w-full max-w-md rounded-xl border border-ink/25 bg-paper px-4 py-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]"
+            />
+            {nameError && <p id="pledge-name-error" className="mt-2 text-sm text-red-800">{t('pledge.error.name')}</p>}
+
+            <label className="mt-6 flex min-h-11 cursor-pointer items-start gap-3 text-base text-ink">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+                aria-invalid={acceptError || undefined}
+                aria-describedby={acceptError ? 'pledge-accept-error' : undefined}
+                className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]"
+              />
+              <span className="font-medium">{t('pledge.accept')}</span>
+            </label>
+            {acceptError && <p id="pledge-accept-error" className="mt-1 text-sm text-red-800">{t('pledge.error.accept')}</p>}
+
+            {signError && <p role="alert" className="mt-4 text-sm text-red-800">{signError}</p>}
+
+            <button type="submit" className={`${primaryButton} mt-6`} aria-disabled={sign.isPending}>
+              {sign.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {sign.isPending ? t('pledge.signing') : t('pledge.submit')}
+            </button>
+          </form>
+        )}
+        <p className="mt-8 max-w-xl text-sm text-ink/65">{t('pledge.note')}</p>
+      </div>
+    </PageShell>
+  );
+}

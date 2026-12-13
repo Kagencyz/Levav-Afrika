@@ -608,3 +608,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 - Match alerts by email or WhatsApp.
 - Saved preferences such as work mode and pay.
 - Employer-side candidate matching.
+
+## PDR-0032: The Levav Pledge
+
+**State:** APPROVED (owner, 13 Dec 2026: the pledge is required for everyone who signs up, and the wording was approved: "I think it's fine")
+**Requirements:** LANG-005 (copy from the dictionary), invariants 4, 9 and 10
+
+**Context.** The owner wants every member to commit to critical thinking, being a solution, working hard and building Zambia and Africa. Levav opens opportunities, and it is also a place to learn and grow.
+
+**Decision.**
+1. **Who and when.** Every signed-in member signs the current pledge once, by typing their own name and ticking "I make this pledge", before they use Levav. That covers talent, employers and QuickWork clients. Existing members are asked at their next visit. Before signing they can still open the pledge itself, sign-in, About and Contact. After signing they return to the page they were going to (a same-site path only).
+2. **The record.** `pledge_signatures` holds one row per member per version: the name they typed, the time and the version. It is kept for good: the app can read and insert, never update or delete, and nothing is granted to anon or authenticated.
+3. **Versions.** The wording lives in COPY_DICTIONARY §30, with `PLEDGE_VERSION` in `server/routes/pledge.ts`. Changing the wording means a new version, and members sign again. A page showing old wording cannot sign a newer version (`PLEDGE_CHANGED`).
+4. **What it is not.**
+   - It is a commitment to a standard, not a contract or the Terms.
+   - It is never an input to WRI, matching or ranking. Readiness comes from evidence, not promises.
+   - The gate is a product step, not access control. Protected data stays enforced on the server, as before.
