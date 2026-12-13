@@ -26,5 +26,8 @@ export function safeNext(raw: string | null): string {
     return FALLBACK;
   }
   if (url.origin !== PROBE_ORIGIN || url.pathname === '/pledge' || url.pathname.startsWith('/pledge/')) return FALLBACK;
-  return `${url.pathname}${url.search}${url.hash}`;
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  // Dot segments can leave "//host" behind ("/.//evil" → "//evil"): check what we return, not only what came in.
+  if (!path.startsWith('/') || path.startsWith('//') || new URL(path, PROBE_ORIGIN).origin !== PROBE_ORIGIN) return FALLBACK;
+  return path;
 }

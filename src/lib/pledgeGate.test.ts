@@ -25,5 +25,9 @@ describe('pledge gate', () => {
     }
     expect(safeNext('/\t/evil.example')).toBe('/dashboard');
     expect(safeNext('/./pledge')).toBe('/dashboard');
+    for (const dots of ['/.//evil.example', '/..//evil.example', '/a/..//evil.example', '/%2e//evil.example', '/%2E%2E//evil.example', '/././/evil.example']) {
+      expect(safeNext(dots)).toBe('/dashboard');
+    }
+    expect(safeNext('/jobs/./123')).toBe('/jobs/123');
   });
 });
