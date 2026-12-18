@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FETCH_MAX_BYTES, FetchRefusedError, checkUrl, fetchPage, isBlockedAddress } from './fetchPage';
-import { extractLinks, htmlToText, linkTargets, pageTitle } from './html';
+import { decodeCloudflareEmail, extractLinks, htmlToText, linkTargets, pageTitle } from './html';
 import { aiVacanciesSchema, applicationEmail, dateOnPage, resolvePicks, toDrafts,
   VACANCY_INSTRUCTIONS, type AiVacancies } from './vacancy';
 
@@ -334,5 +334,32 @@ Closing date: 2026-12-20`;
     const links = [{ url: 'https://a.zm/1', text: 'Driver' }, { url: 'https://a.zm/2', text: 'Nurse' }];
     expect(resolvePicks({ adverts: [{ index: 1, title: 'Nurse' }, { index: 7, title: 'Ghost' }, { index: 1, title: 'Nurse' }] }, links))
       .toEqual([{ url: 'https://a.zm/2', title: 'Nurse' }]);
+  });
+});
+
+describe('Cloudflare-protected emails', () => {
+  // Encode like Cloudflare does: a key byte, then every character XORed with it.
+  const encode = (email: string, key = 0x6f) => [key, ...[...email].map((c) => c.charCodeAt(0) ^ key)].map((n) => n.toString(16).padStart(2, '0')).join('');
+
+  it('decodes the address and refuses anything that is not an email', () => {
+    expect(decodeCloudflareEmail(encode('careers@example.co.zm'))).toBe('careers@example.co.zm');
+    expect(decodeCloudflareEmail(encode('not an email'))).toBeNull();
+    expect(decodeCloudflareEmail('zz')).toBeNull();
+  });
+
+  it('reveals linked and span forms in page text, so the application email can be found', () => {
+    const hex = encode('recruitment@example.co.zm', 0x2a);
+    const html = `<p>Email <a href="/cdn-cgi/l/email-protection#${hex}"><span class="__cf_email__" data-cfemail="${hex}">[email&#160;protected]</span></a></p>
+      <p>Or <span class="__cf_email__" data-cfemail="${encode('hr@example.co.zm')}">[email&#160;protected]</span></p>`;
+    const text = htmlToText(html);
+    expect(text).toContain('recruitment@example.co.zm');
+    expect(text).toContain('hr@example.co.zm');
+    expect(text).not.toContain('protected');
+    // Two addresses on the page: picked, but marked for the admin to check.
+    expect(applicationEmail(text)).toMatchObject({ email: 'recruitment@example.co.zm', certain: false });
+  });
+
+  it('leaves a malformed protected link untouched', () => {
+    expect(htmlToText('<a href="/cdn-cgi/l/email-protection#00">[email protected]</a>')).toContain('[email protected]');
   });
 });
