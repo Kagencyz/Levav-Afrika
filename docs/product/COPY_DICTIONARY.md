@@ -1985,3 +1985,107 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `photo.admin.changed` | This photo was replaced while you were looking. Reload to see the new one. |
 | `photo.admin.alt` | Photo uploaded by {name} |
 | `photo.admin.tab` | Photos ({count}) |
+
+## 33. QuickWork booking and phone check (PDR-0036)
+
+| Key | Text |
+|---|---|
+| `quickwork.tab.bookings` | Bookings |
+| `quickwork.tab.bookingsWaiting` | Bookings ({count}) |
+| `phone.heading` | Confirm your phone number |
+| `phone.body` | Before you book, we send a 6-digit code to your phone. Each number can belong to one Levav account. |
+| `phone.label` | Mobile number |
+| `phone.hint` | MTN, Airtel or Zamtel, for example 097 123 4567 |
+| `phone.send` | Send code |
+| `phone.sentTo` | We sent a code to {phone}. It expires in 10 minutes. |
+| `phone.code` | 6-digit code |
+| `phone.confirm` | Confirm |
+| `phone.resend` | Send a new code |
+| `phone.verified` | Phone confirmed: {phone} |
+| `phone.unavailable` | Booking opens once phone checks are switched on. You can still browse talent and post tasks. |
+| `phone.error.PHONE_INVALID` | Enter a Zambian mobile number, for example 097 123 4567. |
+| `phone.error.PHONE_TAKEN` | That number is already confirmed on another Levav account. |
+| `phone.error.PHONE_TOO_MANY` | Too many codes asked for. Wait an hour, then try again. |
+| `phone.error.SMS_FAILED` | We could not send the code. Check the number and try again. |
+| `phone.error.SMS_UNAVAILABLE` | Booking opens once phone checks are switched on. |
+| `phone.error.CODE_WRONG` | That code is not right. Check the SMS and try again. |
+| `phone.error.CODE_LOCKED` | Too many wrong tries. Send a new code. |
+| `phone.error.CODE_EXPIRED` | That code has expired. Send a new code. |
+| `phone.error.generic` | Something went wrong. Check your connection and try again. |
+| `booking.book` | Book {name} |
+| `booking.heading` | Book {name} |
+| `booking.useTask` | Start from one of my tasks |
+| `booking.useTask.none` | Write a new task |
+| `booking.title` | What needs doing |
+| `booking.details` | Details |
+| `booking.doneMeans` | Done means |
+| `booking.doneMeans.help` | How you will both know the work is finished. |
+| `booking.date` | Date |
+| `booking.time` | Start time |
+| `booking.hours` | Hours |
+| `booking.hours.range` | {name} takes jobs of {min} to {max} hours. |
+| `booking.where` | Where |
+| `booking.remote` | Can be done remotely |
+| `booking.price` | Price (K) |
+| `booking.unit` | Per |
+| `booking.rateNote` | {name}'s rate is {rate}. |
+| `booking.agreement.heading` | The agreement |
+| `booking.agreement.body` | When {name} accepts, this task card is your agreement: what needs doing, when and where, the price and what done means. |
+| `booking.agreement.cancel` | Cancelling is free until 24 hours before the start. Cancelling later is noted on your record. |
+| `booking.agreement.pay` | You pay {name} directly by mobile money when the work is done. You both then confirm the payment on Levav. |
+| `booking.send` | Send booking request |
+| `booking.sending` | Sending… |
+| `booking.sent` | Request sent. {name} can accept or decline it in QuickWork. You will see the reply under Bookings. |
+| `booking.cancelForm` | Close |
+| `booking.error.QW_BOOK_SELF` | You cannot book yourself. |
+| `booking.error.QW_BOOK_HOURS` | Choose hours within the range this talent takes. |
+| `booking.error.QW_BOOK_TIME` | Choose a start at least 30 minutes from now and within 90 days. |
+| `booking.error.QW_BOOK_PENDING` | You already have a request waiting with this talent. |
+| `booking.error.QW_BOOK_TOO_MANY` | You have 10 requests waiting. Wait for replies or cancel some first. |
+| `booking.error.QW_BOOK_UNAVAILABLE` | This talent is not available to book right now. |
+| `booking.error.QW_BOOK_TASK` | That task is closed or not yours. |
+| `booking.error.PHONE_REQUIRED` | Confirm your phone number first. |
+| `booking.error.conflict` | This booking has just changed. Here is where it stands now. |
+| `booking.error.QW_CHECKIN_TOO_EARLY` | You can check in from one hour before the start. |
+| `booking.error.QW_CHECKIN_TOO_LATE` | The booked time has passed. |
+| `booking.error.QW_NO_SHOW_TOO_EARLY` | You can record a no-show two hours after the start. |
+| `booking.error.generic` | Something went wrong. Check your connection and try again. |
+| `bookings.heading.talent` | Booked by clients |
+| `bookings.heading.client` | Talent I booked |
+| `bookings.empty` | No bookings yet. Book verified talent from Find talent. |
+| `bookings.when` | {date} · {hours} hours |
+| `bookings.with.client` | Client: {name} |
+| `bookings.with.talent` | Talent: {name} |
+| `bookings.phone` | Call or message {name}: {phone} |
+| `bookings.doneMeans` | Done means: {text} |
+| `bookings.declineNote` | Reason: {note} |
+| `bookings.status.requested` | Waiting for a reply |
+| `bookings.status.expired` | Not answered in time |
+| `bookings.status.accepted` | Accepted |
+| `bookings.status.declined` | Declined |
+| `bookings.status.cancelled` | Cancelled |
+| `bookings.status.cancelledLate` | Cancelled late |
+| `bookings.status.started` | Started |
+| `bookings.status.no_show` | Did not come |
+| `bookings.status.done` | Marked done by the talent |
+| `bookings.status.completed` | Completed |
+| `bookings.status.paid` | Paid and closed |
+| `bookings.arrived` | Arrival confirmed by the client |
+| `bookings.paidClient` | Client confirmed paying |
+| `bookings.paidTalent` | Talent confirmed receiving payment |
+| `bookings.action.accept` | Accept |
+| `bookings.action.decline` | Decline |
+| `bookings.action.declineNote` | Reason (optional) |
+| `bookings.action.cancel` | Cancel booking |
+| `bookings.action.cancelLate` | Cancel (late: noted on your record) |
+| `bookings.action.cancelConfirm` | Cancel this booking? |
+| `bookings.action.cancelYes` | Yes, cancel |
+| `bookings.action.keep` | Keep it |
+| `bookings.action.start` | I've started |
+| `bookings.action.arrived` | They arrived |
+| `bookings.action.noShow` | They did not come |
+| `bookings.action.done` | Work done |
+| `bookings.action.complete` | Confirm work is complete |
+| `bookings.action.paidClient` | I've paid |
+| `bookings.action.paidTalent` | I've received payment |
+| `bookings.reviewsSoon` | Reviews for paid bookings open soon. |

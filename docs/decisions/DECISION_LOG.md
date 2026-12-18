@@ -781,3 +781,15 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
 
 **Build notes.** Migration 0018 `talent_photos`; `server/lib/talentPhoto.ts` (sharp), `server/lib/talentPhotoServe.ts`, `GET /api/talent-photo/:talentId?v=`; `photo` router (mine, upload, remove, adminQueue, adminReview); `PersonPhoto` on QuickWork, directory and profile; `PhotoUpload` on My availability and the profile page; admin "Photos" tab. Copy §32.
+
+## PDR-0036: QuickWork booking before Lenco (amends PDR-0033 §1, §5, §6, §9)
+
+**State:** APPROVED by the owner, 18 Dec 2026 (three choices put to him; he took the recommended option each time).
+
+**Decision.**
+1. **Phone check for clients:** a 6-digit code by SMS through Africa's Talking (Zambia: bulk SMS live). A verified number belongs to one account only. Codes expire after 10 minutes, five tries each; sending is rate-limited per account and per number. Off until `AT_USERNAME` and `AT_API_KEY` are set in Vercel; until then booking says it is not open yet.
+2. **Cancellation terms on every agreement:** free until 24 hours before the start. Cancelling later is recorded on that person's record as a late cancellation. No money is involved yet.
+3. **Before Lenco:** the client and the talent can each confirm the job was paid directly by mobile money. When both confirm, the booking counts as paid and reviews open (PDR-0033 §6). Only jobs paid through Levav will count towards WRI when Real Work evidence is built (§8); directly paid jobs build the Work Record and reviews.
+4. **Booking lifecycle:** requested → accepted (or declined / expired) → started (talent checks in; client confirms arrival) → done (talent) → completed (client) → paid (both confirm). Cancelled and no-show are recorded outcomes. Every change is dated and written to an insert-only event log.
+5. **Contact:** each side sees the other's phone number only once the booking is accepted, and only while it is live or finished.
+6. **Notices:** the talent gets an SMS when a booking is requested, the client when it is accepted. A failed SMS never blocks the booking.

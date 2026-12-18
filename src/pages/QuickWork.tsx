@@ -1,6 +1,6 @@
-// PDR-0033 step 1: QuickWork. Talent cards, availability and tasks.
-// "Capable and available. Not idle." Booking and payment arrive in later steps,
-// so nothing here offers them yet (the page only shows what the server does).
+// PDR-0033: QuickWork. Talent cards, availability, tasks and (PDR-0036) bookings.
+// "Capable and available. Not idle." Payment through Levav arrives with Lenco; until then
+// clients pay talent directly and both confirm it.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BadgeCheck, Clock, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
@@ -10,6 +10,7 @@ import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { trpc } from '@/providers/trpc';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
+import { BookButton, Bookings, useBookingsWaiting } from '@/components/quickwork/Booking';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -19,7 +20,7 @@ type Inputs = inferRouterInputs<AppRouter>['quickwork'];
 type Card = Outputs['browseTalent']['items'][number];
 type Task = Outputs['myTasks'][number];
 type Window = { day: (typeof DAYS)[number]; from: string; to: string };
-type Tab = 'talent' | 'post' | 'mine' | 'tasks';
+type Tab = 'talent' | 'post' | 'mine' | 'tasks' | 'bookings';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const UNITS = ['hour', 'day', 'job'] as const;
@@ -145,6 +146,9 @@ function TalentCard({ card }: { card: Card }) {
             </p>
           )}
           {card.minHours && card.maxHours && <p className="pl-6 text-ink/65">{t('quickwork.card.hours', { min: card.minHours, max: card.maxHours })}</p>}
+        </div>
+        <div className="mt-auto">
+          <BookButton card={card} />
         </div>
       </div>
     </article>
@@ -568,11 +572,12 @@ function OpenTasks() {
   );
 }
 
-const TABS: Tab[] = ['talent', 'post', 'mine', 'tasks'];
+const TABS: Tab[] = ['talent', 'post', 'bookings', 'mine', 'tasks'];
 
 export default function QuickWork() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'talent') as Tab;
+  const waiting = useBookingsWaiting();
   return (
     <PageShell>
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
@@ -580,7 +585,7 @@ export default function QuickWork() {
       <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
       <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
-          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{t(`quickwork.tab.${value}` as CopyKey)}</Chip>
+          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
         ))}
       </nav>
       <div className="mt-8">
@@ -588,6 +593,7 @@ export default function QuickWork() {
         {tab === 'post' && <PostTask />}
         {tab === 'mine' && <MyAvailability />}
         {tab === 'tasks' && <OpenTasks />}
+        {tab === 'bookings' && <Bookings />}
       </div>
     </PageShell>
   );

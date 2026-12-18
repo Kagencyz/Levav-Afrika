@@ -134,6 +134,13 @@
       "when": 1797585116840,
       "tag": "0018_talent_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797599326337,
+      "tag": "0019_quickwork_booking",
+      "breakpoints": true
     }
   ]
 }

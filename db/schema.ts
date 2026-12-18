@@ -1397,3 +1397,104 @@ export const talentPhotos = pgTable(
     ...servicePolicies('talent_photos'),
   ],
 ).enableRLS();
+
+// ── QuickWork booking (PDR-0036) ─────────────────────────────────────────────
+
+/** A member's verified mobile number. One account per number, so reviews cannot come from extra accounts. */
+export const phoneVerifications = pgTable(
+  'phone_verifications',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    /** National form, e.g. 0971234567. */
+    phone: varchar('phone', { length: 20 }).notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('phone_verifications_phone_unique').on(table.phone), ...servicePolicies('phone_verifications')],
+).enableRLS();
+
+/** One SMS code. Only a hash is stored; it expires after 10 minutes and allows five tries. */
+export const phoneChallenges = pgTable(
+  'phone_challenges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    phone: varchar('phone', { length: 20 }).notNull(),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('phone_challenges_user_idx').on(table.userId, table.createdAt),
+    index('phone_challenges_phone_idx').on(table.phone, table.createdAt),
+    ...servicePolicies('phone_challenges'),
+  ],
+).enableRLS();
+
+export const quickworkBookingStatusEnum = pgEnum('quickwork_booking_status', [
+  'requested', 'accepted', 'declined', 'cancelled', 'started', 'no_show', 'done', 'completed', 'paid',
+]);
+
+/** A booking: the task card both sides accept is the agreement (PDR-0033 §5, PDR-0036). */
+export const quickworkBookings = pgTable(
+  'quickwork_bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clientUserId: uuid('client_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    talentUserId: uuid('talent_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id').references(() => quickworkTasks.id, { onDelete: 'set null' }),
+    title: varchar('title', { length: 160 }).notNull(),
+    details: text('details').notNull(),
+    doneMeans: varchar('done_means', { length: 600 }).notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    hours: integer('hours').notNull(),
+    province: varchar('province', { length: 80 }),
+    town: varchar('town', { length: 120 }),
+    remote: boolean('remote').notNull().default(false),
+    priceNgwee: integer('price_ngwee').notNull(),
+    priceUnit: quickworkRateUnitEnum('price_unit').notNull(),
+    cancellationPolicy: varchar('cancellation_policy', { length: 20 }).notNull().default('free_24h'),
+    paymentRoute: varchar('payment_route', { length: 20 }).notNull().default('direct'),
+    status: quickworkBookingStatusEnum('status').notNull().default('requested'),
+    declineNote: varchar('decline_note', { length: 200 }),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    cancelledByUserId: uuid('cancelled_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    cancelledLate: boolean('cancelled_late').notNull().default(false),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    arrivalConfirmedAt: timestamp('arrival_confirmed_at', { withTimezone: true }),
+    noShowAt: timestamp('no_show_at', { withTimezone: true }),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    clientPaidAt: timestamp('client_paid_at', { withTimezone: true }),
+    talentReceivedAt: timestamp('talent_received_at', { withTimezone: true }),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('quickwork_bookings_client_idx').on(table.clientUserId, table.createdAt),
+    index('quickwork_bookings_talent_idx').on(table.talentUserId, table.createdAt),
+    check('quickwork_bookings_price_positive', sql`${table.priceNgwee} > 0`),
+    check('quickwork_bookings_hours', sql`${table.hours} BETWEEN 1 AND 744`),
+    check('quickwork_bookings_place', sql`${table.remote} OR ${table.province} IS NOT NULL`),
+    check('quickwork_bookings_not_self', sql`${table.clientUserId} <> ${table.talentUserId}`),
+    ...servicePolicies('quickwork_bookings'),
+  ],
+).enableRLS();
+
+/** Insert-only history of every booking change (PDR-0033 §5). */
+export const quickworkBookingEvents = pgTable(
+  'quickwork_booking_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    bookingId: uuid('booking_id').notNull().references(() => quickworkBookings.id, { onDelete: 'cascade' }),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    event: varchar('event', { length: 40 }).notNull(),
+    detail: jsonb('detail'),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('quickwork_booking_events_booking_idx').on(table.bookingId, table.at), ...servicePolicies('quickwork_booking_events')],
+).enableRLS();
