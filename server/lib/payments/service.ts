@@ -24,13 +24,18 @@ const FROM: Record<Status, Status[]> = {
   needs_review: ['initiated', 'pending', 'awaiting_approval', 'failed'],
 };
 
-type SuccessHandler = (payment: { id: string; purpose: PaymentPurpose; subjectId: string | null; payerUserId: string; amountNgwee: number }) => Promise<void>;
+/** The open transaction fulfilment runs in. Handlers must use it, never the global db: one connection, one commit. */
+export type PaymentTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type SuccessHandler = (payment: { id: string; purpose: PaymentPurpose; subjectId: string | null; payerUserId: string; amountNgwee: number }, tx: PaymentTx) => Promise<void>;
 const handlers = new Map<PaymentPurpose, SuccessHandler>();
 
 /**
  * What happens once a payment of this purpose succeeds (featured job, credits, booking…).
  * Delivered at least once and recorded once: if it throws, it is retried by the next
- * webhook or reconciliation until it succeeds. Handlers must therefore be idempotent.
+ * webhook or reconciliation until it succeeds. The handler receives the fulfilment
+ * transaction and must write through it: its changes and fulfilled_at commit or roll
+ * back together (exactly once for database effects), and it never needs a second
+ * pool connection while holding one. Effects outside the database must be idempotent.
  */
 export function onPaymentSuccessful(purpose: PaymentPurpose, handler: SuccessHandler) {
   handlers.set(purpose, handler);
@@ -102,7 +107,7 @@ export async function fulfil(paymentId: string): Promise<boolean> {
       .limit(1);
     if (!row || row.status !== 'successful' || row.fulfilledAt) return false;
     const handler = handlers.get(row.purpose);
-    if (handler) await handler({ id: row.id, purpose: row.purpose, subjectId: row.subjectId, payerUserId: row.payerUserId, amountNgwee: row.amountNgwee });
+    if (handler) await handler({ id: row.id, purpose: row.purpose, subjectId: row.subjectId, payerUserId: row.payerUserId, amountNgwee: row.amountNgwee }, tx);
     await tx.update(payments).set({ fulfilledAt: new Date() }).where(eq(payments.id, row.id));
     return true;
   });
@@ -235,7 +240,8 @@ export async function handleWebhook(rawBody: string, signature: string | undefin
     return { httpStatus: 400, outcome: 'unreadable' };
   }
   // One row per real event: re-serialised copies of a signed body are the same event.
-  const identity = JSON.stringify([event.type, event.reference, event.result?.status ?? null, event.result?.providerId ?? null]);
+  const dataId = (event.payload as { data?: { id?: unknown } } | null)?.data?.id;
+  const identity = JSON.stringify([event.type, event.reference, event.result?.status ?? null, event.result?.providerId ?? null, typeof dataId === 'string' || typeof dataId === 'number' ? String(dataId) : null]);
   const sha = createHash('sha256').update(identity).digest('hex');
   const [seen] = await db.select({ id: paymentEvents.id }).from(paymentEvents).where(and(eq(paymentEvents.provider, live.name), eq(paymentEvents.payloadSha256, sha))).limit(1);
   if (seen) {

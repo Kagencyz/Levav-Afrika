@@ -9,6 +9,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
+import { sql } from 'drizzle-orm';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
 
@@ -57,7 +58,7 @@ class FakeProvider implements PaymentProvider {
   parseWebhook(raw: string) {
     const payload = JSON.parse(raw) as { event: string; data: { reference: string; status: ProviderResult['status']; amount: number } };
     const kind = payload.event.startsWith('collection.') ? 'collection' as const : payload.event.startsWith('transfer.') ? 'transfer' as const : 'other' as const;
-    return { type: payload.event, kind, reference: payload.data.reference, result: result(payload.data.status, payload.data.amount), payload };
+    return { type: payload.event, kind, reference: payload.data.reference ?? null, result: kind === 'other' ? null : result(payload.data.status, payload.data.amount), payload };
   }
 }
 
@@ -76,6 +77,8 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
   const fulfilled: string[] = [];
   const delivered: string[] = [];
   let failNext = false;
+  let hireCredits = 0;
+  const tag = crypto.randomUUID().slice(0, 8);
 
   beforeAll(async () => {
     const make = async (key: string) => {
@@ -86,6 +89,11 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
     payer = await make('payer');
     other = await make('other');
     onPaymentSuccessful('featured_job', async (payment) => { fulfilled.push(payment.id); });
+    // Writes through the fulfilment transaction, as handlers must.
+    onPaymentSuccessful('hire_credit', async (_payment, tx) => {
+      await tx.execute(sql`select 1`);
+      hireCredits += 1;
+    });
     onPaymentSuccessful('subscription', async (payment) => {
       if (failNext) {
         failNext = false;
@@ -235,6 +243,28 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
     await expect(handleWebhook(JSON.stringify(JSON.parse(body), null, 2), 'valid', fake)).resolves.toMatchObject({ outcome: 'duplicate' });
     const { rows } = await admin!.query(`select count(*)::int as n from public.payment_events where reference = $1`, [started.reference]);
     expect(rows[0].n).toBe(1);
+  });
+
+  it('delivers many payments at once without starving the connection pool', async () => {
+    const references: string[] = [];
+    for (let n = 0; n < 12; n += 1) {
+      const started = await startPayment({ payerUserId: payer.userId, purpose: 'hire_credit', amountNgwee: 1000, phone: '0971234567' }, fake);
+      fake.states.set(started.reference, result('successful', 1000));
+      references.push(started.reference);
+    }
+    const startedAt = Date.now();
+    await Promise.all(references.map((reference) => handleWebhook(notice('collection.successful', reference, 'successful', 1000), 'valid', fake)));
+    expect(Date.now() - startedAt).toBeLessThan(5000);
+    const { rows } = await admin!.query(`select count(*)::int as n from public.payments where reference = any($1) and fulfilled_at is not null`, [references]);
+    expect(rows[0].n).toBe(12);
+    expect(hireCredits).toBe(12);
+  });
+
+  it('records every distinct event, even one with no reference', async () => {
+    const credit = (id: string) => JSON.stringify({ event: 'transaction.credit', data: { id, amount: 1 } });
+    for (const id of ['t1', 't2', 't3']) await handleWebhook(credit(`${tag}-${id}`), 'valid', fake);
+    const { rows } = await admin!.query(`select count(*)::int as n from public.payment_events where event_type = 'transaction.credit' and payload->'data'->>'id' like $1`, [`${tag}-%`]);
+    expect(rows[0].n).toBe(3);
   });
 
   it('keeps the audit trail insert-only and away from anon and authenticated', async () => {
