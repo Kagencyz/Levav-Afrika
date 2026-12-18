@@ -73,7 +73,7 @@ export function PhoneCheck({ onVerified }: { onVerified?: () => void }) {
       <h3 id="phone-heading" className="font-display text-lg text-ink">{t('phone.heading')}</h3>
       <p className="mt-1 text-sm text-ink/80">{t('phone.body')}</p>
       {!sentTo ? (
-        <form noValidate className="mt-4" onSubmit={(event) => { event.preventDefault(); if (!start.isPending) start.mutate({ phone }); }}>
+        <form noValidate className="mt-4" onSubmit={(event) => { event.preventDefault(); if (!start.isPending) { confirm.reset(); start.mutate({ phone }); } }}>
           <label htmlFor="phone-number" className="text-sm font-medium text-ink">{t('phone.label')}</label>
           <input id="phone-number" type="tel" inputMode="tel" autoComplete="tel-national" aria-describedby="phone-hint" className={`${fieldClass} mt-1`} value={phone} onChange={(event) => setPhone(event.target.value)} />
           <p id="phone-hint" className="mt-1 text-xs text-ink/65">{t('phone.hint')}</p>
@@ -81,7 +81,7 @@ export function PhoneCheck({ onVerified }: { onVerified?: () => void }) {
             {start.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t('phone.send')}
           </button>
           {/* A locked code sends the member back here, so its message shows here too. */}
-          <Alert text={wrong === 'CODE_LOCKED' && !start.error ? t('phone.error.CODE_LOCKED') : codeText('phone', start.error)} />
+          <Alert text={(wrong === 'CODE_LOCKED' || confirm.error?.message === 'CODE_LOCKED') && !start.error ? t('phone.error.CODE_LOCKED') : codeText('phone', start.error)} />
         </form>
       ) : (
         <form noValidate className="mt-4" onSubmit={(event) => { event.preventDefault(); if (!confirm.isPending && /^\d{6}$/.test(code)) confirm.mutate({ code }); }}>
@@ -121,7 +121,7 @@ export function BookButton({ card }: { card: Card }) {
           // Opened from state, not a SheetTrigger, so return focus to the Book button ourselves.
           onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
         >
-          <SheetHeader className="text-left">
+          <SheetHeader className="p-0 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('booking.heading', { name: card.name })}</SheetTitle>
             <SheetDescription className="text-sm text-ink/80">{card.offer}</SheetDescription>
           </SheetHeader>
@@ -379,7 +379,7 @@ function BookingCard({ booking }: { booking: Booking }) {
         <div role="alertdialog" aria-labelledby={`bk-cancel-${id}`} className="mt-4 rounded-xl border border-rule p-4">
           <p id={`bk-cancel-${id}`} className="text-sm text-ink">{t('bookings.action.cancelConfirm')}{can.cancelIsLate ? ` ${t('booking.agreement.cancel')}` : ''}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={primaryButton} onClick={act(() => cancel.mutate({ id }, { onSuccess: () => setConfirmCancel(false) }))}>{t('bookings.action.cancelYes')}</button>
+            <button type="button" className={primaryButton} onClick={act(() => cancel.mutate({ id }, { onSettled: () => setConfirmCancel(false) }))}>{t('bookings.action.cancelYes')}</button>
             <button type="button" className={secondaryButton} autoFocus onClick={() => { setConfirmCancel(false); requestAnimationFrame(() => cancelRef.current?.focus()); }}>{t('bookings.action.keep')}</button>
           </div>
         </div>
