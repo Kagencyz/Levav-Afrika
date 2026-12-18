@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
@@ -13,6 +13,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   // design's ability to read/spoof a token client-side was itself a real
   // bypass risk. trpc.auth.me (via useAuth) is the sole source of truth.
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -30,7 +31,8 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/auth" replace />;
+    // Remember where they were going, so signing in returns them there (Auth checks it with safeNext).
+    return <Navigate to={`/auth?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} replace />;
   }
 
   return <>{children}</>;

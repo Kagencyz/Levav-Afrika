@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router';
+import { safeNext } from '@/lib/pledgeGate';
 import { Eye, EyeOff, ArrowRight, Loader2, MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeInput, isValidEmail } from '@/lib/safeJSON';
@@ -207,7 +208,8 @@ export default function Auth() {
         await utils.auth.me.invalidate();
         attemptCountRef.current = 0;
         toast.success(t('auth.success.signedin'));
-        navigate(intent === 'employer' ? '/employers' : '/dashboard');
+        const next = searchParams.get('next');
+        navigate(next ? safeNext(next) : intent === 'employer' ? '/employers' : '/dashboard');
       }
     } catch (err) {
       const rawMessage = err instanceof Error ? err.message : '';
