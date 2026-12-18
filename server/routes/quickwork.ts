@@ -17,20 +17,20 @@ import { authedProcedure, router } from '../trpc.js';
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const PAGE_SIZE = 24;
 const MAX_OPEN_TASKS = 20;
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Kwacha with at most two decimals, stored as whole ngwee. */
-const kwacha = z.number().positive().max(1_000_000).refine(hasAtMostTwoDecimals, 'At most two decimals');
-const toNgwee = (value: number) => Math.round(value * 100);
+export const kwacha = z.number().positive().max(1_000_000).refine(hasAtMostTwoDecimals, 'At most two decimals');
+export const toNgwee = (value: number) => Math.round(value * 100);
 /** A real calendar date between 2000 and 2100: "2026-02-30" and "0000-01-01" are refused. */
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const [year, month, day] = value.split('-').map(Number) as [number, number, number];
   const parsed = new Date(Date.UTC(year, month - 1, day));
   return year >= 2000 && year <= 2100 && parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }, 'Not a date');
 /** Postgres cannot store a NUL character; refuse it as bad input rather than failing later. */
 const noNul = (value: string) => !value.includes('\u0000');
-const text = (min: number, max: number) => z.string().trim().min(min).max(max).refine(noNul, 'Contains a character that cannot be saved');
-const shortText = (max: number) => text(2, max);
+export const text = (min: number, max: number) => z.string().trim().min(min).max(max).refine(noNul, 'Contains a character that cannot be saved');
+export const shortText = (max: number) => text(2, max);
 const today = () => lusakaToday();
 
 const listingInput = z
@@ -200,7 +200,7 @@ export const quickworkRouter = router({
    * Talent cards for signed-in members. Only active listings of talent who are
    * still vetted, and not past their end date. No contact details, no earnings.
    */
-  browseTalent: authedProcedure.input(browseInput).query(async ({ input }) => {
+  browseTalent: authedProcedure.input(browseInput).query(async ({ ctx, input }) => {
     const filters: SQL[] = [
       eq(quickworkAvailability.status, 'active'),
       eq(talents.vettingStatus, 'vetted'),
@@ -220,6 +220,7 @@ export const quickworkRouter = router({
           name: talents.name,
           roleName: careerRoles.name,
           photoSha: approvedPhotoSha(talents.id),
+          isMine: sql<boolean>`${talents.userId} = ${ctx.user.userId}`,
         })
         .from(quickworkAvailability)
         .innerJoin(talents, eq(talents.id, quickworkAvailability.talentId))
