@@ -727,7 +727,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
     - All copy comes from the dictionary.
 
 **Build order:**
-1. Availability, tasks, talent cards and visibility rules. **Built 13 Dec 2026** (branch `feat/quickwork-1`, migration 0017). `/quickwork` left the retired-route list. Clients must be signed in; phone verification for clients comes with booking (step 2). Cards show no booking button until booking exists.
+1. Availability, tasks, talent cards and visibility rules. **Built 13 Dec 2026** (branch `feat/quickwork-step1`, migration 0017). `/quickwork` left the retired-route list. Clients must be signed in; phone verification for clients comes with booking (step 2). Cards show no booking button until booking exists.
 2. Booking, the agreement and check-in.
 3. Payments, once Lenco is confirmed.
 4. Closing reviews and proof.

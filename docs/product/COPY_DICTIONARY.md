@@ -1799,9 +1799,10 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | Key | Value |
 |---|---|
 | `nav.quickwork` | QuickWork |
+| `jobs.error.INTERNAL_ERROR` | Something went wrong on our side. Try again in a moment. |
 | `quickwork.title` | QuickWork |
 | `quickwork.tagline` | Capable and available. Not idle. |
-| `quickwork.intro` | Verified Levav talent list the hours they are free. Businesses of any size book them for a few hours, a day or a short project. Every finished job becomes part of a talent's work record. |
+| `quickwork.intro` | Verified Levav talent list the hours they are free. Businesses of any size can see who is available for a few hours, a day or a short project, and post the tasks they need done. |
 | `quickwork.tab.talent` | Find talent |
 | `quickwork.tab.post` | Post a task |
 | `quickwork.tab.mine` | My availability |
@@ -1864,6 +1865,7 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `quickwork.listing.save` | Save my availability |
 | `quickwork.listing.saving` | Saving… |
 | `quickwork.listing.saved` | Saved. Businesses can now see your card. |
+| `quickwork.listing.savedHidden` | Saved. Your card is paused or past its end date, so businesses cannot see it yet. |
 | `quickwork.listing.active` | Your card is visible to businesses. |
 | `quickwork.listing.paused` | Your card is paused. Businesses cannot see it. |
 | `quickwork.listing.pause` | Pause my card |
@@ -1885,6 +1887,20 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `quickwork.task.where` | Where |
 | `quickwork.task.remote` | It can be done remotely |
 | `quickwork.task.province` | Province |
+| `quickwork.task.provinceChoose` | Choose a province |
+| `quickwork.field.summary` | Some details need fixing. Each one is marked above. |
+| `quickwork.field.required` | Fill this in. |
+| `quickwork.field.details` | Describe the task in at least 20 characters. |
+| `quickwork.field.doneMeans` | Say what done looks like in at least 10 characters. |
+| `quickwork.field.amount` | Enter an amount in kwacha, with up to two decimals. |
+| `quickwork.field.hours` | Enter whole hours from 1 to 744. |
+| `quickwork.field.hoursOrder` | Most hours must be the same as or more than fewest hours. |
+| `quickwork.field.timeOrder` | The end time must be after the start time. |
+| `quickwork.field.dateOrder` | The end date must be on or after the start date. |
+| `quickwork.field.pastDate` | Choose today or a later date. |
+| `quickwork.field.where` | Choose on site, remote or both. |
+| `quickwork.field.provinceOnSite` | Choose the province where you can work on site. |
+| `quickwork.field.provinceTask` | Choose a province, or tick that the work can be done remotely. |
 | `quickwork.task.town` | Area or town (optional) |
 | `quickwork.task.startsOn` | Start date |
 | `quickwork.task.hours` | Hours needed |
@@ -1906,4 +1922,4 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `quickwork.tasks.count` | {count} open tasks |
 | `quickwork.tasks.count.one` | 1 open task |
 | `quickwork.error.QW_TOO_MANY_TASKS` | You have 20 open tasks. Close one before posting another. |
-| `quickwork.error.invalid` | Check the highlighted details and try again. |
+| `quickwork.error.invalid` | Some details are missing or not valid. Check the form and try again. |

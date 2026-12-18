@@ -152,9 +152,29 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
     expect((await as(ready).browseTasks({})).items.some((item) => item.id === posted.id)).toBe(false);
   });
 
-  it('caps open tasks per member', async () => {
+  it('caps open tasks per member, even when requests arrive together', async () => {
     const busy = await person('busy');
-    for (let n = 0; n < 20; n += 1) await as(busy).createTask(task());
+    const results = await Promise.allSettled(Array.from({ length: 30 }, () => as(busy).createTask(task())));
+    expect(results.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(20);
+    const { rows } = await admin!.query(`select count(*)::int as n from public.quickwork_tasks where client_user_id = $1 and status = 'open'`, [busy.userId]);
+    expect(rows[0].n).toBe(20);
     await expect(as(busy).createTask(task())).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
+  });
+
+  it('refuses impossible dates and extra decimals with a clear error, never a server error', async () => {
+    for (const date of ['2026-02-30', '0000-01-01', '2027-02-30']) {
+      await expect(as(ready).saveListing({ ...listing, availableFrom: date })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      await expect(as(client).createTask({ ...task(), startsOn: date })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    }
+    await expect(as(ready).saveListing({ ...listing, rate: 10.0000000001 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('hides the card of talent who have not signed the current pledge', async () => {
+    const lapsed = await person('lapsed', { talent: 'vetted', pledged: true });
+    await as(lapsed).saveListing({ ...listing, offer: `Lapsed ${tag}` });
+    const visible = async () => (await as(stranger).browseTalent({})).items.some((item) => item.offer === `Lapsed ${tag}`);
+    expect(await visible()).toBe(true);
+    await admin!.query(`delete from public.pledge_signatures where user_id = $1`, [lapsed.userId]);
+    expect(await visible()).toBe(false);
   });
 });

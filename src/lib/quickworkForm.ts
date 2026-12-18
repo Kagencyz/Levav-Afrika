@@ -1,0 +1,92 @@
+/**
+ * Client-side checks for the two QuickWork forms. They mirror the server's
+ * zod rules in server/routes/quickwork.ts so a person sees which field is wrong
+ * before anything is sent. The server still validates everything; these checks
+ * only decide what to highlight.
+ */
+import type { CopyKey } from '@/copy';
+
+export type FieldErrors<K extends string> = Partial<Record<K, CopyKey>>;
+
+const AMOUNT = /^\d+(\.\d{1,2})?$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const filled = (value: string, min = 2) => value.trim().length >= min;
+
+function amountError(value: string): CopyKey | undefined {
+  if (!value.trim()) return 'quickwork.field.required';
+  const n = Number(value);
+  if (!AMOUNT.test(value.trim()) || !(n > 0) || n > 1_000_000) return 'quickwork.field.amount';
+  return undefined;
+}
+
+function hoursError(value: string, required: boolean): CopyKey | undefined {
+  if (!value.trim()) return required ? 'quickwork.field.required' : undefined;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 744 ? undefined : 'quickwork.field.hours';
+}
+
+/** Today's date in Lusaka, as the server compares it. */
+export function lusakaToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export type ListingField = 'offer' | 'rate' | 'minHours' | 'maxHours' | 'availableUntil' | 'where' | 'province' | `window${number}`;
+
+export function checkListing(input: {
+  offer: string;
+  rate: string;
+  minHours: string;
+  maxHours: string;
+  availableFrom: string;
+  availableUntil: string;
+  onSite: boolean;
+  remote: boolean;
+  province: string;
+  windows: { from: string; to: string }[];
+}): FieldErrors<ListingField> {
+  const errors: FieldErrors<ListingField> = {};
+  if (!filled(input.offer)) errors.offer = 'quickwork.field.required';
+  input.windows.forEach((window, index) => {
+    if (!TIME.test(window.from) || !TIME.test(window.to)) errors[`window${index}`] = 'quickwork.field.required';
+    else if (window.from >= window.to) errors[`window${index}`] = 'quickwork.field.timeOrder';
+  });
+  const rate = amountError(input.rate);
+  if (rate) errors.rate = rate;
+  const min = hoursError(input.minHours, false);
+  const max = hoursError(input.maxHours, false);
+  if (min) errors.minHours = min;
+  if (max) errors.maxHours = max;
+  if (!min && !max && input.minHours && input.maxHours && Number(input.maxHours) < Number(input.minHours)) errors.maxHours = 'quickwork.field.hoursOrder';
+  if (input.availableFrom && input.availableUntil && input.availableUntil < input.availableFrom) errors.availableUntil = 'quickwork.field.dateOrder';
+  if (!input.onSite && !input.remote) errors.where = 'quickwork.field.where';
+  else if (input.onSite && !input.province) errors.province = 'quickwork.field.provinceOnSite';
+  return errors;
+}
+
+export type TaskField = 'title' | 'details' | 'doneMeans' | 'province' | 'startsOn' | 'hours' | 'budget';
+
+export function checkTask(
+  input: { title: string; details: string; doneMeans: string; province: string; remote: boolean; startsOn: string; hours: string; budget: string },
+  today = lusakaToday(),
+): FieldErrors<TaskField> {
+  const errors: FieldErrors<TaskField> = {};
+  if (!filled(input.title)) errors.title = 'quickwork.field.required';
+  if (!input.details.trim()) errors.details = 'quickwork.field.required';
+  else if (!filled(input.details, 20)) errors.details = 'quickwork.field.details';
+  if (!input.doneMeans.trim()) errors.doneMeans = 'quickwork.field.required';
+  else if (!filled(input.doneMeans, 10)) errors.doneMeans = 'quickwork.field.doneMeans';
+  if (!input.remote && !input.province) errors.province = 'quickwork.field.provinceTask';
+  if (!input.startsOn) errors.startsOn = 'quickwork.field.required';
+  else if (input.startsOn < today) errors.startsOn = 'quickwork.field.pastDate';
+  const hours = hoursError(input.hours, true);
+  if (hours) errors.hours = hours;
+  const budget = amountError(input.budget);
+  if (budget) errors.budget = budget;
+  return errors;
+}
+
+/** The first key with an error, in the order the fields appear on the page. */
+export function firstError<K extends string>(errors: FieldErrors<K>, order: readonly K[]): K | undefined {
+  return order.find((key) => errors[key]) ?? (Object.keys(errors)[0] as K | undefined);
+}

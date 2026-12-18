@@ -3,7 +3,7 @@
 // see open tasks. Any signed-in member can post a task and browse talent cards.
 // Visitors see nothing. Every rule is enforced here, not in the page (SEC-004).
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, gte, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
@@ -16,11 +16,17 @@ const PAGE_SIZE = 24;
 const MAX_OPEN_TASKS = 20;
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Kwacha with at most two decimals, stored as whole ngwee. */
-const kwacha = z.number().positive().max(1_000_000).refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, 'At most two decimals');
+const kwacha = z.number().positive().max(1_000_000).refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, 'At most two decimals');
 const toNgwee = (value: number) => Math.round(value * 100);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), 'Not a date');
+/** A real calendar date between 2000 and 2100: "2026-02-30" and "0000-01-01" are refused. */
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return year >= 2000 && year <= 2100 && parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}, 'Not a date');
 const shortText = (max: number) => z.string().trim().min(2).max(max);
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today in Zambia (UTC+2), as YYYY-MM-DD: a task posted at 01:00 in Lusaka is dated correctly. */
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const listingInput = z
   .object({
@@ -193,6 +199,8 @@ export const quickworkRouter = router({
     const filters: SQL[] = [
       eq(quickworkAvailability.status, 'active'),
       eq(talents.vettingStatus, 'vetted'),
+      // Only talent who have signed the current pledge are shown (PDR-0033 §1).
+      sql`exists (select 1 from pledge_signatures p where p.user_id = ${quickworkAvailability.userId} and p.version = ${PLEDGE_VERSION})`,
       or(isNull(quickworkAvailability.availableUntil), gte(quickworkAvailability.availableUntil, today()))!,
     ];
     if (input.category) filters.push(eq(quickworkAvailability.category, input.category));
@@ -226,13 +234,15 @@ export const quickworkRouter = router({
   }),
 
   /** Any signed-in member can post a task. */
-  createTask: authedProcedure.input(taskInput).mutation(async ({ ctx, input }) => {
-    const [{ open = 0 } = {}] = await db
+  createTask: authedProcedure.input(taskInput).mutation(({ ctx, input }) => db.transaction(async (tx) => {
+    // Serialised per member, so parallel requests cannot pass the cap together.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
+    const [{ open = 0 } = {}] = await tx
       .select({ open: count() })
       .from(quickworkTasks)
       .where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open')));
     if (Number(open) >= MAX_OPEN_TASKS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
-    const [row] = await db
+    const [row] = await tx
       .insert(quickworkTasks)
       .values({
         clientUserId: ctx.user.userId,
@@ -250,7 +260,7 @@ export const quickworkRouter = router({
       })
       .returning(taskColumns);
     return row!;
-  }),
+  })),
 
   myTasks: authedProcedure.query(({ ctx }) =>
     db.select(taskColumns).from(quickworkTasks).where(eq(quickworkTasks.clientUserId, ctx.user.userId)).orderBy(desc(quickworkTasks.createdAt)).limit(100)),

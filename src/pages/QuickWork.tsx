@@ -9,6 +9,7 @@ import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
+import { checkListing, checkTask, firstError, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Outputs = inferRouterOutputs<AppRouter>['quickwork'];
@@ -20,8 +21,10 @@ type Tab = 'talent' | 'post' | 'mine' | 'tasks';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const UNITS = ['hour', 'day', 'job'] as const;
-const kwacha = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const money = (ngwee: number) => kwacha.format(ngwee / 100);
+const wholeKwacha = new Intl.NumberFormat('en-ZM', { maximumFractionDigits: 0 });
+const kwachaNgwee = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** K1,200 or K1,200.50: whole kwacha without decimals, otherwise always two. */
+const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
 const rateLabel = (ngwee: number, unit: (typeof UNITS)[number]) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
 const windowLabel = (window: { day: string; from: string; to: string }) => `${t(`quickwork.day.${window.day}` as CopyKey)} ${window.from}–${window.to}`;
@@ -35,6 +38,27 @@ function quickworkError(error: { message?: string; data?: { code?: string } | nu
   if (error.data?.code === 'BAD_REQUEST') return t('quickwork.error.invalid');
   return t('global.error.generic.title');
 }
+
+/** Inline message under a field the client checks flagged. Text, not colour alone, carries the error. */
+function FieldError({ id, error }: { id: string; error?: CopyKey }) {
+  return error ? <span id={id} className="mt-1 block text-sm font-medium text-[#8A4316]">{t(error)}</span> : null;
+}
+
+/** id, aria-invalid and aria-describedby for a checked field, keeping any help text it already points at. */
+function fieldA11y<K extends string>(prefix: string, key: K, errors: FieldErrors<K>, help?: string) {
+  const error = errors[key];
+  const describedBy = [help, error ? `${prefix}-${key}-error` : undefined].filter(Boolean).join(' ');
+  return { id: `${prefix}-${key}`, 'aria-invalid': error ? (true as const) : undefined, 'aria-describedby': describedBy || undefined };
+}
+
+const invalidClass = 'aria-[invalid=true]:border-[#8A4316] aria-[invalid=true]:border-2';
+
+function FormSummary({ show }: { show: boolean }) {
+  return show ? <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('quickwork.field.summary')}</p> : null;
+}
+
+const LISTING_ORDER: readonly ListingField[] = ['offer', ...Array.from({ length: 14 }, (_, n) => `window${n}` as ListingField), 'availableUntil', 'rate', 'minHours', 'maxHours', 'where', 'province'];
+const TASK_ORDER: readonly TaskField[] = ['title', 'details', 'doneMeans', 'province', 'startsOn', 'hours', 'budget'];
 
 function ErrorText({ error }: { error: Parameters<typeof quickworkError>[0] }) {
   const text = quickworkError(error);
@@ -197,10 +221,22 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
   const [province, setProvince] = useState(listing?.province ?? '');
   const [town, setTown] = useState(listing?.town ?? '');
   const save = trpc.quickwork.saveListing.useMutation({ onSuccess: onSaved });
-  const status = trpc.quickwork.setListingStatus.useMutation({ onSuccess: onSaved });
+  const [attempted, setAttempted] = useState(false);
+  const errors = attempted ? checkListing({ offer, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows }) : {};
+  const hasErrors = Object.keys(errors).length > 0;
+  const a11y = (key: ListingField, help?: string) => fieldA11y('qw-l', key, errors, help);
+  // Pausing or resuming replaces any earlier "Saved" line, which would no longer be true.
+  const status = trpc.quickwork.setListingStatus.useMutation({ onSuccess: () => { save.reset(); onSaved(); } });
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    setAttempted(true);
+    const found = checkListing({ offer, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows });
+    const first = firstError(found, LISTING_ORDER);
+    if (first) {
+      document.getElementById(first === 'where' ? 'qw-l-where' : first.startsWith('window') ? `qw-l-${first}-from` : `qw-l-${first}`)?.focus();
+      return;
+    }
     save.mutate({
       offer,
       category: category as never,
@@ -234,11 +270,12 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
         </div>
       )}
       <ErrorText error={status.error} />
-      <form onSubmit={submit} className="mt-6 space-y-5">
+      <form onSubmit={submit} noValidate className="mt-6 space-y-5">
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.offer')}</span>
           <span id="qw-offer-help" className="block text-ink/65">{t('quickwork.listing.offer.help')}</span>
-          <input required maxLength={160} aria-describedby="qw-offer-help" className={`${fieldClass} mt-1`} value={offer} onChange={(event) => setOffer(event.target.value)} />
+          <input required maxLength={160} {...a11y('offer', 'qw-offer-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={offer} onChange={(event) => setOffer(event.target.value)} />
+          <FieldError id="qw-l-offer-error" error={errors.offer} />
         </label>
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.category')}</span>
@@ -256,21 +293,22 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
           <p className="text-sm text-ink/65">{t('quickwork.listing.windows.help')}</p>
           <ul className="mt-2 space-y-2">
             {windows.map((window, index) => (
-              <li key={index} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
-                <label className="text-xs text-ink/80">{t('quickwork.listing.day')}
+              <li key={index} className="grid grid-cols-2 items-end gap-2 rounded-xl border border-rule p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:border-0 sm:p-0">
+                <label className="col-span-2 text-xs text-ink/80 sm:col-span-1">{t('quickwork.listing.day')}
                   <select className={`${fieldClass} mt-1`} value={window.day} onChange={(event) => updateWindow(index, { day: event.target.value as Window['day'] })}>
                     {DAYS.map((day) => <option key={day} value={day}>{t(`quickwork.day.${day}` as CopyKey)}</option>)}
                   </select>
                 </label>
                 <label className="text-xs text-ink/80">{t('quickwork.listing.from')}
-                  <input type="time" required className={`${fieldClass} mt-1`} value={window.from} onChange={(event) => updateWindow(index, { from: event.target.value })} />
+                  <input type="time" required id={`qw-l-window${index}-from`} aria-invalid={errors[`window${index}`] ? true : undefined} aria-describedby={errors[`window${index}`] ? `qw-l-window${index}-error` : undefined} className={`${fieldClass} ${invalidClass} mt-1`} value={window.from} onChange={(event) => updateWindow(index, { from: event.target.value })} />
                 </label>
                 <label className="text-xs text-ink/80">{t('quickwork.listing.to')}
-                  <input type="time" required className={`${fieldClass} mt-1`} value={window.to} onChange={(event) => updateWindow(index, { to: event.target.value })} />
+                  <input type="time" required aria-invalid={errors[`window${index}`] ? true : undefined} aria-describedby={errors[`window${index}`] ? `qw-l-window${index}-error` : undefined} className={`${fieldClass} ${invalidClass} mt-1`} value={window.to} onChange={(event) => updateWindow(index, { to: event.target.value })} />
                 </label>
-                <button type="button" className={secondaryButton} aria-label={`${t('quickwork.listing.removeWindow')} ${windowLabel(window)}`} disabled={windows.length === 1} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
+                <button type="button" className={`${secondaryButton} col-span-2 justify-self-start sm:col-span-1`} aria-label={`${t('quickwork.listing.removeWindow')} ${windowLabel(window)}`} disabled={windows.length === 1} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
+                <span className="col-span-2 sm:col-span-4"><FieldError id={`qw-l-window${index}-error`} error={errors[`window${index}`]} /></span>
               </li>
             ))}
           </ul>
@@ -285,10 +323,12 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
             <input type="date" className={`${fieldClass} mt-1`} value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.availableUntil')}</span>
-            <input type="date" className={`${fieldClass} mt-1`} value={availableUntil} onChange={(event) => setAvailableUntil(event.target.value)} />
+            <input type="date" {...a11y('availableUntil')} className={`${fieldClass} ${invalidClass} mt-1`} value={availableUntil} onChange={(event) => setAvailableUntil(event.target.value)} />
+            <FieldError id="qw-l-availableUntil-error" error={errors.availableUntil} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.rate')}</span>
-            <input type="number" inputMode="decimal" min="1" step="0.01" required className={`${fieldClass} mt-1`} value={rate} onChange={(event) => setRate(event.target.value)} />
+            <input type="number" inputMode="decimal" min="1" step="0.01" required {...a11y('rate')} className={`${fieldClass} ${invalidClass} mt-1`} value={rate} onChange={(event) => setRate(event.target.value)} />
+            <FieldError id="qw-l-rate-error" error={errors.rate} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.rateUnit')}</span>
             <select className={`${fieldClass} mt-1`} value={rateUnit} onChange={(event) => setRateUnit(event.target.value as (typeof UNITS)[number])}>
@@ -296,32 +336,43 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
             </select>
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.minHours')}</span>
-            <input type="number" inputMode="numeric" min="1" max="744" className={`${fieldClass} mt-1`} value={minHours} onChange={(event) => setMinHours(event.target.value)} />
+            <input type="number" inputMode="numeric" min="1" max="744" {...a11y('minHours')} className={`${fieldClass} ${invalidClass} mt-1`} value={minHours} onChange={(event) => setMinHours(event.target.value)} />
+            <FieldError id="qw-l-minHours-error" error={errors.minHours} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.maxHours')}</span>
-            <input type="number" inputMode="numeric" min="1" max="744" className={`${fieldClass} mt-1`} value={maxHours} onChange={(event) => setMaxHours(event.target.value)} />
+            <input type="number" inputMode="numeric" min="1" max="744" {...a11y('maxHours')} className={`${fieldClass} ${invalidClass} mt-1`} value={maxHours} onChange={(event) => setMaxHours(event.target.value)} />
+            <FieldError id="qw-l-maxHours-error" error={errors.maxHours} />
           </label>
         </div>
         <fieldset>
           <legend className="text-sm font-medium text-ink">{t('quickwork.listing.where')}</legend>
           <div className="mt-2 flex flex-wrap gap-6">
-            <label className="flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={onSite} onChange={(event) => setOnSite(event.target.checked)} />{t('quickwork.listing.onSite')}</label>
-            <label className="flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={remote} onChange={(event) => setRemote(event.target.checked)} />{t('quickwork.listing.remote')}</label>
+            <label className="flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" id="qw-l-where" aria-invalid={errors.where ? true : undefined} aria-describedby={errors.where ? 'qw-l-where-error' : undefined} className="h-5 w-5 accent-[#A8541F]" checked={onSite} onChange={(event) => setOnSite(event.target.checked)} />{t('quickwork.listing.onSite')}</label>
+            <label className="flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" aria-invalid={errors.where ? true : undefined} aria-describedby={errors.where ? 'qw-l-where-error' : undefined} className="h-5 w-5 accent-[#A8541F]" checked={remote} onChange={(event) => setRemote(event.target.checked)} />{t('quickwork.listing.remote')}</label>
           </div>
+          <FieldError id="qw-l-where-error" error={errors.where} />
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.province')}</span>
-              <select className={`${fieldClass} mt-1`} value={province} onChange={(event) => setProvince(event.target.value)}>
-                <option value="">{t('quickwork.filter.any')}</option>
+              <select {...a11y('province')} className={`${fieldClass} ${invalidClass} mt-1`} value={province} onChange={(event) => setProvince(event.target.value)}>
+                <option value="">{t('quickwork.task.provinceChoose')}</option>
                 {ZAMBIA_PROVINCES.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
+              <FieldError id="qw-l-province-error" error={errors.province} />
             </label>
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.town')}</span>
               <input maxLength={120} className={`${fieldClass} mt-1`} value={town} onChange={(event) => setTown(event.target.value)} />
             </label>
           </div>
         </fieldset>
+        <FormSummary show={hasErrors} />
         <ErrorText error={save.error} />
-        {save.isSuccess && <p role="status" className="text-sm text-[#0E5A47]">{t('quickwork.listing.saved')}</p>}
+        {save.isSuccess && (
+          <p role="status" className="text-sm text-[#0E5A47]">
+            {save.data.status === 'active' && (!save.data.availableUntil || save.data.availableUntil >= new Date().toISOString().slice(0, 10))
+              ? t('quickwork.listing.saved')
+              : t('quickwork.listing.savedHidden')}
+          </p>
+        )}
         <button type="submit" className={primaryButton} aria-disabled={save.isPending}>
           {save.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {save.isPending ? t('quickwork.listing.saving') : t('quickwork.listing.save')}
@@ -357,14 +408,24 @@ function PostTask() {
     onSuccess: () => {
       void utils.quickwork.myTasks.invalidate();
       setForm(blank);
+      setAttempted(false);
     },
   });
   const blank = { title: '', details: '', doneMeans: '', category: 'administration', province: '', town: '', remote: false, startsOn: '', hours: '', budget: '', budgetUnit: 'job' as (typeof UNITS)[number] };
   const [form, setForm] = useState(blank);
   const set = (patch: Partial<typeof blank>) => setForm({ ...form, ...patch });
+  const [attempted, setAttempted] = useState(false);
+  const errors = attempted ? checkTask(form) : {};
+  const a11y = (key: TaskField, help?: string) => fieldA11y('qw-t', key, errors, help);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    setAttempted(true);
+    const first = firstError(checkTask(form), TASK_ORDER);
+    if (first) {
+      document.getElementById(`qw-t-${first}`)?.focus();
+      return;
+    }
     create.mutate({
       title: form.title,
       details: form.details,
@@ -385,17 +446,20 @@ function PostTask() {
       <section aria-labelledby="qw-post">
         <h2 id="qw-post" className="font-display text-2xl text-ink">{t('quickwork.task.heading')}</h2>
         <p className="mt-2 text-ink/65">{t('quickwork.task.body')}</p>
-        <form onSubmit={submit} className="mt-6 space-y-5">
+        <form onSubmit={submit} noValidate className="mt-6 space-y-5">
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.title')}</span>
             <span id="qw-title-help" className="block text-ink/65">{t('quickwork.task.title.help')}</span>
-            <input required maxLength={160} aria-describedby="qw-title-help" className={`${fieldClass} mt-1`} value={form.title} onChange={(event) => set({ title: event.target.value })} />
+            <input required maxLength={160} {...a11y('title', 'qw-title-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.title} onChange={(event) => set({ title: event.target.value })} />
+            <FieldError id="qw-t-title-error" error={errors.title} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.details')}</span>
-            <textarea required minLength={20} maxLength={4000} rows={4} className={`${fieldClass} mt-1`} value={form.details} onChange={(event) => set({ details: event.target.value })} />
+            <textarea required minLength={20} maxLength={4000} rows={4} {...a11y('details')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.details} onChange={(event) => set({ details: event.target.value })} />
+            <FieldError id="qw-t-details-error" error={errors.details} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.doneMeans')}</span>
             <span id="qw-done-help" className="block text-ink/65">{t('quickwork.task.doneMeans.help')}</span>
-            <input required minLength={10} maxLength={600} aria-describedby="qw-done-help" className={`${fieldClass} mt-1`} value={form.doneMeans} onChange={(event) => set({ doneMeans: event.target.value })} />
+            <input required minLength={10} maxLength={600} {...a11y('doneMeans', 'qw-done-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.doneMeans} onChange={(event) => set({ doneMeans: event.target.value })} />
+            <FieldError id="qw-t-doneMeans-error" error={errors.doneMeans} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.category')}</span>
             <select className={`${fieldClass} mt-1`} value={form.category} onChange={(event) => set({ category: event.target.value })}>
@@ -407,10 +471,11 @@ function PostTask() {
             <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={form.remote} onChange={(event) => set({ remote: event.target.checked })} />{t('quickwork.task.remote')}</label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.province')}</span>
-                <select className={`${fieldClass} mt-1`} value={form.province} onChange={(event) => set({ province: event.target.value })}>
-                  <option value="">{t('quickwork.filter.any')}</option>
+                <select {...a11y('province')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.province} onChange={(event) => set({ province: event.target.value })}>
+                  <option value="">{t('quickwork.task.provinceChoose')}</option>
                   {ZAMBIA_PROVINCES.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
+                <FieldError id="qw-t-province-error" error={errors.province} />
               </label>
               <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.town')}</span>
                 <input maxLength={120} className={`${fieldClass} mt-1`} value={form.town} onChange={(event) => set({ town: event.target.value })} />
@@ -419,13 +484,16 @@ function PostTask() {
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.startsOn')}</span>
-              <input type="date" required className={`${fieldClass} mt-1`} value={form.startsOn} onChange={(event) => set({ startsOn: event.target.value })} />
+              <input type="date" required {...a11y('startsOn')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.startsOn} onChange={(event) => set({ startsOn: event.target.value })} />
+              <FieldError id="qw-t-startsOn-error" error={errors.startsOn} />
             </label>
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.hours')}</span>
-              <input type="number" inputMode="numeric" min="1" max="744" required className={`${fieldClass} mt-1`} value={form.hours} onChange={(event) => set({ hours: event.target.value })} />
+              <input type="number" inputMode="numeric" min="1" max="744" required {...a11y('hours')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.hours} onChange={(event) => set({ hours: event.target.value })} />
+              <FieldError id="qw-t-hours-error" error={errors.hours} />
             </label>
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.budget')}</span>
-              <input type="number" inputMode="decimal" min="1" step="0.01" required className={`${fieldClass} mt-1`} value={form.budget} onChange={(event) => set({ budget: event.target.value })} />
+              <input type="number" inputMode="decimal" min="1" step="0.01" required {...a11y('budget')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.budget} onChange={(event) => set({ budget: event.target.value })} />
+              <FieldError id="qw-t-budget-error" error={errors.budget} />
             </label>
             <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.task.budgetUnit')}</span>
               <select className={`${fieldClass} mt-1`} value={form.budgetUnit} onChange={(event) => set({ budgetUnit: event.target.value as (typeof UNITS)[number] })}>
@@ -433,6 +501,7 @@ function PostTask() {
               </select>
             </label>
           </div>
+          <FormSummary show={Object.keys(errors).length > 0} />
           <ErrorText error={create.error} />
           {create.isSuccess && <p role="status" className="text-sm text-[#0E5A47]">{t('quickwork.task.posted')}</p>}
           <button type="submit" className={primaryButton} aria-disabled={create.isPending}>
@@ -444,6 +513,7 @@ function PostTask() {
       <section aria-labelledby="qw-my-tasks">
         <h2 id="qw-my-tasks" className="font-display text-2xl text-ink">{t('quickwork.task.mine')}</h2>
         <ErrorText error={close.error ?? mine.error} />
+        {mine.isPending && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>}
         {mine.data && mine.data.length === 0 && <p className="mt-4 text-sm text-ink/65">{t('quickwork.task.none')}</p>}
         <ul className="mt-4 space-y-4">
           {mine.data?.map((task) => (
@@ -469,6 +539,7 @@ function OpenTasks() {
   const [filters, setFilters] = useState<Inputs['browseTasks']>({ page: 1 });
   const tasks = trpc.quickwork.browseTasks.useQuery(filters, { enabled: standing.data?.eligible === true, placeholderData: (previous) => previous });
   if (standing.isPending) return <p role="status" className="inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
+  if (standing.isError) return <ErrorText error={standing.error} />;
   if (standing.data && !standing.data.eligible) return <Standing reason={standing.data.reason!} />;
   const data = tasks.data;
   return (
