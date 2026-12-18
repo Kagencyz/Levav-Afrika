@@ -273,7 +273,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
 
 /** QuickWork: short paid tasks. Explains both sides; the live talent cards are behind sign-in. */
 function QuickWork() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const sides = [
     { mark: '01', title: t('landing.quickwork.business.title'), body: t('landing.quickwork.business.body'), cta: { to: '/quickwork', label: t('landing.quickwork.business.cta') }, primary: true },
     { mark: '02', title: t('landing.quickwork.talent.title'), body: t('landing.quickwork.talent.body'), cta: { to: '/quickwork?tab=mine', label: t('landing.quickwork.talent.cta') }, primary: false },
@@ -310,7 +310,7 @@ function QuickWork() {
             </li>
           ))}
         </ul>
-        {!isAuthenticated && <p className="mt-6 text-sm text-ink-muted">{t('landing.quickwork.signin')}</p>}
+        {!isLoading && !isAuthenticated && <p className="mt-6 text-sm text-ink-muted">{t('landing.quickwork.signin')}</p>}
       </div>
     </section>
   );

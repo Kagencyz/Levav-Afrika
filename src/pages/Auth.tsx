@@ -394,7 +394,7 @@ export default function Auth() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? t('auth.password.hide') : t('auth.password.show')}
+                    aria-label={t('auth.password.show')}
                     aria-pressed={showPassword}
                     className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                   >
@@ -429,7 +429,7 @@ export default function Auth() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? t('auth.password.hide') : t('auth.password.show')}
+                      aria-label={t('auth.password.show')}
                       aria-pressed={showConfirmPassword}
                       className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                     >

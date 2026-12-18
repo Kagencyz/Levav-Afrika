@@ -33,7 +33,6 @@ Existing §1 keys (`auth.signup.*`, `auth.login.*`, `auth.verify.title/body/rate
 | `auth.field.password` | Password |
 | `auth.field.confirmpassword` | Confirm password |
 | `auth.password.show` | Show password |
-| `auth.password.hide` | Hide password |
 | `auth.placeholder.email` | you@example.com |
 | `auth.placeholder.password` | Enter your password |
 | `auth.placeholder.confirmpassword` | Enter your password again |
