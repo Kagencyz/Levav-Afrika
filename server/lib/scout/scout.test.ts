@@ -4,7 +4,8 @@ import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FETCH_MAX_BYTES, FetchRefusedError, checkUrl, fetchPage, isBlockedAddress } from './fetchPage';
 import { extractLinks, htmlToText, linkTargets, pageTitle } from './html';
-import { aiVacanciesSchema, applicationEmail, dateOnPage, resolvePicks, toDrafts, type AiVacancies } from './vacancy';
+import { aiVacanciesSchema, applicationEmail, dateOnPage, resolvePicks, toDrafts,
+  VACANCY_INSTRUCTIONS, type AiVacancies } from './vacancy';
 
 describe('isBlockedAddress', () => {
   it.each([
@@ -274,6 +275,20 @@ Closing date: 2026-12-20`;
     expect(result.warnings).toContain('employer_not_found');
     expect(result.closed).toBe(true);
     expect(result.closesAt).toBeNull();
+  });
+
+  it('never names the job site as the employer: an unstated employer is left for the admin', () => {
+    const board = { ...page, sourceName: 'Go Zambia Jobs', text: `${pageText}\nGo Zambia Jobs` };
+    for (const employerName of [null, '', 'Go Zambia Jobs', 'GO ZAMBIA JOBS']) {
+      const result = toDrafts({ vacancies: [{ ...base, employerName }] } as AiVacancies, board, now)[0]!;
+      expect(result.employerName).toBe('');
+      expect(result.warnings).toContain('employer_not_found');
+    }
+  });
+
+  it('asks the AI for the hiring organisation, not the site', () => {
+    expect(VACANCY_INSTRUCTIONS).toMatch(/"employerName"/);
+    expect(VACANCY_INSTRUCTIONS).toMatch(/Never give the name of the website or job board/);
   });
 
   it('defaults unknown categories and flags them', () => {
