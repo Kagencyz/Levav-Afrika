@@ -15,6 +15,7 @@ import { scoutRouter } from './routes/scout.js';
 import { pledgeRouter } from './routes/pledge.js';
 import { paymentsRouter } from './routes/payments.js';
 import { quickworkRouter } from './routes/quickwork.js';
+import { photoRouter } from './routes/photo.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -36,6 +37,8 @@ export const appRouter = router({
   payments: paymentsRouter,
   // PDR-0033: QuickWork.
   quickwork: quickworkRouter,
+  // PDR-0035: talent photos.
+  photo: photoRouter,
 });
 
 export type AppRouter = typeof appRouter;

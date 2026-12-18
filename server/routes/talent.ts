@@ -24,6 +24,7 @@ import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
 import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
+import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().transform((value) => (value ? value : undefined));
@@ -420,9 +421,9 @@ export const talentRouter = router({
         conditions.push(sql`${talents.languages} ?| ARRAY[${sql.join(input.languages.map((l) => sql`${l}`), sql`, `)}]::text[]`);
       }
       const where = and(...conditions);
-      const [items, totals] = await Promise.all([
+      const [rows, totals] = await Promise.all([
         db
-          .select(employerCardColumns)
+          .select({ ...employerCardColumns, photoSha: approvedPhotoSha(talents.id) })
           .from(talents)
           .where(where)
           .orderBy(
@@ -434,6 +435,8 @@ export const talentRouter = router({
           .offset((input.page - 1) * TALENT_PAGE_SIZE),
         db.select({ total: count() }).from(talents).where(where),
       ]);
+      // Every row is in the directory and the viewer is a verified employer or admin (PDR-0035).
+      const items = rows.map(({ photoSha, ...row }) => ({ ...row, photoUrl: photoUrlOrNull(row.id, photoSha) }));
       return { items, total: Number(totals[0]?.total ?? 0), page: input.page, pageSize: TALENT_PAGE_SIZE };
     }),
 
@@ -443,6 +446,7 @@ export const talentRouter = router({
     const [profile] = await db
       .select({
         ...employerCardColumns,
+        photoSha: approvedPhotoSha(talents.id),
         bio: talents.bio,
         cvLink: talents.cvLink,
         vettingStatus: talents.vettingStatus,
@@ -487,13 +491,15 @@ export const talentRouter = router({
         .limit(1);
       request = latest ?? null;
     }
-    const { phone: privatePhone, email: privateEmail, vettingStatus, openToEmployers: _o, userId: _u, ...rest } = profile;
+    const { phone: privatePhone, email: privateEmail, vettingStatus, openToEmployers: _o, userId: _u, photoSha, ...rest } = profile;
     const contact = isAdmin || request?.status === 'accepted'
       ? { phone: privatePhone, email: privateEmail }
       : application;
     return {
       ...rest,
       vetted: vettingStatus === 'vetted',
+      // The photo follows the directory rule: shown only while the person is listed there (PDR-0035).
+      photoUrl: isAdmin || discoverableNow ? photoUrlOrNull(profile.id, photoSha) : null,
       appliedToYou: applied,
       ...(await profileRows(profile.id)),
       contactRequest: request,

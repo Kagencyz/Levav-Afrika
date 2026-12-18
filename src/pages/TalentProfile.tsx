@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, BadgeCheck, ExternalLink, Loader2, Mail, MapPin, Phone } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -192,6 +193,7 @@ export default function TalentProfile() {
       {back}
       <header className="border-b border-rule pb-6">
         <div className="flex flex-wrap items-center gap-3">
+          <PersonPhoto name={data.name} photoUrl={data.photoUrl} size="lg" />
           <h1 className="font-display text-3xl text-ink sm:text-4xl">{data.name}</h1>
           {data.vetted && (
             <span className="inline-flex items-center gap-1 rounded-full border border-[#0E5A47]/30 px-3 py-1 text-xs text-[#0E5A47]">

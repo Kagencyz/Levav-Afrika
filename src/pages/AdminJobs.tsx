@@ -5,6 +5,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AdminPhotos } from '@/components/admin/AdminPhotos';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
 import { JobScout } from '@/components/admin/JobScout';
@@ -36,6 +37,7 @@ export default function AdminJobs() {
   const queue = trpc.jobs.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const vetting = trpc.talent.adminVettingQueue.useQuery(undefined, { enabled: isAdmin });
   const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
+  const photoQueue = trpc.photo.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
   const [tab, setTab] = useState('overview');
@@ -82,12 +84,17 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="photos">{t('photo.admin.tab', { count: photoQueue.data?.length ?? 0 })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="photos" className="mt-6">
+            <AdminPhotos />
+          </TabsContent>
 
           <TabsContent value="overview" className="mt-6">
             <AdminOverview onOpenTab={setTab} />

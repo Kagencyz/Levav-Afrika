@@ -6,6 +6,7 @@ import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
@@ -756,6 +757,8 @@ export default function ProfileCreate() {
         {data && <VettingPanel status={data.vettingStatus} note={data.vettingNote} openToEmployers={data.openToEmployers} />}
         <CvImport onDraft={onDraft} />
         <BasicsForm profile={data} fallbackName={user?.name ?? ''} suggestion={cvSuggestion} />
+        {/* The photo belongs to the talent profile, so it appears once the profile exists. */}
+        {data && <PhotoUpload />}
         {data ? (
           <>
             <ExperienceSection
