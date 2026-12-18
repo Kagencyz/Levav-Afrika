@@ -19,6 +19,7 @@ import { phoneRouter } from './phone.js';
 import { quickworkRouter } from './quickwork.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
 import { setSmsSender } from '../lib/sms/index.js';
+import { SMS_TEXT } from '../lib/sms/messages.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' };
@@ -116,9 +117,26 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     for (let n = 0; n < 4; n += 1) expect(await phone(other).confirm({ code: wrong })).toEqual({ ok: false, error: 'CODE_WRONG' });
     expect(await phone(other).confirm({ code: wrong })).toEqual({ ok: false, error: 'CODE_LOCKED' });
     await expect(phone(other).confirm({ code: lastCode() })).rejects.toMatchObject({ message: 'CODE_LOCKED' });
-    await phone(other).start({ phone: '0961234000' });
+    // Three sends an hour per account; the earlier check on a taken number counted as one.
     await phone(other).start({ phone: '0961234000' });
     await expect(phone(other).start({ phone: '0961234000' })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'PHONE_TOO_MANY' });
+  });
+
+  it('counts checks on a number already taken, so numbers cannot be tested in bulk', async () => {
+    const prober = await person('prober');
+    await expect(phone(prober).start({ phone: '0971112233' })).rejects.toMatchObject({ message: 'PHONE_TAKEN' });
+    await expect(phone(prober).start({ phone: '0971112233' })).rejects.toMatchObject({ message: 'PHONE_TAKEN' });
+    await expect(phone(prober).start({ phone: '0971112233' })).rejects.toMatchObject({ message: 'PHONE_TAKEN' });
+    await expect(phone(prober).start({ phone: '0971112233' })).rejects.toMatchObject({ message: 'PHONE_TOO_MANY' });
+    await expect(phone(prober).start({ phone: '0961999888' })).rejects.toMatchObject({ message: 'PHONE_TOO_MANY' });
+  });
+
+  it('holds the per-number daily limit when many accounts ask at once', async () => {
+    const callers = await Promise.all(Array.from({ length: 8 }, (_, n) => person(`many${n}`)));
+    const before = sent.length;
+    const results = await Promise.allSettled(callers.map((who) => phone(who).start({ phone: '0955000111' })));
+    expect(results.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(5);
+    expect(sent.slice(before).filter((message) => message.to === '0955000111')).toHaveLength(5);
   });
 
   it('says so when SMS cannot be sent', async () => {
@@ -143,8 +161,8 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
 
   it('runs a booking from request to paid, sharing numbers only once accepted', async () => {
     const { id } = await booking(client).create(request(talent.talentId!));
-    expect(sent.at(-1)).toMatchObject({ to: '0977123456' });
-    expect(sent.at(-1)!.message.length).toBeLessThanOrEqual(160);
+    // A fixed, approved text: nothing the client typed reaches the talent's phone.
+    expect(sent.at(-1)).toEqual({ to: '0977123456', message: SMS_TEXT.bookingRequested });
     await expect(booking(client).create(request(talent.talentId!))).rejects.toMatchObject({ code: 'CONFLICT', message: 'QW_BOOK_PENDING' });
 
     let mine = await booking(client).mine();
@@ -156,7 +174,7 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect((await booking(other).mine()).asClient).toHaveLength(0);
 
     await booking(talent).respond({ id, accept: true });
-    expect(sent.at(-1)).toMatchObject({ to: '0971112233' });
+    expect(sent.at(-1)).toEqual({ to: '0971112233', message: SMS_TEXT.bookingAccepted });
     mine = await booking(client).mine();
     expect(mine.asClient[0]).toMatchObject({ status: 'accepted', otherPhone: '0977123456' });
     expect((await booking(talent).mine()).asTalent[0]!.otherPhone).toBe('0971112233');
@@ -195,11 +213,32 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await booking(talent).respond({ id: third.id, accept: true });
     await expect(booking(client).noShow({ id: third.id })).rejects.toMatchObject({ message: 'QW_NO_SHOW_TOO_EARLY' });
     await setStart(third.id, -3);
+    // After the start a no-show cannot be turned into a cancellation by either side.
+    await expect(booking(talent).cancel({ id: third.id })).rejects.toMatchObject({ message: 'QW_CANCEL_TOO_LATE' });
+    expect((await booking(talent).mine()).asTalent.find((item) => item.id === third.id)!.can.cancel).toBe(false);
     expect(await booking(client).noShow({ id: third.id })).toEqual({ status: 'no_show' });
 
     const fourth = await booking(client).create(request(talent.talentId!));
     const taps = await Promise.allSettled([booking(talent).respond({ id: fourth.id, accept: true }), booking(client).cancel({ id: fourth.id }), booking(talent).respond({ id: fourth.id, accept: false })]);
     expect(taps.filter((tap) => tap.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('sends one request text per client and talent a day, however often they cancel', async () => {
+    const pest = await person('pest');
+    await admin!.query(`insert into public.phone_verifications (user_id, phone) values ($1, '0966000999')`, [pest.userId]);
+    const before = sent.filter((message) => message.to === '0977123456').length;
+    for (let n = 0; n < 4; n += 1) {
+      const { id } = await booking(pest).create(request(talent.talentId!));
+      await booking(pest).cancel({ id });
+    }
+    expect(sent.filter((message) => message.to === '0977123456').length - before).toBe(1);
+    await admin!.query(`update public.quickwork_bookings set created_at = now() - interval '2 hours' where client_user_id = $1`, [pest.userId]);
+    await admin!.query(
+      `insert into public.quickwork_bookings (client_user_id, talent_id, talent_user_id, title, details, done_means, starts_at, hours, province, price_ngwee, price_unit, status)
+       select $1, $2, $3, 'x', 'x', 'x', now() + interval '2 days', 4, 'Lusaka', 100, 'job', 'cancelled' from generate_series(1, 16)`,
+      [pest.userId, talent.talentId, talent.userId],
+    );
+    await expect(booking(pest).create(request(talent.talentId!))).rejects.toMatchObject({ message: 'QW_BOOK_DAILY' });
   });
 
   it('does not book talent whose card is paused', async () => {

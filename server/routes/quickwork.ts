@@ -200,7 +200,7 @@ export const quickworkRouter = router({
    * Talent cards for signed-in members. Only active listings of talent who are
    * still vetted, and not past their end date. No contact details, no earnings.
    */
-  browseTalent: authedProcedure.input(browseInput).query(async ({ input }) => {
+  browseTalent: authedProcedure.input(browseInput).query(async ({ ctx, input }) => {
     const filters: SQL[] = [
       eq(quickworkAvailability.status, 'active'),
       eq(talents.vettingStatus, 'vetted'),
@@ -220,6 +220,7 @@ export const quickworkRouter = router({
           name: talents.name,
           roleName: careerRoles.name,
           photoSha: approvedPhotoSha(talents.id),
+          isMine: sql<boolean>`${talents.userId} = ${ctx.user.userId}`,
         })
         .from(quickworkAvailability)
         .innerJoin(talents, eq(talents.id, quickworkAvailability.talentId))

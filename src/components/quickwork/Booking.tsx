@@ -80,7 +80,8 @@ export function PhoneCheck({ onVerified }: { onVerified?: () => void }) {
           <button type="submit" className={`${primaryButton} mt-4`} aria-disabled={start.isPending}>
             {start.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t('phone.send')}
           </button>
-          <Alert text={codeText('phone', start.error)} />
+          {/* A locked code sends the member back here, so its message shows here too. */}
+          <Alert text={wrong === 'CODE_LOCKED' && !start.error ? t('phone.error.CODE_LOCKED') : codeText('phone', start.error)} />
         </form>
       ) : (
         <form noValidate className="mt-4" onSubmit={(event) => { event.preventDefault(); if (!confirm.isPending && /^\d{6}$/.test(code)) confirm.mutate({ code }); }}>
@@ -108,11 +109,18 @@ function lusakaDefault() {
 
 export function BookButton({ card }: { card: Card }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  if (card.isMine) return <p className="mt-5 text-center text-sm text-ink/65">{t('booking.ownCard')}</p>;
   return (
     <>
-      <button type="button" className={`${primaryButton} mt-5 w-full`} onClick={() => setOpen(true)}>{t('booking.book', { name: card.name.split(' ')[0] ?? card.name })}</button>
+      <button ref={trigger} type="button" className={`${primaryButton} mt-5 w-full`} onClick={() => setOpen(true)}>{t('booking.book', { name: card.name.split(' ')[0] ?? card.name })}</button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto bg-paper sm:mx-auto sm:max-w-2xl sm:rounded-t-2xl">
+        <SheetContent
+          side="bottom"
+          className="max-h-[92vh] overflow-y-auto bg-paper px-4 pt-6 sm:mx-auto sm:max-w-2xl sm:rounded-t-2xl sm:px-8"
+          // Opened from state, not a SheetTrigger, so return focus to the Book button ourselves.
+          onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
+        >
           <SheetHeader className="text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('booking.heading', { name: card.name })}</SheetTitle>
             <SheetDescription className="text-sm text-ink/80">{card.offer}</SheetDescription>
@@ -236,11 +244,15 @@ function BookingForm({ card, onClose }: { card: Card; onClose: () => void }) {
       <fieldset>
         <legend className="text-sm font-medium text-ink">{t('booking.where')}</legend>
         <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <select aria-label={t('quickwork.task.province')} className={fieldClass} value={form.province} onChange={(event) => set({ province: event.target.value })}>
-            <option value="">{t('quickwork.task.provinceChoose')}</option>
-            {ZAMBIA_PROVINCES.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-          <input aria-label={t('quickwork.task.town')} maxLength={120} className={fieldClass} value={form.town} onChange={(event) => set({ town: event.target.value })} />
+          <label className="block text-sm text-ink/80">{t('quickwork.task.province')}
+            <select className={`${fieldClass} mt-1`} value={form.province} onChange={(event) => set({ province: event.target.value })}>
+              <option value="">{t('quickwork.task.provinceChoose')}</option>
+              {ZAMBIA_PROVINCES.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm text-ink/80">{t('quickwork.task.town')}
+            <input maxLength={120} className={`${fieldClass} mt-1`} value={form.town} onChange={(event) => set({ town: event.target.value })} />
+          </label>
         </div>
         <label className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-ink">
           <input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={form.remote} onChange={(event) => set({ remote: event.target.checked })} />{t('booking.remote')}
@@ -300,6 +312,8 @@ function BookingCard({ booking }: { booking: Booking }) {
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const declineRef = useRef<HTMLButtonElement>(null);
   const busy = [respond, cancel, start, arrived, noShow, done, complete, paid].some((m) => m.isPending);
   const error = [respond, cancel, start, arrived, noShow, done, complete, paid].find((m) => m.error)?.error;
   const id = booking.id;
@@ -334,7 +348,7 @@ function BookingCard({ booking }: { booking: Booking }) {
         {can.respond && !declining && (
           <>
             <button type="button" className={primaryButton} onClick={act(() => respond.mutate({ id, accept: true }))}>{t('bookings.action.accept')}</button>
-            <button type="button" className={secondaryButton} onClick={() => setDeclining(true)}>{t('bookings.action.decline')}</button>
+            <button ref={declineRef} type="button" className={secondaryButton} onClick={() => setDeclining(true)}>{t('bookings.action.decline')}</button>
           </>
         )}
         {can.start && <button type="button" className={primaryButton} onClick={act(() => start.mutate({ id }))}>{t('bookings.action.start')}</button>}
@@ -346,7 +360,7 @@ function BookingCard({ booking }: { booking: Booking }) {
         )}
         {can.noShow && <button type="button" className={secondaryButton} onClick={act(() => noShow.mutate({ id }))}>{t('bookings.action.noShow')}</button>}
         {can.cancel && !confirmCancel && !booking.expired && (
-          <button type="button" className={secondaryButton} onClick={() => setConfirmCancel(true)}>{can.cancelIsLate ? t('bookings.action.cancelLate') : t('bookings.action.cancel')}</button>
+          <button ref={cancelRef} type="button" className={secondaryButton} onClick={() => setConfirmCancel(true)}>{can.cancelIsLate ? t('bookings.action.cancelLate') : t('bookings.action.cancel')}</button>
         )}
       </div>
 
@@ -357,7 +371,7 @@ function BookingCard({ booking }: { booking: Booking }) {
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={primaryButton} onClick={act(() => respond.mutate({ id, accept: false, note: note.trim() || undefined }, { onSuccess: () => setDeclining(false) }))}>{t('bookings.action.decline')}</button>
-            <button type="button" className={secondaryButton} autoFocus onClick={() => setDeclining(false)}>{t('bookings.action.keep')}</button>
+            <button type="button" className={secondaryButton} autoFocus onClick={() => { setDeclining(false); requestAnimationFrame(() => declineRef.current?.focus()); }}>{t('bookings.action.keep')}</button>
           </div>
         </div>
       )}
@@ -366,7 +380,7 @@ function BookingCard({ booking }: { booking: Booking }) {
           <p id={`bk-cancel-${id}`} className="text-sm text-ink">{t('bookings.action.cancelConfirm')}{can.cancelIsLate ? ` ${t('booking.agreement.cancel')}` : ''}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={primaryButton} onClick={act(() => cancel.mutate({ id }, { onSuccess: () => setConfirmCancel(false) }))}>{t('bookings.action.cancelYes')}</button>
-            <button type="button" className={secondaryButton} autoFocus onClick={() => setConfirmCancel(false)}>{t('bookings.action.keep')}</button>
+            <button type="button" className={secondaryButton} autoFocus onClick={() => { setConfirmCancel(false); requestAnimationFrame(() => cancelRef.current?.focus()); }}>{t('bookings.action.keep')}</button>
           </div>
         </div>
       )}

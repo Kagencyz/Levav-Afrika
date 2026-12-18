@@ -11,6 +11,7 @@ import { phoneChallenges, phoneVerifications } from '../../db/schema.js';
 import { env } from '../lib/env.js';
 import { normaliseZambianMobile } from '../lib/payments/money.js';
 import { smsSender } from '../lib/sms/index.js';
+import { SMS_TEXT } from '../lib/sms/messages.js';
 import { authedProcedure, router } from '../trpc.js';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -33,7 +34,7 @@ export const phoneRouter = router({
     return { verified: Boolean(phone), phone: phone ? maskPhone(phone) : null, available: smsSender() !== null };
   }),
 
-  start: authedProcedure.input(z.object({ phone: z.string().trim().min(9).max(20) })).mutation(async ({ ctx, input }) => {
+  start: authedProcedure.input(z.object({ phone: z.string().max(40) })).mutation(async ({ ctx, input }) => {
     let phone: string;
     try {
       phone = normaliseZambianMobile(input.phone).phone;
@@ -43,11 +44,11 @@ export const phoneRouter = router({
     const sender = smsSender();
     if (!sender) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'SMS_UNAVAILABLE' });
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    await db.transaction(async (tx) => {
-      // Serialised per member so the send limits hold under parallel requests.
+    const outcome = await db.transaction(async (tx) => {
+      // Serialised per member and per number (always in that order), so both send limits hold
+      // under parallel requests from one account or from many.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`phone:${ctx.user.userId}`}))`);
-      const [taken] = await tx.select({ userId: phoneVerifications.userId }).from(phoneVerifications).where(eq(phoneVerifications.phone, phone)).limit(1);
-      if (taken && taken.userId !== ctx.user.userId) throw new TRPCError({ code: 'CONFLICT', message: 'PHONE_TAKEN' });
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`phone-number:${phone}`}))`);
       const [{ byUser = 0 } = {}] = await tx
         .select({ byUser: sql<number>`count(*)::int` })
         .from(phoneChallenges)
@@ -57,11 +58,20 @@ export const phoneRouter = router({
         .from(phoneChallenges)
         .where(and(eq(phoneChallenges.phone, phone), gt(phoneChallenges.createdAt, sql`now() - interval '1 day'`)));
       if (byUser >= MAX_SENDS_PER_USER_HOUR || byPhone >= MAX_SENDS_PER_PHONE_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'PHONE_TOO_MANY' });
+      // Checked after the limits, and the check itself counts as a try (a spent, unsendable
+      // challenge), so nobody can test numbers in bulk to see who is on Levav.
+      const [taken] = await tx.select({ userId: phoneVerifications.userId }).from(phoneVerifications).where(eq(phoneVerifications.phone, phone)).limit(1);
+      if (taken && taken.userId !== ctx.user.userId) {
+        await tx.insert(phoneChallenges).values({ userId: ctx.user.userId, phone: `x${phone}`.slice(0, 20), codeHash: '0'.repeat(64), expiresAt: new Date(), consumedAt: new Date() });
+        return 'taken' as const;
+      }
       // A new code replaces any earlier one.
       await tx.update(phoneChallenges).set({ consumedAt: new Date() }).where(and(eq(phoneChallenges.userId, ctx.user.userId), isNull(phoneChallenges.consumedAt)));
       await tx.insert(phoneChallenges).values({ userId: ctx.user.userId, phone, codeHash: hashCode(phone, code), expiresAt: new Date(Date.now() + CODE_TTL_MS) });
+      return 'send' as const;
     });
-    const sent = await sender.send(phone, `Your Levav code is ${code}. It expires in 10 minutes. Do not share it with anyone.`);
+    if (outcome === 'taken') throw new TRPCError({ code: 'CONFLICT', message: 'PHONE_TAKEN' });
+    const sent = await sender.send(phone, SMS_TEXT.code(code));
     if (!sent.ok) {
       console.warn('[sms] code not sent', sent.reason);
       throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'SMS_FAILED' });

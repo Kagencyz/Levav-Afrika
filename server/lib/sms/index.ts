@@ -8,6 +8,8 @@ export interface SmsSender {
 }
 
 export const SMS_MAX = 160;
+/** Printable ASCII is inside GSM-7; anything else (… ’ emoji) forces a 70-character encoding and splits. */
+export const GSM7 = /^[\x20-\x7E\n]*$/;
 
 /** 0971234567 → +260971234567. Only Zambian mobiles reach here (normalised upstream). */
 export const toInternational = (national: string) => `+260${national.replace(/^0/, '')}`;
@@ -23,6 +25,7 @@ export class AfricasTalkingSms implements SmsSender {
 
   async send(toNational: string, message: string) {
     if (message.length > SMS_MAX) return { ok: false, reason: 'TOO_LONG' };
+    if (!GSM7.test(message)) return { ok: false, reason: 'NOT_GSM7' };
     const body = new URLSearchParams({ username: this.username, to: toInternational(toNational), message });
     if (this.senderId) body.set('from', this.senderId);
     const host = this.sandbox ? 'https://api.sandbox.africastalking.com' : 'https://api.africastalking.com';

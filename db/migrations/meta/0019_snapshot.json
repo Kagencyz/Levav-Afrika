@@ -1,5 +1,5 @@
 {
-  "id": "7315d7cd-ca20-4c5e-9260-98a83cbafc21",
+  "id": "a9ca8566-702f-48b1-8fca-f1953fc8de1a",
   "prevId": "7bce0604-6d25-498a-9260-c32051e77dd6",
   "version": "7",
   "dialect": "postgresql",
@@ -5100,16 +5100,6 @@
           "to": [
             "levav_app"
           ],
-          "withCheck": "true"
-        },
-        "quickwork_booking_events_service_update": {
-          "name": "quickwork_booking_events_service_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "levav_app"
-          ],
-          "using": "true",
           "withCheck": "true"
         }
       },

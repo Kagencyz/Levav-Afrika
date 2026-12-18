@@ -15,6 +15,7 @@ import { ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { normaliseZambianMobile } from '../lib/payments/money.js';
 import { notify } from '../lib/sms/index.js';
+import { SMS_TEXT } from '../lib/sms/messages.js';
 import { quickworkCardLive } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
 import { verifiedPhone } from './phone.js';
@@ -28,6 +29,10 @@ const CHECK_IN_EARLY_HOURS = 1;
 /** The client can record a no-show once this long after the start has passed with no check-in. */
 const NO_SHOW_GRACE_HOURS = 2;
 const MAX_OPEN_REQUESTS = 10;
+/** Requests a client may send in a day, cancelled ones included, so the request SMS cannot be used to pester. */
+const MAX_REQUESTS_PER_DAY = 20;
+/** Request texts a talent receives in a day; past this they still see requests in QuickWork. */
+const MAX_REQUEST_SMS_PER_TALENT_DAY = 10;
 const LIVE: Status[] = ['accepted', 'started', 'done', 'completed', 'paid'];
 
 type Status = (typeof quickworkBookings.$inferSelect)['status'];
@@ -55,8 +60,6 @@ const bookingInput = z
 const idInput = z.object({ id: z.string().uuid() });
 const lusakaInstant = (date: string, clock: string) => new Date(`${date}T${clock}:00+02:00`);
 const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'A Levav member';
-const shortDate = (at: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lusaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(at);
-const clip = (value: string, max: number) => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
 
 function nationalPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -138,7 +141,7 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
     /** What the caller can do now; the server checks every one of these again. */
     can: {
       respond: role === 'talent' && row.status === 'requested' && startsAt > now,
-      cancel: (row.status === 'requested' && startsAt > now) || row.status === 'accepted',
+      cancel: (row.status === 'requested' || row.status === 'accepted') && startsAt > now,
       cancelIsLate: row.status === 'accepted' && startsAt - now < FREE_CANCEL_HOURS * HOUR,
       start: role === 'talent' && row.status === 'accepted' && now >= startsAt - CHECK_IN_EARLY_HOURS * HOUR && now <= startsAt + row.hours * HOUR,
       confirmArrival: role === 'client' && row.status === 'started' && !row.arrivalConfirmedAt,
@@ -184,6 +187,20 @@ export const quickworkBookingRouter = router({
         .where(and(eq(quickworkBookings.clientUserId, ctx.user.userId), eq(quickworkBookings.status, 'requested'), sql`${quickworkBookings.startsAt} > now()`));
       if (open.some((row) => row.talentUserId === talent.userId)) throw new TRPCError({ code: 'CONFLICT', message: 'QW_BOOK_PENDING' });
       if (open.length >= MAX_OPEN_REQUESTS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_TOO_MANY' });
+      const [{ today = 0 } = {}] = await tx
+        .select({ today: sql<number>`count(*)::int` })
+        .from(quickworkBookings)
+        .where(and(eq(quickworkBookings.clientUserId, ctx.user.userId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
+      if (today >= MAX_REQUESTS_PER_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_DAILY' });
+      // One text per client and talent a day, and a ceiling per talent, whatever is cancelled in between.
+      const [{ pairToday = 0, talentToday = 0 } = {}] = await tx
+        .select({
+          pairToday: sql<number>`count(*) filter (where ${quickworkBookings.clientUserId} = ${ctx.user.userId})::int`,
+          talentToday: sql<number>`count(*)::int`,
+        })
+        .from(quickworkBookings)
+        .where(and(eq(quickworkBookings.talentUserId, talent.userId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
+      const textTalent = pairToday === 0 && talentToday < MAX_REQUEST_SMS_PER_TALENT_DAY;
       const [row] = await tx
         .insert(quickworkBookings)
         .values({
@@ -204,10 +221,9 @@ export const quickworkBookingRouter = router({
         })
         .returning();
       await record(tx, row!.id, ctx.user.userId, 'requested');
-      return { row: row!, talentPhone: nationalPhone(talent.phone) };
+      return { row: row!, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
     });
-    const [client] = await db.select({ name: users.name }).from(users).where(eq(users.id, ctx.user.userId)).limit(1);
-    await notify(created.talentPhone, clip(`Levav QuickWork: ${firstName(client?.name)} asked to book you for "${clip(created.row.title, 40)}" on ${shortDate(created.row.startsAt)}. Reply at levavtalent.com/quickwork`, 160));
+    await notify(created.talentPhone, SMS_TEXT.bookingRequested);
     return { id: created.row.id };
   }),
 
@@ -238,7 +254,7 @@ export const quickworkBookingRouter = router({
     return {
       asClient: items.filter((item) => item.role === 'client'),
       asTalent: items.filter((item) => item.role === 'talent'),
-      waitingForMe: items.filter((item) => item.can.respond || item.can.confirmArrival || item.can.complete || item.can.confirmPaid).length,
+      waitingForMe: items.filter((item) => item.can.respond || item.can.start || item.can.confirmArrival || item.can.noShow || item.can.done || item.can.complete || item.can.confirmPaid).length,
     };
   }),
 
@@ -253,8 +269,7 @@ export const quickworkBookingRouter = router({
       }, input.accept ? 'accepted' : 'declined');
       if (input.accept) {
         const [client] = await db.select({ phone: phoneVerifications.phone }).from(phoneVerifications).where(eq(phoneVerifications.userId, row.clientUserId)).limit(1);
-        const [talent] = await db.select({ name: talents.name }).from(talents).where(eq(talents.id, row.talentId)).limit(1);
-        await notify(client?.phone, clip(`Levav QuickWork: ${firstName(talent?.name)} accepted "${clip(row.title, 40)}" on ${shortDate(row.startsAt)}. Their number is in QuickWork > Bookings.`, 160));
+        await notify(client?.phone, SMS_TEXT.bookingAccepted);
       }
       return { status: row.status };
     }),
@@ -262,6 +277,8 @@ export const quickworkBookingRouter = router({
   cancel: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const row = await move(ctx.user.userId, input.id, 'either', ['requested', 'accepted'], (current, now) => {
       if (current.status === 'requested' && current.startsAt.getTime() <= now.getTime()) return 'QW_BOOKING_EXPIRED';
+      // After the start the outcome is a check-in or a no-show, never a cancellation (PDR-0036 §4).
+      if (current.startsAt.getTime() <= now.getTime()) return 'QW_CANCEL_TOO_LATE';
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR;
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
     }, 'cancelled');

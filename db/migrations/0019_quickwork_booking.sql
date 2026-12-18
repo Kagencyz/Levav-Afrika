@@ -92,7 +92,6 @@ CREATE POLICY "phone_verifications_service_insert" ON "phone_verifications" AS P
 CREATE POLICY "phone_verifications_service_update" ON "phone_verifications" AS PERMISSIVE FOR UPDATE TO "levav_app" USING (true) WITH CHECK (true);--> statement-breakpoint
 CREATE POLICY "quickwork_booking_events_service_select" ON "quickwork_booking_events" AS PERMISSIVE FOR SELECT TO "levav_app" USING (true);--> statement-breakpoint
 CREATE POLICY "quickwork_booking_events_service_insert" ON "quickwork_booking_events" AS PERMISSIVE FOR INSERT TO "levav_app" WITH CHECK (true);--> statement-breakpoint
-CREATE POLICY "quickwork_booking_events_service_update" ON "quickwork_booking_events" AS PERMISSIVE FOR UPDATE TO "levav_app" USING (true) WITH CHECK (true);--> statement-breakpoint
 CREATE POLICY "quickwork_bookings_service_select" ON "quickwork_bookings" AS PERMISSIVE FOR SELECT TO "levav_app" USING (true);--> statement-breakpoint
 CREATE POLICY "quickwork_bookings_service_insert" ON "quickwork_bookings" AS PERMISSIVE FOR INSERT TO "levav_app" WITH CHECK (true);--> statement-breakpoint
 CREATE POLICY "quickwork_bookings_service_update" ON "quickwork_bookings" AS PERMISSIVE FOR UPDATE TO "levav_app" USING (true) WITH CHECK (true);--> statement-breakpoint

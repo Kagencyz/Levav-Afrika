@@ -1496,5 +1496,9 @@ export const quickworkBookingEvents = pgTable(
     detail: jsonb('detail'),
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('quickwork_booking_events_booking_idx').on(table.bookingId, table.at), ...servicePolicies('quickwork_booking_events')],
+  (table) => [
+    index('quickwork_booking_events_booking_idx').on(table.bookingId, table.at),
+    // Insert-only: no update policy, matching the grants.
+    ...servicePolicies('quickwork_booking_events').slice(0, 2),
+  ],
 ).enableRLS();
