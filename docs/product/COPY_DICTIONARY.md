@@ -2091,7 +2091,7 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `bookings.reviewsSoon` | Reviews for paid bookings open soon. |
 | `booking.error.QW_BOOKING_EXPIRED` | The start time has passed, so this request can no longer be accepted or cancelled. |
 | `booking.error.QW_ALREADY_CONFIRMED` | You have already confirmed this. |
-| `booking.error.QW_CANCEL_TOO_LATE` | The start time has passed. If they did not come, record it as did not come. |
+| `booking.error.QW_CANCEL_TOO_LATE` | The start time has passed, so this booking can no longer be cancelled. |
 | `booking.error.QW_BOOK_DAILY` | You have sent the most booking requests allowed today. Try again tomorrow. |
 | `booking.ownCard` | This is your card. |
 | `sms.code` | Your Levav code is {code}. It expires in 10 minutes. Do not share it with anyone. |
