@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TRPCError } from '@trpc/server';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { router, publicProcedure } from './trpc';
 
 // createCaller skips the formatter, so read it from the router config and call it as the HTTP layer does.
@@ -21,16 +22,25 @@ describe('tRPC error formatter', () => {
     expect(shape.data.stack).toBeUndefined();
   });
 
-  it('masks unexpected errors and logs where they came from without values', () => {
+  it('masks a real Drizzle error and logs the SQL and SQLSTATE, never the parameters', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const cause = Object.assign(new Error('invalid input syntax for type uuid: "abc-secret"'), { code: '22P02' });
-    const shape = format(new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: cause.message, cause }));
+    const pg = Object.assign(new Error('duplicate key value violates unique constraint, Key (email)=(ezra.private@example.com)'), { code: '23505' });
+    const drizzle = new DrizzleQueryError('select "id" from "users" where "users"."email" = $1', ['ezra.private@example.com'], pg);
+    const shape = format(new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: drizzle.message, cause: drizzle }));
     expect(shape.message).toBe('INTERNAL_ERROR');
     expect(shape.data.stack).toBeUndefined();
     const logged = JSON.stringify(log.mock.calls);
     expect(logged).toContain('quickwork.createTask');
-    expect(logged).toContain('22P02');
-    expect(logged).not.toContain('abc-secret');
+    expect(logged).toContain('23505');
+    expect(logged).toContain('where \\"users\\".\\"email\\" = $1');
+    expect(logged).not.toContain('ezra.private');
+    log.mockRestore();
+  });
+
+  it('masks a bare INTERNAL_SERVER_ERROR instead of showing it as text', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(format(new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })).message).toBe('INTERNAL_ERROR');
+    expect(log).toHaveBeenCalled();
     log.mockRestore();
   });
 
