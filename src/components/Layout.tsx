@@ -5,6 +5,7 @@ import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
 import SyncQueue from './SyncQueue';
 import RouteLoadingBar from './RouteLoadingBar';
+import PledgeGate from './PledgeGate';
 import { SmoothScroll } from './motion/SmoothScroll';
 
 export default function Layout() {
@@ -36,7 +37,9 @@ export default function Layout() {
         {/* Entrance only, in CSS: no exit gating, so navigation can never wait
             on an animation (see a8266d9 for why AnimatePresence was removed). */}
         <div key={location.pathname} className="page-enter">
-          <Outlet />
+          <PledgeGate>
+            <Outlet />
+          </PledgeGate>
         </div>
       </main>
 

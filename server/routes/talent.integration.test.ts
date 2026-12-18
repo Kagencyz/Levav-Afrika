@@ -22,6 +22,7 @@ vi.mock('../../db/connection.js', async () => {
 });
 
 import { talentRouter } from './talent.js';
+import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { jobsRouter } from './jobs.js';
 
 type Access = 'standard' | 'admin';
@@ -42,6 +43,8 @@ async function createPerson(key: string, accessLevel: Access = 'standard') {
   );
   const id = rows[0]!.id;
   if (accessLevel === 'admin') await admin!.query(`update public.users set access_level = 'admin' where id = $1`, [id]);
+  // PDR-0032: a talent profile can only be set up after the pledge.
+  await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, $3)`, [id, PLEDGE_VERSION, `Test ${key}`]);
   people[key] = { userId: id, email, accessLevel };
   return people[key]!;
 }

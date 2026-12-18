@@ -12,6 +12,7 @@ import { wriRouter } from './routes/wri.js';
 import { cvImportRouter } from './routes/cvImport.js';
 import { adminRouter } from './routes/admin.js';
 import { scoutRouter } from './routes/scout.js';
+import { pledgeRouter } from './routes/pledge.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -27,6 +28,8 @@ export const appRouter = router({
   cvImport: cvImportRouter,
   admin: adminRouter,
   scout: scoutRouter,
+  // PDR-0032: the Levav Pledge.
+  pledge: pledgeRouter,
 });
 
 export type AppRouter = typeof appRouter;

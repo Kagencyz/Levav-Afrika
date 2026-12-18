@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { pledgeBeforeProfile, pledgeRequiredFor, safeNext } from './pledgeGate';
+
+describe('pledge gate', () => {
+  it('asks for the pledge everywhere except the pledge, sign-in and company pages', () => {
+    expect(pledgeRequiredFor('/dashboard')).toBe(true);
+    expect(pledgeRequiredFor('/opportunities')).toBe(true);
+    expect(pledgeRequiredFor('/welcome')).toBe(true);
+    expect(pledgeRequiredFor('/pledge')).toBe(false);
+    expect(pledgeRequiredFor('/auth')).toBe(false);
+    expect(pledgeRequiredFor('/about')).toBe(false);
+    expect(pledgeRequiredFor('/pledgex')).toBe(true);
+    expect(pledgeRequiredFor('/profile/create')).toBe(true);
+    expect(pledgeBeforeProfile('/profile/create')).toBe(true);
+    expect(pledgeBeforeProfile('/profile')).toBe(false);
+    expect(pledgeBeforeProfile('/dashboard')).toBe(false);
+  });
+
+  it('returns only to a page on this site', () => {
+    expect(safeNext('/jobs/123?x=1#apply')).toBe('/jobs/123?x=1#apply');
+    expect(safeNext(null)).toBe('/dashboard');
+    expect(safeNext('https://evil.example')).toBe('/dashboard');
+    expect(safeNext('//evil.example')).toBe('/dashboard');
+    expect(safeNext('/\\evil.example')).toBe('/dashboard');
+    expect(safeNext('/pledge?next=/x')).toBe('/dashboard');
+    for (const sneaky of ['/\t/evil.example', '/\n/evil.example', '/\r\\evil.example', '/ /evil.example', '/%09/evil.example', '/\u0000/x']) {
+      const next = safeNext(sneaky);
+      expect(new URL(next, 'https://levavtalent.com/pledge').origin).toBe('https://levavtalent.com');
+    }
+    expect(safeNext('/\t/evil.example')).toBe('/dashboard');
+    expect(safeNext('/./pledge')).toBe('/dashboard');
+    for (const dots of ['/.//evil.example', '/..//evil.example', '/a/..//evil.example', '/%2e//evil.example', '/%2E%2E//evil.example', '/././/evil.example']) {
+      expect(safeNext(dots)).toBe('/dashboard');
+    }
+    expect(safeNext('/jobs/./123')).toBe('/jobs/123');
+  });
+});

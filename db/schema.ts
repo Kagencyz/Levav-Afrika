@@ -1157,3 +1157,25 @@ export const jobDrafts = pgTable(
     pgPolicy('job_drafts_service_update', { for: 'update', to: levavAppRole, using: sql`true`, withCheck: sql`true` }),
   ],
 ).enableRLS();
+
+// PDR-0032: the Levav Pledge. One row per member per pledge version, kept for good:
+// who signed, the name they typed, when, and which wording they agreed to.
+// A commitment to a standard, not a contract, and never an input to WRI.
+export const pledgeSignatures = pgTable(
+  'pledge_signatures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    version: varchar('version', { length: 20 }).notNull(),
+    signedName: varchar('signed_name', { length: 120 }).notNull(),
+    signedAt: timestamp('signed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('pledge_signatures_user_version_unique').on(table.userId, table.version),
+    check('pledge_signatures_name_not_blank', sql`length(trim(${table.signedName})) >= 2`),
+    pgPolicy('pledge_signatures_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('pledge_signatures_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();

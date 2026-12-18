@@ -1,0 +1,41 @@
+// PDR-0032: where a signed-in member who has not signed the Levav Pledge may
+// still go, and where they return to after signing.
+
+/** Pages a member can open before signing: the pledge itself, sign-in and the company pages. */
+const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact'];
+
+/** Setting up a talent profile always starts with the pledge, even before someone is talent. */
+const PROFILE_PATH = '/profile/create';
+
+export function pledgeRequiredFor(pathname: string): boolean {
+  return !OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/** True for the profile builder: the pledge comes first there for everyone. */
+export function pledgeBeforeProfile(pathname: string): boolean {
+  return pathname === PROFILE_PATH || pathname.startsWith(`${PROFILE_PATH}/`);
+}
+
+const FALLBACK = '/dashboard';
+const PROBE_ORIGIN = 'https://levav.invalid';
+
+/**
+ * Only a path on this site: never another site, never back to the pledge.
+ * Anything with whitespace, control characters or backslashes is refused
+ * (browsers strip tabs and newlines from URLs, so "/\t/evil" means "//evil"),
+ * and what remains must resolve to this origin.
+ */
+export function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || /[\s\\\u0000-\u001F\u007F]/.test(raw)) return FALLBACK;
+  let url: URL;
+  try {
+    url = new URL(raw, PROBE_ORIGIN);
+  } catch {
+    return FALLBACK;
+  }
+  if (url.origin !== PROBE_ORIGIN || url.pathname === '/pledge' || url.pathname.startsWith('/pledge/')) return FALLBACK;
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  // Dot segments can leave "//host" behind ("/.//evil" → "//evil"): check what we return, not only what came in.
+  if (!path.startsWith('/') || path.startsWith('//') || new URL(path, PROBE_ORIGIN).origin !== PROBE_ORIGIN) return FALLBACK;
+  return path;
+}
