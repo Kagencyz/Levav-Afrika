@@ -74,6 +74,8 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
   let other: { userId: string; email: string; accessLevel: 'standard' };
   let fake: FakeProvider;
   const fulfilled: string[] = [];
+  const delivered: string[] = [];
+  let failNext = false;
 
   beforeAll(async () => {
     const make = async (key: string) => {
@@ -84,6 +86,13 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
     payer = await make('payer');
     other = await make('other');
     onPaymentSuccessful('featured_job', async (payment) => { fulfilled.push(payment.id); });
+    onPaymentSuccessful('subscription', async (payment) => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('delivery down');
+      }
+      delivered.push(payment.id);
+    });
   });
   beforeEach(() => {
     fake = new FakeProvider();
@@ -155,9 +164,77 @@ describe.runIf(enabled)('payments against Postgres as levav_app', () => {
     const started = await startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, Object.assign(new FakeProvider(), {}));
     const asPayer = paymentsRouter.createCaller({ user: payer, session: {} });
     const asOther = paymentsRouter.createCaller({ user: other, session: {} });
-    await expect(asPayer.status({ reference: started.reference })).resolves.toMatchObject({ reference: started.reference });
+    const mine = await asPayer.status({ reference: started.reference });
+    expect(mine).toMatchObject({ reference: started.reference });
+    // Provider text and internal codes never reach the browser.
+    expect(mine).not.toHaveProperty('failureReason');
     await expect(asOther.status({ reference: started.reference })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(paymentsRouter.createCaller({ user: null, session: {} }).status({ reference: started.reference })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('retries delivery that failed after a successful payment, and delivers once', async () => {
+    const started = await startPayment({ payerUserId: payer.userId, purpose: 'subscription', amountNgwee: 9900, phone: '0971234567' }, fake);
+    fake.states.set(started.reference, result('successful', 9900));
+    failNext = true;
+    const body = notice('collection.successful', started.reference, 'successful', 9900);
+    await expect(handleWebhook(body, 'valid', fake)).rejects.toThrow('delivery down');
+    const { rows } = await admin!.query(`select status::text, fulfilled_at from public.payments where reference = $1`, [started.reference]);
+    expect(rows[0]).toMatchObject({ status: 'successful', fulfilled_at: null });
+    // Lenco retries the notice: delivery runs again and is recorded.
+    await expect(handleWebhook(body, 'valid', fake)).resolves.toMatchObject({ httpStatus: 200 });
+    expect(delivered.filter((id) => id)).toHaveLength(1);
+    // Reconciliation and further retries never deliver twice.
+    await reconcile(fake);
+    await handleWebhook(body, 'valid', fake);
+    expect(delivered).toHaveLength(1);
+  });
+
+  it('never applies a notice Lenco cannot confirm, and asks for a retry', async () => {
+    const started = await startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, fake);
+    const down = Object.assign(new FakeProvider(), { getCollection: async () => { throw new PaymentError('PAYMENT_PROVIDER_UNREACHABLE', true); } });
+    await expect(handleWebhook(notice('collection.successful', started.reference, 'successful', 2500), 'valid', down)).resolves.toMatchObject({ httpStatus: 503, outcome: 'unconfirmed' });
+    await expect(handleWebhook(notice('collection.failed', started.reference, 'failed', 2500), 'valid', down)).resolves.toMatchObject({ httpStatus: 503 });
+    expect((await statusOf(started.reference)).status).toBe('awaiting_approval');
+  });
+
+  it('sends money that arrives after a recorded failure to review, never drops it', async () => {
+    fake.collectAnswer = new PaymentError('PAYMENT_REFUSED');
+    await expect(startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, fake)).rejects.toThrow();
+    const { rows } = await admin!.query<{ reference: string }>(`select reference from public.payments where payer_user_id = $1 and status = 'failed' order by created_at desc limit 1`, [payer.userId]);
+    const reference = rows[0]!.reference;
+    fake.states.set(reference, result('successful', 2500));
+    await handleWebhook(notice('collection.successful', reference, 'successful', 2500, 'late'), 'valid', fake);
+    expect(await statusOf(reference)).toMatchObject({ status: 'needs_review', failure_reason: 'LATE_SUCCESS' });
+  });
+
+  it('holds a success with no currency, and a payout with no amount, for review', async () => {
+    const started = await startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, fake);
+    fake.states.set(started.reference, { ...result('successful', 2500), currency: null });
+    await handleWebhook(notice('collection.successful', started.reference, 'successful', 2500, 'nocurrency'), 'valid', fake);
+    expect((await statusOf(started.reference)).status).toBe('needs_review');
+    const out = await startPayout({ recipientUserId: other.userId, amountNgwee: 30000, phone: '0961234567', narration: 'QuickWork' }, fake);
+    fake.states.set(out.reference, result('successful', null));
+    await handleWebhook(notice('transfer.successful', out.reference, 'successful', 0, 'noamount'), 'valid', fake);
+    expect((await statusOf(out.reference, 'payouts')).status).toBe('needs_review');
+  });
+
+  it('closes a payment the provider never received, after half an hour', async () => {
+    fake.collectAnswer = new PaymentError('PAYMENT_PROVIDER_UNREACHABLE', true);
+    const started = await startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, fake);
+    fake.states.delete(started.reference);
+    await admin!.query(`update public.payments set created_at = now() - interval '45 minutes', updated_at = now() - interval '5 minutes' where reference = $1`, [started.reference]);
+    await reconcile(fake);
+    expect(await statusOf(started.reference)).toMatchObject({ status: 'failed', failure_reason: 'PAYMENT_NOT_RECEIVED' });
+  });
+
+  it('records a re-serialised copy of a signed notice as the same event', async () => {
+    const started = await startPayment({ payerUserId: payer.userId, purpose: 'cv_extra', amountNgwee: 2500, phone: '0971234567' }, fake);
+    fake.states.set(started.reference, result('successful', 2500));
+    const body = notice('collection.successful', started.reference, 'successful', 2500);
+    await handleWebhook(body, 'valid', fake);
+    await expect(handleWebhook(JSON.stringify(JSON.parse(body), null, 2), 'valid', fake)).resolves.toMatchObject({ outcome: 'duplicate' });
+    const { rows } = await admin!.query(`select count(*)::int as n from public.payment_events where reference = $1`, [started.reference]);
+    expect(rows[0].n).toBe(1);
   });
 
   it('keeps the audit trail insert-only and away from anon and authenticated', async () => {

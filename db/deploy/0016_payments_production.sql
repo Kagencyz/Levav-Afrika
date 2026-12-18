@@ -51,6 +51,7 @@ CREATE TABLE "payments" (
 	"fee_ngwee" integer,
 	"failure_reason" varchar(200),
 	"completed_at" timestamp with time zone,
+	"fulfilled_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "payments_amount_positive" CHECK ("payments"."amount_ngwee" > 0)

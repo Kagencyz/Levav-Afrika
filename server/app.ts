@@ -80,7 +80,8 @@ app.post('/api/webhooks/lenco', async (c) => {
     const result = await handleWebhook(raw, c.req.header('x-lenco-signature'));
     return c.json({ outcome: result.outcome }, result.httpStatus);
   } catch (error) {
-    console.error('[payments] webhook failed', error instanceof Error ? error.message : 'unknown');
+    // Never log the message: database errors quote the payload, which carries phone numbers.
+    console.error('[payments] webhook failed', error instanceof Error ? error.name : 'unknown');
     // 500 asks Lenco to retry later; nothing was half-applied (every step is idempotent).
     return c.json({ error: 'retry' }, 500);
   }

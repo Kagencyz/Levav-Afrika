@@ -82,7 +82,9 @@ export class LencoProvider implements PaymentProvider {
   private outcome(path: string, result: { status: number; json: { status?: boolean; data?: LencoRecord } | null }): ProviderResult {
     if (result.status >= 500) throw new PaymentError('PAYMENT_PROVIDER_ERROR', true);
     if (result.status === 401 || result.status === 403) throw new PaymentError('PAYMENT_PROVIDER_AUTH');
-    if (result.status >= 400 || !result.json?.data) throw new PaymentError(path.includes('transfer') ? 'PAYOUT_REFUSED' : 'PAYMENT_REFUSED');
+    if (result.status >= 400) throw new PaymentError(path.includes('transfer') ? 'PAYOUT_REFUSED' : 'PAYMENT_REFUSED');
+    // A 2xx Levav cannot read may still have gone through: never treat it as a refusal.
+    if (!result.json?.data) throw new PaymentError('PAYMENT_PROVIDER_UNEXPECTED', true);
     return toResult(result.json.data);
   }
 

@@ -1219,8 +1219,11 @@ export const payments = pgTable(
     providerId: varchar('provider_id', { length: 80 }),
     providerReference: varchar('provider_reference', { length: 80 }),
     feeNgwee: integer('fee_ngwee'),
+    /** Internal only (provider text or a Levav code). Never sent to the browser. */
     failureReason: varchar('failure_reason', { length: 200 }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    /** Set once what was paid for has been delivered; a successful payment without it is retried. */
+    fulfilledAt: timestamp('fulfilled_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1272,6 +1275,7 @@ export const paymentEvents = pgTable(
     eventType: varchar('event_type', { length: 60 }).notNull(),
     reference: varchar('reference', { length: 64 }),
     payload: jsonb('payload').notNull(),
+    /** sha256 of the event's identity (type, reference, status, provider id): one row per real event. */
     payloadSha256: varchar('payload_sha256', { length: 64 }).notNull(),
     /** What Levav did with it: applied, duplicate, unknown_reference, mismatch… */
     outcome: varchar('outcome', { length: 40 }).notNull(),

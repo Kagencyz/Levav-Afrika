@@ -54,6 +54,8 @@ describe('LencoProvider', () => {
     await expect(provider(fakeFetch([{ status: 401, body: {} }]).fetcher).getCollection('r')).rejects.toMatchObject({ code: 'PAYMENT_PROVIDER_AUTH', retryable: false });
     await expect(provider(fakeFetch([{ status: 400, body: { status: false } }]).fetcher).collectMobileMoney({ reference: 'r', amountNgwee: 100, phone: '0971234567', operator: 'airtel' })).rejects.toMatchObject({ code: 'PAYMENT_REFUSED' });
     expect(await provider(fakeFetch([{ status: 404, body: {} }]).fetcher).getCollection('r')).toBeNull();
+    // A 2xx Levav cannot read may have gone through: retryable, never a refusal.
+    await expect(provider(fakeFetch([{ status: 200, body: { status: true } }]).fetcher).collectMobileMoney({ reference: 'r', amountNgwee: 100, phone: '0971234567', operator: 'airtel' })).rejects.toMatchObject({ code: 'PAYMENT_PROVIDER_UNEXPECTED', retryable: true });
     const offline = (async () => { throw new TypeError('network'); }) as unknown as typeof fetch;
     await expect(provider(offline).getCollection('r')).rejects.toMatchObject({ code: 'PAYMENT_PROVIDER_UNREACHABLE', retryable: true });
   });
