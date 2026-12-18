@@ -168,8 +168,29 @@ function tidyText(raw: string, maxChars: number) {
 }
 
 /** Readable text from HTML, with line breaks at block boundaries. Capped. */
+/** Decodes one Cloudflare email-protection string: the first byte is the key, the rest are XORed with it. */
+export function decodeCloudflareEmail(hex: string): string | null {
+  if (!/^(?:[0-9a-f]{2}){4,160}$/i.test(hex)) return null;
+  const key = parseInt(hex.slice(0, 2), 16);
+  let out = '';
+  for (let i = 2; i < hex.length; i += 2) out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+  return /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$/.test(out) ? out : null;
+}
+
+/**
+ * Many Zambian job boards sit behind Cloudflare, which hides email addresses as
+ * "[email protected]" with the address encoded in the link or a data-cfemail attribute. The address
+ * is public to every visitor; decoding it lets the scout offer the employer's own application
+ * email instead of sending applicants through the board.
+ */
+export function revealProtectedEmails(html: string): string {
+  return html
+    .replace(/<a\b[^>]*href=["'][^"']*\/cdn-cgi\/l\/email-protection#([0-9a-f]+)["'][^>]*>[\s\S]{0,400}?<\/a>/gi, (whole, hex: string) => decodeCloudflareEmail(hex) ?? whole)
+    .replace(/<(span|a)\b[^>]*data-cfemail=["']([0-9a-f]+)["'][^>]*>[\s\S]{0,400}?<\/\1>/gi, (whole, _tag: string, hex: string) => decodeCloudflareEmail(hex) ?? whole);
+}
+
 export function htmlToText(html: string, maxChars = 40_000): string {
-  return tidyText(scan(html, maxChars * 2).text, maxChars);
+  return tidyText(scan(revealProtectedEmails(html), maxChars * 2).text, maxChars);
 }
 
 export function pageTitle(html: string): string | null {
