@@ -9,6 +9,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { processEvents } from './lib/evidence/pipeline.js';
 import { checkListings } from './lib/scout/freshness.js';
 import { runMorningSlot } from './lib/scout/morning.js';
+import { handleWebhook, reconcile } from './lib/payments/service.js';
+import { paymentProvider } from './lib/payments/provider.js';
 
 export const app = new Hono();
 
@@ -65,6 +67,33 @@ function cronRefusal(authorization: string | undefined): { error: string; status
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { error: 'forbidden', status: 403 };
   return null;
 }
+
+// PDR-0034: Lenco payment notifications. Only signed payloads are read (X-Lenco-Signature);
+// each is recorded once and its status is confirmed with Lenco before it is applied.
+const WEBHOOK_MAX_BYTES = 64 * 1024;
+app.post('/api/webhooks/lenco', async (c) => {
+  const declared = Number(c.req.header('content-length') ?? '0');
+  if (declared > WEBHOOK_MAX_BYTES) return c.json({ error: 'too_large' }, 413);
+  const raw = await c.req.text();
+  if (raw.length > WEBHOOK_MAX_BYTES) return c.json({ error: 'too_large' }, 413);
+  try {
+    const result = await handleWebhook(raw, c.req.header('x-lenco-signature'));
+    return c.json({ outcome: result.outcome }, result.httpStatus);
+  } catch (error) {
+    // Never log the message: database errors quote the payload, which carries phone numbers.
+    console.error('[payments] webhook failed', error instanceof Error ? error.name : 'unknown');
+    // 500 asks Lenco to retry later; nothing was half-applied (every step is idempotent).
+    return c.json({ error: 'retry' }, 500);
+  }
+});
+
+// Settles payments whose notification was missed. Scheduled once payments are live.
+app.get('/api/internal/payments-reconcile', async (c) => {
+  const refused = cronRefusal(c.req.header('authorization'));
+  if (refused) return c.json({ error: refused.error }, refused.status);
+  if (!paymentProvider()) return c.json({ error: 'payments_off' }, 503);
+  return c.json(await reconcile());
+});
 
 // Sweep of the evidence outbox.
 app.get('/api/internal/drain-events', async (c) => {

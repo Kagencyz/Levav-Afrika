@@ -1179,3 +1179,112 @@ export const pledgeSignatures = pgTable(
     pgPolicy('pledge_signatures_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],
 ).enableRLS();
+
+// PDR-0008 / PDR-0034: payments through a provider adapter (Lenco first).
+// Amounts are whole ngwee (K1 = 100 ngwee), priced by the server, never by the browser.
+export const paymentPurposeEnum = pgEnum('payment_purpose', [
+  'featured_job',
+  'hire_credit',
+  'subscription',
+  'cv_extra',
+  'quickwork_booking',
+]);
+export const paymentStatusEnum = pgEnum('payment_status', [
+  'initiated',
+  'pending',
+  'awaiting_approval',
+  'successful',
+  'failed',
+  'needs_review',
+]);
+export const payoutStatusEnum = pgEnum('payout_status', ['initiated', 'pending', 'successful', 'failed', 'needs_review']);
+export const mobileOperatorEnum = pgEnum('mobile_operator', ['mtn', 'airtel', 'zamtel']);
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Levav's own reference, sent to the provider. Letters, digits and '_' only. */
+    reference: varchar('reference', { length: 64 }).notNull(),
+    provider: varchar('provider', { length: 20 }).notNull(),
+    purpose: paymentPurposeEnum('purpose').notNull(),
+    /** The thing being paid for (a job, a booking…), when there is one. */
+    subjectId: uuid('subject_id'),
+    payerUserId: uuid('payer_user_id').notNull().references(() => users.id),
+    amountNgwee: integer('amount_ngwee').notNull(),
+    currency: varchar('currency', { length: 3 }).notNull().default('ZMW'),
+    phone: varchar('phone', { length: 20 }).notNull(),
+    operator: mobileOperatorEnum('operator').notNull(),
+    status: paymentStatusEnum('status').notNull().default('initiated'),
+    providerId: varchar('provider_id', { length: 80 }),
+    providerReference: varchar('provider_reference', { length: 80 }),
+    feeNgwee: integer('fee_ngwee'),
+    /** Internal only (provider text or a Levav code). Never sent to the browser. */
+    failureReason: varchar('failure_reason', { length: 200 }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    /** Set once what was paid for has been delivered; a successful payment without it is retried. */
+    fulfilledAt: timestamp('fulfilled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('payments_reference_unique').on(table.reference),
+    index('payments_payer_idx').on(table.payerUserId, table.createdAt),
+    index('payments_status_idx').on(table.status, table.updatedAt),
+    check('payments_amount_positive', sql`${table.amountNgwee} > 0`),
+    ...servicePolicies('payments'),
+  ],
+).enableRLS();
+
+export const payouts = pgTable(
+  'payouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reference: varchar('reference', { length: 64 }).notNull(),
+    provider: varchar('provider', { length: 20 }).notNull(),
+    /** What the payout settles (a QuickWork booking), when there is one. */
+    subjectId: uuid('subject_id'),
+    recipientUserId: uuid('recipient_user_id').notNull().references(() => users.id),
+    amountNgwee: integer('amount_ngwee').notNull(),
+    currency: varchar('currency', { length: 3 }).notNull().default('ZMW'),
+    phone: varchar('phone', { length: 20 }).notNull(),
+    operator: mobileOperatorEnum('operator').notNull(),
+    status: payoutStatusEnum('status').notNull().default('initiated'),
+    providerId: varchar('provider_id', { length: 80 }),
+    providerReference: varchar('provider_reference', { length: 80 }),
+    feeNgwee: integer('fee_ngwee'),
+    failureReason: varchar('failure_reason', { length: 200 }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('payouts_reference_unique').on(table.reference),
+    index('payouts_recipient_idx').on(table.recipientUserId, table.createdAt),
+    check('payouts_amount_positive', sql`${table.amountNgwee} > 0`),
+    ...servicePolicies('payouts'),
+  ],
+).enableRLS();
+
+/** Every signed notification from a provider, kept as received. Insert-only: the audit trail. */
+export const paymentEvents = pgTable(
+  'payment_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: varchar('provider', { length: 20 }).notNull(),
+    eventType: varchar('event_type', { length: 60 }).notNull(),
+    reference: varchar('reference', { length: 64 }),
+    payload: jsonb('payload').notNull(),
+    /** sha256 of the event's identity (type, reference, status, provider id): one row per real event. */
+    payloadSha256: varchar('payload_sha256', { length: 64 }).notNull(),
+    /** What Levav did with it: applied, duplicate, unknown_reference, mismatch… */
+    outcome: varchar('outcome', { length: 40 }).notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('payment_events_payload_unique').on(table.provider, table.payloadSha256),
+    index('payment_events_reference_idx').on(table.reference),
+    pgPolicy('payment_events_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
+    pgPolicy('payment_events_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
