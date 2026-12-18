@@ -14,6 +14,7 @@ import { adminRouter } from './routes/admin.js';
 import { scoutRouter } from './routes/scout.js';
 import { pledgeRouter } from './routes/pledge.js';
 import { paymentsRouter } from './routes/payments.js';
+import { quickworkRouter } from './routes/quickwork.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -33,6 +34,8 @@ export const appRouter = router({
   pledge: pledgeRouter,
   // PDR-0034: payments (Lenco), read-only for members.
   payments: paymentsRouter,
+  // PDR-0033: QuickWork.
+  quickwork: quickworkRouter,
 });
 
 export type AppRouter = typeof appRouter;

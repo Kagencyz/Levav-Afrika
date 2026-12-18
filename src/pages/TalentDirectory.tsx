@@ -230,7 +230,7 @@ export default function TalentDirectory() {
 
 function FilterRow({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-ink/65">{title}</legend>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{children}</div>
     </fieldset>
