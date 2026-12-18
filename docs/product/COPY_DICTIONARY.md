@@ -1844,7 +1844,7 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `quickwork.listing.windows` | When you are free |
 | `quickwork.listing.windows.help` | Add the days and times you can work each week. |
 | `quickwork.listing.addWindow` | Add a time |
-| `quickwork.listing.removeWindow` | Remove |
+| `quickwork.listing.removeWindowN` | Remove time {n}, {time} |
 | `quickwork.listing.day` | Day |
 | `quickwork.listing.from` | From |
 | `quickwork.listing.to` | To |
@@ -1898,6 +1898,8 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `quickwork.field.timeOrder` | The end time must be after the start time. |
 | `quickwork.field.dateOrder` | The end date must be on or after the start date. |
 | `quickwork.field.pastDate` | Choose today or a later date. |
+| `quickwork.field.date` | Enter a real date between 2000 and 2100. |
+| `quickwork.field.skills` | List up to 12 skills, each up to 60 characters. |
 | `quickwork.field.where` | Choose on site, remote or both. |
 | `quickwork.field.provinceOnSite` | Choose the province where you can work on site. |
 | `quickwork.field.provinceTask` | Choose a province, or tick that the work can be done remotely. |

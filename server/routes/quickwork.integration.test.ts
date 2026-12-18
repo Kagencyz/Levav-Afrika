@@ -167,6 +167,13 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
       await expect(as(client).createTask({ ...task(), startsOn: date })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     }
     await expect(as(ready).saveListing({ ...listing, rate: 10.0000000001 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(as(client).createTask({ ...task(), title: 'Nul\u0000title' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('accepts every two-decimal amount, including large ones', async () => {
+    const created = await as(client).createTask({ ...task(), budget: 131072.02 });
+    expect(created.budgetNgwee).toBe(13107202);
+    await as(client).closeTask({ id: created.id });
   });
 
   it('hides the card of talent who have not signed the current pledge', async () => {

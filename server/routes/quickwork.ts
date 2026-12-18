@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
+import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -16,7 +17,7 @@ const PAGE_SIZE = 24;
 const MAX_OPEN_TASKS = 20;
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Kwacha with at most two decimals, stored as whole ngwee. */
-const kwacha = z.number().positive().max(1_000_000).refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, 'At most two decimals');
+const kwacha = z.number().positive().max(1_000_000).refine(hasAtMostTwoDecimals, 'At most two decimals');
 const toNgwee = (value: number) => Math.round(value * 100);
 /** A real calendar date between 2000 and 2100: "2026-02-30" and "0000-01-01" are refused. */
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -24,7 +25,10 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(Date.UTC(year, month - 1, day));
   return year >= 2000 && year <= 2100 && parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }, 'Not a date');
-const shortText = (max: number) => z.string().trim().min(2).max(max);
+/** Postgres cannot store a NUL character; refuse it as bad input rather than failing later. */
+const noNul = (value: string) => !value.includes('\u0000');
+const text = (min: number, max: number) => z.string().trim().min(min).max(max).refine(noNul, 'Contains a character that cannot be saved');
+const shortText = (max: number) => text(2, max);
 /** Today in Zambia (UTC+2), as YYYY-MM-DD: a task posted at 01:00 in Lusaka is dated correctly. */
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -32,7 +36,7 @@ const listingInput = z
   .object({
     offer: shortText(160),
     category: z.enum(JOB_CATEGORIES),
-    skills: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+    skills: z.array(text(1, 60)).max(12).default([]),
     windows: z
       .array(z.object({ day: z.enum(DAYS), from: time, to: time }).refine((window) => window.from < window.to, 'Ends before it starts'))
       .min(1)
@@ -44,7 +48,7 @@ const listingInput = z
     minHours: z.number().int().min(1).max(744).nullish(),
     maxHours: z.number().int().min(1).max(744).nullish(),
     province: z.enum(ZAMBIA_PROVINCES).nullish(),
-    town: z.string().trim().max(120).nullish(),
+    town: text(0, 120).nullish(),
     onSite: z.boolean(),
     remote: z.boolean(),
   })
@@ -56,11 +60,11 @@ const listingInput = z
 const taskInput = z
   .object({
     title: shortText(160),
-    details: z.string().trim().min(20).max(4000),
-    doneMeans: z.string().trim().min(10).max(600),
+    details: text(20, 4000),
+    doneMeans: text(10, 600),
     category: z.enum(JOB_CATEGORIES),
     province: z.enum(ZAMBIA_PROVINCES).nullish(),
-    town: z.string().trim().max(120).nullish(),
+    town: text(0, 120).nullish(),
     remote: z.boolean(),
     startsOn: isoDate,
     hours: z.number().int().min(1).max(744),

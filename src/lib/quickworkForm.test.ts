@@ -3,6 +3,7 @@ import { checkListing, checkTask, firstError, lusakaToday } from './quickworkFor
 
 const listing = {
   offer: 'Bookkeeping for small shops',
+  skills: 'Excel, Pastel',
   rate: '150',
   minHours: '',
   maxHours: '',
@@ -53,6 +54,15 @@ describe('QuickWork form checks', () => {
     expect(checkListing({ ...listing, onSite: false, remote: false }).where).toBe('quickwork.field.where');
     expect(checkListing({ ...listing, province: '' }).province).toBe('quickwork.field.provinceOnSite');
     expect(checkListing({ ...listing, availableFrom: '2027-01-10', availableUntil: '2027-01-01' }).availableUntil).toBe('quickwork.field.dateOrder');
+  });
+
+  it('agrees with the server on amounts, skills and years', () => {
+    expect(checkListing({ ...listing, rate: '131072.02' }).rate).toBeUndefined();
+    expect(checkListing({ ...listing, rate: '.5' }).rate).toBeUndefined();
+    expect(checkListing({ ...listing, skills: Array.from({ length: 13 }, (_, n) => `skill ${n}`).join(',') }).skills).toBe('quickwork.field.skills');
+    expect(checkListing({ ...listing, skills: 'x'.repeat(61) }).skills).toBe('quickwork.field.skills');
+    expect(checkListing({ ...listing, availableFrom: '1999-12-31' }).availableFrom).toBe('quickwork.field.date');
+    expect(checkTask({ ...task, startsOn: '2101-01-01' }, '2026-12-18').startsOn).toBe('quickwork.field.date');
   });
 
   it('uses the Lusaka date', () => {

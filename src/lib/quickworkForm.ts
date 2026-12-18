@@ -8,7 +8,7 @@ import type { CopyKey } from '@/copy';
 
 export type FieldErrors<K extends string> = Partial<Record<K, CopyKey>>;
 
-const AMOUNT = /^\d+(\.\d{1,2})?$/;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const filled = (value: string, min = 2) => value.trim().length >= min;
@@ -16,7 +16,8 @@ const filled = (value: string, min = 2) => value.trim().length >= min;
 function amountError(value: string): CopyKey | undefined {
   if (!value.trim()) return 'quickwork.field.required';
   const n = Number(value);
-  if (!AMOUNT.test(value.trim()) || !(n > 0) || n > 1_000_000) return 'quickwork.field.amount';
+  // The server's rule, applied to the number the form will send.
+  if (!Number.isFinite(n) || !(n > 0) || n > 1_000_000 || Math.round(n * 100) / 100 !== n) return 'quickwork.field.amount';
   return undefined;
 }
 
@@ -26,15 +27,25 @@ function hoursError(value: string, required: boolean): CopyKey | undefined {
   return Number.isInteger(n) && n >= 1 && n <= 744 ? undefined : 'quickwork.field.hours';
 }
 
+/** A real date with a year from 2000 to 2100, as the server accepts. */
+function dateError(value: string): CopyKey | undefined {
+  if (!ISO.test(value)) return 'quickwork.field.date';
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const real = parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+  return real && year >= 2000 && year <= 2100 ? undefined : 'quickwork.field.date';
+}
+
 /** Today's date in Lusaka, as the server compares it. */
 export function lusakaToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-export type ListingField = 'offer' | 'rate' | 'minHours' | 'maxHours' | 'availableUntil' | 'where' | 'province' | `window${number}`;
+export type ListingField = 'offer' | 'skills' | 'availableFrom' | 'rate' | 'minHours' | 'maxHours' | 'availableUntil' | 'where' | 'province' | `window${number}`;
 
 export function checkListing(input: {
   offer: string;
+  skills: string;
   rate: string;
   minHours: string;
   maxHours: string;
@@ -47,6 +58,8 @@ export function checkListing(input: {
 }): FieldErrors<ListingField> {
   const errors: FieldErrors<ListingField> = {};
   if (!filled(input.offer)) errors.offer = 'quickwork.field.required';
+  const skills = input.skills.split(',').map((skill) => skill.trim()).filter(Boolean);
+  if (skills.length > 12 || skills.some((skill) => skill.length > 60)) errors.skills = 'quickwork.field.skills';
   input.windows.forEach((window, index) => {
     if (!TIME.test(window.from) || !TIME.test(window.to)) errors[`window${index}`] = 'quickwork.field.required';
     else if (window.from >= window.to) errors[`window${index}`] = 'quickwork.field.timeOrder';
@@ -58,7 +71,11 @@ export function checkListing(input: {
   if (min) errors.minHours = min;
   if (max) errors.maxHours = max;
   if (!min && !max && input.minHours && input.maxHours && Number(input.maxHours) < Number(input.minHours)) errors.maxHours = 'quickwork.field.hoursOrder';
-  if (input.availableFrom && input.availableUntil && input.availableUntil < input.availableFrom) errors.availableUntil = 'quickwork.field.dateOrder';
+  const fromError = input.availableFrom ? dateError(input.availableFrom) : undefined;
+  const untilError = input.availableUntil ? dateError(input.availableUntil) : undefined;
+  if (fromError) errors.availableFrom = fromError;
+  if (untilError) errors.availableUntil = untilError;
+  if (!fromError && !untilError && input.availableFrom && input.availableUntil && input.availableUntil < input.availableFrom) errors.availableUntil = 'quickwork.field.dateOrder';
   if (!input.onSite && !input.remote) errors.where = 'quickwork.field.where';
   else if (input.onSite && !input.province) errors.province = 'quickwork.field.provinceOnSite';
   return errors;
@@ -78,6 +95,7 @@ export function checkTask(
   else if (!filled(input.doneMeans, 10)) errors.doneMeans = 'quickwork.field.doneMeans';
   if (!input.remote && !input.province) errors.province = 'quickwork.field.provinceTask';
   if (!input.startsOn) errors.startsOn = 'quickwork.field.required';
+  else if (dateError(input.startsOn)) errors.startsOn = 'quickwork.field.date';
   else if (input.startsOn < today) errors.startsOn = 'quickwork.field.pastDate';
   const hours = hoursError(input.hours, true);
   if (hours) errors.hours = hours;

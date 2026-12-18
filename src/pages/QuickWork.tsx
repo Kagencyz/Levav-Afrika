@@ -9,7 +9,7 @@ import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
-import { checkListing, checkTask, firstError, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
+import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Outputs = inferRouterOutputs<AppRouter>['quickwork'];
@@ -57,7 +57,7 @@ function FormSummary({ show }: { show: boolean }) {
   return show ? <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('quickwork.field.summary')}</p> : null;
 }
 
-const LISTING_ORDER: readonly ListingField[] = ['offer', ...Array.from({ length: 14 }, (_, n) => `window${n}` as ListingField), 'availableUntil', 'rate', 'minHours', 'maxHours', 'where', 'province'];
+const LISTING_ORDER: readonly ListingField[] = ['offer', 'skills', ...Array.from({ length: 14 }, (_, n) => `window${n}` as ListingField), 'availableFrom', 'availableUntil', 'rate', 'minHours', 'maxHours', 'where', 'province'];
 const TASK_ORDER: readonly TaskField[] = ['title', 'details', 'doneMeans', 'province', 'startsOn', 'hours', 'budget'];
 
 function ErrorText({ error }: { error: Parameters<typeof quickworkError>[0] }) {
@@ -222,7 +222,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
   const [town, setTown] = useState(listing?.town ?? '');
   const save = trpc.quickwork.saveListing.useMutation({ onSuccess: onSaved });
   const [attempted, setAttempted] = useState(false);
-  const errors = attempted ? checkListing({ offer, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows }) : {};
+  const errors = attempted ? checkListing({ offer, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows }) : {};
   const hasErrors = Object.keys(errors).length > 0;
   const a11y = (key: ListingField, help?: string) => fieldA11y('qw-l', key, errors, help);
   // Pausing or resuming replaces any earlier "Saved" line, which would no longer be true.
@@ -231,7 +231,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setAttempted(true);
-    const found = checkListing({ offer, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows });
+    const found = checkListing({ offer, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows });
     const first = firstError(found, LISTING_ORDER);
     if (first) {
       document.getElementById(first === 'where' ? 'qw-l-where' : first.startsWith('window') ? `qw-l-${first}-from` : `qw-l-${first}`)?.focus();
@@ -286,7 +286,8 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.skills')}</span>
           <span id="qw-skills-help" className="block text-ink/65">{t('quickwork.listing.skills.help')}</span>
-          <input aria-describedby="qw-skills-help" className={`${fieldClass} mt-1`} value={skills} onChange={(event) => setSkills(event.target.value)} />
+          <input {...a11y('skills', 'qw-skills-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={skills} onChange={(event) => setSkills(event.target.value)} />
+          <FieldError id="qw-l-skills-error" error={errors.skills} />
         </label>
         <fieldset>
           <legend className="text-sm font-medium text-ink">{t('quickwork.listing.windows')}</legend>
@@ -305,7 +306,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
                 <label className="text-xs text-ink/80">{t('quickwork.listing.to')}
                   <input type="time" required aria-invalid={errors[`window${index}`] ? true : undefined} aria-describedby={errors[`window${index}`] ? `qw-l-window${index}-error` : undefined} className={`${fieldClass} ${invalidClass} mt-1`} value={window.to} onChange={(event) => updateWindow(index, { to: event.target.value })} />
                 </label>
-                <button type="button" className={`${secondaryButton} col-span-2 justify-self-start sm:col-span-1`} aria-label={`${t('quickwork.listing.removeWindow')} ${windowLabel(window)}`} disabled={windows.length === 1} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
+                <button type="button" className={`${secondaryButton} col-span-2 justify-self-start sm:col-span-1`} aria-label={t('quickwork.listing.removeWindowN', { n: index + 1, time: windowLabel(window) })} disabled={windows.length === 1} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
                 <span className="col-span-2 sm:col-span-4"><FieldError id={`qw-l-window${index}-error`} error={errors[`window${index}`]} /></span>
@@ -320,7 +321,8 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.availableFrom')}</span>
-            <input type="date" className={`${fieldClass} mt-1`} value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} />
+            <input type="date" min="2000-01-01" max="2100-12-31" {...a11y('availableFrom')} className={`${fieldClass} ${invalidClass} mt-1`} value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} />
+            <FieldError id="qw-l-availableFrom-error" error={errors.availableFrom} />
           </label>
           <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.availableUntil')}</span>
             <input type="date" {...a11y('availableUntil')} className={`${fieldClass} ${invalidClass} mt-1`} value={availableUntil} onChange={(event) => setAvailableUntil(event.target.value)} />
@@ -368,7 +370,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
         <ErrorText error={save.error} />
         {save.isSuccess && (
           <p role="status" className="text-sm text-[#0E5A47]">
-            {save.data.status === 'active' && (!save.data.availableUntil || save.data.availableUntil >= new Date().toISOString().slice(0, 10))
+            {save.data.status === 'active' && (!save.data.availableUntil || save.data.availableUntil >= lusakaToday())
               ? t('quickwork.listing.saved')
               : t('quickwork.listing.savedHidden')}
           </p>
@@ -547,6 +549,7 @@ function OpenTasks() {
       <h2 id="qw-tasks" className="sr-only">{t('quickwork.tasks.heading')}</h2>
       <Filters value={filters} onChange={setFilters} />
       <ErrorText error={tasks.error} />
+      {tasks.isPending && <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>}
       {data && data.total === 0 && <div className="mt-8"><StateMessage title={t('quickwork.tasks.empty')} /></div>}
       {data && data.total > 0 && (
         <>
@@ -571,7 +574,7 @@ export default function QuickWork() {
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
-      <nav aria-label={t('quickwork.title')} className="mt-8 flex gap-2 overflow-x-auto pb-1">
+      <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
           <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{t(`quickwork.tab.${value}` as CopyKey)}</Chip>
         ))}
