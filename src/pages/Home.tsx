@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Search } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, FileCheck2, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
+import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
@@ -15,9 +16,10 @@ import { PEOPLE, TOOL_PHOTOS } from '@/assets/people';
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
    ║  Editorial, type-led layout: oversized tight display type, mono  ║
-   ║  index labels, hairline rules, pill buttons. Jobs first, because  ║
-   ║  jobs are what Levav does today. Every number on this page comes ║
-   ║  from a live query — nothing is a marketing figure.               ║
+   ║  index labels, hairline rules, pill buttons. Two doors: jobs for  ║
+   ║  people looking for work, QuickWork for short paid tasks. Every  ║
+   ║  number on this page comes from a live query — nothing is a       ║
+   ║  marketing figure. QuickWork talent cards stay behind sign-in.    ║
    ╚══════════════════════════════════════════════════════════════════╝ */
 
 const shell = 'mx-auto w-full max-w-[1400px] px-5 sm:px-8';
@@ -35,12 +37,13 @@ const TOOLS = [
   { title: 'landing.tools.wri.title', body: 'landing.tools.wri.body', action: 'wri.entry', to: '/wri' },
 ] as const;
 
-function SectionHead({ label, title, action }: { label: string; title: string; action?: React.ReactNode }) {
+function SectionHead({ label, title, action, id }: { label: string; title: string; action?: React.ReactNode; id?: string }) {
   return (
     <div className="border-t border-ink pt-5">
       <p className="label-mono text-ink-muted">{label}</p>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
         <RevealText
+          id={id}
           text={title}
           className="max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance"
         />
@@ -102,12 +105,20 @@ function Hero({ total }: { total: number | undefined }) {
         ))}
       </div>
 
-      <Link
-        to="/employer/jobs"
-        className="mt-6 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-malachite underline decoration-malachite/40 underline-offset-4 hover:decoration-malachite"
-      >
-        {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+        <Link
+          to="/employer/jobs"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-malachite underline decoration-malachite/40 underline-offset-4 hover:decoration-malachite"
+        >
+          {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+        <a
+          href="#quickwork"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-copper-deep underline decoration-copper-deep/40 underline-offset-4 hover:decoration-copper-deep"
+        >
+          {t('landing.hero.quickwork')} <ArrowRight size={16} aria-hidden="true" />
+        </a>
+      </div>
     </>
   );
 
@@ -260,6 +271,51 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
   );
 }
 
+/** QuickWork: short paid tasks. Explains both sides; the live talent cards are behind sign-in. */
+function QuickWork() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const sides = [
+    { mark: '01', title: t('landing.quickwork.business.title'), body: t('landing.quickwork.business.body'), cta: { to: '/quickwork', label: t('landing.quickwork.business.cta') }, primary: true },
+    { mark: '02', title: t('landing.quickwork.talent.title'), body: t('landing.quickwork.talent.body'), cta: { to: '/quickwork?tab=mine', label: t('landing.quickwork.talent.cta') }, primary: false },
+  ];
+  const rules = [
+    { icon: BadgeCheck, text: t('landing.quickwork.rule.verified') },
+    { icon: FileCheck2, text: t('landing.quickwork.rule.pledge') },
+    { icon: Clock, text: t('landing.quickwork.rule.done') },
+  ];
+  return (
+    <section id="quickwork" aria-labelledby="quickwork-heading" className="scroll-mt-24">
+      <div className={`${shell} py-16 sm:py-24`}>
+        <SectionHead id="quickwork-heading" label={t('landing.quickwork.label')} title={t('landing.quickwork.title')} />
+        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">{t('landing.quickwork.body')}</p>
+
+        <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
+          {sides.map((side, index) => (
+            <Reveal key={side.mark} delay={index * 0.12} className="border-t border-ink pt-6">
+              <p className="label-mono text-copper-deep">{side.mark}</p>
+              <h3 className="mt-4 font-display text-3xl font-medium tracking-[-0.03em]">{side.title}</h3>
+              <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{side.body}</p>
+              <Link to={side.cta.to} className={side.primary ? 'btn-copper mt-8' : 'btn-outline-ink mt-8 text-ink hover:bg-ink hover:text-paper'}>
+                {side.cta.label} <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+
+        <ul className="mt-14 grid gap-x-8 border-t border-rule sm:grid-cols-3">
+          {rules.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3 border-b border-rule py-5 text-base text-ink sm:border-b-0">
+              <Icon size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-malachite" />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+        {!isLoading && !isAuthenticated && <p className="mt-6 text-sm text-ink-muted">{t('landing.quickwork.signin')}</p>}
+      </div>
+    </section>
+  );
+}
+
 function HowItWorks({ featuredFrom }: { featuredFrom: { amount: number; days: number } | undefined }) {
   const columns = [
     { mark: 'A', title: t('landing.how.seekers.title'), body: t('landing.how.seekers.body'), cta: { to: '/opportunities', label: t('landing.cta.seeker') } },
@@ -371,6 +427,9 @@ function FinalCall() {
           <Link to="/employer/jobs" className="btn-outline-ink px-8 py-3 text-base text-ink hover:bg-ink hover:text-paper">
             {t('landing.cta.employer')}
           </Link>
+          <Link to="/quickwork" className="btn-outline-ink px-8 py-3 text-base text-ink hover:bg-ink hover:text-paper">
+            {t('landing.cta.quickwork')}
+          </Link>
         </div>
       </div>
     </section>
@@ -389,6 +448,7 @@ export default function Home() {
     <div className="bg-paper text-ink">
       <Hero total={search.data?.total} />
       <LatestJobs data={search.data} loading={search.isLoading} />
+      <QuickWork />
       <HowItWorks featuredFrom={cheapest} />
       <Rules />
       <Tools />

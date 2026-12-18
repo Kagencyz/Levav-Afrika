@@ -34,4 +34,10 @@ describe('pledge gate', () => {
     }
     expect(safeNext('/jobs/./123')).toBe('/jobs/123');
   });
+  it('never returns to sign-in', () => {
+    expect(safeNext('/auth')).toBe('/dashboard');
+    expect(safeNext('/auth?mode=signup')).toBe('/dashboard');
+    expect(safeNext('/authors')).toBe('/authors');
+    expect(safeNext('/quickwork?tab=mine#top')).toBe('/quickwork?tab=mine#top');
+  });
 });

@@ -954,7 +954,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 
 | Key | Value |
 |---|---|
-| `landing.eyebrow` | Levav · Jobs in Zambia |
+| `landing.eyebrow` | Levav · Jobs and QuickWork in Zambia |
 | `landing.hero.title` | Work that fits what you can do. |
 | `landing.hero.body` | Search open vacancies from Zambian employers and public sources. You never pay to apply, and every listing is still open. |
 | `landing.hero.count` | {count} open jobs right now |
@@ -965,6 +965,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.quick.copperbelt` | Copperbelt |
 | `landing.quick.internship` | Internships |
 | `landing.hero.employer` | Hiring? Post a job free |
+| `landing.hero.quickwork` | Need a task done? Try QuickWork |
 | `landing.latest.label` | 01 — Latest |
 | `landing.latest.title` | Just posted |
 | `landing.latest.all` | See all jobs |
@@ -999,6 +1000,20 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.cta.title` | Start with the next job. |
 | `landing.cta.seeker` | Find jobs |
 | `landing.cta.employer` | Post a job free |
+| `landing.cta.quickwork` | Use QuickWork |
+| `landing.quickwork.label` | QuickWork · Short paid tasks |
+| `landing.quickwork.title` | Capable and available. Not idle. |
+| `landing.quickwork.body` | Some work does not need a full-time hire. QuickWork connects businesses with verified Levav talent who have posted the time they are free. |
+| `landing.quickwork.business.title` | Need something done? |
+| `landing.quickwork.business.body` | Post the task, say what done means, and set your budget. See verified talent with their open times, rates and areas. |
+| `landing.quickwork.business.cta` | Find talent |
+| `landing.quickwork.talent.title` | Have open time? |
+| `landing.quickwork.talent.body` | Post the days and hours you are free, your rate and where you can work. Businesses find you, and you see open tasks. |
+| `landing.quickwork.talent.cta` | Offer my time |
+| `landing.quickwork.rule.verified` | Only talent Levav has verified can offer time. |
+| `landing.quickwork.rule.pledge` | Everyone offering time has made the Levav Pledge. |
+| `landing.quickwork.rule.done` | Every task says what done means before work starts. |
+| `landing.quickwork.signin` | Sign in to see who is available. Verified talent also see the open tasks. |
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
 | `landing.footer.company` | Company |

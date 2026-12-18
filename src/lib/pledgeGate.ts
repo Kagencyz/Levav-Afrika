@@ -33,7 +33,8 @@ export function safeNext(raw: string | null): string {
   } catch {
     return FALLBACK;
   }
-  if (url.origin !== PROBE_ORIGIN || url.pathname === '/pledge' || url.pathname.startsWith('/pledge/')) return FALLBACK;
+  // Never back to the pledge, nor to sign-in, which would only show the form again.
+  if (url.origin !== PROBE_ORIGIN || /^\/(pledge|auth)(\/|$)/.test(url.pathname)) return FALLBACK;
   const path = `${url.pathname}${url.search}${url.hash}`;
   // Dot segments can leave "//host" behind ("/.//evil" → "//evil"): check what we return, not only what came in.
   if (!path.startsWith('/') || path.startsWith('//') || new URL(path, PROBE_ORIGIN).origin !== PROBE_ORIGIN) return FALLBACK;

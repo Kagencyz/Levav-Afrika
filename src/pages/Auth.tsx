@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router';
+import { safeNext } from '@/lib/pledgeGate';
 import { Eye, EyeOff, ArrowRight, Loader2, MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeInput, isValidEmail } from '@/lib/safeJSON';
@@ -207,7 +208,8 @@ export default function Auth() {
         await utils.auth.me.invalidate();
         attemptCountRef.current = 0;
         toast.success(t('auth.success.signedin'));
-        navigate(intent === 'employer' ? '/employers' : '/dashboard');
+        const next = searchParams.get('next');
+        navigate(next ? safeNext(next) : intent === 'employer' ? '/employers' : '/dashboard');
       }
     } catch (err) {
       const rawMessage = err instanceof Error ? err.message : '';
@@ -306,11 +308,13 @@ export default function Auth() {
               {mode === 'signup' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-ink mb-2">
+                    <label htmlFor="auth-firstname" className="block text-sm font-medium text-ink mb-2">
                       {t('auth.field.firstname')}
                     </label>
                     <StableInput
                       type="text"
+                      id="auth-firstname"
+                      autoComplete="given-name"
                       value={formData.firstName}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setFormData({ ...formData, firstName: e.target.value });
@@ -324,11 +328,13 @@ export default function Auth() {
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-ink mb-2">
+                    <label htmlFor="auth-lastname" className="block text-sm font-medium text-ink mb-2">
                       {t('auth.field.lastname')}
                     </label>
                     <StableInput
                       type="text"
+                      id="auth-lastname"
+                      autoComplete="family-name"
                       value={formData.lastName}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setFormData({ ...formData, lastName: e.target.value });
@@ -345,11 +351,13 @@ export default function Auth() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-ink mb-2">
+                <label htmlFor="auth-email" className="block text-sm font-medium text-ink mb-2">
                   {t('auth.field.email')}
                 </label>
                 <StableInput
                   type="email"
+                  id="auth-email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     setFormData({ ...formData, email: e.target.value });
@@ -365,12 +373,14 @@ export default function Auth() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-ink mb-2">
+                <label htmlFor="auth-password" className="block text-sm font-medium text-ink mb-2">
                   {t('auth.field.password')}
                 </label>
                 <div className="relative">
                   <StableInput
                     type={showPassword ? 'text' : 'password'}
+                    id="auth-password"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     value={formData.password}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                       setFormData({ ...formData, password: e.target.value });
@@ -384,9 +394,11 @@ export default function Auth() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E584F] hover:text-[#5E584F] transition-colors"
+                    aria-label={t('auth.password.show')}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
                 {errors.password && (
@@ -396,12 +408,14 @@ export default function Auth() {
 
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-sm font-medium text-ink mb-2">
+                  <label htmlFor="auth-confirmpassword" className="block text-sm font-medium text-ink mb-2">
                     {t('auth.field.confirmpassword')}
                   </label>
                   <div className="relative">
                     <StableInput
                       type={showConfirmPassword ? 'text' : 'password'}
+                      id="auth-confirmpassword"
+                      autoComplete="new-password"
                       value={formData.confirmPassword}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setFormData({ ...formData, confirmPassword: e.target.value });
@@ -415,9 +429,11 @@ export default function Auth() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E584F] hover:text-[#5E584F] transition-colors"
+                      aria-label={t('auth.password.show')}
+                      aria-pressed={showConfirmPassword}
+                      className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                     >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                     </button>
                   </div>
                   {errors.confirmPassword && (
