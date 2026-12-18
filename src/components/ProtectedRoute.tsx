@@ -32,7 +32,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (!isAuthenticated) {
     // Remember where they were going, so signing in returns them there (Auth checks it with safeNext).
-    return <Navigate to={`/auth?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} replace />;
+    return <Navigate to={`/auth?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   }
 
   return <>{children}</>;

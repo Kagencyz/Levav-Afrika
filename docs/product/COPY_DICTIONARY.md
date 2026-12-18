@@ -1003,7 +1003,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.cta.quickwork` | Use QuickWork |
 | `landing.quickwork.label` | QuickWork · Short paid tasks |
 | `landing.quickwork.title` | Capable and available. Not idle. |
-| `landing.quickwork.body` | Some work does not need a full-time hire. QuickWork connects businesses with verified Levav talent who have open time this week. |
+| `landing.quickwork.body` | Some work does not need a full-time hire. QuickWork connects businesses with verified Levav talent who have posted the time they are free. |
 | `landing.quickwork.business.title` | Need something done? |
 | `landing.quickwork.business.body` | Post the task, say what done means, and set your budget. See verified talent with their open times, rates and areas. |
 | `landing.quickwork.business.cta` | Find talent |
@@ -1013,7 +1013,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.quickwork.rule.verified` | Only talent Levav has verified can offer time. |
 | `landing.quickwork.rule.pledge` | Everyone offering time has made the Levav Pledge. |
 | `landing.quickwork.rule.done` | Every task says what done means before work starts. |
-| `landing.quickwork.signin` | Sign in to see who is available and the open tasks. |
+| `landing.quickwork.signin` | Sign in to see who is available. Verified talent also see the open tasks. |
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
 | `landing.footer.company` | Company |

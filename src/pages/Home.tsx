@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, FileCheck2, Search } from 
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
+import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
@@ -36,12 +37,13 @@ const TOOLS = [
   { title: 'landing.tools.wri.title', body: 'landing.tools.wri.body', action: 'wri.entry', to: '/wri' },
 ] as const;
 
-function SectionHead({ label, title, action }: { label: string; title: string; action?: React.ReactNode }) {
+function SectionHead({ label, title, action, id }: { label: string; title: string; action?: React.ReactNode; id?: string }) {
   return (
     <div className="border-t border-ink pt-5">
       <p className="label-mono text-ink-muted">{label}</p>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
         <RevealText
+          id={id}
           text={title}
           className="max-w-4xl font-display text-[clamp(2.25rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance"
         />
@@ -271,6 +273,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
 
 /** QuickWork: short paid tasks. Explains both sides; the live talent cards are behind sign-in. */
 function QuickWork() {
+  const { isAuthenticated } = useAuth();
   const sides = [
     { mark: '01', title: t('landing.quickwork.business.title'), body: t('landing.quickwork.business.body'), cta: { to: '/quickwork', label: t('landing.quickwork.business.cta') }, primary: true },
     { mark: '02', title: t('landing.quickwork.talent.title'), body: t('landing.quickwork.talent.body'), cta: { to: '/quickwork?tab=mine', label: t('landing.quickwork.talent.cta') }, primary: false },
@@ -283,8 +286,7 @@ function QuickWork() {
   return (
     <section id="quickwork" aria-labelledby="quickwork-heading" className="scroll-mt-24">
       <div className={`${shell} py-16 sm:py-24`}>
-        <SectionHead label={t('landing.quickwork.label')} title={t('landing.quickwork.title')} />
-        <span id="quickwork-heading" className="sr-only">{t('landing.quickwork.title')}</span>
+        <SectionHead id="quickwork-heading" label={t('landing.quickwork.label')} title={t('landing.quickwork.title')} />
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">{t('landing.quickwork.body')}</p>
 
         <div className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
@@ -308,7 +310,7 @@ function QuickWork() {
             </li>
           ))}
         </ul>
-        <p className="mt-6 text-sm text-ink-muted">{t('landing.quickwork.signin')}</p>
+        {!isAuthenticated && <p className="mt-6 text-sm text-ink-muted">{t('landing.quickwork.signin')}</p>}
       </div>
     </section>
   );
