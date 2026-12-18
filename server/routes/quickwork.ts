@@ -9,6 +9,8 @@ import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
+import { lusakaToday } from '../lib/lusakaDate.js';
+import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -29,8 +31,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 const noNul = (value: string) => !value.includes('\u0000');
 const text = (min: number, max: number) => z.string().trim().min(min).max(max).refine(noNul, 'Contains a character that cannot be saved');
 const shortText = (max: number) => text(2, max);
-/** Today in Zambia (UTC+2), as YYYY-MM-DD: a task posted at 01:00 in Lusaka is dated correctly. */
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => lusakaToday();
 
 const listingInput = z
   .object({
@@ -218,6 +219,7 @@ export const quickworkRouter = router({
           talentId: talents.id,
           name: talents.name,
           roleName: careerRoles.name,
+          photoSha: approvedPhotoSha(talents.id),
         })
         .from(quickworkAvailability)
         .innerJoin(talents, eq(talents.id, quickworkAvailability.talentId))
@@ -233,7 +235,8 @@ export const quickworkRouter = router({
       page: input.page,
       pageSize: PAGE_SIZE,
       // Reviews arrive with bookings (PDR-0033 §6); until then every card is new on QuickWork.
-      items: rows.map(({ status: _status, ...row }) => ({ ...row, verified: true as const, completedJobs: 0, reviews: [] as never[] })),
+      // Every card here is live, so an approved photo is visible to any signed-in member (PDR-0035).
+      items: rows.map(({ status: _status, photoSha, ...row }) => ({ ...row, photoUrl: photoUrlOrNull(row.talentId, photoSha), verified: true as const, completedJobs: 0, reviews: [] as never[] })),
     };
   }),
 

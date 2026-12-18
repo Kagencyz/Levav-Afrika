@@ -8,6 +8,8 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { trpc } from '@/providers/trpc';
+import { PersonPhoto } from '@/components/profile/PersonPhoto';
+import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -26,7 +28,6 @@ const kwachaNgwee = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 2, m
 /** K1,200 or K1,200.50: whole kwacha without decimals, otherwise always two. */
 const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
 const rateLabel = (ngwee: number, unit: (typeof UNITS)[number]) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
 const windowLabel = (window: { day: string; from: string; to: string }) => `${t(`quickwork.day.${window.day}` as CopyKey)} ${window.from}–${window.to}`;
 
 /** Only approved copy reaches the member. */
@@ -97,9 +98,7 @@ function TalentCard({ card }: { card: Card }) {
       <div className="h-2 rounded-t-2xl bg-[#0E5A47]" aria-hidden="true" />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start gap-4">
-          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#A8541F] font-display text-lg text-white">
-            {initials(card.name)}
-          </span>
+          <PersonPhoto name={card.name} photoUrl={card.photoUrl} />
           <div className="min-w-0">
             <h3 className="font-display text-lg leading-tight text-ink">{card.name}</h3>
             <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]">
@@ -202,7 +201,12 @@ function MyAvailability() {
   if (mine.isPending) return <p role="status" className="inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
   if (mine.isError) return <ErrorText error={mine.error} />;
   if (!mine.data.eligible) return <Standing reason={mine.data.reason!} />;
-  return <ListingForm listing={mine.data.listing} onSaved={() => void utils.quickwork.myListing.invalidate()} />;
+  return (
+    <div className="max-w-2xl space-y-8">
+      <PhotoUpload />
+      <ListingForm listing={mine.data.listing} onSaved={() => void utils.quickwork.myListing.invalidate()} />
+    </div>
+  );
 }
 
 function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['listing']; onSaved: () => void }) {

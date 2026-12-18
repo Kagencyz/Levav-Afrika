@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BadgeCheck, Loader2, MapPin, Search } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
@@ -192,7 +193,10 @@ export default function TalentDirectory() {
                   <li key={person.id}>
                     <Link to={`/talent/${person.id}`} className="block h-full rounded-2xl border border-rule bg-ink/[0.02] p-5 transition-colors hover:border-[#A8541F]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="font-display text-lg text-ink">{person.name}</p>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <PersonPhoto name={person.name} photoUrl={person.photoUrl} />
+                          <p className="font-display text-lg text-ink">{person.name}</p>
+                        </div>
                         <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[#0E5A47]">
                           <BadgeCheck size={14} aria-hidden="true" /> {t('talent.view.vetted')}
                         </span>

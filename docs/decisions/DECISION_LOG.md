@@ -767,3 +767,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
    - **To confirm with the sandbox key:** the auth header (`Authorization: Bearer`, assumed) and the webhook body form. Both accepted forms are verified.
    - **Delivery contract:** a success handler receives the fulfilment transaction and writes through it. Its database effects commit together with `fulfilled_at`, so they happen exactly once. Effects outside the database must be idempotent. A paid feature must also expect `startPayment` to report a delivery failure even though the payment itself succeeded.
    - **At go-live:** schedule `/api/internal/payments-reconcile` (a notice that arrives before Lenco's status catches up is settled only by reconciliation). Each paid feature guards against double submits, because `startPayment` has no idempotency key.
+
+## PDR-0035: Talent photos
+
+**State:** APPROVED by the owner, 18 Dec 2026: "Add the ability to add the person's image … It has to be a photo directly from the phone or computer."
+**Builds on:** PDR-0021 (directory for verified employers only), PDR-0033 (QuickWork cards)
+
+**Decision.**
+1. **Own photo, from the device.** A talent chooses a photo from their phone (camera or library) or computer. No links to photos elsewhere. Initials remain the default and the fallback.
+2. **Checked before it is shown.** The photo sits beside the Verified mark, so a new or replaced photo is shown to others only after an admin approves it (the same reasoning that sends a changed name or phone back for vetting). A rejection carries a short note for the person. The owner sees their own pending photo.
+3. **Who sees it.** Signed-in members only, exactly where the person's card is visible to them: a live QuickWork card (any signed-in member) or the talent directory (verified employers). Admins see all. Every refusal is the same 404.
+4. **What is stored.** The server decodes and re-encodes every upload to a 320 px square WebP (about 15–25 KB): location and camera metadata is dropped, and anything that is not a real JPEG, PNG or WebP is refused. Phones resize to 640 px before sending to save data. Stored in Postgres (`talent_photos`, levav_app only); no new storage service or secret. Removing a photo clears the bytes.
+5. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
+
+**Build notes.** Migration 0018 `talent_photos`; `server/lib/talentPhoto.ts` (sharp), `server/lib/talentPhotoServe.ts`, `GET /api/talent-photo/:talentId?v=`; `photo` router (mine, upload, remove, adminQueue, adminReview); `PersonPhoto` on QuickWork, directory and profile; `PhotoUpload` on My availability and the profile page; admin "Photos" tab. Copy §32.

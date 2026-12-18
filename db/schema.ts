@@ -9,6 +9,7 @@ import {
   pgEnum,
   uniqueIndex,
   check,
+  customType,
   pgPolicy,
   pgRole,
   index,
@@ -1360,5 +1361,39 @@ export const quickworkTasks = pgTable(
     check('quickwork_tasks_hours', sql`${table.hours} BETWEEN 1 AND 744`),
     check('quickwork_tasks_place', sql`${table.remote} OR ${table.province} IS NOT NULL`),
     ...servicePolicies('quickwork_tasks'),
+  ],
+).enableRLS();
+
+/** Raw bytes. Only for small, server-made images (a 320 px WebP is ~15-25 KB). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+export const talentPhotoStatusEnum = pgEnum('talent_photo_status', ['pending', 'approved', 'rejected', 'removed']);
+
+/**
+ * A talent's own photo (PDR-0035). One row per talent. The image is always re-encoded on the
+ * server (metadata such as GPS location is dropped) and is shown to others only once an admin
+ * has approved it, because it sits next to the Verified mark. Removing it clears the bytes.
+ */
+export const talentPhotos = pgTable(
+  'talent_photos',
+  {
+    talentId: uuid('talent_id').primaryKey().references(() => talents.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    image: bytea('image'),
+    /** sha256 of the stored bytes: the cache version in the photo URL. */
+    sha256: varchar('sha256', { length: 64 }),
+    bytes: integer('bytes'),
+    status: talentPhotoStatusEnum('status').notNull().default('pending'),
+    reviewNote: varchar('review_note', { length: 200 }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('talent_photos_status_idx').on(table.status, table.updatedAt),
+    check('talent_photos_bytes_present', sql`(${table.status} = 'removed') = (${table.image} IS NULL)`),
+    check('talent_photos_size', sql`${table.bytes} IS NULL OR ${table.bytes} BETWEEN 1 AND 200000`),
+    ...servicePolicies('talent_photos'),
   ],
 ).enableRLS();

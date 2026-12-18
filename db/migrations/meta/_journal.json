@@ -127,6 +127,13 @@
       "when": 1797165351856,
       "tag": "0017_quickwork",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797585116840,
+      "tag": "0018_talent_photos",
+      "breakpoints": true
     }
   ]
 }

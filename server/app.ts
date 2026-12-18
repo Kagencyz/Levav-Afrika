@@ -11,6 +11,7 @@ import { checkListings } from './lib/scout/freshness.js';
 import { runMorningSlot } from './lib/scout/morning.js';
 import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
+import { photoForViewer } from './lib/talentPhotoServe.js';
 
 export const app = new Hono();
 
@@ -85,6 +86,26 @@ app.post('/api/webhooks/lenco', async (c) => {
     // 500 asks Lenco to retry later; nothing was half-applied (every step is idempotent).
     return c.json({ error: 'retry' }, 500);
   }
+});
+
+// PDR-0035: a talent's photo, for signed-in members who can see that person's card.
+// Same 404 for every refusal. The ?v= version makes a matching URL safe to cache for a year.
+app.get('/api/talent-photo/:talentId', async (c) => {
+  const { user } = await createContext(c.req.raw);
+  const photo = await photoForViewer(c.req.param('talentId'), user ? { userId: user.userId, accessLevel: user.accessLevel } : null);
+  const headers: Record<string, string> = {
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    Vary: 'Cookie',
+  };
+  if (!photo) return c.body(null, 404, { ...headers, 'Cache-Control': 'no-store' });
+  const etag = `"${photo.sha256.slice(0, 32)}"`;
+  const current = c.req.query('v') === photo.sha256.slice(0, 16);
+  headers['Cache-Control'] = current ? 'private, max-age=31536000, immutable' : 'private, no-cache';
+  headers.ETag = etag;
+  if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
+  return c.body(new Uint8Array(photo.image), 200, { ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(photo.image.byteLength) });
 });
 
 // Settles payments whose notification was missed. Scheduled once payments are live.
