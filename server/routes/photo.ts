@@ -4,11 +4,12 @@
  * The bytes themselves are served by GET /api/talent-photo/:talentId in server/app.ts.
  */
 import { TRPCError } from '@trpc/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { talentPhotos, talents, users } from '../../db/schema.js';
-import { PHOTO_MAX_UPLOAD_BYTES, PHOTO_MIME_TYPES, PhotoError, photoUrl, processPhoto } from '../lib/talentPhoto.js';
+import { lusakaToday } from '../lib/lusakaDate.js';
+import { PHOTO_MAX_UPLOAD_BYTES, PHOTO_MIME_TYPES, PhotoError, directoryDiscoverable, photoUrl, processPhoto, quickworkCardLive } from '../lib/talentPhoto.js';
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 
 const MAX_BASE64 = Math.ceil(PHOTO_MAX_UPLOAD_BYTES / 3) * 4 + 8;
@@ -19,6 +20,11 @@ async function ownTalent(userId: string) {
   const [row] = await db.select({ id: talents.id }).from(talents).where(eq(talents.userId, userId)).limit(1);
   if (!row) throw new TRPCError({ code: 'FORBIDDEN', message: 'PHOTO_NEEDS_PROFILE' });
   return row.id;
+}
+
+async function tooSoon(talentId: string) {
+  const [row] = await db.select({ updatedAt: talentPhotos.updatedAt }).from(talentPhotos).where(eq(talentPhotos.talentId, talentId)).limit(1);
+  return Boolean(row && Date.now() - row.updatedAt.getTime() < MIN_SECONDS_BETWEEN_UPLOADS * 1000);
 }
 
 function view(row: { talentId: string; status: string; sha256: string | null; reviewNote: string | null } | undefined) {
@@ -45,7 +51,12 @@ export const photoRouter = router({
     const [talent] = await db.select({ id: talents.id }).from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
     if (!talent) return { hasProfile: false as const, photo: null };
     const [row] = await db.select(photoColumns).from(talentPhotos).where(eq(talentPhotos.talentId, talent.id)).limit(1);
-    return { hasProfile: true as const, photo: view(row) };
+    // Whether the person's card is visible to anyone, so the status line never claims more than is true.
+    const [visibility] = await db
+      .select({ shown: sql<boolean>`${quickworkCardLive(talent.id, lusakaToday())} or ${directoryDiscoverable(talent.id)}` })
+      .from(talents)
+      .where(eq(talents.id, talent.id));
+    return { hasProfile: true as const, cardShown: Boolean(visibility?.shown), photo: view(row) };
   }),
 
   upload: authedProcedure
@@ -55,6 +66,8 @@ export const photoRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       const talentId = await ownTalent(ctx.user.userId);
+      // Cheap check first, so a refused upload is never decoded.
+      if (await tooSoon(talentId)) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'PHOTO_TOO_SOON' });
       let processed;
       try {
         processed = await processPhoto(new Uint8Array(Buffer.from(input.base64, 'base64')));
@@ -63,6 +76,8 @@ export const photoRouter = router({
         throw error;
       }
       return db.transaction(async (tx) => {
+        // Serialises a person's uploads even before their first row exists (FOR UPDATE alone locks nothing then).
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`photo:${talentId}`}))`);
         const [existing] = await tx
           .select({ updatedAt: talentPhotos.updatedAt })
           .from(talentPhotos)

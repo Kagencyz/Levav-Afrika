@@ -4,7 +4,6 @@
  * is dropped, and anything that is not a real image is refused.
  */
 import { createHash } from 'node:crypto';
-import sharp from 'sharp';
 import { sql, type SQL } from 'drizzle-orm';
 import { PLEDGE_VERSION } from './pledgeVersion.js';
 
@@ -32,7 +31,10 @@ export interface ProcessedPhoto {
 
 export async function processPhoto(input: Uint8Array): Promise<ProcessedPhoto> {
   if (input.byteLength > PHOTO_MAX_UPLOAD_BYTES) throw new PhotoError('PHOTO_TOO_LARGE');
-  let meta: sharp.Metadata;
+  // Loaded on first use, so a problem with the native image library can only affect photo uploads,
+  // never the rest of the API that imports this file.
+  const { default: sharp } = await import('sharp');
+  let meta: import('sharp').Metadata;
   try {
     meta = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' }).metadata();
   } catch {

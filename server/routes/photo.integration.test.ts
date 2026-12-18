@@ -108,6 +108,8 @@ describe.runIf(enabled)('talent photos against Postgres as levav_app', () => {
     await expect(photos(null).upload(await phoneJpeg())).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(photos(member).upload(await phoneJpeg())).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'PHOTO_NEEDS_PROFILE' });
     expect(await photos(member).mine()).toEqual({ hasProfile: false, photo: null });
+    expect(await photos(hiddenTalent).mine()).toMatchObject({ hasProfile: true, cardShown: false });
+    expect(await photos(qwTalent).mine()).toMatchObject({ hasProfile: true, cardShown: true });
   });
 
   it('stores a small square WebP with no metadata, waiting for review', async () => {
@@ -177,10 +179,14 @@ describe.runIf(enabled)('talent photos against Postgres as levav_app', () => {
     expect((await photos(qwTalent).mine()).photo).toMatchObject({ status: 'rejected', reviewNote: 'Please use a clear photo of your face.' });
   });
 
-  it('refuses uploads in quick succession', async () => {
+  it('refuses uploads in quick succession, including a burst before the first photo exists', async () => {
     await pastRateLimit(qwTalent.talentId!);
     await photos(qwTalent).upload(await phoneJpeg(1));
     await expect(photos(qwTalent).upload(await phoneJpeg(2))).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'PHOTO_TOO_SOON' });
+    const fresh = await person('burst', { talent: 'vetted' });
+    const image = await phoneJpeg(4);
+    const results = await Promise.allSettled(Array.from({ length: 6 }, () => photos(fresh).upload(image)));
+    expect(results.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
   });
 
   it('removing clears the bytes and hides it from everyone, owner included', async () => {

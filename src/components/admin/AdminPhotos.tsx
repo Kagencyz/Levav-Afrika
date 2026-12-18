@@ -13,6 +13,15 @@ export function AdminPhotos() {
   const [rejecting, setRejecting] = useState<string | null>(null);
 
   if (queue.isPending) return <p role="status" className="inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
+  if (queue.isError) {
+    return (
+      <section aria-labelledby="admin-photos">
+        <h2 id="admin-photos" className="font-display text-2xl text-ink">{t('photo.admin.heading')}</h2>
+        <p role="alert" className="mt-4 text-sm font-medium text-[#8A4316]">{t('photo.admin.error')}</p>
+        <button type="button" className={`${secondaryButton} mt-4`} onClick={() => void queue.refetch()}>{t('photo.retry')}</button>
+      </section>
+    );
+  }
   const rows = queue.data ?? [];
 
   return (

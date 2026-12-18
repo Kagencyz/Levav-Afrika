@@ -68,13 +68,19 @@ function errorText(error: { message?: string } | null | undefined): string | nul
 export function PhotoUpload() {
   const utils = trpc.useUtils();
   const mine = trpc.photo.mine.useQuery();
-  const upload = trpc.photo.upload.useMutation({ onSuccess: () => { void utils.photo.mine.invalidate(); clearDraft(); } });
-  const remove = trpc.photo.remove.useMutation({ onSuccess: () => { void utils.photo.mine.invalidate(); setConfirming(false); } });
+  const upload = trpc.photo.upload.useMutation({ onSuccess: () => { void utils.photo.mine.invalidate(); clearDraft(); focusStatus(); } });
+  const remove = trpc.photo.remove.useMutation({ onSuccess: () => { void utils.photo.mine.invalidate(); setConfirming(false); focusStatus(); } });
   const input = useRef<HTMLInputElement>(null);
+  // After each step the button that was pressed disappears; focus moves to the status line (or back
+  // to "Remove photo") so keyboard and screen-reader users keep their place.
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const focusStatus = () => requestAnimationFrame(() => statusRef.current?.focus());
   const [draft, setDraft] = useState<{ url: string; base64: string } | null>(null);
   const [readError, setReadError] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [ownFailed, setOwnFailed] = useState<string | null>(null);
 
   function clearDraft() {
     setDraft((current) => {
@@ -100,6 +106,7 @@ export function PhotoUpload() {
       const { blob, base64 } = await prepare(file);
       clearDraft();
       setDraft({ url: URL.createObjectURL(blob), base64 });
+      focusStatus();
     } catch {
       setReadError(true);
     } finally {
@@ -109,6 +116,15 @@ export function PhotoUpload() {
 
   if (mine.isPending) {
     return <p role="status" className="inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
+  }
+  if (mine.isError) {
+    return (
+      <section aria-labelledby="photo-heading" className="rounded-2xl border border-rule p-5">
+        <h2 id="photo-heading" className="font-display text-xl text-ink">{t('photo.heading')}</h2>
+        <p role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t('photo.error.load')}</p>
+        <button type="button" className={`${secondary} mt-4`} onClick={() => void mine.refetch()}>{t('photo.retry')}</button>
+      </section>
+    );
   }
   if (mine.data && !mine.data.hasProfile) {
     return (
@@ -125,7 +141,9 @@ export function PhotoUpload() {
   const status = photo
     ? photo.status === 'rejected'
       ? t('photo.status.rejected', { note: photo.reviewNote ?? '' })
-      : t(`photo.status.${photo.status}` as CopyKey)
+      : photo.status === 'approved'
+        ? t(mine.data?.hasProfile && mine.data.cardShown ? 'photo.status.approved' : 'photo.status.approvedHidden')
+        : t('photo.status.pending')
     : remove.isSuccess ? t('photo.removed') : t('photo.none');
 
   return (
@@ -138,14 +156,14 @@ export function PhotoUpload() {
         <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rule bg-[#E9E3D7]">
           {draft ? (
             <img src={draft.url} alt={t('photo.preview')} className="h-full w-full object-cover" />
-          ) : photo ? (
-            <img src={photo.url} alt={t('photo.current')} className="h-full w-full object-cover" />
+          ) : photo && ownFailed !== photo.url ? (
+            <img src={photo.url} alt={t('photo.current')} onError={() => setOwnFailed(photo.url)} className="h-full w-full object-cover" />
           ) : (
             <Camera size={32} aria-hidden="true" className="text-ink/65" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p role="status" className="text-sm text-ink">{draft ? t('photo.preview') : status}</p>
+          <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]">{draft ? t('photo.preview') : status}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {draft ? (
               <>
@@ -162,7 +180,7 @@ export function PhotoUpload() {
               </button>
             )}
             {photo && !draft && !confirming && (
-              <button type="button" className={secondary} onClick={() => setConfirming(true)}>{t('photo.remove')}</button>
+              <button ref={removeRef} type="button" className={secondary} onClick={() => setConfirming(true)}>{t('photo.remove')}</button>
             )}
           </div>
           {/* image/* lets a phone offer both the camera and the photo library. */}
@@ -175,7 +193,7 @@ export function PhotoUpload() {
           <p id="photo-remove-q" className="text-sm text-ink">{t('photo.remove.confirm')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={primary} aria-disabled={remove.isPending} onClick={() => !remove.isPending && remove.mutate()}>{t('photo.remove.yes')}</button>
-            <button type="button" className={secondary} autoFocus onClick={() => setConfirming(false)}>{t('photo.remove.no')}</button>
+            <button type="button" className={secondary} autoFocus onClick={() => { setConfirming(false); requestAnimationFrame(() => removeRef.current?.focus()); }}>{t('photo.remove.no')}</button>
           </div>
         </div>
       )}
