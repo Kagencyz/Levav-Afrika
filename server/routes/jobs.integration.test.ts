@@ -395,4 +395,27 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       await appPool.end();
     }
   });
+
+  it('hides an unconfirmed applicant from the employer, who cannot progress or hire them (PDR-0037)', async () => {
+    await createPerson('gated');
+    await makeTalent('gated', 'vetted');
+    const application = await as(people.gated!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 555666',
+      coverNote: 'I have run month-end close for three distributors in Lusaka and led two audits.',
+    });
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [people.gated!.userId]);
+
+    const statusBefore = (await admin!.query<{ status: string }>(`select status from public.job_applications where id = $1`, [application.id])).rows[0]!.status;
+    expect((await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId })).map((row) => row.id)).not.toContain(application.id);
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: application.id, status: 'hired' }))
+      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const statusAfter = (await admin!.query<{ status: string }>(`select status from public.job_applications where id = $1`, [application.id])).rows[0]!.status;
+    expect(statusAfter).toBe(statusBefore);
+
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [people.gated!.userId]);
+    expect((await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId })).map((row) => row.id)).toContain(application.id);
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: application.id, status: 'shortlisted' }))
+      .resolves.toMatchObject({ status: 'shortlisted' });
+  });
 });

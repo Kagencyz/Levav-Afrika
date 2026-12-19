@@ -219,6 +219,16 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect((await booking(talent).mine()).asTalent.find((item) => item.id === third.id)!.can.cancel).toBe(false);
     expect(await booking(client).noShow({ id: third.id })).toEqual({ status: 'no_show' });
 
+    // Accept and cancel race: either order is legal, so the test checks the outcome, not the order.
+    const raced = await booking(client).create(request(talent.talentId!, 72));
+    const race = await Promise.allSettled([booking(talent).respond({ id: raced.id, accept: true }), booking(client).cancel({ id: raced.id })]);
+    for (const outcome of race) {
+      if (outcome.status === 'rejected') expect(outcome.reason).toMatchObject({ code: 'CONFLICT' });
+    }
+    const [finalRow] = (await admin!.query<{ status: string }>(`select status from public.quickwork_bookings where id = $1`, [raced.id])).rows;
+    expect(['accepted', 'cancelled']).toContain(finalRow!.status);
+    await booking(client).cancel({ id: raced.id }).catch(() => undefined);
+
     const fourth = await booking(client).create(request(talent.talentId!));
     await booking(talent).respond({ id: fourth.id, accept: true });
     // Two cancels at once: exactly one can succeed, whichever runs first.

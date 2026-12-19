@@ -15,6 +15,7 @@ import {
   talents,
   users,
   jobDrafts,
+  ageConfirmations,
 } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
 import { cardColumns, publiclyVisible } from '../lib/jobsQuery.js';
@@ -806,7 +807,7 @@ export const jobsRouter = router({
       const membership = await requireEmployer(ctx.user.userId);
       return db.transaction(async (tx) => {
         const [current] = await tx
-          .select({ id: jobApplications.id, status: jobApplications.status, organizationId: jobs.organizationId })
+          .select({ id: jobApplications.id, status: jobApplications.status, organizationId: jobs.organizationId, applicantUserId: jobApplications.userId })
           .from(jobApplications)
           .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
           .where(eq(jobApplications.id, input.applicationId))
@@ -814,6 +815,14 @@ export const jobsRouter = router({
         if (!current || current.organizationId !== membership.organizationId) {
           throw new TRPCError({ code: 'NOT_FOUND' });
         }
+        // PDR-0037: an applicant who has not confirmed their age is hidden from employers,
+        // so the employer cannot progress or hire them either.
+        const [applicantConfirmed] = await tx
+          .select({ userId: ageConfirmations.userId })
+          .from(ageConfirmations)
+          .where(eq(ageConfirmations.userId, current.applicantUserId))
+          .limit(1);
+        if (!applicantConfirmed) throw new TRPCError({ code: 'NOT_FOUND' });
         if (current.status === 'withdrawn') {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'The applicant withdrew this application.' });
         }
