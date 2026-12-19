@@ -793,3 +793,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Booking lifecycle:** requested → accepted (or declined / expired) → started (talent checks in; client confirms arrival) → done (talent) → completed (client) → paid (both confirm). Cancelled and no-show are recorded outcomes. Every change is dated and written to an insert-only event log.
 5. **Contact:** each side sees the other's phone number only once the booking is accepted, and only while it is live or finished.
 6. **Notices:** the talent gets an SMS when a booking is requested, the client when it is accepted. A failed SMS never blocks the booking.
+
+## PDR-0037: Age gate, 18 and over (existing members)
+
+**State:** DECIDED, 20 Dec 2026. The owner delegated this decision to Claude ("make the decision on this"). Recorded here so it can be reversed by the owner.
+**Builds on:** the owner's instruction to let people start applying above 18 (Dec 2026), and Zambian employment law (the minimum age for work is 15; hazardous work is 18). The 18+ rule is a platform policy, not a legal bar to formal work.
+
+**Decision.**
+1. **New members** confirm they are 18 or older at onboarding. Applying, saving a talent profile, posting or booking QuickWork are refused until they do (server-enforced, `requireAdult`).
+2. **Existing members** (accounts created before the gate) must confirm before any of their records are shown to others or can take part in work. Until they confirm, their talent profile is hidden from the directory, QuickWork cards and matching, their QuickWork listings and tasks are hidden from browsing, and they cannot be booked or accept an application. Their own account, dashboard and confirmation prompt keep working so they can confirm.
+3. **Nothing is deleted or changed** for existing members. Hiding is reversible: confirming restores visibility.
+4. **Confirmation is recorded once** in `age_confirmations`. It is not revoked by a later profile edit.
+5. **Under-18 members** who do not confirm stay hidden. The platform does not tell them they are excluded for their age beyond the confirmation prompt.
+
+**What this needs in the build (required before merge).** Each read that exposes a member to others joins to `age_confirmations`: talent directory, QuickWork cards and browse, talent matching and the employer candidate list, job applications received by employers, and the booking target lookup. This is not yet implemented on `feat/age-gate`; PR #56 stays a draft until it is.
+
+**Not decided here.** Whether confirmation should also be checked at login for everyone (not chosen); whether to require a date of birth rather than a checkbox (a checkbox is the current choice, to keep friction low and not collect a child's date of birth).
