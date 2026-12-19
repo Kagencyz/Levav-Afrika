@@ -576,7 +576,7 @@ export const talentRouter = router({
       .from(contactRequests)
       .innerJoin(talents, eq(talents.id, contactRequests.talentId))
       .innerJoin(users, eq(users.id, talents.userId))
-      .where(eq(contactRequests.organizationId, membership.organizationId))
+      .where(and(eq(contactRequests.organizationId, membership.organizationId), confirmedAdult(talents.userId)))
       .orderBy(desc(contactRequests.createdAt));
     return rows.map(({ phone: p, email: e, ...row }) => ({
       ...row,

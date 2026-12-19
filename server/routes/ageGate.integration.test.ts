@@ -22,6 +22,7 @@ import { quickworkRouter } from './quickwork.js';
 import { jobsRouter } from './jobs.js';
 import { talentRouter } from './talent.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
+import { photoRouter } from './photo.js';
 import { randomUUID } from 'node:crypto';
 import { AGE_CONFIRMATION_REQUIRED } from '../lib/ageGate.js';
 import { directoryDiscoverable } from '../lib/talentPhoto.js';
@@ -48,6 +49,7 @@ const qw = (who: Person) => quickworkRouter.createCaller({ user: who, session: {
 const jobs = (who: Person) => jobsRouter.createCaller({ user: who, session: {} });
 const talent = (who: Person) => talentRouter.createCaller({ user: who, session: {} });
 const booking = (who: Person) => quickworkBookingRouter.createCaller({ user: who, session: {} });
+const photo = (who: Person) => photoRouter.createCaller({ user: who, session: {} });
 
 const listing = {
   offer: `Bookkeeping ${tag}`,
@@ -205,5 +207,25 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
 
   it('refuses answering a contact request from a member who has not confirmed', async () => {
     expect(await refusal(() => talent(young).respondToContactRequest({ id: randomUUID(), accept: true }))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses uploading a talent photo from a member who has not confirmed', async () => {
+    expect(await refusal(() => photo(young).upload({ mimeType: 'image/jpeg', base64: 'aGVsbG8gd29ybGQgdGVzdA==' }))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses every booking step, except cancelling, from a member who has not confirmed', async () => {
+    const id = randomUUID();
+    const steps: Array<() => Promise<unknown>> = [
+      () => booking(young).respond({ id, accept: true }),
+      () => booking(young).start({ id }),
+      () => booking(young).confirmArrival({ id }),
+      () => booking(young).noShow({ id }),
+      () => booking(young).done({ id }),
+      () => booking(young).complete({ id }),
+      () => booking(young).confirmPaid({ id }),
+    ];
+    for (const step of steps) {
+      expect(await refusal(step)).toBe(AGE_CONFIRMATION_REQUIRED);
+    }
   });
 });

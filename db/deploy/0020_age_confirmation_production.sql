@@ -1,6 +1,8 @@
 -- Age confirmation gate: production deploy of migration 0020.
 -- Adds age_confirmations (one insert-only row per member who confirms they are 18 or older).
 -- No existing data changes. Runs as ONE transaction: if anything fails, nothing changes.
+-- Reversal: DROP TABLE public.age_confirmations; only together with removing the age gate from the server.
+-- Dropping the table while the server still checks it makes every gated action fail.
 
 BEGIN;
 

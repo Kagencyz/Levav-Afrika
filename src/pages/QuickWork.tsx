@@ -279,7 +279,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
           </button>
         </div>
       )}
-      <ErrorText error={status.error} />
+      {isAgeRequired(status.error) ? <AgeConfirmation onConfirmed={() => status.reset()} /> : <ErrorText error={status.error} />}
       <form onSubmit={submit} noValidate className="mt-6 space-y-5">
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.offer')}</span>

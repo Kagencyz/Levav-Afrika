@@ -385,7 +385,11 @@ function BookingCard({ booking }: { booking: Booking }) {
           </div>
         </div>
       )}
-      <Alert text={codeText('booking', error)} />
+      {isAgeRequired(error) ? (
+        <AgeConfirmation onConfirmed={() => [respond, cancel, start, arrived, noShow, done, complete, paid].forEach((m) => m.reset())} />
+      ) : (
+        <Alert text={codeText('booking', error)} />
+      )}
     </article>
   );
 }

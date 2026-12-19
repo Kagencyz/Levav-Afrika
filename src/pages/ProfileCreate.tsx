@@ -665,7 +665,7 @@ function RequestsSection() {
   return (
     <section id="requests" aria-labelledby="req-title" className="space-y-4">
       <h2 id="req-title" className={sectionTitle}>{t('talent.edit.section.requests')}</h2>
-      {respond.isError && <p role="alert" className={alert}>{errorMessage(respond.error)}</p>}
+      {respond.isError && (isAgeRequired(respond.error) ? <AgeConfirmation onConfirmed={() => respond.reset()} /> : <p role="alert" className={alert}>{errorMessage(respond.error)}</p>)}
       {requests.data?.length === 0 && <p className="text-sm text-ink/65">{t('talent.requests.empty')}</p>}
       <ul className="grid gap-3">
         {requests.data?.map((req) => (
