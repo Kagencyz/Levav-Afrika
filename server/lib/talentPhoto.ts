@@ -63,12 +63,13 @@ export function quickworkCardLive(talentId: string, today: string): SQL {
     where t.id = ${talentId}::uuid and t.vetting_status = 'vetted' and a.status = 'active'
       and (a.available_until is null or a.available_until >= ${today}::date)
       and exists (select 1 from pledge_signatures p where p.user_id = t.user_id and p.version = ${PLEDGE_VERSION})
+      and exists (select 1 from age_confirmations c where c.user_id = t.user_id)
   )`;
 }
 
 /** The talent is in the directory, which only verified employers can browse (PDR-0021). */
 export function directoryDiscoverable(talentId: string): SQL {
-  return sql`exists (select 1 from talents t where t.id = ${talentId}::uuid and t.vetting_status = 'vetted' and t.open_to_employers)`;
+  return sql`exists (select 1 from talents t where t.id = ${talentId}::uuid and t.vetting_status = 'vetted' and t.open_to_employers and exists (select 1 from age_confirmations c where c.user_id = t.user_id))`;
 }
 
 /** The approved photo's version for a talents.id column, or null. For card queries. */

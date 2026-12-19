@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
+import { sql } from 'drizzle-orm';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
 
@@ -23,6 +24,8 @@ import { talentRouter } from './talent.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
 import { randomUUID } from 'node:crypto';
 import { AGE_CONFIRMATION_REQUIRED } from '../lib/ageGate.js';
+import { directoryDiscoverable } from '../lib/talentPhoto.js';
+import { db as appDb } from '../../db/connection.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' };
 const admin = enabled ? new Pool({ connectionString: process.env.JOBS_IT_ADMIN_URL }) : null;
@@ -168,5 +171,21 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
        where table_schema = 'public' and table_name = 'age_confirmations' and grantee in ('anon', 'authenticated', 'PUBLIC')`,
     );
     expect(rows).toEqual([]);
+  });
+
+  it('lists a talent in the directory only once the member has confirmed', async () => {
+    const insertTalent = (who: Person, name: string) =>
+      admin!.query<{ id: string }>(
+        `insert into public.talents (user_id, name, province, vetting_status, open_to_employers) values ($1, $2, 'Lusaka', 'vetted', true) returning id`,
+        [who.userId, name],
+      );
+    const [unconfirmed] = (await insertTalent(young, 'Young Talent')).rows;
+    const [confirmed] = (await insertTalent(adult, 'Adult Talent')).rows;
+    const listed = async (talentId: string) => {
+      const result = await appDb.execute(sql`select ${directoryDiscoverable(talentId)} as listed`);
+      return result.rows[0]?.listed;
+    };
+    expect(await listed(unconfirmed!.id)).toBe(false);
+    expect(await listed(confirmed!.id)).toBe(true);
   });
 });

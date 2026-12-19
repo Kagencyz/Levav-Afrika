@@ -1,7 +1,7 @@
 // WP-0701 Be found (PDR-0021). Talent profiles are person-owned (AUTH-003),
 // visible only to verified employers and admins, and contact details leave
 // the server only after the person accepts a contact request.
-import { requireAdult } from '../lib/ageGate.js';
+import { confirmedAdult, isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -151,7 +151,7 @@ const employerCardColumns = {
   updatedAt: talents.updatedAt,
 };
 
-const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true)) as SQL;
+const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true), confirmedAdult(talents.userId)) as SQL;
 
 export const talentRouter = router({
   // ───────── The member's own profile ─────────
@@ -483,8 +483,10 @@ export const talentRouter = router({
       application = row ?? null;
     }
     const applied = application !== null;
-    const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers;
-    if (!isAdmin && !discoverableNow && !applied) throw new TRPCError({ code: 'NOT_FOUND' });
+    // Unconfirmed members are hidden from employers, whether listed or applied (PDR-0037).
+    const adult = await isConfirmedAdult(profile.userId);
+    const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers && adult;
+    if (!isAdmin && !discoverableNow && !(applied && adult)) throw new TRPCError({ code: 'NOT_FOUND' });
 
     let request: { id: string; status: string } | null = null;
     if (membership) {

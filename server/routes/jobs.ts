@@ -1,4 +1,4 @@
-import { requireAdult } from '../lib/ageGate.js';
+import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -691,7 +691,7 @@ export const jobsRouter = router({
           db
             .select({ jobId: jobApplications.jobId, total: count() })
             .from(jobApplications)
-            .where(inArray(jobApplications.jobId, ids))
+            .where(and(inArray(jobApplications.jobId, ids), confirmedAdult(jobApplications.userId)))
             .groupBy(jobApplications.jobId),
           db
             .select({
@@ -796,7 +796,7 @@ export const jobsRouter = router({
       })
       .from(jobApplications)
       .leftJoin(talents, eq(talents.userId, jobApplications.userId))
-      .where(eq(jobApplications.jobId, input.jobId))
+      .where(and(eq(jobApplications.jobId, input.jobId), confirmedAdult(jobApplications.userId)))
       .orderBy(desc(jobApplications.createdAt));
   }),
 

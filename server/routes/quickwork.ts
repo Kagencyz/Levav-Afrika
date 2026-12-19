@@ -7,7 +7,7 @@ import { and, asc, count, desc, eq, gte, isNull, or, sql, type SQL } from 'drizz
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
-import { requireAdult } from '../lib/ageGate.js';
+import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
@@ -213,6 +213,7 @@ export const quickworkRouter = router({
     if (input.category) filters.push(eq(quickworkAvailability.category, input.category));
     if (input.province) filters.push(or(eq(quickworkAvailability.province, input.province), eq(quickworkAvailability.remote, true))!);
     if (input.remote) filters.push(eq(quickworkAvailability.remote, true));
+    filters.push(confirmedAdult(talents.userId));
     const where = and(...filters);
     const [rows, [{ total = 0 } = {}]] = await Promise.all([
       db
@@ -297,6 +298,7 @@ export const quickworkRouter = router({
     if (input.category) filters.push(eq(quickworkTasks.category, input.category));
     if (input.province) filters.push(or(eq(quickworkTasks.province, input.province), eq(quickworkTasks.remote, true))!);
     if (input.remote) filters.push(eq(quickworkTasks.remote, true));
+    filters.push(confirmedAdult(quickworkTasks.clientUserId));
     const where = and(...filters);
     const [rows, [{ total = 0 } = {}]] = await Promise.all([
       db.select(taskColumns).from(quickworkTasks).where(where).orderBy(asc(quickworkTasks.startsOn), desc(quickworkTasks.createdAt)).limit(PAGE_SIZE).offset((input.page - 1) * PAGE_SIZE),
