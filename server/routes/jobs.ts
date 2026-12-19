@@ -452,7 +452,7 @@ export const jobsRouter = router({
       cvLink: httpsUrl.optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-    await requireAdult(ctx.user.userId);
+      await requireAdult(ctx.user.userId);
       const now = new Date();
       const [job] = await db
         .select({ id: jobs.id, applyMethod: jobs.applyMethod })

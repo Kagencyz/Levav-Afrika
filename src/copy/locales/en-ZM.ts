@@ -1642,7 +1642,6 @@ export const enZM = {
   "age.checkbox": "I confirm I am 18 years or older",
   "age.confirm": "Confirm and continue",
   "age.error": "We could not save your confirmation. Please try again.",
-  "age.required": "Confirm that you are 18 or older to continue.",
   "auth.talent.signin.title": "Welcome back",
   "auth.talent.signin.subtitle": "Sign in to continue.",
   "auth.talent.signup.title": "Join Levav",

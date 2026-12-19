@@ -18,6 +18,10 @@ vi.mock('../../db/connection.js', async () => {
 
 import { onboardingRouter } from './onboarding.js';
 import { quickworkRouter } from './quickwork.js';
+import { jobsRouter } from './jobs.js';
+import { talentRouter } from './talent.js';
+import { quickworkBookingRouter } from './quickworkBooking.js';
+import { randomUUID } from 'node:crypto';
 import { AGE_CONFIRMATION_REQUIRED } from '../lib/ageGate.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' };
@@ -38,6 +42,9 @@ async function person(key: string): Promise<Person> {
 
 const onboarding = (who: Person) => onboardingRouter.createCaller({ user: who, session: {} });
 const qw = (who: Person) => quickworkRouter.createCaller({ user: who, session: {} });
+const jobs = (who: Person) => jobsRouter.createCaller({ user: who, session: {} });
+const talent = (who: Person) => talentRouter.createCaller({ user: who, session: {} });
+const booking = (who: Person) => quickworkBookingRouter.createCaller({ user: who, session: {} });
 
 const listing = {
   offer: `Bookkeeping ${tag}`,
@@ -95,6 +102,47 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
       budgetUnit: 'job' as const,
     };
     expect(await refusal(() => qw(young).createTask(task))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses a job application from a member who has not confirmed', async () => {
+    const input = { jobId: randomUUID(), phone: '+260971234567', coverNote: 'I would like to apply for this role because I can do the work well.' };
+    expect(await refusal(() => jobs(young).submitApplication(input))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses saving a talent profile from a member who has not confirmed', async () => {
+    const input = {
+      name: 'Young Test',
+      headline: 'Bookkeeper',
+      bio: undefined,
+      province: 'Lusaka' as const,
+      town: undefined,
+      skills: [],
+      languages: [],
+      availability: 'now' as const,
+      openToEmployers: false,
+    };
+    expect(await refusal(() => talent(young).saveOwnProfile(input))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses submitting a talent profile for vetting from a member who has not confirmed', async () => {
+    expect(await refusal(() => talent(young).submitForVetting())).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses a QuickWork booking from a member who has not confirmed', async () => {
+    const input = {
+      talentId: randomUUID(),
+      title: 'Balance the November books',
+      details: 'Reconcile the cash book and receipts for one month.',
+      doneMeans: 'Cash book matches the bank statement.',
+      date: '2027-01-15',
+      time: '09:00',
+      hours: 2,
+      province: 'Lusaka' as const,
+      remote: false,
+      price: 100,
+      priceUnit: 'hour' as const,
+    };
+    expect(await refusal(() => booking(young).create(input))).toBe(AGE_CONFIRMATION_REQUIRED);
   });
 
   it('records the confirmation and lets the member through the gate', async () => {

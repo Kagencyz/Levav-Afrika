@@ -2109,4 +2109,3 @@ Members confirm they are 18 or older before applying for jobs, posting or bookin
 | `age.checkbox` | I confirm I am 18 years or older |
 | `age.confirm` | Confirm and continue |
 | `age.error` | We could not save your confirmation. Please try again. |
-| `age.required` | Confirm that you are 18 or older to continue. |

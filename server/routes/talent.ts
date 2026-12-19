@@ -210,6 +210,7 @@ export const talentRouter = router({
   }),
 
   saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const talent = await requireOwnTalent(ctx.user.userId);
     const now = new Date();
     const values = {
@@ -273,6 +274,7 @@ export const talentRouter = router({
   }),
 
   saveEducation: authedProcedure.input(educationInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const talent = await requireOwnTalent(ctx.user.userId);
     const now = new Date();
     const values = {
@@ -335,6 +337,7 @@ export const talentRouter = router({
 
   /** Ask Levav to vet the profile. Minimum: name, headline, province, phone, 3 skills, 1 experience or education. */
   submitForVetting: authedProcedure.mutation(async ({ ctx }) => {
+    await requireAdult(ctx.user.userId);
     const [profile] = await db.select().from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
     if (!profile) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
     if (profile.vettingStatus === 'pending' || profile.vettingStatus === 'vetted') {
