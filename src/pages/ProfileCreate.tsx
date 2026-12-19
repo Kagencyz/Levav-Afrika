@@ -6,6 +6,7 @@ import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
@@ -332,7 +333,7 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
         </span>
       </label>
 
-      {save.isError && <p role="alert" className={alert}>{errorMessage(save.error)}</p>}
+      {save.isError && (isAgeRequired(save.error) ? <AgeConfirmation onConfirmed={() => save.reset()} /> : <p role="alert" className={alert}>{errorMessage(save.error)}</p>)}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryButton} disabled={save.isPending}>
           {save.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}

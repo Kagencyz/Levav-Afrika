@@ -2097,3 +2097,16 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `sms.code` | Your Levav code is {code}. It expires in 10 minutes. Do not share it with anyone. |
 | `sms.bookingRequested` | Levav QuickWork: you have a new booking request. Open levavtalent.com/quickwork to accept or decline. |
 | `sms.bookingAccepted` | Levav QuickWork: your booking request was accepted. Open levavtalent.com/quickwork to see the details. |
+
+## 34. Age confirmation (18+ gate)
+
+Members confirm they are 18 or older before applying for jobs, posting or booking QuickWork, or saving a talent profile. Server-enforced; this copy is the prompt.
+
+| Key | Text |
+|---|---|
+| `age.title` | Confirm you are 18 or older |
+| `age.body` | Levav is for people aged 18 and over. Confirm your age to apply for jobs, post or book QuickWork, and save your talent profile. |
+| `age.checkbox` | I confirm I am 18 years or older |
+| `age.confirm` | Confirm and continue |
+| `age.error` | We could not save your confirmation. Please try again. |
+| `age.required` | Confirm that you are 18 or older to continue. |
