@@ -185,6 +185,7 @@ export const quickworkRouter = router({
 
   /** Pause or resume. Pausing keeps the listing and its history; resuming needs standing again. */
   setListingStatus: authedProcedure.input(z.object({ status: z.enum(['active', 'paused']) })).mutation(async ({ ctx, input }) => {
+    if (input.status === 'active') await requireAdult(ctx.user.userId);
     const talentId = input.status === 'active'
       ? await requireQuickworkTalent(ctx.user.userId)
       : (await talentStanding(ctx.user.userId)).talentId;

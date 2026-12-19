@@ -188,4 +188,22 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
     expect(await listed(unconfirmed!.id)).toBe(false);
     expect(await listed(confirmed!.id)).toBe(true);
   });
+
+  it('refuses saving work experience from a member who has not confirmed', async () => {
+    const input = { title: 'Bookkeeper', organisationName: 'Lusaka Clinic', startYear: 2020, isCurrent: true, description: undefined };
+    expect(await refusal(() => talent(young).saveExperience(input))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses saving education from a member who has not confirmed', async () => {
+    const input = { institution: 'Rhema Bible Training College', qualification: 'Diploma in Accounting', fieldOfStudy: undefined, startYear: undefined, endYear: undefined };
+    expect(await refusal(() => talent(young).saveEducation(input))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses re-activating a QuickWork listing from a member who has not confirmed', async () => {
+    expect(await refusal(() => qw(young).setListingStatus({ status: 'active' }))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
+  it('refuses answering a contact request from a member who has not confirmed', async () => {
+    expect(await refusal(() => talent(young).respondToContactRequest({ id: randomUUID(), accept: true }))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
 });

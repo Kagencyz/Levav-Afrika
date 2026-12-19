@@ -384,6 +384,7 @@ export const talentRouter = router({
   respondToContactRequest: authedProcedure
     .input(z.object({ id: z.string().uuid(), accept: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
+      await requireAdult(ctx.user.userId);
       const talent = await requireOwnTalent(ctx.user.userId);
       const [row] = await db
         .update(contactRequests)
