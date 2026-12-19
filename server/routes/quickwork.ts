@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, gte, isNull, or, sql, type SQL } from 'drizz
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
+import { requireAdult } from '../lib/ageGate.js';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
@@ -155,6 +156,7 @@ export const quickworkRouter = router({
 
   /** Creates or updates the caller's availability. Verified, pledged talent only. */
   saveListing: authedProcedure.input(listingInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const talentId = await requireQuickworkTalent(ctx.user.userId);
     const values = {
       offer: input.offer,
@@ -242,33 +244,38 @@ export const quickworkRouter = router({
   }),
 
   /** Any signed-in member can post a task. */
-  createTask: authedProcedure.input(taskInput).mutation(({ ctx, input }) => db.transaction(async (tx) => {
-    // Serialised per member, so parallel requests cannot pass the cap together.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
-    const [{ open = 0 } = {}] = await tx
-      .select({ open: count() })
-      .from(quickworkTasks)
-      .where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open')));
-    if (Number(open) >= MAX_OPEN_TASKS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
-    const [row] = await tx
-      .insert(quickworkTasks)
-      .values({
-        clientUserId: ctx.user.userId,
-        title: input.title,
-        details: input.details,
-        doneMeans: input.doneMeans,
-        category: input.category,
-        province: input.province ?? null,
-        town: input.town?.trim() || null,
-        remote: input.remote,
-        startsOn: input.startsOn,
-        hours: input.hours,
-        budgetNgwee: toNgwee(input.budget),
-        budgetUnit: input.budgetUnit,
-      })
-      .returning(taskColumns);
-    return row!;
-  })),
+  createTask: authedProcedure.input(taskInput).mutation(async ({ ctx, input }) => {
+    // Checked before the transaction opens: the gate reads on the pool, and taking a second
+    // connection from inside a transaction can exhaust the pool and stall concurrent requests.
+    await requireAdult(ctx.user.userId);
+    return db.transaction(async (tx) => {
+      // Serialised per member, so parallel requests cannot pass the cap together.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
+      const [{ open = 0 } = {}] = await tx
+        .select({ open: count() })
+        .from(quickworkTasks)
+        .where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open')));
+      if (Number(open) >= MAX_OPEN_TASKS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
+      const [row] = await tx
+        .insert(quickworkTasks)
+        .values({
+          clientUserId: ctx.user.userId,
+          title: input.title,
+          details: input.details,
+          doneMeans: input.doneMeans,
+          category: input.category,
+          province: input.province ?? null,
+          town: input.town?.trim() || null,
+          remote: input.remote,
+          startsOn: input.startsOn,
+          hours: input.hours,
+          budgetNgwee: toNgwee(input.budget),
+          budgetUnit: input.budgetUnit,
+        })
+        .returning(taskColumns);
+      return row!;
+    });
+  }),
 
   myTasks: authedProcedure.query(({ ctx }) =>
     db.select(taskColumns).from(quickworkTasks).where(eq(quickworkTasks.clientUserId, ctx.user.userId)).orderBy(desc(quickworkTasks.createdAt)).limit(100)),

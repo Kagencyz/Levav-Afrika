@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { router, authedProcedure } from '../trpc.js';
 import { db } from '../../db/connection.js';
-import { userOnboarding } from '../../db/schema.js';
+import { ageConfirmations, userOnboarding } from '../../db/schema.js';
 
 // Canonical goal slugs (upgrade brief §3.1). Must stay in sync with
 // SIGNUP_GOALS in src/lib/onboardingRouting.ts — enforced by
@@ -35,6 +35,14 @@ export const STATUS_SLUGS = [
 
 export const onboardingRouter = router({
   // Save (or re-save) the user's signup goals and personal status.
+  // Records the member's confirmation that they are 18 or older. Insert-only; repeat calls are harmless.
+  confirmAge: authedProcedure.mutation(async ({ ctx }) => {
+    await db
+      .insert(ageConfirmations)
+      .values({ userId: ctx.user.userId })
+      .onConflictDoNothing({ target: ageConfirmations.userId });
+    return { confirmed: true as const };
+  }),
   complete: authedProcedure
     .input(
       z.object({

@@ -1,6 +1,7 @@
 // WP-0701 Be found (PDR-0021). Talent profiles are person-owned (AUTH-003),
 // visible only to verified employers and admins, and contact details leave
 // the server only after the person accepts a contact request.
+import { requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -163,6 +164,7 @@ export const talentRouter = router({
   }),
 
   saveOwnProfile: authedProcedure.input(profileInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const values = {
       name: input.name,
       headline: input.headline,

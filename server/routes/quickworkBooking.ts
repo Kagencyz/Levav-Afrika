@@ -4,6 +4,7 @@
  * (only from the states it is allowed from) plus a row in the insert-only event log, in one
  * transaction, so two taps or two people can never move a booking twice.
  */
+import { requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -155,6 +156,7 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
 
 export const quickworkBookingRouter = router({
   create: authedProcedure.input(bookingInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const clientPhone = await verifiedPhone(ctx.user.userId);
     if (!clientPhone) throw new TRPCError({ code: 'FORBIDDEN', message: 'PHONE_REQUIRED' });
     const startsAt = lusakaInstant(input.date, input.time);

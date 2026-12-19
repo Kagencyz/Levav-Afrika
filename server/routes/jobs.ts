@@ -1,3 +1,4 @@
+import { requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -451,6 +452,7 @@ export const jobsRouter = router({
       cvLink: httpsUrl.optional(),
     }))
     .mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
       const now = new Date();
       const [job] = await db
         .select({ id: jobs.id, applyMethod: jobs.applyMethod })
