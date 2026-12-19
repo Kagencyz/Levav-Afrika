@@ -2107,5 +2107,5 @@ Members confirm they are 18 or older before applying for jobs, posting or bookin
 | `age.title` | Confirm you are 18 or older |
 | `age.body` | Levav is for people aged 18 and over. Confirm your age to apply for jobs, post or book QuickWork, and save your talent profile. |
 | `age.checkbox` | I confirm I am 18 years or older |
-| `age.confirm` | Confirm and continue |
+| `age.confirm` | Confirm my age |
 | `age.error` | We could not save your confirmation. Please try again. |
