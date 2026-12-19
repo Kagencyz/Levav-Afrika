@@ -806,6 +806,6 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Confirmation is recorded once** in `age_confirmations`. It is not revoked by a later profile edit.
 5. **Under-18 members** who do not confirm stay hidden. The platform does not tell them they are excluded for their age beyond the confirmation prompt.
 
-**What this needs in the build (required before merge).** Each read that exposes a member to others joins to `age_confirmations`: talent directory, QuickWork cards and browse, talent matching and the employer candidate list, job applications received by employers, and the booking target lookup. This is not yet implemented on `feat/age-gate`; PR #56 stays a draft until it is.
+**What this needs in the build (required before merge).** Each read that exposes a member to others joins to `age_confirmations`: talent directory, QuickWork cards and browse, talent matching and the employer candidate list, job applications received by employers, and the booking target lookup. Implemented on `feat/age-gate`, with route-level tests for each read.
 
 **Not decided here.** Whether confirmation should also be checked at login for everyone (not chosen); whether to require a date of birth rather than a checkbox (a checkbox is the current choice, to keep friction low and not collect a child's date of birth).

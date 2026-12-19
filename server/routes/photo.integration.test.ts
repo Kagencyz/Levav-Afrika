@@ -205,4 +205,16 @@ describe.runIf(enabled)('talent photos against Postgres as levav_app', () => {
     expect(await photoForViewer(hiddenTalent.talentId!, employer)).toBeNull();
     expect(await photoForViewer('not-a-uuid', member)).toBeNull();
   });
+
+  it('withholds an approved photo while its owner has not confirmed their age, and restores it afterwards', async () => {
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [dirTalent.userId]);
+    expect(await photoForViewer(dirTalent.talentId!, employer)).toBeNull();
+    expect((await directory(employer).search({ q: `Talent dir` })).items.map((item) => item.id)).not.toContain(dirTalent.talentId);
+    await expect(directory(employer).getForEmployer({ id: dirTalent.talentId! })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // The owner still sees their own photo while unconfirmed.
+    expect(await photoForViewer(dirTalent.talentId!, dirTalent)).not.toBeNull();
+
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [dirTalent.userId]);
+    expect(await photoForViewer(dirTalent.talentId!, employer)).not.toBeNull();
+  });
 });

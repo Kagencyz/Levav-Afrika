@@ -5,6 +5,7 @@
  * transaction, so two taps or two people can never move a booking twice.
  */
 import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
+import { ageConfirmations } from '../../db/schema.js';
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -86,6 +87,7 @@ async function move(
   from: Status[],
   change: (row: typeof quickworkBookings.$inferSelect, now: Date) => Partial<typeof quickworkBookings.$inferInsert> | string,
   event: string,
+  checkCounterpart = true,
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(quickworkBookings).where(eq(quickworkBookings.id, id)).for('update').limit(1);
@@ -93,6 +95,12 @@ async function move(
     const isTalent = row?.talentUserId === userId;
     if (!row || (role === 'client' && !isClient) || (role === 'talent' && !isTalent) || (role === 'either' && !isClient && !isTalent)) {
       throw new TRPCError({ code: 'NOT_FOUND' });
+    }
+    // Neither party can progress a booking while the other has not confirmed their age (PDR-0037).
+    if (checkCounterpart) {
+      const counterpart = isClient ? row.talentUserId : row.clientUserId;
+      const [confirmed] = await tx.select({ id: ageConfirmations.userId }).from(ageConfirmations).where(eq(ageConfirmations.userId, counterpart)).limit(1);
+      if (!confirmed) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOKING_UNAVAILABLE' });
     }
     if (!from.includes(row.status)) throw new TRPCError({ code: 'CONFLICT', message: `QW_BOOKING_${row.status.toUpperCase()}` });
     const now = new Date();
@@ -287,7 +295,7 @@ export const quickworkBookingRouter = router({
       if (current.startsAt.getTime() <= now.getTime()) return 'QW_CANCEL_TOO_LATE';
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR;
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
-    }, 'cancelled');
+    }, 'cancelled', false);
     return { status: row.status, late: row.cancelledLate };
   }),
 

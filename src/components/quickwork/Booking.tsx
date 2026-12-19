@@ -316,7 +316,8 @@ function BookingCard({ booking }: { booking: Booking }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
   const busy = [respond, cancel, start, arrived, noShow, done, complete, paid].some((m) => m.isPending);
-  const error = [respond, cancel, start, arrived, noShow, done, complete, paid].find((m) => m.error)?.error;
+  const failed = [respond, cancel, start, arrived, noShow, done, complete, paid].filter((m) => m.error);
+  const error = failed.find((m) => isAgeRequired(m.error))?.error ?? failed[0]?.error;
   const id = booking.id;
   const place = [booking.town, booking.province].filter(Boolean).join(', ') || (booking.remote ? t('quickwork.card.remote') : '');
   const can = booking.can;

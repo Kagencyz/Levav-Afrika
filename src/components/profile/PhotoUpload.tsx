@@ -199,7 +199,7 @@ export function PhotoUpload() {
         </div>
       )}
 
-      {(readError || upload.error || remove.error) && (isAgeRequired(upload.error ?? remove.error) ? (
+      {(readError || upload.error || remove.error) && (isAgeRequired(upload.error) || isAgeRequired(remove.error) ? (
         <div className="mt-4">
           <AgeConfirmation onConfirmed={() => { upload.reset(); remove.reset(); }} />
         </div>
