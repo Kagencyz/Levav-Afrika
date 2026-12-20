@@ -2114,3 +2114,28 @@ Members confirm they are 18 or older before applying for jobs, posting or bookin
 | `age.checkbox` | I confirm I am 18 years or older |
 | `age.confirm` | Confirm my age |
 | `age.error` | We could not save your confirmation. Please try again. |
+
+## 35. Employer skills listed (applicant list)
+
+The employer sees how many of the job's required skills an applicant's profile lists. This is a count of listed skills, not a fit score and not evidence of ability. It never shows readiness (WRI stays behind entitlement, PDR-0023). The label avoids "Role fit", which WRI-002 reserves for evidence-based fit.
+
+| Key | Text |
+|---|---|
+| `jobs.employer.fit.label` | Skills listed |
+| `jobs.employer.fit.matched` | Lists {matched} of {total} required skills |
+| `jobs.employer.fit.missing` | Not listed in their profile: {skills} |
+| `jobs.employer.fit.none` | This applicant has not listed skills to compare |
+| `jobs.employer.fit.noJobSkills` | This job lists no required skills, so there is nothing to compare |
+
+## 36. Employer interview kit
+
+Questions drawn from the role's measures, asked the same way of every candidate. Listen-for cues guide the interviewer and are not a score.
+
+| Key | Text |
+|---|---|
+| `jobs.employer.kit.title` | Interview kit |
+| `jobs.employer.kit.intro` | Ask every candidate these questions, so you compare them on the same things. |
+| `jobs.employer.kit.measure` | Measure: {measure} |
+| `jobs.employer.kit.listen` | Listen for: {cue} |
+| `jobs.employer.kit.none` | There is no interview kit for this role yet. |
+| `jobs.employer.kit.error` | We could not load the interview kit. Refresh the page and try again. |

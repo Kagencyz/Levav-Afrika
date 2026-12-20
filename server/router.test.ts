@@ -65,6 +65,7 @@ const ALLOWED_PROCEDURES = [
   'jobs.adminReviewHireCredit',
   'jobs.adminReviewJob',
   'jobs.applicants',
+  'jobs.interviewKit',
   'jobs.submitApplication',
   'jobs.close',
   'jobs.create',

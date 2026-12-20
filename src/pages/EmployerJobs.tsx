@@ -111,6 +111,7 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
       <h1 className="font-display text-3xl text-ink">{t('jobs.employer.applicants')}</h1>
       <p className="mt-1 text-ink/65">{title}</p>
       <HiresPanel onBuy={onBuyCredits} />
+      <InterviewKitPanel jobId={id} />
       {setStatus.isError && (
         <p role="alert" className="mt-4 rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
           {errorMessage(setStatus.error)}
@@ -151,6 +152,17 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                   </label>
                 )}
               </div>
+              {applicant.fit ? (
+                <div className="mt-4 rounded-xl border border-rule p-3 text-sm">
+                  <p className="font-medium text-ink">{t('jobs.employer.fit.label')}</p>
+                  <p className="mt-1 text-ink/75">{t('jobs.employer.fit.matched', { matched: applicant.fit.matched.length, total: applicant.fit.required.length })}</p>
+                  {applicant.fit.missing.length > 0 && (
+                    <p className="mt-1 text-ink/75">{t('jobs.employer.fit.missing', { skills: applicant.fit.missing.join(', ') })}</p>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-ink/65">{t(applicant.fitStatus === 'job_has_no_skills' ? 'jobs.employer.fit.noJobSkills' : 'jobs.employer.fit.none')}</p>
+              )}
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{applicant.coverNote}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {applicant.cvLink && (
@@ -512,5 +524,27 @@ export default function EmployerJobs() {
       <FeatureDialog jobId={featureJobId} onClose={() => setFeatureJobId(null)} />
       <HireCreditDialog open={buyCredits} onClose={() => setBuyCredits(false)} />
     </PageShell>
+  );
+}
+
+function InterviewKitPanel({ jobId }: { jobId: string }) {
+  const kit = trpc.jobs.interviewKit.useQuery({ jobId });
+  if (kit.isLoading) return <Spinner />;
+  if (kit.isError) return <p role="alert" className="mt-6 text-sm text-ink/75">{t('jobs.employer.kit.error')}</p>;
+  if (!kit.data) return <p className="mt-6 text-sm text-ink/65">{t('jobs.employer.kit.none')}</p>;
+  return (
+    <section className="mt-6 rounded-2xl border border-rule p-5">
+      <h2 className="font-display text-xl text-ink">{t('jobs.employer.kit.title')}</h2>
+      <p className="mt-2 text-sm text-ink/75">{t('jobs.employer.kit.intro')}</p>
+      <ol className="mt-4 grid gap-4">
+        {kit.data.questions.map((item) => (
+          <li key={`${item.kpi}-${item.question}`} className="border-t border-rule pt-4">
+            <p className="text-ink">{item.question}</p>
+            <p className="mt-1 text-xs text-ink/65">{t('jobs.employer.kit.measure', { measure: item.kpiLabel })}</p>
+            <p className="mt-1 text-sm text-ink/75">{t('jobs.employer.kit.listen', { cue: item.listenFor })}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
