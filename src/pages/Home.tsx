@@ -10,6 +10,9 @@ import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { RevealText } from '@/components/motion/RevealText';
 import { PeopleStrip } from '@/components/brand/PeopleMosaic';
+import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
+import { PEOPLE, TOOL_PHOTOS, type PersonPhoto } from '@/assets/people';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 /** Every photograph the hero rotates through: all young people, all owner-supplied. */
 const HERO_PHOTOS: PersonPhoto[] = [...PEOPLE, ...TOOL_PHOTOS];
@@ -17,9 +20,6 @@ const HERO_PHOTOS: PersonPhoto[] = [...PEOPLE, ...TOOL_PHOTOS];
 const HOLD_PHOTO_MS = 7000;
 /** Panels start at different times so the three never change together. */
 const PANEL_DELAYS = [0, 2300, 4600];
-import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
-import { PEOPLE, TOOL_PHOTOS, type PersonPhoto } from '@/assets/people';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -92,10 +92,17 @@ function TypedPhrase() {
     return () => clearTimeout(timer);
   }, [reduceMotion, words, index, shown, erasing]);
 
+  // Every phrase is laid out invisibly in one cell, so the box is always as tall as the
+  // tallest phrase and the text below never moves while the phrase types or erases.
   return (
-    <span className="inline-block">
-      {shown}
-      <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper motion-safe:animate-pulse" />
+    <span className="inline-grid">
+      {words.map((word) => (
+        <span key={word} aria-hidden="true" className="invisible col-start-1 row-start-1">{word}</span>
+      ))}
+      <span className="col-start-1 row-start-1 justify-self-start">
+        {shown}
+        <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper motion-safe:animate-pulse" />
+      </span>
     </span>
   );
 }
@@ -165,7 +172,7 @@ function FullHero({ total }: { total: number | undefined }) {
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/90" />
 
-      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-32 sm:pb-16`}>
+      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-24 sm:pb-16 sm:pt-32`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="label-mono text-paper/70">{t('landing.eyebrow')}</p>
           {total !== undefined && total > 0 && (
@@ -176,16 +183,16 @@ function FullHero({ total }: { total: number | undefined }) {
           )}
         </div>
 
-        <h1 id="hero-title" className="mt-14 font-display sm:mt-16 text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
+        <h1 id="hero-title" className="mt-8 font-display sm:mt-12 text-[clamp(2.75rem,12vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
           <span className="block">{t('landing.hero.lead')}</span>
           <span className="block text-[#E08A4F]">
             <TypedPhrase />
           </span>
         </h1>
 
-        <p className="mt-10 max-w-xl text-lg leading-relaxed text-paper/80 sm:text-xl">{t('landing.hero.body')}</p>
+        <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/80 sm:mt-8 sm:text-xl">{t('landing.hero.body')}</p>
 
-        <form onSubmit={onSubmit} role="search" className="mt-14 flex items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
+        <form onSubmit={onSubmit} role="search" className="mt-10 flex sm:mt-12 items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
           <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
           <Search size={24} aria-hidden="true" className="shrink-0 text-paper/70" />
           <input
@@ -205,7 +212,7 @@ function FullHero({ total }: { total: number | undefined }) {
           </button>
         </form>
 
-        <div className="mt-7 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
           <span className="label-mono mr-1 text-paper/70">{t('landing.hero.quick')}</span>
           {QUICK_SEARCHES.map((item) => (
             <Link
@@ -218,7 +225,7 @@ function FullHero({ total }: { total: number | undefined }) {
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1">
+        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
           <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
