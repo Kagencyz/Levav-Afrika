@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, FileCheck2, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
@@ -9,8 +10,8 @@ import { t } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { RevealText } from '@/components/motion/RevealText';
+import { PeopleStrip } from '@/components/brand/PeopleMosaic';
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
-import { PeopleMosaic, PeopleStrip } from '@/components/brand/PeopleMosaic';
 import { PEOPLE, TOOL_PHOTOS } from '@/assets/people';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
@@ -50,6 +51,145 @@ function SectionHead({ label, title, action, id }: { label: string; title: strin
         {action}
       </div>
     </div>
+  );
+}
+
+const HERO_WORDS = ['landing.hero.word.1', 'landing.hero.word.2', 'landing.hero.word.3', 'landing.hero.word.4'] as const;
+const TYPE_MS = 70;
+const ERASE_MS = 35;
+const HOLD_MS = 1800;
+
+/** Types each phrase in turn, then erases it. Reduced motion shows the first phrase, still. */
+function TypedPhrase() {
+  const reduceMotion = useReducedMotion();
+  const words = useMemo(() => HERO_WORDS.map((key) => t(key)), []);
+  const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState(words[0] ?? '');
+  const [erasing, setErasing] = useState(false);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const current = words[index] ?? '';
+    let timer: ReturnType<typeof setTimeout>;
+    if (!erasing && shown.length < current.length) {
+      timer = setTimeout(() => setShown(current.slice(0, shown.length + 1)), TYPE_MS);
+    } else if (!erasing) {
+      timer = setTimeout(() => setErasing(true), HOLD_MS);
+    } else if (shown.length > 0) {
+      timer = setTimeout(() => setShown(shown.slice(0, -1)), ERASE_MS);
+    } else {
+      setErasing(false);
+      setIndex((index + 1) % words.length);
+      return;
+    }
+    return () => clearTimeout(timer);
+  }, [reduceMotion, words, index, shown, erasing]);
+
+  return (
+    <span className="inline-block">
+      {shown}
+      <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper motion-safe:animate-pulse" />
+    </span>
+  );
+}
+
+/** Full-bleed opening: three photographs under a solid ink scrim, a typed headline and search. */
+function FullHero({ total }: { total: number | undefined }) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/opportunities?q=${encodeURIComponent(q)}` : '/opportunities');
+  };
+
+  return (
+    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-ink text-paper">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 grid grid-cols-1 gap-px bg-ink sm:grid-cols-3">
+        {PEOPLE.slice(0, 3).map((photo, i) => (
+          <div key={photo.small} className={`relative h-full min-h-full overflow-hidden ${i > 0 ? 'hidden sm:block' : ''}`}>
+            <img
+              src={photo.small}
+              srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
+              sizes="(min-width: 640px) 33vw, 100vw"
+              alt=""
+              width={640}
+              height={800}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              style={{ objectPosition: photo.focus ?? '50% 30%' }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/90" />
+
+      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-32 sm:pb-16`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="label-mono text-paper/70">{t('landing.eyebrow')}</p>
+          {total !== undefined && total > 0 && (
+            <p className="label-mono inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2 text-ink" aria-live="polite">
+              <span className="h-2 w-2 rounded-full bg-malachite" aria-hidden="true" />
+              {total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}
+            </p>
+          )}
+        </div>
+
+        <h1 id="hero-title" className="mt-10 font-display text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
+          <span className="block">{t('landing.hero.lead')}</span>
+          <span className="block text-[#E08A4F]">
+            <TypedPhrase />
+          </span>
+        </h1>
+
+        <p className="mt-8 max-w-xl text-lg leading-relaxed text-paper/80 sm:text-xl">{t('landing.hero.body')}</p>
+
+        <form onSubmit={onSubmit} role="search" className="mt-10 flex items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
+          <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
+          <Search size={24} aria-hidden="true" className="shrink-0 text-paper/70" />
+          <input
+            id="landing-search"
+            type="search"
+            enterKeyHint="search"
+            maxLength={120}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('jobs.search.placeholder')}
+            className="min-w-0 flex-1 bg-transparent font-display text-xl tracking-tight text-paper outline-none placeholder:text-paper/60 sm:text-2xl"
+          />
+          <button type="submit" className="btn-copper shrink-0">
+            <span className="hidden sm:inline">{t('jobs.search.action')}</span>
+            <ArrowRight size={18} aria-hidden="true" />
+            <span className="sr-only sm:hidden">{t('jobs.search.action')}</span>
+          </button>
+        </form>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="label-mono mr-1 text-paper/70">{t('landing.hero.quick')}</span>
+          {QUICK_SEARCHES.map((item) => (
+            <Link
+              key={item.key}
+              to={item.to}
+              className="inline-flex min-h-10 items-center rounded-full border border-paper/40 px-4 text-sm text-paper transition-colors hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+            >
+              {t(item.key)}
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+          <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
+            {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+          <a href="#quickwork" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
+            {t('landing.hero.quickwork')} <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -122,53 +262,7 @@ function Hero({ total }: { total: number | undefined }) {
     </>
   );
 
-  // With the owner's photographs: type on the left, people on the right.
-  // Phones show a short photo strip under the headline; search still sits
-  // inside the first screen.
-  if (PEOPLE.length >= 3) {
-    return (
-      <section className={`${shell} overflow-x-clip pb-16 pt-8 sm:pb-24 sm:pt-14`}>
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="label-mono text-ink-muted">{t('landing.eyebrow')}</p>
-              <span className="lg:hidden">{liveCount}</span>
-            </div>
-            <RevealText
-              as="h1"
-              trigger="mount"
-              sheen
-              delay={0.15}
-              text={t('landing.hero.title')}
-              className="mt-6 font-display text-[clamp(3rem,10.5vw,6.75rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-balance lg:mt-8"
-            />
-            <Reveal trigger="mount" delay={0.3} className="mt-8 lg:hidden">
-              {/* Hidden at lg, but its eager image still downloads: a tiny `sizes` there
-                  makes it reuse the 640 file the mosaic already fetches. */}
-              <PeopleStrip photos={PEOPLE} sizes="(min-width: 1024px) 1px, 33vw" />
-            </Reveal>
-            <Reveal trigger="mount" delay={0.45}>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('landing.hero.body')}</p>
-            </Reveal>
-            <Reveal trigger="mount" delay={0.6} className="mt-8">
-              {searchBlock}
-            </Reveal>
-          </div>
-
-          <Reveal trigger="mount" delay={0.3} className="hidden lg:col-span-5 lg:block">
-            <PeopleMosaic photos={PEOPLE}>
-              {liveCount && (
-                <div className="relative mt-5 ml-4 inline-flex rounded-full border border-rule bg-paper px-4 py-2 shadow-sm">
-                  {liveCount}
-                </div>
-              )}
-            </PeopleMosaic>
-          </Reveal>
-
-        </div>
-      </section>
-    );
-  }
+  if (PEOPLE.length >= 3) return <FullHero total={total} />;
 
   return (
     <section className={`${shell} pb-16 pt-10 sm:pb-24 sm:pt-16`}>
