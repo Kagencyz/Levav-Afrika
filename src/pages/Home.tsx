@@ -226,7 +226,7 @@ function FullHero({ total }: { total: number | undefined }) {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
-          <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
+          <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-paper px-5 text-sm font-medium text-paper transition-colors hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
           <a href="#quickwork" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
