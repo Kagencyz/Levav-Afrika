@@ -160,7 +160,7 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                   )}
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-ink/65">{t('jobs.employer.fit.none')}</p>
+                <p className="mt-4 text-sm text-ink/65">{t(applicant.fitStatus === 'job_has_no_skills' ? 'jobs.employer.fit.noJobSkills' : 'jobs.employer.fit.none')}</p>
               )}
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{applicant.coverNote}</p>
               <div className="mt-4 flex flex-wrap gap-2">
