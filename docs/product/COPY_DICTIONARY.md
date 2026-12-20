@@ -2114,3 +2114,14 @@ Members confirm they are 18 or older before applying for jobs, posting or bookin
 | `age.checkbox` | I confirm I am 18 years or older |
 | `age.confirm` | Confirm my age |
 | `age.error` | We could not save your confirmation. Please try again. |
+
+## 35. Employer role fit (applicant list)
+
+The employer sees how many of the job's required skills an applicant's profile lists. This is an explainable comparison, not a score, and it never shows readiness (WRI stays behind entitlement, PDR-0023).
+
+| Key | Text |
+|---|---|
+| `jobs.employer.fit.label` | Role fit |
+| `jobs.employer.fit.matched` | Lists {matched} of {total} required skills |
+| `jobs.employer.fit.missing` | Not listed in their profile: {skills} |
+| `jobs.employer.fit.none` | No skills to compare for this applicant |

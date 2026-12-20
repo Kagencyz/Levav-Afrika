@@ -36,6 +36,7 @@ import {
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
 import { featuredPlans, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
+import { skillFit } from '../lib/applicantFit.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -218,6 +219,13 @@ async function requireOwnJob(jobId: string, organizationId: string) {
 
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Skills from the profile snapshot an applicant submitted, or null when there is none. */
+function snapshotSkills(snapshot: unknown): string[] | null {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const skills = (snapshot as { skills?: unknown }).skills;
+  return Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === 'string') : null;
+}
 
 /**
  * Hires used and hires allowed for an organisation (PDR-0021 §3). A hire is an
@@ -782,7 +790,8 @@ export const jobsRouter = router({
   applicants: authedProcedure.input(jobIdInput).query(async ({ ctx, input }) => {
     const membership = await requireEmployer(ctx.user.userId);
     await requireOwnJob(input.jobId, membership.organizationId);
-    return db
+    const [job] = await db.select({ skills: jobs.skills }).from(jobs).where(eq(jobs.id, input.jobId)).limit(1);
+    const rows = await db
       .select({
         id: jobApplications.id,
         applicantName: jobApplications.applicantName,
@@ -799,6 +808,8 @@ export const jobsRouter = router({
       .leftJoin(talents, eq(talents.userId, jobApplications.userId))
       .where(and(eq(jobApplications.jobId, input.jobId), confirmedAdult(jobApplications.userId)))
       .orderBy(desc(jobApplications.createdAt));
+    // Role fit only: the job's required skills against the skills the applicant submitted (no WRI).
+    return rows.map((row) => ({ ...row, fit: skillFit(job?.skills ?? [], snapshotSkills(row.profileSnapshot)) }));
   }),
 
   setApplicationStatus: authedProcedure
