@@ -2125,3 +2125,15 @@ The employer sees how many of the job's required skills an applicant's profile l
 | `jobs.employer.fit.matched` | Lists {matched} of {total} required skills |
 | `jobs.employer.fit.missing` | Not listed in their profile: {skills} |
 | `jobs.employer.fit.none` | No skills to compare for this applicant |
+
+## 36. Employer interview kit
+
+Questions drawn from the role's measures, asked the same way of every candidate. Listen-for cues guide the interviewer and are not a score.
+
+| Key | Text |
+|---|---|
+| `jobs.employer.kit.title` | Interview kit |
+| `jobs.employer.kit.intro` | Ask every candidate these questions, so you compare them on the same things. |
+| `jobs.employer.kit.measure` | Measure: {measure} |
+| `jobs.employer.kit.listen` | Listen for: {cue} |
+| `jobs.employer.kit.none` | There is no interview kit for this role yet. |

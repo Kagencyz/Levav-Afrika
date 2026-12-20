@@ -37,6 +37,7 @@ import {
 } from '../lib/jobsCatalog.js';
 import { featuredPlans, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
 import { skillFit } from '../lib/applicantFit.js';
+import { kitForJob } from '../lib/interviewKits.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -810,6 +811,15 @@ export const jobsRouter = router({
       .orderBy(desc(jobApplications.createdAt));
     // Role fit only: the job's required skills against the skills the applicant submitted (no WRI).
     return rows.map((row) => ({ ...row, fit: skillFit(job?.skills ?? [], snapshotSkills(row.profileSnapshot)) }));
+  }),
+
+  /** The interview kit for a job: questions drawn from the role's KPIs (option 2). Null when the role has none. */
+  interviewKit: authedProcedure.input(jobIdInput).query(async ({ ctx, input }) => {
+    const membership = await requireEmployer(ctx.user.userId);
+    await requireOwnJob(input.jobId, membership.organizationId);
+    const [job] = await db.select({ category: jobs.category, seniority: jobs.seniority }).from(jobs).where(eq(jobs.id, input.jobId)).limit(1);
+    if (!job) throw new TRPCError({ code: 'NOT_FOUND' });
+    return kitForJob(job.category, job.seniority);
   }),
 
   setApplicationStatus: authedProcedure
