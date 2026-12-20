@@ -1002,6 +1002,12 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.tools.cv.body` | Turn your profile into a CV you can print or save as a PDF, and draft a cover letter for any job. |
 | `landing.tools.wri.title` | Readiness |
 | `landing.tools.wri.body` | See what your evidence shows you can do. Only you can see it. |
+| `landing.employers.label` | 05 — For employers |
+| `landing.employers.title` | Hire from people Levav has checked |
+| `landing.employers.body` | Post a job free, or browse verified talent who have chosen to be found. Phone numbers stay private until the person accepts your request. |
+| `landing.employers.talent.title` | Verified talent |
+| `landing.employers.talent.body` | Only members Levav has vetted, who signed the Levav Pledge and opened their profile to employers, appear in the directory. |
+| `landing.employers.talent.cta` | Browse talent |
 | `landing.cta.title` | Start with the next job or hire. |
 | `landing.cta.seeker` | Find jobs |
 | `landing.cta.employer` | Post a job free |
