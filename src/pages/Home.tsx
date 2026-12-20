@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, FileCheck2, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
@@ -12,7 +11,15 @@ import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobU
 import { RevealText } from '@/components/motion/RevealText';
 import { PeopleStrip } from '@/components/brand/PeopleMosaic';
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
-import { PEOPLE, TOOL_PHOTOS } from '@/assets/people';
+import { PEOPLE, TOOL_PHOTOS, type PersonPhoto } from '@/assets/people';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+
+/** Every photograph the hero rotates through: all young people, all owner-supplied. */
+const HERO_PHOTOS: PersonPhoto[] = [...PEOPLE, ...TOOL_PHOTOS];
+/** One photograph holds for this long, then fades to the next. Slow on purpose. */
+const HOLD_PHOTO_MS = 7000;
+/** Panels start at different times so the three never change together. */
+const PANEL_DELAYS = [0, 2300, 4600];
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -85,11 +92,61 @@ function TypedPhrase() {
     return () => clearTimeout(timer);
   }, [reduceMotion, words, index, shown, erasing]);
 
+  // Every phrase is laid out invisibly in one cell, so the box is always as tall as the
+  // tallest phrase and the text below never moves while the phrase types or erases.
   return (
-    <span className="inline-block">
-      {shown}
-      <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper motion-safe:animate-pulse" />
+    <span className="inline-grid">
+      {words.map((word) => (
+        <span key={word} aria-hidden="true" className="invisible col-start-1 row-start-1">{word}</span>
+      ))}
+      <span className="col-start-1 row-start-1 justify-self-start">
+        {shown}
+        <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper motion-safe:animate-pulse" />
+      </span>
     </span>
+  );
+}
+
+/** One panel of the backdrop: a slow crossfade and a barely-there zoom, one photograph after another. */
+function BackdropPanel({ photos, start, delay }: { photos: PersonPhoto[]; start: number; delay: number }) {
+  const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(start % photos.length);
+
+  useEffect(() => {
+    if (reduceMotion || photos.length < 2) return;
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const first = setTimeout(() => {
+      interval = setInterval(() => setIndex((i) => (i + 1) % photos.length), HOLD_PHOTO_MS);
+    }, delay);
+    return () => {
+      clearTimeout(first);
+      if (interval) clearInterval(interval);
+    };
+  }, [reduceMotion, photos.length, delay]);
+
+  const photo = photos[index] ?? photos[0]!;
+  return (
+    <div className="relative h-full overflow-hidden">
+      <AnimatePresence initial={false}>
+        <motion.img
+          key={photo.small}
+          src={photo.small}
+          srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
+          sizes="(min-width: 640px) 33vw, 100vw"
+          alt=""
+          width={640}
+          height={800}
+          loading="lazy"
+          decoding="async"
+          style={{ objectPosition: photo.focus ?? '50% 30%' }}
+          initial={reduceMotion ? false : { opacity: 0, scale: 1 }}
+          animate={reduceMotion ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1.05 }}
+          exit={{ opacity: 0 }}
+          transition={{ opacity: { duration: 2.4, ease: 'easeInOut' }, scale: { duration: HOLD_PHOTO_MS / 1000 + 2.4, ease: 'linear' } }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -107,27 +164,15 @@ function FullHero({ total }: { total: number | undefined }) {
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-ink text-paper">
       <div aria-hidden="true" className="absolute inset-0 -z-10 grid grid-cols-1 gap-px bg-ink sm:grid-cols-3">
-        {PEOPLE.slice(0, 3).map((photo, i) => (
-          <div key={photo.small} className={`relative h-full min-h-full overflow-hidden ${i > 0 ? 'hidden sm:block' : ''}`}>
-            <img
-              src={photo.small}
-              srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
-              sizes="(min-width: 640px) 33vw, 100vw"
-              alt=""
-              width={640}
-              height={800}
-              loading={i === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-              fetchPriority={i === 0 ? 'high' : 'auto'}
-              style={{ objectPosition: photo.focus ?? '50% 30%' }}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+        {PANEL_DELAYS.map((delay, i) => (
+          <div key={delay} className={i > 0 ? 'hidden sm:block' : ''}>
+            <BackdropPanel photos={HERO_PHOTOS} start={i * 2} delay={delay} />
           </div>
         ))}
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/90" />
 
-      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-32 sm:pb-16`}>
+      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-16 sm:pb-16 sm:pt-32`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="label-mono text-paper/70">{t('landing.eyebrow')}</p>
           {total !== undefined && total > 0 && (
@@ -138,16 +183,16 @@ function FullHero({ total }: { total: number | undefined }) {
           )}
         </div>
 
-        <h1 id="hero-title" className="mt-10 font-display text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
+        <h1 id="hero-title" className="mt-8 font-display sm:mt-12 text-[clamp(2.75rem,12vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
           <span className="block">{t('landing.hero.lead')}</span>
           <span className="block text-[#E08A4F]">
             <TypedPhrase />
           </span>
         </h1>
 
-        <p className="mt-8 max-w-xl text-lg leading-relaxed text-paper/80 sm:text-xl">{t('landing.hero.body')}</p>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-paper/80 sm:mt-8 sm:text-xl">{t('landing.hero.body')}</p>
 
-        <form onSubmit={onSubmit} role="search" className="mt-10 flex items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
+        <form onSubmit={onSubmit} role="search" className="mt-8 flex sm:mt-12 items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
           <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
           <Search size={24} aria-hidden="true" className="shrink-0 text-paper/70" />
           <input
@@ -167,7 +212,7 @@ function FullHero({ total }: { total: number | undefined }) {
           </button>
         </form>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
           <span className="label-mono mr-1 text-paper/70">{t('landing.hero.quick')}</span>
           {QUICK_SEARCHES.map((item) => (
             <Link
@@ -180,7 +225,7 @@ function FullHero({ total }: { total: number | undefined }) {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
           <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
