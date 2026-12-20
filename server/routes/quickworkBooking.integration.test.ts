@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
+const AGE_REQUIRED = 'AGE_CONFIRMATION_REQUIRED';
 
 vi.mock('../../db/connection.js', async () => {
   const { drizzle } = await import('drizzle-orm/node-postgres');
@@ -218,8 +219,26 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect((await booking(talent).mine()).asTalent.find((item) => item.id === third.id)!.can.cancel).toBe(false);
     expect(await booking(client).noShow({ id: third.id })).toEqual({ status: 'no_show' });
 
+    // Accept and cancel race: either order is legal, so the test checks the outcome, not the order.
+    const raced = await booking(client).create(request(talent.talentId!, 72));
+    const race = await Promise.allSettled([booking(talent).respond({ id: raced.id, accept: true }), booking(client).cancel({ id: raced.id })]);
+    for (const outcome of race) {
+      if (outcome.status === 'rejected') expect(outcome.reason).toMatchObject({ code: 'CONFLICT' });
+    }
+    const [finalRow] = (await admin!.query<{ status: string }>(`select status from public.quickwork_bookings where id = $1`, [raced.id])).rows;
+    expect(['accepted', 'cancelled']).toContain(finalRow!.status);
+    await booking(client).cancel({ id: raced.id }).catch(() => undefined);
+
+    // Accept and decline on the same request: exactly one can win, whichever runs first.
+    const contested = await booking(client).create(request(talent.talentId!, 120));
+    const decide = await Promise.allSettled([booking(talent).respond({ id: contested.id, accept: true }), booking(talent).respond({ id: contested.id, accept: false })]);
+    expect(decide.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+    await booking(client).cancel({ id: contested.id }).catch(() => undefined);
+
     const fourth = await booking(client).create(request(talent.talentId!));
-    const taps = await Promise.allSettled([booking(talent).respond({ id: fourth.id, accept: true }), booking(client).cancel({ id: fourth.id }), booking(talent).respond({ id: fourth.id, accept: false })]);
+    await booking(talent).respond({ id: fourth.id, accept: true });
+    // Two cancels at once: exactly one can succeed, whichever runs first.
+    const taps = await Promise.allSettled([booking(client).cancel({ id: fourth.id }), booking(client).cancel({ id: fourth.id })]);
     expect(taps.filter((tap) => tap.status === 'fulfilled')).toHaveLength(1);
   });
 
@@ -245,5 +264,37 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await qw(talent).setListingStatus({ status: 'paused' });
     await expect(booking(client).create(request(talent.talentId!))).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'QW_BOOK_UNAVAILABLE' });
     await qw(talent).setListingStatus({ status: 'active' });
+  });
+
+  it('hides a booking from an unconfirmed talent, and blocks steps while the other member is unconfirmed', async () => {
+    const lapsed = await person('lapsed', { talent: true, phone: '+260 977 300300' });
+    await qw(lapsed).saveListing(listing);
+
+    const hidden = await booking(client).create(request(lapsed.talentId!));
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [lapsed.userId]);
+    expect((await booking(client).mine()).asClient.map((item) => item.id)).not.toContain(hidden.id);
+    await expect(booking(client).create(request(lapsed.talentId!))).rejects.toMatchObject({ message: 'QW_BOOK_UNAVAILABLE' });
+    await expect(booking(lapsed).respond({ id: hidden.id, accept: true })).rejects.toMatchObject({ message: AGE_REQUIRED });
+    expect(await booking(client).cancel({ id: hidden.id })).toMatchObject({ status: 'cancelled' });
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [lapsed.userId]);
+
+    // The client is unconfirmed after the booking exists: the talent (confirmed) cannot act on it.
+    const pending = await booking(client).create(request(lapsed.talentId!));
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [client.userId]);
+    await expect(booking(lapsed).respond({ id: pending.id, accept: true })).rejects.toMatchObject({ message: 'QW_BOOKING_UNAVAILABLE' });
+    // Cancelling stays open for everyone, so a member can always leave a booking.
+    expect(await booking(client).cancel({ id: pending.id })).toMatchObject({ status: 'cancelled' });
+  });
+
+  it('hides a booking from the talent when its client has not confirmed their age (PDR-0037)', async () => {
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [client.userId]);
+    const provider = await person('provider', { talent: true, phone: '+260 977 400400' });
+    await qw(provider).saveListing(listing);
+    const booked = await booking(client).create(request(provider.talentId!, 96));
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [client.userId]);
+    expect((await booking(provider).mine()).asTalent.map((item) => item.id)).not.toContain(booked.id);
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [client.userId]);
+    expect((await booking(provider).mine()).asTalent.map((item) => item.id)).toContain(booked.id);
+    await booking(client).cancel({ id: booked.id });
   });
 });

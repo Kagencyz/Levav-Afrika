@@ -6,6 +6,7 @@ import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
@@ -85,7 +86,7 @@ function VettingPanel({ status, note, openToEmployers }: { status: string; note:
         {status === 'rejected' ? t('talent.vetting.rejected.body') : t('talent.vetting.draft.body')}
       </p>
       {status === 'rejected' && note && <p className="mt-2 text-sm text-ink/75">{t('talent.vetting.rejected.note', { note })}</p>}
-      {submitError && <p role="alert" className={`${alert} mt-3`}>{submitError}</p>}
+      {submit.isError && isAgeRequired(submit.error) ? <AgeConfirmation onConfirmed={() => submit.reset()} /> : submitError && <p role="alert" className={`${alert} mt-3`}>{submitError}</p>}
       <button type="button" className={`${primaryButton} mt-4`} disabled={submit.isPending} onClick={() => submit.mutate()}>
         {submit.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
         {t('talent.vetting.submit')}
@@ -332,7 +333,7 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
         </span>
       </label>
 
-      {save.isError && <p role="alert" className={alert}>{errorMessage(save.error)}</p>}
+      {save.isError && (isAgeRequired(save.error) ? <AgeConfirmation onConfirmed={() => save.reset()} /> : <p role="alert" className={alert}>{errorMessage(save.error)}</p>)}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryButton} disabled={save.isPending}>
           {save.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
@@ -507,7 +508,7 @@ function ExperienceSection({ items, suggestions, onConsume }: {
             <label htmlFor="ex-desc" className={fieldLabel}>{t('talent.exp.description')}</label>
             <textarea id="ex-desc" rows={3} maxLength={2000} className={`${fieldClass} mt-2`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
-          {save.isError && <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>}
+          {save.isError && (isAgeRequired(save.error) ? <div className="sm:col-span-2"><AgeConfirmation onConfirmed={() => save.reset()} /></div> : <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>)}
           <div className="flex gap-2 sm:col-span-2">
             <button type="submit" className={primaryButton} disabled={save.isPending}>{t('talent.entry.save')}</button>
             <button type="button" className={secondaryButton} onClick={() => setEditing(null)}>{t('talent.entry.cancel')}</button>
@@ -632,7 +633,7 @@ function EducationSection({ items, suggestions, onConsume }: {
             <label htmlFor="ed-end" className={fieldLabel}>{t('talent.exp.end')}</label>
             <input id="ed-end" type="number" inputMode="numeric" min={1950} max={thisYear + 6} className={yearInput} value={form.endYear} onChange={(e) => setForm({ ...form, endYear: e.target.value })} />
           </div>
-          {save.isError && <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>}
+          {save.isError && (isAgeRequired(save.error) ? <div className="sm:col-span-2"><AgeConfirmation onConfirmed={() => save.reset()} /></div> : <p role="alert" className={`${alert} sm:col-span-2`}>{errorMessage(save.error)}</p>)}
           <div className="flex gap-2 sm:col-span-2">
             <button type="submit" className={primaryButton} disabled={save.isPending}>{t('talent.entry.save')}</button>
             <button type="button" className={secondaryButton} onClick={() => setEditing(null)}>{t('talent.entry.cancel')}</button>
@@ -664,7 +665,7 @@ function RequestsSection() {
   return (
     <section id="requests" aria-labelledby="req-title" className="space-y-4">
       <h2 id="req-title" className={sectionTitle}>{t('talent.edit.section.requests')}</h2>
-      {respond.isError && <p role="alert" className={alert}>{errorMessage(respond.error)}</p>}
+      {respond.isError && (isAgeRequired(respond.error) ? <AgeConfirmation onConfirmed={() => respond.reset()} /> : <p role="alert" className={alert}>{errorMessage(respond.error)}</p>)}
       {requests.data?.length === 0 && <p className="text-sm text-ink/65">{t('talent.requests.empty')}</p>}
       <ul className="grid gap-3">
         {requests.data?.map((req) => (

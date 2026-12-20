@@ -5,6 +5,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { PageShell, StateMessage, errorMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 export default function JobApply() {
   const { jobId = '' } = useParams();
@@ -158,11 +159,13 @@ export default function JobApply() {
 
         <p className="text-sm text-ink/65">{t('jobs.apply.profileHint')}</p>
 
-        {submit.isError && (
+        {submit.isError && (isAgeRequired(submit.error) ? (
+          <AgeConfirmation onConfirmed={() => submit.reset()} />
+        ) : (
           <p role="alert" className="rounded-xl border border-red-400/40 bg-red-400/[0.06] px-4 py-3 text-sm text-red-800">
             {errorMessage(submit.error)}
           </p>
-        )}
+        ))}
 
         <button type="submit" className={`${primaryButton} w-full sm:w-auto`} disabled={submit.isPending}>
           {submit.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}

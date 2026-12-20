@@ -1,6 +1,7 @@
 // WP-0701 Be found (PDR-0021). Talent profiles are person-owned (AUTH-003),
 // visible only to verified employers and admins, and contact details leave
 // the server only after the person accepts a contact request.
+import { confirmedAdult, isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -150,7 +151,7 @@ const employerCardColumns = {
   updatedAt: talents.updatedAt,
 };
 
-const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true)) as SQL;
+const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true), confirmedAdult(talents.userId)) as SQL;
 
 export const talentRouter = router({
   // ───────── The member's own profile ─────────
@@ -163,6 +164,7 @@ export const talentRouter = router({
   }),
 
   saveOwnProfile: authedProcedure.input(profileInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const values = {
       name: input.name,
       headline: input.headline,
@@ -208,6 +210,7 @@ export const talentRouter = router({
   }),
 
   saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const talent = await requireOwnTalent(ctx.user.userId);
     const now = new Date();
     const values = {
@@ -271,6 +274,7 @@ export const talentRouter = router({
   }),
 
   saveEducation: authedProcedure.input(educationInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const talent = await requireOwnTalent(ctx.user.userId);
     const now = new Date();
     const values = {
@@ -333,6 +337,7 @@ export const talentRouter = router({
 
   /** Ask Levav to vet the profile. Minimum: name, headline, province, phone, 3 skills, 1 experience or education. */
   submitForVetting: authedProcedure.mutation(async ({ ctx }) => {
+    await requireAdult(ctx.user.userId);
     const [profile] = await db.select().from(talents).where(eq(talents.userId, ctx.user.userId)).limit(1);
     if (!profile) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
     if (profile.vettingStatus === 'pending' || profile.vettingStatus === 'vetted') {
@@ -379,6 +384,7 @@ export const talentRouter = router({
   respondToContactRequest: authedProcedure
     .input(z.object({ id: z.string().uuid(), accept: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
+      await requireAdult(ctx.user.userId);
       const talent = await requireOwnTalent(ctx.user.userId);
       const [row] = await db
         .update(contactRequests)
@@ -478,8 +484,10 @@ export const talentRouter = router({
       application = row ?? null;
     }
     const applied = application !== null;
-    const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers;
-    if (!isAdmin && !discoverableNow && !applied) throw new TRPCError({ code: 'NOT_FOUND' });
+    // Unconfirmed members are hidden from employers, whether listed or applied (PDR-0037).
+    const adult = await isConfirmedAdult(profile.userId);
+    const discoverableNow = profile.vettingStatus === 'vetted' && profile.openToEmployers && adult;
+    if (!isAdmin && !discoverableNow && !(applied && adult)) throw new TRPCError({ code: 'NOT_FOUND' });
 
     let request: { id: string; status: string } | null = null;
     if (membership) {
@@ -568,7 +576,7 @@ export const talentRouter = router({
       .from(contactRequests)
       .innerJoin(talents, eq(talents.id, contactRequests.talentId))
       .innerJoin(users, eq(users.id, talents.userId))
-      .where(eq(contactRequests.organizationId, membership.organizationId))
+      .where(and(eq(contactRequests.organizationId, membership.organizationId), confirmedAdult(talents.userId)))
       .orderBy(desc(contactRequests.createdAt));
     return rows.map(({ phone: p, email: e, ...row }) => ({
       ...row,

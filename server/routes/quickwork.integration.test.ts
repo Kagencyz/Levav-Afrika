@@ -184,4 +184,23 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
     await admin!.query(`delete from public.pledge_signatures where user_id = $1`, [lapsed.userId]);
     expect(await visible()).toBe(false);
   });
+
+  it('hides unconfirmed talent cards and unconfirmed posters from every other member (PDR-0037)', async () => {
+    const viewer = await person(`viewer${tag}`, { talent: 'vetted', pledged: true });
+    await as(viewer).saveListing(listing);
+    const lapsed = await person(`lapsedcard${tag}`, { talent: 'vetted', pledged: true });
+    await as(lapsed).saveListing({ ...listing, offer: `Gated card ${tag}` });
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [lapsed.userId]);
+    const offers = async () => (await as(viewer).browseTalent({})).items.map((item) => item.offer);
+    expect(await offers()).not.toContain(`Gated card ${tag}`);
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [lapsed.userId]);
+    expect(await offers()).toContain(`Gated card ${tag}`);
+
+    const poster = await person(`poster${tag}`);
+    const posted = await as(poster).createTask(task());
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [poster.userId]);
+    expect((await as(viewer).browseTasks({})).items.some((item) => item.id === posted.id)).toBe(false);
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [poster.userId]);
+    expect((await as(viewer).browseTasks({})).items.some((item) => item.id === posted.id)).toBe(true);
+  });
 });

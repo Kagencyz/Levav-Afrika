@@ -294,4 +294,25 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
     );
     expect(audit.map((r) => r.privilege_type)).toEqual(['INSERT', 'SELECT']);
   });
+
+  it('hides an unconfirmed member from employers: search, profile, contact and sent requests (PDR-0037)', async () => {
+    const who = await createPerson('lapsed');
+    const name = `Lapsed${crypto.randomUUID().slice(0, 6)} Mwape`;
+    const { rows } = await admin!.query<{ id: string }>(
+      `insert into public.talents (user_id, name, province, vetting_status, open_to_employers) values ($1, $2, 'Lusaka', 'vetted', true) returning id`,
+      [who.userId, name],
+    );
+    const lapsedId = rows[0]!.id;
+    const employer = as(people.verifiedEmployer!);
+    // A request made while the member was still confirmed, before the gate was in place.
+    const earlier = await employer.requestContact({ talentId: lapsedId, message: 'We would like to talk about a short bookkeeping contract for our office this month.' });
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [who.userId]);
+
+    const found = await employer.search({ q: name });
+    expect(found.items.map((t) => t.id)).not.toContain(lapsedId);
+    expect(found.total).toBe(0);
+    await expect(employer.getForEmployer({ id: lapsedId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(employer.requestContact({ talentId: lapsedId, message: 'A second message to the same person, which should not be sent at all.' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await employer.sentContactRequests()).map((r) => r.id)).not.toContain(earlier!.id);
+  });
 });

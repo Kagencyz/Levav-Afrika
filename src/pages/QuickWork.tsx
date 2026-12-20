@@ -8,6 +8,7 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { trpc } from '@/providers/trpc';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { BookButton, Bookings, useBookingsWaiting } from '@/components/quickwork/Booking';
@@ -35,6 +36,7 @@ const windowLabel = (window: { day: string; from: string; to: string }) => `${t(
 function quickworkError(error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
   if (!error) return null;
   const message = error.message ?? '';
+  if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
   if (message === 'QW_TOO_MANY_TASKS') return t('quickwork.error.QW_TOO_MANY_TASKS');
   if (['QW_NEEDS_PROFILE', 'QW_NEEDS_VETTING', 'PLEDGE_REQUIRED'].includes(message)) return t(`quickwork.standing.${message}` as CopyKey);
   if (error.data?.code === 'BAD_REQUEST') return t('quickwork.error.invalid');
@@ -277,7 +279,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
           </button>
         </div>
       )}
-      <ErrorText error={status.error} />
+      {isAgeRequired(status.error) ? <AgeConfirmation onConfirmed={() => status.reset()} /> : <ErrorText error={status.error} />}
       <form onSubmit={submit} noValidate className="mt-6 space-y-5">
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.offer')}</span>
@@ -375,7 +377,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
           </div>
         </fieldset>
         <FormSummary show={hasErrors} />
-        <ErrorText error={save.error} />
+        {isAgeRequired(save.error) ? <AgeConfirmation onConfirmed={() => save.reset()} /> : <ErrorText error={save.error} />}
         {save.isSuccess && (
           <p role="status" className="text-sm text-[#0E5A47]">
             {save.data.status === 'active' && (!save.data.availableUntil || save.data.availableUntil >= lusakaToday())
@@ -512,7 +514,7 @@ function PostTask() {
             </label>
           </div>
           <FormSummary show={Object.keys(errors).length > 0} />
-          <ErrorText error={create.error} />
+          {isAgeRequired(create.error) ? <AgeConfirmation onConfirmed={() => create.reset()} /> : <ErrorText error={create.error} />}
           {create.isSuccess && <p role="status" className="text-sm text-[#0E5A47]">{t('quickwork.task.posted')}</p>}
           <button type="submit" className={primaryButton} aria-disabled={create.isPending}>
             {create.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

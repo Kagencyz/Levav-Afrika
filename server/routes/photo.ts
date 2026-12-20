@@ -3,6 +3,7 @@
  * else sees it, because it appears beside the Verified mark. Removing it clears the image bytes.
  * The bytes themselves are served by GET /api/talent-photo/:talentId in server/app.ts.
  */
+import { requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -65,6 +66,7 @@ export const photoRouter = router({
       base64: z.string().min(16).max(MAX_BASE64).regex(/^[A-Za-z0-9+/]+={0,2}$/),
     }))
     .mutation(async ({ ctx, input }) => {
+      await requireAdult(ctx.user.userId);
       const talentId = await ownTalent(ctx.user.userId);
       // Cheap check first, so a refused upload is never decoded.
       if (await tooSoon(talentId)) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'PHOTO_TOO_SOON' });

@@ -5,6 +5,7 @@ import { Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lu
 import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
+import { AgeCheckbox } from '@/components/AgeConfirmation';
 import { t } from '@/copy';
 import {
   OFFERED_GOALS,
@@ -31,7 +32,9 @@ export default function Welcome() {
   const [status, setStatus] = useState<StatusSlug | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
 
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const completeMutation = trpc.onboarding.complete.useMutation();
+  const confirmAge = trpc.onboarding.confirmAge.useMutation();
 
   const toggleGoal = (slug: GoalSlug) => {
     setGoals((prev) =>
@@ -40,14 +43,15 @@ export default function Welcome() {
   };
 
   const handleFinish = async () => {
-    if (!status) return;
+    if (!status || !ageConfirmed) return;
     try {
+      await confirmAge.mutateAsync();
       await completeMutation.mutateAsync({ goals, personalStatus: status });
       toast.success(t('welcome.done'));
       navigate(destinationForGoals(goals));
     } catch (err) {
       console.error('Failed to save onboarding preferences', err);
-      toast.error(t('welcome.error'));
+      toast.error(confirmAge.isError ? t('age.error') : t('welcome.error'));
     }
   };
 
@@ -166,10 +170,14 @@ export default function Welcome() {
                   ))}
                 </div>
 
+                <div className="mb-6">
+                  <AgeCheckbox checked={ageConfirmed} onChange={setAgeConfirmed} />
+                </div>
+
                 <div className="flex flex-col gap-3">
                   <button
                     type="button"
-                    disabled={!status || completeMutation.isPending}
+                    disabled={!status || !ageConfirmed || completeMutation.isPending || confirmAge.isPending}
                     onClick={handleFinish}
                     className="btn-lime w-full inline-flex items-center justify-center gap-2 py-3 disabled:opacity-40 disabled:cursor-not-allowed"
                   >

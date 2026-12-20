@@ -206,6 +206,8 @@ function codedMessage(message: string): string | null {
 export function errorMessage(error: unknown): string {
   const message = (error as { message?: string } | null)?.message;
   if (!message) return t('global.error.generic.title');
+  // Never show the raw refusal code; the screen offers the confirmation itself.
+  if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
   const coded = codedMessage(message);
   if (coded) return coded;
   // zod issue arrays arrive JSON-encoded from tRPC; show the first human message.

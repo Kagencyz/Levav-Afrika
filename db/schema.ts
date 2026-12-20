@@ -1502,3 +1502,19 @@ export const quickworkBookingEvents = pgTable(
     ...servicePolicies('quickwork_booking_events').slice(0, 2),
   ],
 ).enableRLS();
+
+// Member confirmation that they are 18 or older (age gate). One row per member,
+// written once and never changed: insert-only, matching the grants.
+export const ageConfirmations = pgTable(
+  'age_confirmations',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [
+    // Insert-only: no update policy, matching the grants.
+    ...servicePolicies('age_confirmations').slice(0, 2),
+  ],
+).enableRLS();

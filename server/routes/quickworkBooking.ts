@@ -4,6 +4,8 @@
  * (only from the states it is allowed from) plus a row in the insert-only event log, in one
  * transaction, so two taps or two people can never move a booking twice.
  */
+import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
+import { ageConfirmations } from '../../db/schema.js';
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -85,6 +87,7 @@ async function move(
   from: Status[],
   change: (row: typeof quickworkBookings.$inferSelect, now: Date) => Partial<typeof quickworkBookings.$inferInsert> | string,
   event: string,
+  checkCounterpart = true,
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(quickworkBookings).where(eq(quickworkBookings.id, id)).for('update').limit(1);
@@ -92,6 +95,12 @@ async function move(
     const isTalent = row?.talentUserId === userId;
     if (!row || (role === 'client' && !isClient) || (role === 'talent' && !isTalent) || (role === 'either' && !isClient && !isTalent)) {
       throw new TRPCError({ code: 'NOT_FOUND' });
+    }
+    // Neither party can progress a booking while the other has not confirmed their age (PDR-0037).
+    if (checkCounterpart) {
+      const counterpart = isClient ? row.talentUserId : row.clientUserId;
+      const [confirmed] = await tx.select({ id: ageConfirmations.userId }).from(ageConfirmations).where(eq(ageConfirmations.userId, counterpart)).limit(1);
+      if (!confirmed) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOKING_UNAVAILABLE' });
     }
     if (!from.includes(row.status)) throw new TRPCError({ code: 'CONFLICT', message: `QW_BOOKING_${row.status.toUpperCase()}` });
     const now = new Date();
@@ -155,6 +164,7 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
 
 export const quickworkBookingRouter = router({
   create: authedProcedure.input(bookingInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const clientPhone = await verifiedPhone(ctx.user.userId);
     if (!clientPhone) throw new TRPCError({ code: 'FORBIDDEN', message: 'PHONE_REQUIRED' });
     const startsAt = lusakaInstant(input.date, input.time);
@@ -240,7 +250,10 @@ export const quickworkBookingRouter = router({
       .innerJoin(users, eq(users.id, quickworkBookings.clientUserId))
       .innerJoin(talents, eq(talents.id, quickworkBookings.talentId))
       .leftJoin(phoneVerifications, eq(phoneVerifications.userId, quickworkBookings.clientUserId))
-      .where(or(eq(quickworkBookings.clientUserId, ctx.user.userId), eq(quickworkBookings.talentUserId, ctx.user.userId)))
+      .where(or(
+        and(eq(quickworkBookings.clientUserId, ctx.user.userId), confirmedAdult(talents.userId)),
+        and(eq(quickworkBookings.talentUserId, ctx.user.userId), confirmedAdult(quickworkBookings.clientUserId)),
+      ))
       .orderBy(desc(quickworkBookings.startsAt))
       .limit(100);
     const items = rows.map((row) =>
@@ -261,6 +274,7 @@ export const quickworkBookingRouter = router({
   respond: authedProcedure
     .input(idInput.extend({ accept: z.boolean(), note: text(0, 200).optional() }))
     .mutation(async ({ ctx, input }) => {
+      await requireAdult(ctx.user.userId);
       const row = await move(ctx.user.userId, input.id, 'talent', ['requested'], (current, now) => {
         if (current.startsAt.getTime() <= now.getTime()) return 'QW_BOOKING_EXPIRED';
         return input.accept
@@ -281,11 +295,12 @@ export const quickworkBookingRouter = router({
       if (current.startsAt.getTime() <= now.getTime()) return 'QW_CANCEL_TOO_LATE';
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR;
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
-    }, 'cancelled');
+    }, 'cancelled', false);
     return { status: row.status, late: row.cancelledLate };
   }),
 
   start: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'talent', ['accepted'], (current, now) => {
       const startsAt = current.startsAt.getTime();
       if (now.getTime() < startsAt - CHECK_IN_EARLY_HOURS * HOUR) return 'QW_CHECKIN_TOO_EARLY';
@@ -296,29 +311,34 @@ export const quickworkBookingRouter = router({
   }),
 
   confirmArrival: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'client', ['started', 'done'], (current, now) =>
       current.arrivalConfirmedAt ? 'QW_ALREADY_CONFIRMED' : { arrivalConfirmedAt: now }, 'arrival_confirmed');
     return { status: row.status };
   }),
 
   noShow: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'client', ['accepted'], (current, now) =>
       now.getTime() < current.startsAt.getTime() + NO_SHOW_GRACE_HOURS * HOUR ? 'QW_NO_SHOW_TOO_EARLY' : { status: 'no_show', noShowAt: now }, 'no_show');
     return { status: row.status };
   }),
 
   done: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'talent', ['started'], (_current, now) => ({ status: 'done', doneAt: now }), 'done');
     return { status: row.status };
   }),
 
   complete: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'client', ['started', 'done'], (_current, now) => ({ status: 'completed', completedAt: now }), 'completed');
     return { status: row.status };
   }),
 
   /** PDR-0036 §3: each side confirms the direct mobile-money payment; both together make it paid. */
   confirmPaid: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'either', ['completed'], (current, now) => {
       const isClient = current.clientUserId === ctx.user.userId;
       if (isClient ? current.clientPaidAt : current.talentReceivedAt) return 'QW_ALREADY_CONFIRMED';

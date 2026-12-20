@@ -22,6 +22,7 @@ vi.mock('../../db/connection.js', async () => {
 });
 
 import { jobsRouter } from './jobs.js';
+import { talentRouter } from './talent.js';
 
 type Access = 'standard' | 'admin';
 interface Person { userId: string; email: string; accessLevel: Access }
@@ -394,5 +395,50 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     } finally {
       await appPool.end();
     }
+  });
+
+  it('hides an unconfirmed applicant from the employer, who cannot progress or hire them (PDR-0037)', async () => {
+    await createPerson('gated');
+    await makeTalent('gated', 'vetted');
+    const application = await as(people.gated!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 555666',
+      coverNote: 'I have run month-end close for three distributors in Lusaka and led two audits.',
+    });
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [people.gated!.userId]);
+
+    const statusBefore = (await admin!.query<{ status: string }>(`select status from public.job_applications where id = $1`, [application.id])).rows[0]!.status;
+    expect((await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId })).map((row) => row.id)).not.toContain(application.id);
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: application.id, status: 'hired' }))
+      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const statusAfter = (await admin!.query<{ status: string }>(`select status from public.job_applications where id = $1`, [application.id])).rows[0]!.status;
+    expect(statusAfter).toBe(statusBefore);
+
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [people.gated!.userId]);
+    expect((await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId })).map((row) => row.id)).toContain(application.id);
+    await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: application.id, status: 'shortlisted' }))
+      .resolves.toMatchObject({ status: 'shortlisted' });
+  });
+
+  it('leaves unconfirmed applicants out of the employer’s applicant count, and hides their profile from an employer they applied to (PDR-0037)', async () => {
+    await createPerson('counted');
+    await makeTalent('counted', 'vetted');
+    const talentId = (await admin!.query<{ id: string }>(`select id from public.talents where user_id = $1`, [people.counted!.userId])).rows[0]!.id;
+    await as(people.counted!).submitApplication({
+      jobId: verifiedJobId,
+      phone: '+260 977 777888',
+      coverNote: 'I have run month-end close for three distributors in Lusaka and led two audits.',
+    });
+    const countFor = async () => (await as(people.verifiedOwner!).listMine()).find((row) => row.id === verifiedJobId)!.applicantCount;
+    const employer = talentRouter.createCaller({ user: people.verifiedOwner!, session: {} });
+
+    const withConfirmed = await countFor();
+    expect(await employer.getForEmployer({ id: talentId })).toMatchObject({ id: talentId });
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [people.counted!.userId]);
+    expect(await countFor()).toBe(withConfirmed - 1);
+    await expect(employer.getForEmployer({ id: talentId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [people.counted!.userId]);
+    expect(await countFor()).toBe(withConfirmed);
   });
 });

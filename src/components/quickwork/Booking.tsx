@@ -10,6 +10,7 @@ import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { StateMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 type Booking = inferRouterOutputs<AppRouter>['booking']['mine']['asClient'][number];
 type Card = inferRouterOutputs<AppRouter>['quickwork']['browseTalent']['items'][number];
@@ -284,7 +285,7 @@ function BookingForm({ card, onClose }: { card: Card; onClose: () => void }) {
         </button>
         <button type="button" className={secondaryButton} onClick={onClose}>{t('booking.cancelForm')}</button>
       </div>
-      <Alert text={create.error?.data?.code === 'BAD_REQUEST' && !create.error.message.startsWith('QW_') ? t('quickwork.error.invalid') : codeText('booking', create.error)} />
+      {isAgeRequired(create.error) ? <AgeConfirmation onConfirmed={() => create.reset()} /> : <Alert text={create.error?.data?.code === 'BAD_REQUEST' && !create.error.message.startsWith('QW_') ? t('quickwork.error.invalid') : codeText('booking', create.error)} />}
     </form>
   );
 }
@@ -315,7 +316,8 @@ function BookingCard({ booking }: { booking: Booking }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
   const busy = [respond, cancel, start, arrived, noShow, done, complete, paid].some((m) => m.isPending);
-  const error = [respond, cancel, start, arrived, noShow, done, complete, paid].find((m) => m.error)?.error;
+  const failed = [respond, cancel, start, arrived, noShow, done, complete, paid].filter((m) => m.error);
+  const error = failed.find((m) => isAgeRequired(m.error))?.error ?? failed[0]?.error;
   const id = booking.id;
   const place = [booking.town, booking.province].filter(Boolean).join(', ') || (booking.remote ? t('quickwork.card.remote') : '');
   const can = booking.can;
@@ -384,7 +386,11 @@ function BookingCard({ booking }: { booking: Booking }) {
           </div>
         </div>
       )}
-      <Alert text={codeText('booking', error)} />
+      {isAgeRequired(error) ? (
+        <AgeConfirmation onConfirmed={() => [respond, cancel, start, arrived, noShow, done, complete, paid].forEach((m) => m.reset())} />
+      ) : (
+        <Alert text={codeText('booking', error)} />
+      )}
     </article>
   );
 }

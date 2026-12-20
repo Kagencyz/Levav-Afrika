@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Camera, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
+import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 /** Sent size: the server makes its own 320 px copy, so 640 px keeps uploads small on mobile data. */
 const SEND_SIZE = 640;
@@ -198,11 +199,15 @@ export function PhotoUpload() {
         </div>
       )}
 
-      {(readError || upload.error || remove.error) && (
+      {(readError || upload.error || remove.error) && (isAgeRequired(upload.error) || isAgeRequired(remove.error) ? (
+        <div className="mt-4">
+          <AgeConfirmation onConfirmed={() => { upload.reset(); remove.reset(); }} />
+        </div>
+      ) : (
         <p role="alert" className="mt-4 text-sm font-medium text-[#8A4316]">
           {readError ? t('photo.error.read') : errorText(upload.error ?? remove.error)}
         </p>
-      )}
+      ))}
       <p className="mt-4 text-xs text-ink/65">{t('photo.privacy')}</p>
     </section>
   );

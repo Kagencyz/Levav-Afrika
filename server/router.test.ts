@@ -21,6 +21,7 @@ const ALLOWED_PROCEDURES = [
   'scout.sources',
   'scout.status',
   'onboarding.complete',
+  'onboarding.confirmAge',
   'onboarding.get',
   'organization.listMine',
   'organization.register',
