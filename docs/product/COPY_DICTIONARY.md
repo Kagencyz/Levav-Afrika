@@ -966,6 +966,11 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.quick.internship` | Internships |
 | `landing.hero.employer` | Hiring? Post a job free |
 | `landing.hero.quickwork` | Need a task done? Try QuickWork |
+| `landing.hero.lead` | Work that fits |
+| `landing.hero.word.1` | what you can do |
+| `landing.hero.word.2` | your skills |
+| `landing.hero.word.3` | your next job |
+| `landing.hero.word.4` | your time |
 | `landing.latest.label` | 01 — Latest |
 | `landing.latest.title` | Just posted |
 | `landing.latest.all` | See all jobs |
