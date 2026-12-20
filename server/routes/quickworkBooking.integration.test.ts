@@ -229,6 +229,12 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect(['accepted', 'cancelled']).toContain(finalRow!.status);
     await booking(client).cancel({ id: raced.id }).catch(() => undefined);
 
+    // Accept and decline on the same request: exactly one can win, whichever runs first.
+    const contested = await booking(client).create(request(talent.talentId!, 120));
+    const decide = await Promise.allSettled([booking(talent).respond({ id: contested.id, accept: true }), booking(talent).respond({ id: contested.id, accept: false })]);
+    expect(decide.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+    await booking(client).cancel({ id: contested.id }).catch(() => undefined);
+
     const fourth = await booking(client).create(request(talent.talentId!));
     await booking(talent).respond({ id: fourth.id, accept: true });
     // Two cancels at once: exactly one can succeed, whichever runs first.
@@ -278,5 +284,17 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await expect(booking(lapsed).respond({ id: pending.id, accept: true })).rejects.toMatchObject({ message: 'QW_BOOKING_UNAVAILABLE' });
     // Cancelling stays open for everyone, so a member can always leave a booking.
     expect(await booking(client).cancel({ id: pending.id })).toMatchObject({ status: 'cancelled' });
+  });
+
+  it('hides a booking from the talent when its client has not confirmed their age (PDR-0037)', async () => {
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [client.userId]);
+    const provider = await person('provider', { talent: true, phone: '+260 977 400400' });
+    await qw(provider).saveListing(listing);
+    const booked = await booking(client).create(request(provider.talentId!, 96));
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [client.userId]);
+    expect((await booking(provider).mine()).asTalent.map((item) => item.id)).not.toContain(booked.id);
+    await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [client.userId]);
+    expect((await booking(provider).mine()).asTalent.map((item) => item.id)).toContain(booked.id);
+    await booking(client).cancel({ id: booked.id });
   });
 });
