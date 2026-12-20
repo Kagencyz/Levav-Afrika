@@ -810,7 +810,12 @@ export const jobsRouter = router({
       .where(and(eq(jobApplications.jobId, input.jobId), confirmedAdult(jobApplications.userId)))
       .orderBy(desc(jobApplications.createdAt));
     // Role fit only: the job's required skills against the skills the applicant submitted (no WRI).
-    return rows.map((row) => ({ ...row, fit: skillFit(job?.skills ?? [], snapshotSkills(row.profileSnapshot)) }));
+    const jobHasSkills = (job?.skills ?? []).some((skill) => skill.trim().length > 0);
+    return rows.map((row) => {
+      const fit = skillFit(job?.skills ?? [], snapshotSkills(row.profileSnapshot));
+      const fitStatus = fit ? 'compared' : jobHasSkills ? 'no_profile' : 'job_has_no_skills';
+      return { ...row, fit, fitStatus };
+    });
   }),
 
   /** The interview kit for a job: questions drawn from the role's KPIs (option 2). Null when the role has none. */

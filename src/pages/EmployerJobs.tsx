@@ -161,7 +161,7 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                   )}
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-ink/65">{t('jobs.employer.fit.none')}</p>
+                <p className="mt-4 text-sm text-ink/65">{t(applicant.fitStatus === 'job_has_no_skills' ? 'jobs.employer.fit.noJobSkills' : 'jobs.employer.fit.none')}</p>
               )}
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{applicant.coverNote}</p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -530,6 +530,7 @@ export default function EmployerJobs() {
 function InterviewKitPanel({ jobId }: { jobId: string }) {
   const kit = trpc.jobs.interviewKit.useQuery({ jobId });
   if (kit.isLoading) return <Spinner />;
+  if (kit.isError) return <p role="alert" className="mt-6 text-sm text-ink/75">{t('jobs.employer.kit.error')}</p>;
   if (!kit.data) return <p className="mt-6 text-sm text-ink/65">{t('jobs.employer.kit.none')}</p>;
   return (
     <section className="mt-6 rounded-2xl border border-rule p-5">
