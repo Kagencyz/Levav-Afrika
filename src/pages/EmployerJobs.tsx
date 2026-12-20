@@ -151,6 +151,17 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                   </label>
                 )}
               </div>
+              {applicant.fit ? (
+                <div className="mt-4 rounded-xl border border-rule p-3 text-sm">
+                  <p className="font-medium text-ink">{t('jobs.employer.fit.label')}</p>
+                  <p className="mt-1 text-ink/75">{t('jobs.employer.fit.matched', { matched: applicant.fit.matched.length, total: applicant.fit.required.length })}</p>
+                  {applicant.fit.missing.length > 0 && (
+                    <p className="mt-1 text-ink/75">{t('jobs.employer.fit.missing', { skills: applicant.fit.missing.join(', ') })}</p>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-ink/65">{t(applicant.fitStatus === 'job_has_no_skills' ? 'jobs.employer.fit.noJobSkills' : 'jobs.employer.fit.none')}</p>
+              )}
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{applicant.coverNote}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {applicant.cvLink && (
