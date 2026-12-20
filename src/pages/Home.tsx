@@ -226,7 +226,7 @@ function FullHero({ total }: { total: number | undefined }) {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
-          <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
+          <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-paper px-5 text-sm font-medium text-paper transition-colors hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
           <a href="#quickwork" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
@@ -550,6 +550,43 @@ function Tools() {
   );
 }
 
+const EMPLOYER_ROWS = [
+  { title: 'landing.employers.talent.title', body: 'landing.employers.talent.body', action: 'landing.employers.talent.cta', to: '/talent' },
+  { title: 'landing.how.employers.title', body: 'landing.how.employers.body', action: 'landing.cta.employer', to: '/employer/jobs' },
+  { title: 'landing.quickwork.business.title', body: 'landing.quickwork.business.body', action: 'landing.quickwork.business.cta', to: '/quickwork' },
+] as const;
+
+/** For employers: the same rhythm as Tools, so the two sides of the market read as equals. */
+function Employers() {
+  return (
+    <section className={`${shell} py-16 sm:py-24`}>
+      <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-7">
+          <SectionHead label={t('landing.employers.label')} title={t('landing.employers.title')} />
+          <p className="mt-6 max-w-xl text-lg text-ink-muted">{t('landing.employers.body')}</p>
+        </div>
+      </div>
+      <RevealList className="mt-10 border-b border-rule">
+        {EMPLOYER_ROWS.map((row) => (
+          <RevealItem key={row.to} className="grid gap-3 border-t border-rule py-7 md:grid-cols-12 md:items-center">
+            <h3 className="font-display text-2xl font-medium tracking-[-0.03em] sm:text-3xl md:col-span-4">{t(row.title)}</h3>
+            <p className="text-base leading-relaxed text-ink-muted md:col-span-5">{t(row.body)}</p>
+            <span className="md:col-span-3 md:text-right">
+              <Link
+                to={row.to}
+                className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-copper-deep underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+              >
+                {t(row.action)}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </span>
+          </RevealItem>
+        ))}
+      </RevealList>
+    </section>
+  );
+}
+
 function FinalCall() {
   return (
     <section className={`${shell} pb-24 pt-8 sm:pb-32`}>
@@ -591,6 +628,7 @@ export default function Home() {
       <HowItWorks featuredFrom={cheapest} />
       <Rules />
       <Tools />
+      <Employers />
       <FinalCall />
     </div>
   );
