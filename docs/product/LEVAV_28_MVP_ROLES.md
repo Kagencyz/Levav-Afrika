@@ -1,6 +1,6 @@
 # Levav 28 MVP: Accountant and Stores Manager
 
-Status: proposed, pending owner review. No code written yet.
+Status: built as a reviewable slice on `feat/levav28-mvp-roles`. Practice mode only: nothing here writes evidence or changes WRI.
 Owner: product (Levav). Reviewer for evidence and WRI changes: `levav-reviewer`.
 
 ## 1. Scope
@@ -79,7 +79,8 @@ Each event is written in plain Zambian business English and uses ZMW amounts. Lo
 
 - Each decision creates an evidence node: what the person did, which event, which KPI it touched.
 - Every node is recorded as **demonstrated in simulation**. It is never recorded as verified employment or self-declared experience.
-- Simulation evidence shows as **practice** until an employer or assessor reviews it. Whether it counts toward WRI at launch is an open decision (section 7).
+- Practice attempts are separate from protected evidence attempts (L28-003). Practice never writes evidence. Protected attempts need the approved AI rater and the 15-assignment sufficiency rule (PDR-0023, PDR-0007), so they are not part of this slice.
+- Levav 28 is the primary WRI source under PDR-0023. My earlier "practice first" recommendation conflicted with that approved decision, and I have withdrawn it.
 - Any readiness change must trace to specific evidence nodes (CLAUDE.md invariant 11). A change nobody can account for is a defect.
 - Social activity, course completion and simulation time never raise readiness (FEED-008, LEARN-002).
 - Protected data stays server-side and is checked on the direct API path (SEC-004).
@@ -96,7 +97,16 @@ Each event is written in plain Zambian business English and uses ZMW amounts. Lo
 ## 7. Decisions needed from the owner
 
 1. **Level confirmation.** Do we ask the person to confirm their level at the start, or infer it from the profile and let them change it? I recommend asking, because the rule in section 2 depends on it.
-2. **Practice versus WRI.** Should simulation evidence count toward WRI at launch, or stay as practice until an employer reviews it? I recommend practice first.
+2. **Protected attempts.** Confirm the timing of the protected attempt: the AI rater is needed first (PDR-0023 §7), and the owner must decide when it is switched on.
 3. **Inventory target.** Confirm the inventory accuracy reference (98%) or give a different figure.
 4. **Scenario review.** Who signs off the scripted events for accuracy? I recommend a Zambian accountant and a stores manager reviewing their own role.
 5. **Data handling.** Confirm that simulation records are stored on Supabase eu-west-1 pending the legal check already open.
+
+## 8. What is built (this branch)
+
+- `server/lib/levav28/model.ts`: five levels, track and head flags, the level-to-pack map, and a gate that refuses an unconfirmed level.
+- `server/lib/levav28/scenario.ts`: the scenario schema, cross-field validation, the player view (no outcome, KPI or dimension), and practice scoring with no writes.
+- `server/lib/levav28/packs.ts`: four packs, five events each. Accountant staff, accountant head, stores staff and stores head. Each event has a sound, a partial and an unsound option, with feedback that names behaviour and no outcome.
+- `server/lib/levav28/levav28.test.ts`: 18 tests. They cover the level gate, every pack loading, the head rule (no superior instruction), the hidden-rubric rule on the player view, practice scoring, and refusal of bad packs.
+
+Not built, deliberately: persistence, the API route, the UI, AI-rated attempts, and any link to the `levav28.attempt.completed` producer.
