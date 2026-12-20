@@ -125,9 +125,9 @@ function FullHero({ total }: { total: number | undefined }) {
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/80" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/90" />
 
-      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-12 pt-32 sm:pb-16`}>
+      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-32 sm:pb-16`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="label-mono text-paper/70">{t('landing.eyebrow')}</p>
           {total !== undefined && total > 0 && (
@@ -140,7 +140,7 @@ function FullHero({ total }: { total: number | undefined }) {
 
         <h1 id="hero-title" className="mt-10 font-display text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
           <span className="block">{t('landing.hero.lead')}</span>
-          <span className="block text-copper">
+          <span className="block text-[#E08A4F]">
             <TypedPhrase />
           </span>
         </h1>
