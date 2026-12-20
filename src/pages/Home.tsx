@@ -172,7 +172,7 @@ function FullHero({ total }: { total: number | undefined }) {
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/90" />
 
-      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-24 sm:pb-16 sm:pt-32`}>
+      <div className={`${shell} flex min-h-[88svh] flex-col justify-end pb-28 pt-16 sm:pb-16 sm:pt-32`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="label-mono text-paper/70">{t('landing.eyebrow')}</p>
           {total !== undefined && total > 0 && (
@@ -190,9 +190,9 @@ function FullHero({ total }: { total: number | undefined }) {
           </span>
         </h1>
 
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/80 sm:mt-8 sm:text-xl">{t('landing.hero.body')}</p>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-paper/80 sm:mt-8 sm:text-xl">{t('landing.hero.body')}</p>
 
-        <form onSubmit={onSubmit} role="search" className="mt-10 flex sm:mt-12 items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
+        <form onSubmit={onSubmit} role="search" className="mt-8 flex sm:mt-12 items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
           <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
           <Search size={24} aria-hidden="true" className="shrink-0 text-paper/70" />
           <input
@@ -212,7 +212,7 @@ function FullHero({ total }: { total: number | undefined }) {
           </button>
         </form>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
           <span className="label-mono mr-1 text-paper/70">{t('landing.hero.quick')}</span>
           {QUICK_SEARCHES.map((item) => (
             <Link
@@ -225,7 +225,7 @@ function FullHero({ total }: { total: number | undefined }) {
           ))}
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 sm:mt-6">
           <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
