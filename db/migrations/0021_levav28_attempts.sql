@@ -1,0 +1,45 @@
+CREATE TABLE "levav28_attempts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"attempt_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"mode" text DEFAULT 'practice' NOT NULL,
+	"pack_id" text NOT NULL,
+	"level" text NOT NULL,
+	"day" integer NOT NULL,
+	"event_id" text NOT NULL,
+	"option_id" text NOT NULL,
+	"kpi" text NOT NULL,
+	"outcome" text NOT NULL,
+	"dimensions" text[] NOT NULL,
+	"runner_version" text NOT NULL,
+	"follow_ups" text NOT NULL,
+	"recorded_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "levav28_attempts_mode_practice" CHECK ("levav28_attempts"."mode" = 'practice'),
+	CONSTRAINT "levav28_attempts_pack_known" CHECK ("levav28_attempts"."pack_id" in ('accountant.staff.v1', 'accountant.head.v1', 'stores.staff.v1', 'stores.head.v1')),
+	CONSTRAINT "levav28_attempts_level_known" CHECK ("levav28_attempts"."level" in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')),
+	CONSTRAINT "levav28_attempts_day_range" CHECK ("levav28_attempts"."day" between 1 and 5),
+	CONSTRAINT "levav28_attempts_outcome_known" CHECK ("levav28_attempts"."outcome" in ('sound', 'partial', 'unsound')),
+	CONSTRAINT "levav28_attempts_dimensions_present" CHECK (cardinality("levav28_attempts"."dimensions") >= 1),
+	CONSTRAINT "levav28_attempts_follow_ups_not_configured" CHECK ("levav28_attempts"."follow_ups" = 'not_configured')
+);
+--> statement-breakpoint
+ALTER TABLE "levav28_attempts" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "levav28_attempts" ADD CONSTRAINT "levav28_attempts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "levav28_attempts_attempt_day_once" ON "levav28_attempts" USING btree ("attempt_id","day");--> statement-breakpoint
+CREATE INDEX "levav28_attempts_user_recorded_idx" ON "levav28_attempts" USING btree ("user_id","recorded_at");--> statement-breakpoint
+CREATE POLICY "levav28_attempts_service_select" ON "levav28_attempts" AS PERMISSIVE FOR SELECT TO "levav_app" USING (true);--> statement-breakpoint
+CREATE POLICY "levav28_attempts_service_insert" ON "levav28_attempts" AS PERMISSIVE FOR INSERT TO "levav_app" WITH CHECK (true);--> statement-breakpoint
+-- Insert-only for the app role: no UPDATE or DELETE grant, and the trigger below refuses UPDATE and
+-- TRUNCATE for every role. Account deletion still cascades (ON DELETE cascade on user_id).
+REVOKE ALL ON public.levav28_attempts FROM public, anon, authenticated;--> statement-breakpoint
+GRANT SELECT, INSERT ON public.levav28_attempts TO levav_app;--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public.levav28_attempts_append_only() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'levav28 attempts are append-only' USING ERRCODE = 'check_violation';
+END
+$$;--> statement-breakpoint
+CREATE TRIGGER levav28_attempts_no_update BEFORE UPDATE ON public.levav28_attempts
+  FOR EACH ROW EXECUTE FUNCTION public.levav28_attempts_append_only();--> statement-breakpoint
+CREATE TRIGGER levav28_attempts_no_truncate BEFORE TRUNCATE ON public.levav28_attempts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.levav28_attempts_append_only();

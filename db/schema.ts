@@ -1518,3 +1518,51 @@ export const ageConfirmations = pgTable(
     ...servicePolicies('age_confirmations').slice(0, 2),
   ],
 ).enableRLS();
+
+// Levav 28 practice attempts: one row per scripted day answered. Append-only:
+// no update or delete policy or grant for the app role, and a trigger refuses
+// UPDATE and TRUNCATE for every role. Practice only (mode is constrained): an
+// attempt is never evidence and nothing in WRI reads this table (PDR-0023).
+export const levav28Attempts = pgTable(
+  'levav28_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    attemptId: uuid('attempt_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mode: text('mode').notNull().default('practice'),
+    packId: text('pack_id').notNull(),
+    level: text('level').notNull(),
+    day: integer('day').notNull(),
+    eventId: text('event_id').notNull(),
+    optionId: text('option_id').notNull(),
+    kpi: text('kpi').notNull(),
+    outcome: text('outcome').notNull(),
+    dimensions: text('dimensions').array().notNull(),
+    runnerVersion: text('runner_version').notNull(),
+    followUps: text('follow_ups').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // One answer per scripted day in an attempt; a repeat is refused, not overwritten.
+    uniqueIndex('levav28_attempts_attempt_day_once').on(table.attemptId, table.day),
+    index('levav28_attempts_user_recorded_idx').on(table.userId, table.recordedAt),
+    check('levav28_attempts_mode_practice', sql`${table.mode} = 'practice'`),
+    check(
+      'levav28_attempts_pack_known',
+      sql`${table.packId} in ('accountant.staff.v1', 'accountant.head.v1', 'stores.staff.v1', 'stores.head.v1')`,
+    ),
+    check(
+      'levav28_attempts_level_known',
+      sql`${table.level} in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')`,
+    ),
+    check('levav28_attempts_day_range', sql`${table.day} between 1 and 5`),
+    check('levav28_attempts_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
+    check('levav28_attempts_dimensions_present', sql`cardinality(${table.dimensions}) >= 1`),
+    // Follow-ups stay unwritten until an AI provider is approved (see day.ts).
+    check('levav28_attempts_follow_ups_not_configured', sql`${table.followUps} = 'not_configured'`),
+    pgPolicy('levav28_attempts_service_select', { for: 'select' as const, to: levavAppRole, using: sql`true` }),
+    pgPolicy('levav28_attempts_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
