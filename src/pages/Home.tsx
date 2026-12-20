@@ -552,7 +552,7 @@ function Tools() {
 
 const EMPLOYER_ROWS = [
   { title: 'landing.employers.talent.title', body: 'landing.employers.talent.body', action: 'landing.employers.talent.cta', to: '/talent' },
-  { title: 'landing.cta.employer', body: 'landing.how.employers.body', action: 'landing.cta.employer', to: '/employer/jobs' },
+  { title: 'landing.how.employers.title', body: 'landing.how.employers.body', action: 'landing.cta.employer', to: '/employer/jobs' },
   { title: 'landing.quickwork.business.title', body: 'landing.quickwork.business.body', action: 'landing.quickwork.business.cta', to: '/quickwork' },
 ] as const;
 
