@@ -51,7 +51,7 @@ export default function Welcome() {
       navigate(destinationForGoals(goals));
     } catch (err) {
       console.error('Failed to save onboarding preferences', err);
-      toast.error(t('welcome.error'));
+      toast.error(confirmAge.isError ? t('age.error') : t('welcome.error'));
     }
   };
 

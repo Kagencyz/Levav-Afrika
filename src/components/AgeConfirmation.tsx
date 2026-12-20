@@ -48,7 +48,7 @@ export function AgeConfirmation({ onConfirmed }: { onConfirmed: () => void }) {
       <div className="mt-4 flex flex-col gap-4">
         <AgeCheckbox checked={checked} onChange={setChecked} />
         {confirm.isError && <p role="alert" className="text-sm text-red-800">{t('age.error')}</p>}
-        <button type="button" onClick={confirmAge} className={`${primaryButton} w-full sm:w-auto`} disabled={!checked || confirm.isPending}>
+        <button type="button" onClick={confirmAge} className={`${primaryButton} w-full sm:w-auto disabled:bg-rule disabled:text-ink/70 disabled:shadow-none`} disabled={!checked || confirm.isPending}>
           {t('age.confirm')}
         </button>
       </div>
