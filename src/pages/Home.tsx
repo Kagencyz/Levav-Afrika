@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, FileCheck2, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
@@ -11,8 +10,16 @@ import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { RevealText } from '@/components/motion/RevealText';
 import { PeopleStrip } from '@/components/brand/PeopleMosaic';
+
+/** Every photograph the hero rotates through: all young people, all owner-supplied. */
+const HERO_PHOTOS: PersonPhoto[] = [...PEOPLE, ...TOOL_PHOTOS];
+/** One photograph holds for this long, then fades to the next. Slow on purpose. */
+const HOLD_PHOTO_MS = 7000;
+/** Panels start at different times so the three never change together. */
+const PANEL_DELAYS = [0, 2300, 4600];
 import { Reveal, RevealItem, RevealList } from '@/components/motion/Reveal';
-import { PEOPLE, TOOL_PHOTOS } from '@/assets/people';
+import { PEOPLE, TOOL_PHOTOS, type PersonPhoto } from '@/assets/people';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 /* ╔══════════════════════════════════════════════════════════════════╗
    ║  LANDING — Copper & Malachite (PDR-0019)                          ║
@@ -93,6 +100,49 @@ function TypedPhrase() {
   );
 }
 
+/** One panel of the backdrop: a slow crossfade and a barely-there zoom, one photograph after another. */
+function BackdropPanel({ photos, start, delay }: { photos: PersonPhoto[]; start: number; delay: number }) {
+  const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(start % photos.length);
+
+  useEffect(() => {
+    if (reduceMotion || photos.length < 2) return;
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const first = setTimeout(() => {
+      interval = setInterval(() => setIndex((i) => (i + 1) % photos.length), HOLD_PHOTO_MS);
+    }, delay);
+    return () => {
+      clearTimeout(first);
+      if (interval) clearInterval(interval);
+    };
+  }, [reduceMotion, photos.length, delay]);
+
+  const photo = photos[index] ?? photos[0]!;
+  return (
+    <div className="relative h-full overflow-hidden">
+      <AnimatePresence initial={false}>
+        <motion.img
+          key={photo.small}
+          src={photo.small}
+          srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
+          sizes="(min-width: 640px) 33vw, 100vw"
+          alt=""
+          width={640}
+          height={800}
+          loading="lazy"
+          decoding="async"
+          style={{ objectPosition: photo.focus ?? '50% 30%' }}
+          initial={reduceMotion ? false : { opacity: 0, scale: 1 }}
+          animate={reduceMotion ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1.05 }}
+          exit={{ opacity: 0 }}
+          transition={{ opacity: { duration: 2.4, ease: 'easeInOut' }, scale: { duration: HOLD_PHOTO_MS / 1000 + 2.4, ease: 'linear' } }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </AnimatePresence>
+    </div>
+  );
+}
+
 /** Full-bleed opening: three photographs under a solid ink scrim, a typed headline and search. */
 function FullHero({ total }: { total: number | undefined }) {
   const navigate = useNavigate();
@@ -107,21 +157,9 @@ function FullHero({ total }: { total: number | undefined }) {
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-ink text-paper">
       <div aria-hidden="true" className="absolute inset-0 -z-10 grid grid-cols-1 gap-px bg-ink sm:grid-cols-3">
-        {PEOPLE.slice(0, 3).map((photo, i) => (
-          <div key={photo.small} className={`relative h-full min-h-full overflow-hidden ${i > 0 ? 'hidden sm:block' : ''}`}>
-            <img
-              src={photo.small}
-              srcSet={photo.large === photo.small ? undefined : `${photo.small} 640w, ${photo.large} ${photo.largeWidth}w`}
-              sizes="(min-width: 640px) 33vw, 100vw"
-              alt=""
-              width={640}
-              height={800}
-              loading={i === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-              fetchPriority={i === 0 ? 'high' : 'auto'}
-              style={{ objectPosition: photo.focus ?? '50% 30%' }}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+        {PANEL_DELAYS.map((delay, i) => (
+          <div key={delay} className={i > 0 ? 'hidden sm:block' : ''}>
+            <BackdropPanel photos={HERO_PHOTOS} start={i * 2} delay={delay} />
           </div>
         ))}
       </div>
@@ -138,16 +176,16 @@ function FullHero({ total }: { total: number | undefined }) {
           )}
         </div>
 
-        <h1 id="hero-title" className="mt-10 font-display text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
+        <h1 id="hero-title" className="mt-14 font-display sm:mt-16 text-[clamp(3.25rem,11vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-balance">
           <span className="block">{t('landing.hero.lead')}</span>
           <span className="block text-[#E08A4F]">
             <TypedPhrase />
           </span>
         </h1>
 
-        <p className="mt-8 max-w-xl text-lg leading-relaxed text-paper/80 sm:text-xl">{t('landing.hero.body')}</p>
+        <p className="mt-10 max-w-xl text-lg leading-relaxed text-paper/80 sm:text-xl">{t('landing.hero.body')}</p>
 
-        <form onSubmit={onSubmit} role="search" className="mt-10 flex items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
+        <form onSubmit={onSubmit} role="search" className="mt-14 flex items-center gap-3 border-b-2 border-paper/70 pb-3 focus-within:border-copper">
           <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
           <Search size={24} aria-hidden="true" className="shrink-0 text-paper/70" />
           <input
@@ -167,7 +205,7 @@ function FullHero({ total }: { total: number | undefined }) {
           </button>
         </form>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-7 flex flex-wrap items-center gap-2">
           <span className="label-mono mr-1 text-paper/70">{t('landing.hero.quick')}</span>
           {QUICK_SEARCHES.map((item) => (
             <Link
@@ -180,7 +218,7 @@ function FullHero({ total }: { total: number | undefined }) {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1">
           <Link to="/employer/jobs" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper">
             {t('landing.hero.employer')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
