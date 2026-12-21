@@ -148,6 +148,13 @@
       "when": 1797719845347,
       "tag": "0020_age_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797833109634,
+      "tag": "0023_employer_search_profiles",
+      "breakpoints": true
     }
   ]
 }

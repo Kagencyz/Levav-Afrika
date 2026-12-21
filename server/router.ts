@@ -15,6 +15,7 @@ import { scoutRouter } from './routes/scout.js';
 import { pledgeRouter } from './routes/pledge.js';
 import { paymentsRouter } from './routes/payments.js';
 import { quickworkRouter } from './routes/quickwork.js';
+import { employerSearchRouter } from './routes/employerSearch.js';
 import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
@@ -39,6 +40,8 @@ export const appRouter = router({
   payments: paymentsRouter,
   // PDR-0033: QuickWork.
   quickwork: quickworkRouter,
+  // Employer saved searches (EMP-002): verified employers only.
+  employerSearch: employerSearchRouter,
   // PDR-0035: talent photos.
   photo: photoRouter,
   // PDR-0036: phone check and QuickWork bookings.

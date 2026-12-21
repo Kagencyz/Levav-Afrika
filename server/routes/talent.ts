@@ -3,7 +3,7 @@
 // the server only after the person accepts a contact request.
 import { confirmedAdult, isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import {
@@ -24,8 +24,9 @@ import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
-import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
+import { TALENT_AVAILABILITY, TALENT_LANGUAGES } from '../lib/talentCatalog.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
+import { discoverable, employerCardColumns, runTalentSearch, talentSearchFilters } from '../lib/talentSearch.js';
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().transform((value) => (value ? value : undefined));
@@ -78,10 +79,6 @@ const educationInput = z
     message: 'END_BEFORE_START',
     path: ['endYear'],
   });
-
-function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, (m) => `\\${m}`);
-}
 
 function isUniqueViolation(error: unknown) {
   return [error, (error as { cause?: unknown })?.cause].some((e) => (e as { code?: string } | undefined)?.code === '23505');
@@ -137,21 +134,6 @@ async function profileRows(talentId: string) {
 }
 
 /** Fields a verified employer may see. Never phone, email or user id. */
-const employerCardColumns = {
-  id: talents.id,
-  name: talents.name,
-  headline: talents.headline,
-  province: talents.province,
-  town: talents.town,
-  seniority: talents.seniority,
-  skills: talents.skills,
-  languages: talents.languages,
-  availability: talents.availability,
-  expectedPayMin: talents.expectedPayMin,
-  updatedAt: talents.updatedAt,
-};
-
-const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true), confirmedAdult(talents.userId)) as SQL;
 
 export const talentRouter = router({
   // ───────── The member's own profile ─────────
@@ -399,51 +381,11 @@ export const talentRouter = router({
   // ───────── Verified employers ─────────
 
   search: authedProcedure
-    .input(z.object({
-      q: z.string().trim().max(120).optional(),
-      provinces: z.array(z.enum(ZAMBIA_PROVINCES)).max(10).optional(),
-      seniorities: z.array(z.enum(SENIORITIES)).max(5).optional(),
-      availability: z.array(z.enum(TALENT_AVAILABILITY)).max(4).optional(),
-      languages: z.array(z.enum(TALENT_LANGUAGES)).max(12).optional(),
-      page: z.number().int().min(1).max(200).default(1),
-    }).default({}))
+    .input(talentSearchFilters.extend({ page: z.number().int().min(1).max(200).default(1) }).default({}))
     .query(async ({ ctx, input }) => {
-      if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
-      const conditions: SQL[] = [discoverable];
-      if (input.q) {
-        const term = `%${escapeLike(input.q)}%`;
-        conditions.push(or(
-          ilike(talents.name, term),
-          ilike(talents.headline, term),
-          ilike(talents.town, term),
-          sql`${talents.skills}::text ILIKE ${term}`,
-        ) as SQL);
-      }
-      if (input.provinces?.length) conditions.push(inArray(talents.province, input.provinces));
-      if (input.seniorities?.length) conditions.push(inArray(talents.seniority, input.seniorities));
-      if (input.availability?.length) conditions.push(inArray(talents.availability, input.availability));
-      if (input.languages?.length) {
-        // Any of the chosen languages; values are bound parameters.
-        conditions.push(sql`${talents.languages} ?| ARRAY[${sql.join(input.languages.map((l) => sql`${l}`), sql`, `)}]::text[]`);
-      }
-      const where = and(...conditions);
-      const [rows, totals] = await Promise.all([
-        db
-          .select({ ...employerCardColumns, photoSha: approvedPhotoSha(talents.id) })
-          .from(talents)
-          .where(where)
-          .orderBy(
-            sql`CASE ${talents.availability} WHEN 'now' THEN 0 WHEN 'within_month' THEN 1 WHEN 'open_to_offers' THEN 2 ELSE 3 END`,
-            desc(talents.updatedAt),
-            asc(talents.id),
-          )
-          .limit(TALENT_PAGE_SIZE)
-          .offset((input.page - 1) * TALENT_PAGE_SIZE),
-        db.select({ total: count() }).from(talents).where(where),
-      ]);
       // Every row is in the directory and the viewer is a verified employer or admin (PDR-0035).
-      const items = rows.map(({ photoSha, ...row }) => ({ ...row, photoUrl: photoUrlOrNull(row.id, photoSha) }));
-      return { items, total: Number(totals[0]?.total ?? 0), page: input.page, pageSize: TALENT_PAGE_SIZE };
+      if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
+      return runTalentSearch(input, input.page);
     }),
 
   getForEmployer: authedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
