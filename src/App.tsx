@@ -13,6 +13,7 @@ import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
 import About from '@/pages/About';
+import Capabilities from '@/pages/Capabilities';
 import Contact from '@/pages/Contact';
 import Auth from '@/pages/Auth';
 import Dashboard from '@/pages/Dashboard';
@@ -58,6 +59,7 @@ function AnimatedRoutes() {
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
             <Route path="/about" element={<About />} />
+            <Route path="/capabilities" element={<Capabilities />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/welcome" element={<Welcome />} />
