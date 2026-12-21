@@ -18,6 +18,7 @@ import { quickworkRouter } from './routes/quickwork.js';
 import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
+import { levav28Router } from './routes/levav28.js';
 
 export const appRouter = router({
   auth: authRouter,
@@ -44,6 +45,8 @@ export const appRouter = router({
   // PDR-0036: phone check and QuickWork bookings.
   phone: phoneRouter,
   booking: quickworkBookingRouter,
+  // Levav 28 practice (PDR-0023): the person confirms their own level.
+  levav28: levav28Router,
 });
 
 export type AppRouter = typeof appRouter;

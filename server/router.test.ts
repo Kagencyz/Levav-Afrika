@@ -97,6 +97,7 @@ const ALLOWED_PROCEDURES = [
   'phone.confirm',
   'phone.start',
   'phone.status',
+  'levav28.confirmLevel',
   'booking.cancel',
   'booking.complete',
   'booking.confirmArrival',
