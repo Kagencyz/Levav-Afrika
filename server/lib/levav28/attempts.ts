@@ -24,7 +24,7 @@ export function toAttemptRow(userId: string, log: DayLogEntry): AttemptRow {
     mode: 'practice',
     packId: log.packId,
     level: log.level,
-    day: log.day,
+    day: z.number().int().min(1).max(5).parse(log.day),
     eventId: log.eventId,
     optionId: log.optionId,
     kpi: log.kpi,

@@ -1545,10 +1545,18 @@ export const levav28Attempts = pgTable(
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // One answer per scripted day in an attempt; a repeat is refused, not overwritten.
-    uniqueIndex('levav28_attempts_attempt_day_once').on(table.attemptId, table.day),
+    // One answer per scripted day, per person and attempt. Scoping the key to the owner means one
+    // person can never claim or block another person's attempt id.
+    uniqueIndex('levav28_attempts_user_attempt_day_once').on(table.userId, table.attemptId, table.day),
     index('levav28_attempts_user_recorded_idx').on(table.userId, table.recordedAt),
     check('levav28_attempts_mode_practice', sql`${table.mode} = 'practice'`),
+    check(
+      'levav28_attempts_pack_matches_level',
+      sql`(${table.packId} = 'accountant.staff.v1' and ${table.level} in ('staff_accountant', 'senior_accountant'))
+        or (${table.packId} = 'accountant.head.v1' and ${table.level} = 'accounting_manager')
+        or (${table.packId} = 'stores.staff.v1' and ${table.level} = 'stores_supervisor')
+        or (${table.packId} = 'stores.head.v1' and ${table.level} = 'stores_manager')`,
+    ),
     check(
       'levav28_attempts_pack_known',
       sql`${table.packId} in ('accountant.staff.v1', 'accountant.head.v1', 'stores.staff.v1', 'stores.head.v1')`,

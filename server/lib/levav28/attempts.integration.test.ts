@@ -140,6 +140,28 @@ describeDb('Levav 28 practice attempts (database)', () => {
     }).toEqual(before);
   });
 
+  it('refuses a pack and level that do not belong together', async () => {
+    const code = await refusalCode(() =>
+      admin!.query(
+        `insert into public.levav28_attempts (attempt_id, user_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
+         values ($1, $2, 'practice', 'stores.head.v1', 'staff_accountant', 1, 'x', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
+        [randomUUID(), userId],
+      ),
+    );
+    expect(code).toBe('23514');
+  });
+
+  it('does not let one person block another person\'s attempt id', async () => {
+    const owner = await person();
+    const intruder = await person();
+    const sharedId = randomUUID();
+    // The intruder claims day 1 under the owner's attempt id first; the owner's own save must still succeed.
+    await saveAttemptDay(appDb, intruder, soundLog(sharedId, 1));
+    await expect(saveAttemptDay(appDb, owner, soundLog(sharedId, 1))).resolves.toBeUndefined();
+    const { rows } = await admin!.query(`select user_id from public.levav28_attempts where attempt_id = $1 order by user_id`, [sharedId]);
+    expect(rows.map((r) => r.user_id).sort()).toEqual([intruder, owner].sort());
+  });
+
   it('still removes a person\'s attempts when their account is deleted', async () => {
     const leaving = await person();
     await saveAttemptDay(appDb, leaving, soundLog(randomUUID(), 1));

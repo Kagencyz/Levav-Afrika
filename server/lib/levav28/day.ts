@@ -33,6 +33,14 @@ export interface AnswerResult {
   log: DayLogEntry;
 }
 
+/**
+ * The only shape a route may return to the person. The score, KPI and dimensions
+ * stay in the internal log, so a route that sends the whole result cannot leak the rubric.
+ */
+export function personView(result: AnswerResult): { feedback: string } {
+  return { feedback: result.feedback };
+}
+
 interface LevelCheck {
   pack: Pack;
   level: Level;

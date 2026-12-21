@@ -33,6 +33,10 @@ CREATE TABLE "levav28_attempts" (
 	"follow_ups" text NOT NULL,
 	"recorded_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "levav28_attempts_mode_practice" CHECK ("levav28_attempts"."mode" = 'practice'),
+	CONSTRAINT "levav28_attempts_pack_matches_level" CHECK (("levav28_attempts"."pack_id" = 'accountant.staff.v1' and "levav28_attempts"."level" in ('staff_accountant', 'senior_accountant'))
+        or ("levav28_attempts"."pack_id" = 'accountant.head.v1' and "levav28_attempts"."level" = 'accounting_manager')
+        or ("levav28_attempts"."pack_id" = 'stores.staff.v1' and "levav28_attempts"."level" = 'stores_supervisor')
+        or ("levav28_attempts"."pack_id" = 'stores.head.v1' and "levav28_attempts"."level" = 'stores_manager')),
 	CONSTRAINT "levav28_attempts_pack_known" CHECK ("levav28_attempts"."pack_id" in ('accountant.staff.v1', 'accountant.head.v1', 'stores.staff.v1', 'stores.head.v1')),
 	CONSTRAINT "levav28_attempts_level_known" CHECK ("levav28_attempts"."level" in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')),
 	CONSTRAINT "levav28_attempts_day_range" CHECK ("levav28_attempts"."day" between 1 and 5),
@@ -43,7 +47,7 @@ CREATE TABLE "levav28_attempts" (
 
 ALTER TABLE "levav28_attempts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "levav28_attempts" ADD CONSTRAINT "levav28_attempts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
-CREATE UNIQUE INDEX "levav28_attempts_attempt_day_once" ON "levav28_attempts" USING btree ("attempt_id","day");
+CREATE UNIQUE INDEX "levav28_attempts_user_attempt_day_once" ON "levav28_attempts" USING btree ("user_id","attempt_id","day");
 CREATE INDEX "levav28_attempts_user_recorded_idx" ON "levav28_attempts" USING btree ("user_id","recorded_at");
 CREATE POLICY "levav28_attempts_service_select" ON "levav28_attempts" AS PERMISSIVE FOR SELECT TO "levav_app" USING (true);
 CREATE POLICY "levav28_attempts_service_insert" ON "levav28_attempts" AS PERMISSIVE FOR INSERT TO "levav_app" WITH CHECK (true);

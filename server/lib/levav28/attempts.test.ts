@@ -44,6 +44,11 @@ describe('mapping a day to an attempt row', () => {
     expect(() => toAttemptRow(randomUUID(), log({ attemptId: 'demo-1' }))).toThrow();
   });
 
+  it('refuses a day outside 1 to 5 before it reaches the database', () => {
+    expect(() => toAttemptRow(randomUUID(), log({ day: 6 }))).toThrow();
+    expect(() => toAttemptRow(randomUUID(), log({ day: 0 }))).toThrow();
+  });
+
   it('refuses a user id that is not a UUID', () => {
     expect(() => toAttemptRow('not-a-uuid', log())).toThrow();
   });

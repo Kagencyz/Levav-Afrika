@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LevelNotConfirmedError } from './model.js';
 import { PACKS } from './packs.js';
-import { answerAnchorDay, openAnchorDay, RUNNER_VERSION } from './day.js';
+import { answerAnchorDay, openAnchorDay, personView, RUNNER_VERSION } from './day.js';
 
 const staff = PACKS['accountant.staff.v1'];
 const at = new Date('2026-12-21T08:00:00.000Z');
@@ -57,8 +57,8 @@ describe('answering an anchor day', () => {
     });
   });
 
-  it('never returns the score to the person', () => {
-    const { feedback } = answerAnchorDay({
+  it('never returns the score to the person: the person view is feedback only', () => {
+    const result = answerAnchorDay({
       pack: staff,
       level: 'staff_accountant',
       levelConfirmed: true,
@@ -67,8 +67,9 @@ describe('answering an anchor day', () => {
       optionId: 'adjust_to_statement',
       recordedAt: at,
     });
-    expect(Object.keys({ feedback })).toEqual(['feedback']);
-    expect(feedback).not.toMatch(/\bunsound\b|\bsound\b|\bpartial\b/i);
+    const view = personView(result);
+    expect(view).toEqual({ feedback: result.feedback });
+    expect(JSON.stringify(view)).not.toMatch(/outcome|kpi|dimensions|unsound|partial/);
   });
 
   it('refuses an option that is not on the day\'s event', () => {
