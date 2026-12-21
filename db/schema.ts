@@ -1398,6 +1398,34 @@ export const talentPhotos = pgTable(
   ],
 ).enableRLS();
 
+// ── Employer search profiles: what a verified employer is looking for (EMP-002) ──
+
+/**
+ * A saved talent search kept by an employer organisation. Filters use the talent.search vocabulary and are
+ * validated on write. Profiles are archived, never deleted, so the history of what an employer searched for is kept.
+ * Authorisation is enforced in the router (verified membership of the owning organisation), as for other tables.
+ */
+export const employerSearchProfiles = pgTable(
+  'employer_search_profiles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+    createdByUserId: uuid('created_by_user_id').notNull().references(() => users.id, { onDelete: 'set null' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    filters: jsonb('filters')
+      .$type<{ q?: string; provinces?: string[]; seniorities?: string[]; availability?: string[]; languages?: string[] }>()
+      .notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('employer_search_profiles_org_idx').on(table.organizationId, table.active),
+    check('employer_search_profiles_name_present', sql`length(btrim(${table.name})) > 0`),
+    ...servicePolicies('employer_search_profiles'),
+  ],
+).enableRLS();
+
 // ── QuickWork booking (PDR-0036) ─────────────────────────────────────────────
 
 /** A member's verified mobile number. One account per number, so reviews cannot come from extra accounts. */
