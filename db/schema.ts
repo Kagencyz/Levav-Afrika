@@ -9,6 +9,7 @@ import {
   pgEnum,
   uniqueIndex,
   check,
+  foreignKey,
   customType,
   pgPolicy,
   pgRole,
@@ -1519,6 +1520,30 @@ export const ageConfirmations = pgTable(
   ],
 ).enableRLS();
 
+// Levav 28 level confirmation: the person confirms their own level (PDR-0016). Insert-only, one row
+// per confirmation. Attempts must point at a confirmation for the same person and level.
+export const levav28LevelConfirmations = pgTable(
+  'levav28_level_confirmations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    level: text('level').notNull(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Target of the attempts' composite key: the confirmation must belong to the same person and level.
+    uniqueIndex('levav28_level_confirmations_key').on(table.id, table.userId, table.level),
+    check(
+      'levav28_level_confirmations_level_known',
+      sql`${table.level} in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')`,
+    ),
+    pgPolicy('levav28_level_confirmations_service_select', { for: 'select' as const, to: levavAppRole, using: sql`true` }),
+    pgPolicy('levav28_level_confirmations_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`true` }),
+  ],
+).enableRLS();
+
 // Levav 28 practice attempts: one row per scripted day answered. Append-only:
 // no update or delete policy or grant for the app role, and a trigger refuses
 // UPDATE and TRUNCATE for every role. Practice only (mode is constrained): an
@@ -1531,6 +1556,7 @@ export const levav28Attempts = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    confirmationId: uuid('confirmation_id').notNull(),
     mode: text('mode').notNull().default('practice'),
     packId: text('pack_id').notNull(),
     level: text('level').notNull(),
@@ -1545,6 +1571,11 @@ export const levav28Attempts = pgTable(
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    foreignKey({
+      name: 'levav28_attempts_confirmation_fk',
+      columns: [table.confirmationId, table.userId, table.level],
+      foreignColumns: [levav28LevelConfirmations.id, levav28LevelConfirmations.userId, levav28LevelConfirmations.level],
+    }),
     // One answer per scripted day, per person and attempt. Scoping the key to the owner means one
     // person can never claim or block another person's attempt id.
     uniqueIndex('levav28_attempts_user_attempt_day_once').on(table.userId, table.attemptId, table.day),

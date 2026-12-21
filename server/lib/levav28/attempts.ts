@@ -3,7 +3,8 @@
 // readiness, WRI snapshot or domain event (PDR-0023, L28-003).
 import { z } from 'zod';
 import type { db as connectedDb } from '../../../db/connection.js';
-import { levav28Attempts } from '../../../db/schema.js';
+import { levav28Attempts, levav28LevelConfirmations } from '../../../db/schema.js';
+import { LEVELS, type Level } from './model.js';
 import type { DayLogEntry } from './day.js';
 
 type Db = typeof connectedDb;
@@ -16,11 +17,27 @@ export class AttemptDayAlreadyRecordedError extends Error {
   }
 }
 
-/** Maps a day's log entry to a row. Refuses an attempt id that is not a UUID. */
-export function toAttemptRow(userId: string, log: DayLogEntry): AttemptRow {
+/**
+ * Records that the person confirmed their own level (PDR-0016). Insert-only. An attempt can only
+ * be saved against a confirmation for the same person and level.
+ */
+export async function confirmLevel(db: Db, userId: string, level: Level): Promise<string> {
+  const id = z.string().uuid().parse(userId);
+  const checked = z.enum(LEVELS).parse(level);
+  const [row] = await db
+    .insert(levav28LevelConfirmations)
+    .values({ userId: id, level: checked })
+    .returning({ id: levav28LevelConfirmations.id });
+  if (!row) throw new Error('level confirmation was not recorded');
+  return row.id;
+}
+
+/** Maps a day's log entry to a row. Refuses an attempt id, user id or confirmation id that is not a UUID. */
+export function toAttemptRow(userId: string, confirmationId: string, log: DayLogEntry): AttemptRow {
   return {
     attemptId: z.string().uuid().parse(log.attemptId),
     userId: z.string().uuid().parse(userId),
+    confirmationId: z.string().uuid().parse(confirmationId),
     mode: 'practice',
     packId: log.packId,
     level: log.level,
@@ -50,8 +67,8 @@ function isUniqueViolation(error: unknown): boolean {
  * Appends one answered day. A repeat of the same day in the same attempt is
  * refused by the database, not overwritten.
  */
-export async function saveAttemptDay(db: Db, userId: string, log: DayLogEntry): Promise<void> {
-  const row = toAttemptRow(userId, log);
+export async function saveAttemptDay(db: Db, userId: string, confirmationId: string, log: DayLogEntry): Promise<void> {
+  const row = toAttemptRow(userId, confirmationId, log);
   try {
     await db.insert(levav28Attempts).values(row);
   } catch (error) {

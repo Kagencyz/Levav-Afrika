@@ -1,5 +1,5 @@
 {
-  "id": "a04e854a-bb69-4e38-ad07-8c85e30fa450",
+  "id": "87b83680-54dd-4dfb-a58a-c7a08f26145a",
   "prevId": "0c1a2099-e511-4832-b3b8-b9aef2a2b427",
   "version": "7",
   "dialect": "postgresql",
@@ -3531,6 +3531,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "confirmation_id": {
+          "name": "confirmation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "mode": {
           "name": "mode",
           "type": "text",
@@ -3669,6 +3675,23 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "levav28_attempts_confirmation_fk": {
+          "name": "levav28_attempts_confirmation_fk",
+          "tableFrom": "levav28_attempts",
+          "tableTo": "levav28_level_confirmations",
+          "columnsFrom": [
+            "confirmation_id",
+            "user_id",
+            "level"
+          ],
+          "columnsTo": [
+            "id",
+            "user_id",
+            "level"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3725,6 +3748,111 @@
         "levav28_attempts_follow_ups_not_configured": {
           "name": "levav28_attempts_follow_ups_not_configured",
           "value": "\"levav28_attempts\".\"follow_ups\" = 'not_configured'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.levav28_level_confirmations": {
+      "name": "levav28_level_confirmations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "levav28_level_confirmations_key": {
+          "name": "levav28_level_confirmations_key",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "level",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "levav28_level_confirmations_user_id_users_id_fk": {
+          "name": "levav28_level_confirmations_user_id_users_id_fk",
+          "tableFrom": "levav28_level_confirmations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "levav28_level_confirmations_service_select": {
+          "name": "levav28_level_confirmations_service_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "levav_app"
+          ],
+          "using": "true"
+        },
+        "levav28_level_confirmations_service_insert": {
+          "name": "levav28_level_confirmations_service_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "levav_app"
+          ],
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "levav28_level_confirmations_level_known": {
+          "name": "levav28_level_confirmations_level_known",
+          "value": "\"levav28_level_confirmations\".\"level\" in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')"
         }
       },
       "isRLSEnabled": true

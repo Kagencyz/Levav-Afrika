@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from '../../../db/schema.js';
 import { answerAnchorDay, openAnchorDay } from './day.js';
-import { AttemptDayAlreadyRecordedError, saveAttemptDay } from './attempts.js';
+import { AttemptDayAlreadyRecordedError, confirmLevel, saveAttemptDay } from './attempts.js';
 import { PACKS } from './packs.js';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
@@ -67,11 +67,13 @@ async function count(table: string): Promise<number> {
 
 describeDb('Levav 28 practice attempts (database)', () => {
   let userId: string;
+  let confirmationId: string;
   let attemptId: string;
 
   beforeAll(async () => {
     appDb = drizzle(appPool!, { schema });
     userId = await person();
+    confirmationId = await confirmLevel(appDb, userId, 'staff_accountant');
     attemptId = randomUUID();
   });
 
@@ -81,7 +83,7 @@ describeDb('Levav 28 practice attempts (database)', () => {
   });
 
   it('saves an answered day and reads it back as practice with no follow-ups', async () => {
-    await saveAttemptDay(appDb, userId, soundLog(attemptId, 1));
+    await saveAttemptDay(appDb, userId, confirmationId, soundLog(attemptId, 1));
     const { rows } = await admin!.query(
       `select mode, pack_id, day, outcome, follow_ups from public.levav28_attempts where attempt_id = $1`,
       [attemptId],
@@ -92,7 +94,7 @@ describeDb('Levav 28 practice attempts (database)', () => {
   });
 
   it('refuses a second answer for the same day, without overwriting the first', async () => {
-    await expect(saveAttemptDay(appDb, userId, soundLog(attemptId, 1))).rejects.toBeInstanceOf(
+    await expect(saveAttemptDay(appDb, userId, confirmationId, soundLog(attemptId, 1))).rejects.toBeInstanceOf(
       AttemptDayAlreadyRecordedError,
     );
     const { rows } = await admin!.query(`select count(*)::int as n from public.levav28_attempts where attempt_id = $1`, [attemptId]);
@@ -100,7 +102,7 @@ describeDb('Levav 28 practice attempts (database)', () => {
   });
 
   it('lets the app role append a later day in the same attempt', async () => {
-    await saveAttemptDay(appDb, userId, soundLog(attemptId, 2));
+    await saveAttemptDay(appDb, userId, confirmationId, soundLog(attemptId, 2));
     const { rows } = await admin!.query(`select count(*)::int as n from public.levav28_attempts where attempt_id = $1`, [attemptId]);
     expect(rows[0].n).toBe(2);
   });
@@ -118,9 +120,9 @@ describeDb('Levav 28 practice attempts (database)', () => {
   it('refuses any mode other than practice, so an attempt can never become evidence', async () => {
     const code = await refusalCode(() =>
       admin!.query(
-        `insert into public.levav28_attempts (attempt_id, user_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
-         values ($1, $2, 'evidence', 'accountant.staff.v1', 'staff_accountant', 3, 'close_moved', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
-        [randomUUID(), userId],
+        `insert into public.levav28_attempts (attempt_id, user_id, confirmation_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
+         values ($1, $2, $3, 'evidence', 'accountant.staff.v1', 'staff_accountant', 3, 'close_moved', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
+        [randomUUID(), userId, confirmationId],
       ),
     );
     expect(code).toBe('23514');
@@ -132,7 +134,7 @@ describeDb('Levav 28 practice attempts (database)', () => {
       wri: await count('wri_snapshots'),
       events: await count('domain_events'),
     };
-    await saveAttemptDay(appDb, userId, soundLog(randomUUID(), 1));
+    await saveAttemptDay(appDb, userId, confirmationId, soundLog(randomUUID(), 1));
     expect({
       evidence: await count('evidence_nodes'),
       wri: await count('wri_snapshots'),
@@ -143,9 +145,9 @@ describeDb('Levav 28 practice attempts (database)', () => {
   it('refuses a pack and level that do not belong together', async () => {
     const code = await refusalCode(() =>
       admin!.query(
-        `insert into public.levav28_attempts (attempt_id, user_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
-         values ($1, $2, 'practice', 'stores.head.v1', 'staff_accountant', 1, 'x', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
-        [randomUUID(), userId],
+        `insert into public.levav28_attempts (attempt_id, user_id, confirmation_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
+         values ($1, $2, $3, 'practice', 'stores.head.v1', 'staff_accountant', 1, 'x', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
+        [randomUUID(), userId, confirmationId],
       ),
     );
     expect(code).toBe('23514');
@@ -156,15 +158,38 @@ describeDb('Levav 28 practice attempts (database)', () => {
     const intruder = await person();
     const sharedId = randomUUID();
     // The intruder claims day 1 under the owner's attempt id first; the owner's own save must still succeed.
-    await saveAttemptDay(appDb, intruder, soundLog(sharedId, 1));
-    await expect(saveAttemptDay(appDb, owner, soundLog(sharedId, 1))).resolves.toBeUndefined();
+    const intruderConfirmation = await confirmLevel(appDb, intruder, 'staff_accountant');
+    const ownerConfirmation = await confirmLevel(appDb, owner, 'staff_accountant');
+    await saveAttemptDay(appDb, intruder, intruderConfirmation, soundLog(sharedId, 1));
+    await expect(saveAttemptDay(appDb, owner, ownerConfirmation, soundLog(sharedId, 1))).resolves.toBeUndefined();
     const { rows } = await admin!.query(`select user_id from public.levav28_attempts where attempt_id = $1 order by user_id`, [sharedId]);
     expect(rows.map((r) => r.user_id).sort()).toEqual([intruder, owner].sort());
   });
 
+  it('refuses an attempt without a confirmation for this person and level', async () => {
+    expect(await refusalCode(() => saveAttemptDay(appDb, userId, randomUUID(), soundLog(randomUUID(), 1)))).toBe('23503');
+  });
+
+  it('refuses a confirmation that belongs to another person', async () => {
+    const other = await person();
+    const otherConfirmation = await confirmLevel(appDb, other, 'staff_accountant');
+    expect(await refusalCode(() => saveAttemptDay(appDb, userId, otherConfirmation, soundLog(randomUUID(), 1)))).toBe('23503');
+  });
+
+  it('refuses a confirmation for a different level', async () => {
+    const otherLevel = await confirmLevel(appDb, userId, 'senior_accountant');
+    expect(await refusalCode(() => saveAttemptDay(appDb, userId, otherLevel, soundLog(randomUUID(), 1)))).toBe('23503');
+  });
+
+  it('keeps level confirmations append-only for every role', async () => {
+    expect(await refusalCode(() => appPool!.query(`update public.levav28_level_confirmations set level = 'stores_manager'`))).toBe('42501');
+    expect(await refusalCode(() => appPool!.query(`delete from public.levav28_level_confirmations`))).toBe('42501');
+    expect(await refusalCode(() => admin!.query(`update public.levav28_level_confirmations set level = 'stores_manager'`))).toBe('23514');
+  });
+
   it('still removes a person\'s attempts when their account is deleted', async () => {
     const leaving = await person();
-    await saveAttemptDay(appDb, leaving, soundLog(randomUUID(), 1));
+    await saveAttemptDay(appDb, leaving, await confirmLevel(appDb, leaving, 'staff_accountant'), soundLog(randomUUID(), 1));
     await admin!.query(`delete from public.users where id = $1`, [leaving]);
     const { rows } = await admin!.query(`select count(*)::int as n from public.levav28_attempts where user_id = $1`, [leaving]);
     expect(rows[0].n).toBe(0);
