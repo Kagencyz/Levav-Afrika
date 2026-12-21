@@ -1539,8 +1539,8 @@ export const levav28LevelConfirmations = pgTable(
       'levav28_level_confirmations_level_known',
       sql`${table.level} in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')`,
     ),
-    pgPolicy('levav28_level_confirmations_service_select', { for: 'select' as const, to: levavAppRole, using: sql`true` }),
-    pgPolicy('levav28_level_confirmations_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('levav28_level_confirmations_service_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_level_confirmations_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
   ],
 ).enableRLS();
 
@@ -1601,7 +1601,7 @@ export const levav28Attempts = pgTable(
     check('levav28_attempts_dimensions_present', sql`cardinality(${table.dimensions}) >= 1`),
     // Follow-ups stay unwritten until an AI provider is approved (see day.ts).
     check('levav28_attempts_follow_ups_not_configured', sql`${table.followUps} = 'not_configured'`),
-    pgPolicy('levav28_attempts_service_select', { for: 'select' as const, to: levavAppRole, using: sql`true` }),
-    pgPolicy('levav28_attempts_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`true` }),
+    pgPolicy('levav28_attempts_service_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_attempts_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
   ],
 ).enableRLS();

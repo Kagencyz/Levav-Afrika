@@ -9,7 +9,8 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from '../../../db/schema.js';
 import { answerAnchorDay, openAnchorDay } from './day.js';
-import { AttemptDayAlreadyRecordedError, confirmLevel, saveAttemptDay } from './attempts.js';
+import { AttemptDayAlreadyRecordedError, confirmLevel, saveAttemptDay, toAttemptRow } from './attempts.js';
+import { withVerifiedUser } from './session.js';
 import { PACKS } from './packs.js';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
@@ -179,6 +180,56 @@ describeDb('Levav 28 practice attempts (database)', () => {
   it('refuses a confirmation for a different level', async () => {
     const otherLevel = await confirmLevel(appDb, userId, 'senior_accountant');
     expect(await refusalCode(() => saveAttemptDay(appDb, userId, otherLevel, soundLog(randomUUID(), 1)))).toBe('23503');
+  });
+
+  it('refuses an attempt written with no verified session (fails closed)', async () => {
+    const code = await refusalCode(() =>
+      appPool!.query(
+        `insert into public.levav28_attempts (attempt_id, user_id, confirmation_id, mode, pack_id, level, day, event_id, option_id, kpi, outcome, dimensions, runner_version, follow_ups)
+         values ($1, $2, $3, 'practice', 'accountant.staff.v1', 'staff_accountant', 4, 'x', 'x', 'k', 'sound', '{a}', 'v', 'not_configured')`,
+        [randomUUID(), userId, confirmationId],
+      ),
+    );
+    expect(code).toBe('42501');
+  });
+
+  it('refuses a session writing another person\'s attempt (row check)', async () => {
+    const other = await person();
+    const otherConfirmation = await confirmLevel(appDb, other, 'staff_accountant');
+    const row = toAttemptRow(other, otherConfirmation, soundLog(randomUUID(), 1));
+    const code = await refusalCode(() => withVerifiedUser(appDb, userId, (tx) => tx.insert(schema.levav28Attempts).values(row)));
+    expect(code).toBe('42501');
+  });
+
+  it('refuses a session confirming a level for another person', async () => {
+    const other = await person();
+    const code = await refusalCode(() =>
+      withVerifiedUser(appDb, userId, (tx) =>
+        tx.insert(schema.levav28LevelConfirmations).values({ userId: other, level: 'staff_accountant' }),
+      ),
+    );
+    expect(code).toBe('42501');
+  });
+
+  it('shows a session only its own attempts', async () => {
+    const mine = await person();
+    const theirs = await person();
+    const mineConfirmation = await confirmLevel(appDb, mine, 'staff_accountant');
+    const theirsConfirmation = await confirmLevel(appDb, theirs, 'staff_accountant');
+    await saveAttemptDay(appDb, mine, mineConfirmation, soundLog(randomUUID(), 1));
+    await saveAttemptDay(appDb, theirs, theirsConfirmation, soundLog(randomUUID(), 1));
+    const seen = await withVerifiedUser(appDb, mine, (tx) => tx.select({ userId: schema.levav28Attempts.userId }).from(schema.levav28Attempts));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((r) => r.userId === mine)).toBe(true);
+    const confirmations = await withVerifiedUser(appDb, mine, (tx) =>
+      tx.select({ userId: schema.levav28LevelConfirmations.userId }).from(schema.levav28LevelConfirmations),
+    );
+    expect(confirmations.every((r) => r.userId === mine)).toBe(true);
+  });
+
+  it('sees no attempts at all when no session is set', async () => {
+    const { rows } = await appPool!.query(`select count(*)::int as n from public.levav28_attempts`);
+    expect(rows[0].n).toBe(0);
   });
 
   it('keeps level confirmations append-only for every role', async () => {

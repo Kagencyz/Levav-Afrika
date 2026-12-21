@@ -6,6 +6,7 @@ import type { db as connectedDb } from '../../../db/connection.js';
 import { levav28Attempts, levav28LevelConfirmations } from '../../../db/schema.js';
 import { LEVELS, type Level } from './model.js';
 import type { DayLogEntry } from './day.js';
+import { withVerifiedUser } from './session.js';
 
 type Db = typeof connectedDb;
 export type AttemptRow = typeof levav28Attempts.$inferInsert;
@@ -24,10 +25,9 @@ export class AttemptDayAlreadyRecordedError extends Error {
 export async function confirmLevel(db: Db, userId: string, level: Level): Promise<string> {
   const id = z.string().uuid().parse(userId);
   const checked = z.enum(LEVELS).parse(level);
-  const [row] = await db
-    .insert(levav28LevelConfirmations)
-    .values({ userId: id, level: checked })
-    .returning({ id: levav28LevelConfirmations.id });
+  const [row] = await withVerifiedUser(db, id, (tx) =>
+    tx.insert(levav28LevelConfirmations).values({ userId: id, level: checked }).returning({ id: levav28LevelConfirmations.id }),
+  );
   if (!row) throw new Error('level confirmation was not recorded');
   return row.id;
 }
@@ -70,7 +70,7 @@ function isUniqueViolation(error: unknown): boolean {
 export async function saveAttemptDay(db: Db, userId: string, confirmationId: string, log: DayLogEntry): Promise<void> {
   const row = toAttemptRow(userId, confirmationId, log);
   try {
-    await db.insert(levav28Attempts).values(row);
+    await withVerifiedUser(db, userId, (tx) => tx.insert(levav28Attempts).values(row));
   } catch (error) {
     if (isUniqueViolation(error)) throw new AttemptDayAlreadyRecordedError(row.attemptId, row.day);
     throw error;
