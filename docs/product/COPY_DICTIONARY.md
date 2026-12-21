@@ -998,8 +998,9 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.tools.profile.title` | Be found |
 | `landing.tools.profile.body` | Build one profile. Once Levav vets it, verified employers can find you and ask to talk. Your phone number stays private until you agree. |
 | `landing.tools.profile.action` | Build my profile |
-| `landing.tools.cv.title` | CV and cover letters |
-| `landing.tools.cv.body` | Turn your profile into a CV you can print or save as a PDF, and draft a cover letter for any job. |
+| `landing.tools.quickwork.title` | QuickWork — earn while you wait |
+| `landing.tools.quickwork.body` | Short paid tasks with “done” defined before you start. Build proof employers can trust. Formal jobs stay open either way. |
+| `landing.tools.quickwork.action` | See QuickWork |
 | `landing.tools.wri.title` | Readiness |
 | `landing.tools.wri.body` | See what your evidence shows you can do. Only you can see it. |
 | `landing.cta.title` | Start with the next job. |

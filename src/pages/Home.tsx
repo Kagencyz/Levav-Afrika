@@ -41,7 +41,7 @@ const QUICK_SEARCHES = [
 
 const TOOLS = [
   { title: 'landing.tools.profile.title', body: 'landing.tools.profile.body', action: 'landing.tools.profile.action', to: '/profile/create' },
-  { title: 'landing.tools.cv.title', body: 'landing.tools.cv.body', action: 'cv.entry', to: '/cv' },
+  { title: 'landing.tools.quickwork.title', body: 'landing.tools.quickwork.body', action: 'landing.tools.quickwork.action', to: '/quickwork' },
   { title: 'landing.tools.wri.title', body: 'landing.tools.wri.body', action: 'wri.entry', to: '/wri' },
 ] as const;
 
