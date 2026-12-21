@@ -17,7 +17,7 @@ const STATUS_CLASS: Record<CapabilityStatus, string> = {
 
 export default function Capabilities() {
   return (
-    <main className="mx-auto max-w-4xl px-5 pb-24 pt-16 sm:px-8">
+    <div className="mx-auto max-w-4xl px-5 pb-24 pt-16 sm:px-8">
       <p className="text-sm uppercase tracking-[0.12em] text-copper-deep">{t('capabilities.eyebrow')}</p>
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.04em] text-ink sm:text-5xl">{t('capabilities.title')}</h1>
       <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted">{t('capabilities.intro')}</p>
@@ -30,6 +30,6 @@ export default function Capabilities() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }
