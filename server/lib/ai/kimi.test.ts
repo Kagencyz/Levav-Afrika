@@ -245,9 +245,9 @@ describe('Claude provider', () => {
     expect(result.data).toEqual({ ok: true });
     expect(result.usage).toEqual({ promptTokens: 120, completionTokens: 30 });
     expect(seen[0].url).toBe('https://api.anthropic.com/v1/messages');
-    expect(seen[0].headers['x-api-key']).toBe('sk-test');
-    expect(seen[0].headers['anthropic-version']).toBe('2023-06-01');
-    expect(seen[0].headers.authorization).toBeUndefined();
+    expect(seen[0].headers.authorization).toBe('Bearer sk-test');
+    expect(seen[0].headers['anthropic-version']).toBe('2026-10-21');
+    expect(seen[0].headers['x-api-key']).toBeUndefined();
     expect(seen[0].body.model).toBe('claude-haiku-5-5');
     expect(seen[0].body.system).toBe('Reply in JSON.');
     expect(seen[0].body.messages).toEqual([{ role: 'user', content: 'Reach me at [email removed]' }]);

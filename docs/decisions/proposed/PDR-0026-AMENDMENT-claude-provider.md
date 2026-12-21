@@ -11,6 +11,6 @@
 5. Contact-detail redaction, `chatJson` validation and the single repair turn apply unchanged.
 
 ## Open before live use
-- **Auth header.** The adapter sends `x-api-key` with `anthropic-version: 2023-06-01`. Sources retrieved on 21 Dec disagreed on the auth header; one cited `Authorization: Bearer`. One live smoke call must confirm it before pilot use.
+- **Auth header.** Resolved against Anthropic's getting-started page (21 Dec 2026): `Authorization: Bearer <key>` is primary and `x-api-key` is a legacy fallback. The adapter sends `Authorization: Bearer` and `anthropic-version: 2026-10-21`. One live smoke call still has to pass before pilot use.
 - **Retention and residency.** Confirm the provider's retention terms before any member data is sent (PDR-0038 provider requirements).
 - **Monitoring.** `ai_usage` records the model and cost of each call, so pilot spend can be compared with the budget.

@@ -62,7 +62,7 @@ export interface AiConfig {
 
 const KIMI_DEFAULT_BASE_URL = 'https://api.moonshot.ai/v1';
 const ANTHROPIC_DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
-const ANTHROPIC_VERSION = '2023-06-01';
+const ANTHROPIC_VERSION = '2026-10-21';
 const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
 
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
@@ -218,7 +218,7 @@ async function complete(
   if (config.provider === 'anthropic') {
     const payload = await post(`${config.baseUrl}/messages`, {
       'content-type': 'application/json',
-      'x-api-key': config.apiKey,
+      authorization: `Bearer ${config.apiKey}`,
       'anthropic-version': ANTHROPIC_VERSION,
     }, toAnthropicBody(config.model, body), options);
     return fromAnthropicResponse(payload);
