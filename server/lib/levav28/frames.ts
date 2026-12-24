@@ -6,7 +6,7 @@
 import type { WriDimension } from '../wri/dimensions.js';
 import type { Outcome } from './scenario.js';
 
-export const FRAMES_VERSION = 'levav28.frames.v1';
+export const FRAMES_VERSION = 'levav28.frames.v2';
 export const WEEK_DAYS = 5;
 
 export interface Frame {
@@ -17,7 +17,8 @@ export interface Frame {
   situation: string;
   /** The behaviour each option must show, told to the AI. */
   behaviours: Record<Outcome, string>;
-  /** What the person reads after answering. Names behaviour, never a score. */
+  /** What the person reads after answering. Names behaviour and consequence, never a score, and never
+   * claims they left something out: the response they read may not say so. */
   feedback: Record<Outcome, string>;
 }
 
@@ -34,7 +35,7 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'Checking both sources found the cause, and writing it down means the next person can follow what happened.',
-      partial: 'Raising it early was useful. Checking what you could first would have given the other person a cause, not only a problem.',
+      partial: 'Raising it early was useful. A quick check of both sources would give the other person a cause, not only a problem.',
       unsound: 'Making the two sides agree hides the cause, so the same difference can come back with no explanation.',
     },
   },
@@ -50,7 +51,7 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'Comparing it with the agreement and recording the gap gave both sides the same facts and a date to work to.',
-      partial: 'You noticed the gap and said so. Without a record, it is your word against theirs if the rest never arrives.',
+      partial: 'You noticed the gap and said so. A written record would protect you both if the rest never arrives.',
       unsound: 'Accepting it as complete moves the problem to whoever uses it next, and makes it harder to put right.',
     },
   },
@@ -66,8 +67,8 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'Choosing what comes first and saying so early let other people plan around the change.',
-      partial: 'Saying early that time was short gave people a warning. A plan for what comes first would have given them something to agree to.',
-      unsound: 'Keeping quiet about the risk means nobody can plan around work that arrives late or unchecked.',
+      partial: 'Saying early that time was short gave people a warning. A plan for what comes first would give them something to agree to.',
+      unsound: 'The effort was real. People can only plan around late or rushed work if they hear about it early.',
     },
   },
   {
@@ -82,8 +83,8 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'A private, specific conversation fixed the mistake and gave the person a way to avoid it next time.',
-      partial: 'Telling them directly was fair. Showing them what went wrong would help them fix it and avoid it next time.',
-      unsound: 'The mistake is fixed, but they do not know about it, so it can happen again.',
+      partial: 'Telling them directly was fair. Going through it together would help them avoid it next time.',
+      unsound: 'The mistake is fixed for now. Unless they hear about it, it can happen again.',
     },
   },
   {
@@ -98,8 +99,8 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'Separating what you know from what you do not, and giving a next step, gave them something they could rely on.',
-      partial: 'The facts were right. They still do not know why it happened or what you will do about it.',
-      unsound: 'An unchecked reason can turn out to be wrong, and then the next explanation is harder to believe.',
+      partial: 'The facts matter. People also need the reason, as far as you know it, and what happens next.',
+      unsound: 'If that reason turns out to be wrong, the next explanation will be harder to believe.',
     },
   },
 ];

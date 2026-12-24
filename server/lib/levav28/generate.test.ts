@@ -75,8 +75,12 @@ describe('workplace generation', () => {
     expect(out.people.some((p) => p.relationship === 'superior')).toBe(false);
   });
 
-  it('accepts ordinary work talk that shares a word with tax', async () => {
-    const context = 'You are on duty at a clinic in Ndola this week, and 20% of the stock cards are still missing entries.';
+  it.each([
+    'You are on duty at a clinic in Ndola this week, and 20% of the stock cards are still missing entries.',
+    'You sell MTN and Airtel airtime from a kiosk in Matero, and you handle mobile money for the neighbours.',
+    'You file tax papers for small traders in Kitwe, and 60% of the receipts are still in a box on the floor.',
+    'You keep a clinic register in Chipata, and the cupboard holds forty boxes of 500 mg paracetamol tablets.',
+  ])('accepts ordinary work talk: %s', async (context) => {
     const { setting: out } = await generateSetting(intake, provider({ status: 'ok', ...setting, context }).options);
     expect(out.context).toBe(context);
   });
@@ -92,7 +96,7 @@ describe('workplace generation', () => {
     'You work at a shop in Lusaka. The law requires VAT on this sale and the owner knows it well.',
     'You prepare the books for a trader in Lusaka, and the PAYE rate this month is 30% for all staff.',
     'You work at Shoprite in Lusaka, where the shelves must be counted before the doors open today.',
-    'You help on a ward in Ndola, and the patient by the window needs 500 mg before the visitors come.',
+    'You help on a ward in Ndola, and the patient by the window needs 500 mg every six hours until the visitors come.',
   ])('never returns text with a legal claim, industry figure or contact detail: %s', async (context) => {
     const bad = { status: 'ok', ...setting, context };
     await expect(generateSetting(intake, provider(bad, bad).options)).rejects.toThrow();
@@ -137,6 +141,11 @@ describe('the best response cannot be spotted by its length', () => {
   it('is refused when a weaker response names its own flaw', async () => {
     const telling = { ...day, partial: 'Tell Bwalya that four pieces are missing, without checking the count again first.' };
     await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(telling, telling).options)).rejects.toThrow();
+  });
+
+  it('lets the best response use the same words freely', async () => {
+    const fine = { ...day, sound: 'Agree with Natasha that no batch leaves without checking it, then trace the four unexplained pieces.' };
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(fine).options)).resolves.toBeTruthy();
   });
 
   it('holds across the ready-made weeks', () => {

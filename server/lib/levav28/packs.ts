@@ -72,7 +72,7 @@ const accountantStaff = parsePack({
       dimensions: ['collaboration_teamwork', 'professional_discipline'],
       options: [
         { id: 'flag_and_agree', text: 'Show Chanda the posting and the invoice, agree the correction, and check it together.', outcome: 'sound', feedback: 'Showing the evidence and agreeing the fix together corrects the error and builds the review habit.' },
-        { id: 'fix_silently', text: 'Move the posting to the fuel code yourself, since it is quick and Chanda is busy.', outcome: 'unsound', feedback: 'A silent correction leaves Chanda unaware of the cause, so the error can repeat.' },
+        { id: 'fix_silently', text: 'Move the posting to the fuel code yourself, since it is quick and Chanda is busy.', outcome: 'unsound', feedback: 'The posting is right now. Chanda still needs to see the error, or it can happen again.' },
         { id: 'flag_to_manager_only', text: 'Tell Mutale about the wrong code so that she can take it up with Chanda.', outcome: 'partial', feedback: 'Escalating is reasonable, but a colleague should hear about their own error first.' },
       ],
     },
@@ -225,7 +225,7 @@ const storesStaff = parsePack({
       options: [
         { id: 'count_and_note', text: 'Count the bags, write the shortfall of six on the note, and sign for the 34 received.', outcome: 'sound', feedback: 'Signing for what was received and noting the shortfall keeps the stock record and the supplier account accurate.' },
         { id: 'sign_for_40', text: 'Sign for the 40 on the note so the driver can leave, and ask him to bring six more next time.', outcome: 'unsound', feedback: 'Signing for 40 records stock you do not have, and the shortfall becomes your problem.' },
-        { id: 'refuse_all', text: 'Refuse the whole delivery and send the driver back, because the note and the truck do not agree.', outcome: 'partial', feedback: 'Stopping the delivery is a choice, but counting it first gives you the facts to act on.' },
+        { id: 'refuse_all', text: 'Refuse the whole delivery and send the driver back, because the note and the truck do not agree.', outcome: 'partial', feedback: 'Refusing keeps the record clean, but taking the 34 bags and noting the shortfall would do that and keep stock moving.' },
       ],
     },
     {
@@ -237,7 +237,7 @@ const storesStaff = parsePack({
       dimensions: ['professional_discipline', 'reliability_execution'],
       options: [
         { id: 'quarantine_record_escalate', text: 'Quarantine and record the units, and send Tendai the write-off request with the evidence.', outcome: 'sound', feedback: 'Quarantine, a documented record and escalation above your limit keep the decision with the right person.' },
-        { id: 'dispose_quietly', text: 'Throw the 12 units away today so that nobody can sell them by mistake, and clear the shelf.', outcome: 'unsound', feedback: 'Disposing without a record removes the evidence the write-off needs.' },
+        { id: 'dispose_quietly', text: 'Throw the 12 units away today so that nobody can sell them by mistake, and clear the shelf.', outcome: 'unsound', feedback: 'Once the units are gone, there is nothing left to support a write-off that is above your limit.' },
         { id: 'quarantine_only', text: 'Move the 12 units to the quarantine area, and deal with the paperwork when the day is quieter.', outcome: 'partial', feedback: 'Quarantine is correct, but the record is what makes the write-off reviewable.' },
       ],
     },
@@ -264,7 +264,7 @@ const storesStaff = parsePack({
       options: [
         { id: 'confirm_from_records', text: 'Reserve the 52 bags, check when the eight will arrive, and tell Mr Phiri exactly what he can have by 10:00.', outcome: 'sound', feedback: 'Confirming from the records and the expected arrivals gives the customer a promise you can keep.' },
         { id: 'promise_60', text: 'Promise Mr Phiri the full 60 bags for 10:00, since the last eight are due this afternoon.', outcome: 'unsound', feedback: 'Promising stock you do not yet have makes the customer lose trust when it fails.' },
-        { id: 'refuse_without_check', text: 'Tell Mr Phiri you do not have 60 bags, and suggest he tries another supplier for this order.', outcome: 'partial', feedback: 'Checking first is right. Refusing before checking closes off a sale you may be able to make.' },
+        { id: 'refuse_without_check', text: 'Tell Mr Phiri you do not have 60 bags, and suggest he tries another supplier for this order.', outcome: 'partial', feedback: 'You have 52 bags, and eight more are due today. Checking those first might have kept the order.' },
       ],
     },
   ],
@@ -313,7 +313,7 @@ const storesHead = parsePack({
       dimensions: ['collaboration_teamwork', 'leadership_readiness'],
       options: [
         { id: 'split_and_record', text: 'Offer Bwalya only what the regular customer can spare, record it, and tell them both.', outcome: 'sound', feedback: 'A split that protects committed orders, recorded and communicated, serves sales without breaking a customer promise.' },
-        { id: 'release_silently', text: 'Release the 200 units so the promotion can start, and reorder before the customer\'s delivery is due.', outcome: 'unsound', feedback: 'Taking committed stock without telling the customer breaks a promise and leaves the record unclear.' },
+        { id: 'release_silently', text: 'Release the 200 units so the promotion can start, and reorder before the customer\'s delivery is due.', outcome: 'unsound', feedback: 'That stock was promised to a regular customer. If the reorder is late, the promise is broken.' },
         { id: 'refuse_outright', text: 'Tell Bwalya the units are held for a regular customer and cannot be released.', outcome: 'partial', feedback: 'Protecting the customer is right, but offering an alternative keeps sales working with you.' },
       ],
     },

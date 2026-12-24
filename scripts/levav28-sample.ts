@@ -46,6 +46,7 @@ async function week({ label, ...intake }: (typeof PEOPLE)[number]): Promise<stri
       const { content } = await timed(`${label} / day ${day}`, () => generateDay({ setting, seniority: intake.seniority, day, earlier }));
       const chosen = content.options.find((o) => o.outcome === PICKS[day - 1])!;
       out.push(`--- Day ${day}, ${content.from.name}: ${content.stimulus}`, ...content.options.map((o) => `${o === chosen ? '*' : ' '} ${o.outcome.toUpperCase()}: ${o.text}`));
+      out.push(`JSON ${JSON.stringify({ label, day, from: content.from, stimulus: content.stimulus, options: content.options.map(({ text, outcome, feedback }) => ({ text, outcome, feedback })) })}`);
       earlier.push({ day, stimulus: content.stimulus, chosen: chosen.text });
     }
   } catch (error) {

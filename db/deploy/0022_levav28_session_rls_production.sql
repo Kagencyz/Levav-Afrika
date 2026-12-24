@@ -1,5 +1,5 @@
 -- Levav 28: production deploy of migration 0022 (session-scoped row policies). Requires 0021.
--- No data changes. NOT APPLIED: run only with owner approval, straight after 0021 and before 0023 and
+-- No data changes. APPLIED to levav-talent-platform on 24 Dec 2026 with owner approval. For any other database: run only with owner approval, straight after 0021 and before 0023 and
 -- the server release. No earlier release uses these tables, so nothing live depends on the old policies.
 BEGIN;
 
