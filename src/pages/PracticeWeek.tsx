@@ -3,26 +3,20 @@
 // client code judges a decision (PDR-0001).
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Loader2 } from 'lucide-react';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
-import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
+import { Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, type Seniority } from '@/components/practice/practiceUi';
 import { PageShell, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Week = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['week']>;
+type Profile = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['profile']>;
+type SetUpMutation = ReturnType<typeof trpc.levav28.setUp.useMutation>;
 type Day = Week['days'][number];
 type Inputs = inferRouterInputs<AppRouter>['levav28'];
-type Seniority = Inputs['setUp']['seniority'];
 type Level = Inputs['startReadyMade']['level'];
 
-const SENIORITIES: { value: Seniority; label: CopyKey }[] = [
-  { value: 'starting', label: 'practice.seniority.starting' },
-  { value: 'doing', label: 'practice.seniority.doing' },
-  { value: 'supervising', label: 'practice.seniority.supervising' },
-  { value: 'heading', label: 'practice.seniority.heading' },
-];
 const LEVELS: { value: Level; label: CopyKey }[] = [
   { value: 'staff_accountant', label: 'practice.ready.staff_accountant' },
   { value: 'senior_accountant', label: 'practice.ready.senior_accountant' },
@@ -30,84 +24,68 @@ const LEVELS: { value: Level; label: CopyKey }[] = [
   { value: 'stores_supervisor', label: 'practice.ready.stores_supervisor' },
   { value: 'stores_manager', label: 'practice.ready.stores_manager' },
 ];
-const WORK_MIN = 20;
+/** Starts from the profile. Shows everything that will be sent, so nobody describes their work twice. */
+function FromProfile({ profile, busy, setUp, onOther }: { profile: Profile; busy: boolean; setUp: SetUpMutation; onOther: () => void }) {
+  const [seniority, setSeniority] = useState<Seniority | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [tried, setTried] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const position = profile.seniority ?? seniority;
 
-/** Only approved copy reaches the person, never a server's raw message. */
-function errorText(error: { message: string }, stage: 'setUp' | 'day'): string {
-  switch (error.message) {
-    case 'LEVAV28_ROLE_UNCLEAR': return t('practice.error.unclear');
-    case 'LEVAV28_LIMIT': return stage === 'day' ? t('practice.error.limit.day') : t('practice.error.limit');
-    case 'LEVAV28_WEEK_LIMIT': return t('practice.error.weekLimit');
-    case 'LEVAV28_NOT_WRITTEN':
-    case 'AI_UNAVAILABLE': return stage === 'day' ? t('practice.error.notWritten.day') : t('practice.error.notWritten');
-    default: return t('global.error.generic.title');
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setTried(true);
+    const firstWrong = !position ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
+    if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
+    setUp.mutate({ seniority: position!, consent: true });
   }
-}
 
-function Problem({ id, children }: { id?: string; children: ReactNode }) {
-  return <p id={id} role="alert" className="mt-2 text-sm text-red-800">{children}</p>;
-}
+  const details = [
+    [t('practice.profile.jobs'), profile.jobTitles.join(', ')],
+    [t('practice.profile.skills'), profile.skills.join(', ')],
+    [t('practice.profile.province'), profile.province ?? ''],
+    [t('practice.profile.position'), profile.seniority ? t(SENIORITIES.find((s) => s.value === profile.seniority)!.label) : ''],
+  ].filter(([, value]) => value);
 
-function Failure({ error, stage, onRetry }: { error: { message: string } | null; stage: 'setUp' | 'day'; onRetry: () => void }) {
-  if (!error) return null;
-  if (isAgeRequired(error)) return <AgeConfirmation onConfirmed={onRetry} />;
-  return <Problem>{errorText(error, stage)}</Problem>;
-}
-
-/** A visible, spoken wait. AI writing can take most of a minute, so it says so. */
-function Waiting({ show, children }: { show: boolean; children: ReactNode }) {
   return (
-    <p role="status" className="mt-4 text-sm text-ink/75">
-      {show && <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{children}</span>}
-    </p>
-  );
-}
-
-function Radios<T extends string>({ name, legend, options, value, onChange, error }: {
-  name: string; legend: ReactNode; options: { value: T; label: ReactNode }[]; value: T | null; onChange: (value: T) => void; error?: string | null;
-}) {
-  return (
-    <fieldset aria-describedby={error ? `${name}-error` : undefined}>
-      <legend className="text-base font-medium text-ink">{legend}</legend>
-      <div className="mt-3 space-y-2">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-base leading-relaxed text-ink transition-colors focus-within:ring-2 focus-within:ring-[#A8541F] ${value === option.value ? 'border-[#A8541F] bg-[#A8541F]/[0.06]' : 'border-rule hover:bg-ink/[0.03]'}`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F] focus-visible:outline-none"
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
+    <form ref={form} onSubmit={submit} noValidate className="mt-8 max-w-xl space-y-6 border-t border-ink pt-6">
+      <div>
+        <p className="label-mono text-ink-muted">{t('practice.profile.label')}</p>
+        <h2 className="mt-2 font-display text-2xl text-ink">{profile.headline}</h2>
+        <p className="mt-2 text-base text-ink/80">{t('practice.profile.body')}</p>
+        {details.length > 0 && (
+          <dl className="mt-4 divide-y divide-rule border-y border-rule text-base">
+            {details.map(([name, value]) => (
+              <div key={name} className="py-2.5 sm:flex sm:gap-4">
+                <dt className="shrink-0 text-ink/70 sm:w-36">{name}</dt>
+                <dd className="text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <Link to="/profile/create" className="mt-2 inline-flex min-h-11 items-center font-medium text-[#8A4316] underline underline-offset-4">{t('practice.profile.edit')}</Link>
       </div>
-      {error && <Problem id={`${name}-error`}>{error}</Problem>}
-    </fieldset>
+      {!profile.seniority && <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />}
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
+      <div>
+        <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.profile.submit')}</button>
+        <button type="button" className={`${secondaryButton} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`} disabled={busy} onClick={onOther}>{t('practice.profile.other')}</button>
+        <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
+        <Failure error={setUp.error} stage="setUp" onRetry={() => setUp.reset()} />
+      </div>
+    </form>
   );
 }
 
-function SetUp({ aiAvailable, onWeek, onBack }: { aiAvailable: boolean; onWeek: (week: Week) => void; onBack: (() => void) | null }) {
+function FromWords({ busy, setUp, onProfile }: { busy: boolean; setUp: SetUpMutation; onProfile: (() => void) | null }) {
   const [work, setWork] = useState('');
   const [goal, setGoal] = useState('');
   const [seniority, setSeniority] = useState<Seniority | null>(null);
   const [consent, setConsent] = useState(false);
   const [tried, setTried] = useState(false);
-  const [level, setLevel] = useState<Level | null>(null);
-  const [triedLevel, setTriedLevel] = useState(false);
   const form = useRef<HTMLFormElement>(null);
-  const setUp = trpc.levav28.setUp.useMutation({ onSuccess: onWeek });
-  const ready = trpc.levav28.startReadyMade.useMutation({ onSuccess: onWeek });
-  const busy = setUp.isPending || ready.isPending;
-
   const workError = tried && work.trim().length < WORK_MIN;
-  const seniorityError = tried && !seniority;
-  const consentError = tried && !consent;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -119,6 +97,47 @@ function SetUp({ aiAvailable, onWeek, onBack }: { aiAvailable: boolean; onWeek: 
     setUp.mutate({ work: work.trim(), goal: goal.trim(), seniority: seniority!, consent: true });
   }
 
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="mt-8 max-w-xl space-y-6 border-t border-ink pt-6">
+      <h2 className="font-display text-2xl text-ink">{t('practice.form.title')}</h2>
+      {onProfile && <button type="button" className={secondaryButton} disabled={busy} onClick={onProfile}>{t('practice.profile.use')}</button>}
+      <div>
+        <label htmlFor="practice-work" className="text-base font-medium text-ink">{t('practice.form.work')}</label>
+        <p id="practice-work-help" className="mt-1 text-sm text-ink/70">{t('practice.form.work.help')}</p>
+        <textarea
+          id="practice-work" rows={3} maxLength={600} value={work} onChange={(e) => setWork(e.target.value)}
+          aria-invalid={workError || undefined}
+          aria-describedby={workError ? 'practice-work-help practice-work-error' : 'practice-work-help'}
+          className={`${fieldClass} mt-2`}
+        />
+        {workError && <Problem id="practice-work-error">{t('practice.error.work')}</Problem>}
+      </div>
+      <div>
+        <label htmlFor="practice-goal" className="text-base font-medium text-ink">{t('practice.form.goal')}</label>
+        <p id="practice-goal-help" className="mt-1 text-sm text-ink/70">{t('practice.form.goal.help')}</p>
+        <textarea id="practice-goal" rows={2} maxLength={400} value={goal} onChange={(e) => setGoal(e.target.value)} aria-describedby="practice-goal-help" className={`${fieldClass} mt-2`} />
+      </div>
+      <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
+      <div>
+        <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.form.submit')}</button>
+        <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
+        <Failure error={setUp.error} stage="setUp" onRetry={() => setUp.reset()} />
+      </div>
+    </form>
+  );
+}
+
+const summaryClass = 'inline-flex min-h-11 cursor-pointer items-center rounded-md font-medium text-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]';
+
+function SetUp({ aiAvailable, profile, onWeek, onBack }: { aiAvailable: boolean; profile: Profile | null; onWeek: (week: Week) => void; onBack: (() => void) | null }) {
+  const [other, setOther] = useState(false);
+  const [level, setLevel] = useState<Level | null>(null);
+  const [triedLevel, setTriedLevel] = useState(false);
+  const setUp = trpc.levav28.setUp.useMutation({ onSuccess: onWeek });
+  const ready = trpc.levav28.startReadyMade.useMutation({ onSuccess: onWeek });
+  const busy = setUp.isPending || ready.isPending;
+
   function submitReady(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -126,65 +145,38 @@ function SetUp({ aiAvailable, onWeek, onBack }: { aiAvailable: boolean; onWeek: 
     if (level) ready.mutate({ level });
   }
 
+  const readyMade = (
+    <form onSubmit={submitReady} noValidate>
+      <p className="mb-5 mt-2 text-base text-ink/75">{t('practice.ready.body')}</p>
+      <Radios
+        name="level" legend={t('practice.ready.legend')} value={level} onChange={setLevel}
+        options={LEVELS.map((l) => ({ value: l.value, label: t(l.label) }))}
+        error={triedLevel && !level ? t('practice.error.seniority') : null}
+      />
+      <button type="submit" className={`${secondaryButton} mt-5 w-full sm:w-auto`} aria-disabled={busy}>{t('practice.ready.start')}</button>
+      <Failure error={ready.error} stage="setUp" onRetry={() => ready.reset()} />
+    </form>
+  );
+
+  const switchTo = (value: boolean) => { setUp.reset(); setOther(value); };
   return (
     <>
       {onBack && <button type="button" className={`${secondaryButton} mt-6`} disabled={busy} onClick={onBack}>{t('practice.back')}</button>}
-      {aiAvailable && (
-        <form ref={form} onSubmit={submit} noValidate className="mt-8 max-w-xl space-y-6 border-t border-ink pt-6">
-          <h2 className="font-display text-2xl text-ink">{t('practice.form.title')}</h2>
-          <div>
-            <label htmlFor="practice-work" className="text-base font-medium text-ink">{t('practice.form.work')}</label>
-            <p id="practice-work-help" className="mt-1 text-sm text-ink/70">{t('practice.form.work.help')}</p>
-            <textarea
-              id="practice-work" rows={4} maxLength={600} value={work} onChange={(e) => setWork(e.target.value)}
-              aria-invalid={workError || undefined}
-              aria-describedby={workError ? 'practice-work-help practice-work-error' : 'practice-work-help'}
-              className={`${fieldClass} mt-2`}
-            />
-            {workError && <Problem id="practice-work-error">{t('practice.error.work')}</Problem>}
-          </div>
-          <div>
-            <label htmlFor="practice-goal" className="text-base font-medium text-ink">{t('practice.form.goal')}</label>
-            <p id="practice-goal-help" className="mt-1 text-sm text-ink/70">{t('practice.form.goal.help')}</p>
-            <textarea id="practice-goal" rows={2} maxLength={400} value={goal} onChange={(e) => setGoal(e.target.value)} aria-describedby="practice-goal-help" className={`${fieldClass} mt-2`} />
-          </div>
-          <Radios
-            name="seniority" legend={t('practice.form.seniority')} value={seniority} onChange={setSeniority}
-            options={SENIORITIES.map((s) => ({ value: s.value, label: t(s.label) }))}
-            error={seniorityError ? t('practice.error.seniority') : null}
-          />
-          <div>
-            <p id="practice-privacy" className="text-sm leading-relaxed text-ink/75">{t('practice.privacy')}</p>
-            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-base text-ink">
-              <input
-                id="practice-consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}
-                aria-invalid={consentError || undefined}
-                aria-describedby={consentError ? 'practice-privacy practice-consent-error' : 'practice-privacy'}
-                className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8541F]"
-              />
-              <span>{t('practice.consent')}</span>
-            </label>
-            {consentError && <Problem id="practice-consent-error">{t('practice.error.consent')}</Problem>}
-          </div>
-          <div>
-            <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.form.submit')}</button>
-            <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
-            <Failure error={setUp.error} stage="setUp" onRetry={() => setUp.reset()} />
-          </div>
-        </form>
+      {aiAvailable && (profile && !other
+        ? <FromProfile profile={profile} busy={busy} setUp={setUp} onOther={() => switchTo(true)} />
+        : <FromWords busy={busy} setUp={setUp} onProfile={profile ? () => switchTo(false) : null} />)}
+      {/* A personal week comes first. Ready-made weeks stay for anyone who prefers no AI. */}
+      {aiAvailable ? (
+        <details className="mt-10 max-w-xl border-t border-rule pt-2">
+          <summary className={summaryClass}>{t('practice.ready.title')}</summary>
+          {readyMade}
+        </details>
+      ) : (
+        <section aria-labelledby="practice-ready" className="mt-10 max-w-xl border-t border-ink pt-6">
+          <h2 id="practice-ready" className="font-display text-2xl text-ink">{t('practice.ready.title')}</h2>
+          {readyMade}
+        </section>
       )}
-
-      <form onSubmit={submitReady} noValidate className="mt-10 max-w-xl border-t border-ink pt-6">
-        <h2 className="font-display text-2xl text-ink">{t('practice.ready.title')}</h2>
-        <p className="mb-5 mt-2 text-base text-ink/75">{t('practice.ready.body')}</p>
-        <Radios
-          name="level" legend={t('practice.ready.legend')} value={level} onChange={setLevel}
-          options={LEVELS.map((l) => ({ value: l.value, label: t(l.label) }))}
-          error={triedLevel && !level ? t('practice.error.seniority') : null}
-        />
-        <button type="submit" className={`${secondaryButton} mt-5 w-full sm:w-auto`} aria-disabled={busy}>{t('practice.ready.start')}</button>
-        <Failure error={ready.error} stage="setUp" onRetry={() => ready.reset()} />
-      </form>
     </>
   );
 }
@@ -324,7 +316,7 @@ function Player({ week, onWeek, onRestart }: { week: Week; onWeek: (week: Week) 
         ? <div className="mt-6">{openNext(t('practice.next', { day: day.day + 1 }))}</div>
         : <Decision key={day.day} week={week} day={day} onWeek={onWeek} />}
       <details className="mt-8 border-t border-rule pt-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md font-medium text-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]">{t('practice.workplace')}</summary>
+        <summary className={summaryClass}>{t('practice.workplace')}</summary>
         <p className="mt-2 text-base font-medium text-ink">{week.title}</p>
         <Workplace week={week} />
         {/* A way out of a week that does not fit, or that cannot be written further. */}
@@ -339,7 +331,7 @@ export default function PracticeWeek() {
   const current = trpc.levav28.current.useQuery(undefined, { retry: 1, refetchOnWindowFocus: false });
   const [restarting, setRestarting] = useState(false);
   const onWeek = (week: Week) => {
-    utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, week }));
+    utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, profile: old?.profile ?? null, week }));
     setRestarting(false);
   };
 
@@ -359,7 +351,7 @@ export default function PracticeWeek() {
   } else if (current.data.week && !restarting) {
     body = <Player key={current.data.week.id} week={current.data.week} onWeek={onWeek} onRestart={() => setRestarting(true)} />;
   } else {
-    body = <SetUp aiAvailable={current.data.aiAvailable} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
+    body = <SetUp aiAvailable={current.data.aiAvailable} profile={current.data.profile} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
   }
 
   return (

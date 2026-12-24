@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
 import { AgeCheckbox } from '@/components/AgeConfirmation';
+import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, type Seniority } from '@/components/practice/practiceUi';
+import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { t } from '@/copy';
 import {
   OFFERED_GOALS,
@@ -19,9 +21,60 @@ import {
 /**
  * Preference selection after account creation (upgrade brief §3):
  * step 1 — what do you want to do (multi-select goals, first = primary);
- * step 2 — personal status. Saves via onboarding.complete, then routes
- * to the first experience for the primary goal.
+ * step 2 — personal status, then saves via onboarding.complete;
+ * step 3 — for people here for work, what they do, which starts a Levav 28
+ * week made for it (PDR-0039). It can always be skipped: jobs never need it.
  */
+function WorkStep({ onSkip }: { onSkip: () => void }) {
+  const navigate = useNavigate();
+  const utils = trpc.useUtils();
+  const [work, setWork] = useState('');
+  const [seniority, setSeniority] = useState<Seniority | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [tried, setTried] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const setUp = trpc.levav28.setUp.useMutation({
+    onSuccess: async () => {
+      await utils.levav28.current.invalidate();
+      navigate('/levav28');
+    },
+  });
+  const workError = tried && work.trim().length < WORK_MIN;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (setUp.isPending) return;
+    setTried(true);
+    const firstWrong = work.trim().length < WORK_MIN ? '#welcome-work' : !seniority ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
+    if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
+    setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true });
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="space-y-6">
+      <div>
+        <label htmlFor="welcome-work" className="text-base font-medium text-ink">{t('practice.form.work')}</label>
+        <p id="welcome-work-help" className="mt-1 text-sm text-ink/70">{t('practice.form.work.help')}</p>
+        <textarea
+          id="welcome-work" rows={2} maxLength={600} value={work} onChange={(e) => setWork(e.target.value)}
+          aria-invalid={workError || undefined}
+          aria-describedby={workError ? 'welcome-work-help welcome-work-error' : 'welcome-work-help'}
+          className={`${fieldClass} mt-2`}
+        />
+        {workError && <Problem id="welcome-work-error">{t('practice.error.work')}</Problem>}
+      </div>
+      <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('welcome.work.consent.error') : null} />
+      <div>
+        <button type="submit" className={`${primaryButton} w-full`} aria-disabled={setUp.isPending}>{t('practice.profile.submit')}</button>
+        <button type="button" className={`${secondaryButton} mt-2 w-full`} disabled={setUp.isPending} onClick={onSkip}>{t('welcome.work.skip')}</button>
+        <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
+        <Failure error={setUp.error} stage="setUp" onRetry={() => setUp.reset()} />
+      </div>
+    </form>
+  );
+}
+
 export default function Welcome() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -30,11 +83,15 @@ export default function Welcome() {
   const seedGoal = searchParams.get('goal');
   const [goals, setGoals] = useState<GoalSlug[]>(isGoalSlug(seedGoal) ? [seedGoal] : []);
   const [status, setStatus] = useState<StatusSlug | null>(null);
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const completeMutation = trpc.onboarding.complete.useMutation();
   const confirmAge = trpc.onboarding.confirmAge.useMutation();
+  const practice = trpc.levav28.current.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  // Offered only to people here for their own work, and only when a week can be written now.
+  const offersWork = Boolean(practice.data?.aiAvailable && !practice.data.week) && goals.some((g) => g === 'find-job' || g === 'develop');
+  const total = offersWork ? 3 : 2;
 
   const toggleGoal = (slug: GoalSlug) => {
     setGoals((prev) =>
@@ -48,7 +105,8 @@ export default function Welcome() {
       await confirmAge.mutateAsync();
       await completeMutation.mutateAsync({ goals, personalStatus: status });
       toast.success(t('welcome.done'));
-      navigate(destinationForGoals(goals));
+      if (offersWork) setStep(3);
+      else navigate(destinationForGoals(goals));
     } catch (err) {
       console.error('Failed to save onboarding preferences', err);
       toast.error(confirmAge.isError ? t('age.error') : t('welcome.error'));
@@ -68,9 +126,7 @@ export default function Welcome() {
             {t('welcome.title')}
           </h1>
           <p className="text-sm text-ink/65">
-            {step === 1
-              ? t('onboarding.intentions.help')
-              : t('onboarding.situation.help')}
+            {step === 1 ? t('onboarding.intentions.help') : step === 2 ? t('onboarding.situation.help') : t('welcome.work.help')}
           </p>
         </div>
 
@@ -89,7 +145,7 @@ export default function Welcome() {
                     <Target size={17} className="text-[#8A4316]" />
                   </div>
                   <h2 className="text-base font-semibold text-ink font-display">{t('welcome.goals.heading')}</h2>
-                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 1, total: 2 })}</span>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 1, total })}</span>
                 </div>
 
                 <div className="space-y-2.5 mb-6">
@@ -137,6 +193,22 @@ export default function Welcome() {
                   <ChevronRight size={16} />
                 </button>
               </motion.div>
+            ) : step === 3 ? (
+              <motion.div
+                key="work"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="flex items-center gap-2.5 mb-5">
+                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
+                    <BriefcaseBusiness size={17} className="text-[#8A4316]" aria-hidden="true" />
+                  </div>
+                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.work.heading')}</h2>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
+                </div>
+                <WorkStep onSkip={() => navigate(destinationForGoals(goals))} />
+              </motion.div>
             ) : (
               <motion.div
                 key="status"
@@ -150,7 +222,7 @@ export default function Welcome() {
                     <UserRound size={17} className="text-[#0E5A47]" />
                   </div>
                   <h2 className="text-base font-semibold text-ink font-display">{t('welcome.status.heading')}</h2>
-                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 2, total: 2 })}</span>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 2, total })}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6">
@@ -188,7 +260,7 @@ export default function Welcome() {
                       </>
                     ) : (
                       <>
-                        {t('welcome.action.finish')}
+                        {offersWork ? t('welcome.action.continue') : t('welcome.action.finish')}
                         <ChevronRight size={16} />
                       </>
                     )}

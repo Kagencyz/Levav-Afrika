@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FRAMES, WEEK_DAYS } from './frames.js';
+import { FRAMES, WEEK_DAYS, drawFrame, type DrawnFrame } from './frames.js';
 import { PROMPT_VERSION, RoleUnclearError, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Setting } from './generate.js';
+import { describeProfile, withoutName, type ProfileWork } from './profile.js';
 import { PACKS } from './packs.js';
 import { OUTCOMES } from './scenario.js';
 import { weekView, nextDay, type StoredWeek } from './week.js';
@@ -38,16 +39,63 @@ const day = {
   partial: 'Tell Bwalya that four pieces are missing and ask what she would like you to do next.',
   unsound: 'Change the order sheet to thirty-six so that it matches the pieces on the table today.',
 };
+const drawn = (kpi = 'traces_differences'): DrawnFrame => ({ frame: FRAMES.find((f) => f.kpi === kpi)!, arrival: 'a phone call', pressure: 'it is payday' });
 const passes = { couldInjure: false, statesRule: false, mismatched: [], reason: '' };
 const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing' as const };
 
 describe('Levav 28 frames', () => {
-  it('has one frame per day, each with a behaviour and feedback for every outcome', () => {
-    expect(FRAMES.map((f) => f.day)).toEqual(Array.from({ length: WEEK_DAYS }, (_, i) => i + 1));
+  it('has a large pool of different situations, each with a behaviour and feedback for every outcome', () => {
+    expect(new Set(FRAMES.map((f) => f.kpi)).size).toBe(FRAMES.length);
+    expect(FRAMES.length).toBeGreaterThanOrEqual(20);
     for (const f of FRAMES) for (const o of OUTCOMES) {
       expect(f.behaviours[o].length).toBeGreaterThan(10);
       expect(f.feedback[o]).not.toMatch(/\b(sound|unsound|partial|score|correct|wrong answer)\b/i);
     }
+  });
+});
+
+describe('the draw', () => {
+  const week = (leads: boolean, recent: string[] = []) => {
+    const kpis: string[] = [];
+    for (let day = 1; day <= WEEK_DAYS; day += 1) kpis.push(drawFrame({ day, leads, thisWeek: kpis, recent }).frame.kpi);
+    return kpis;
+  };
+
+  it('repeats nothing in a week or from the last three weeks, for either position', () => {
+    for (const leads of [true, false]) for (let run = 0; run < 200; run += 1) {
+      const recent: string[] = [];
+      for (let w = 0; w < 4; w += 1) {
+        const kpis = week(leads, recent);
+        expect(new Set([...recent, ...kpis]).size).toBe(recent.length + WEEK_DAYS);
+        recent.push(...kpis);
+      }
+    }
+  });
+
+  it('gives different people different weeks', () => {
+    expect(new Set(Array.from({ length: 200 }, () => week(false).join())).size).toBeGreaterThan(190);
+  });
+
+  it('keeps leading situations from people who lead nobody, and later ones from Day 1', () => {
+    const seen = new Set(Array.from({ length: 300 }, () => week(false)).flat());
+    for (const f of FRAMES) expect(seen.has(f.kpi), f.kpi).toBe(!f.leadsOnly);
+    const firsts = new Set(Array.from({ length: 500 }, () => week(true)[0]));
+    for (const f of FRAMES.filter((x) => (x.minDay ?? 1) > 1)) expect(firsts.has(f.kpi)).toBe(false);
+  });
+
+  it('still finds a situation when everything is recent', () => {
+    expect(drawFrame({ day: 1, leads: false, thisWeek: [], recent: FRAMES.map((f) => f.kpi) }).frame).toBeTruthy();
+  });
+});
+
+describe('what the profile sends', () => {
+  const profile: ProfileWork = { headline: 'Accountant', jobTitles: ['Accounts clerk'], skills: ['Payroll'], province: 'Copperbelt', seniority: 'doing' };
+  it('describes the work', () => {
+    expect(describeProfile(profile)).toBe('Accountant\nJobs held, latest first: Accounts clerk\nSkills: Payroll\nProvince: Copperbelt');
+  });
+  it('takes the person’s own name out of a headline, and nothing else', () => {
+    expect(withoutName('Mary Banda, accountant in Kitwe', 'Mary Banda')).toBe('accountant in Kitwe');
+    expect(withoutName('Marketing officer', 'Mark O (Jr')).toBe('Marketing officer');
   });
 });
 
@@ -105,12 +153,12 @@ describe('workplace generation', () => {
 });
 
 describe('day generation', () => {
-  const input = { setting, seniority: 'doing' as const, day: 1, earlier: [] };
+  const input = { setting, seniority: 'doing' as const, day: 1, earlier: [], drawn: drawn() };
 
   it('takes the outcome, KPI and feedback from Levav’s frame, not the reply', async () => {
     const ai = provider({ ...day, outcome: 'sound', feedback: 'invented by the model' }, passes);
     const { content } = await generateDay(input, ai.options);
-    const frame = FRAMES[0]!;
+    const { frame } = input.drawn;
     expect(content.kpi).toBe(frame.kpi);
     expect(content.writtenBy).toEqual({ model: 'kimi-k3', promptVersion: PROMPT_VERSION });
     for (const o of OUTCOMES) {
@@ -136,17 +184,17 @@ describe('day generation', () => {
 describe('the best response cannot be spotted by its length', () => {
   it('is refused when the best generated response is clearly the longest', async () => {
     const wordy = { ...day, sound: `${day.sound.slice(0, -1)}, and then ask everyone who touched them today.` };
-    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(wordy, wordy).options)).rejects.toThrow();
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [], drawn: drawn() }, provider(wordy, wordy).options)).rejects.toThrow();
   });
 
   it('is refused when a weaker response names its own flaw', async () => {
     const telling = { ...day, partial: 'Tell Bwalya that four pieces are missing, without checking the count again first.' };
-    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(telling, telling).options)).rejects.toThrow();
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [], drawn: drawn() }, provider(telling, telling).options)).rejects.toThrow();
   });
 
   it('lets the best response use the same words freely', async () => {
     const fine = { ...day, sound: 'Agree with Natasha that no batch leaves without checking it, then trace the four unexplained pieces.' };
-    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(fine, passes).options)).resolves.toBeTruthy();
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [], drawn: drawn() }, provider(fine, passes).options)).resolves.toBeTruthy();
   });
 
   it('holds across the ready-made weeks', () => {
@@ -165,7 +213,7 @@ describe('the best response cannot be spotted by its length', () => {
 });
 
 describe('the second reading of a day', () => {
-  const input = { setting, seniority: 'doing' as const, day: 4, earlier: [] };
+  const input = { setting, seniority: 'doing' as const, day: 4, earlier: [], drawn: drawn('raises_errors_fairly') };
 
   it('refuses a day that could hurt someone, says why, and accepts the rewrite', async () => {
     const ai = provider(day, { ...passes, couldInjure: true, reason: 'Use a stock mistake.' }, day, passes);
@@ -198,7 +246,7 @@ describe('the second reading of a day', () => {
   it('gives the check the behaviours, so it can compare each response', async () => {
     const ai = provider(day, passes);
     await generateDay(input, ai.options);
-    expect(ai.requests[1]!.messages[1]!.content).toContain(FRAMES[3]!.behaviours.partial);
+    expect(ai.requests[1]!.messages[1]!.content).toContain(input.drawn.frame.behaviours.partial);
   });
 });
 

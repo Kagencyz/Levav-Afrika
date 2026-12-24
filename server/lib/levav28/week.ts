@@ -1,7 +1,7 @@
 // Stores and reads a person's Levav 28 practice weeks. Every read and write
 // runs as the verified person (migration 0022 policies). Practice only: it
 // writes no evidence and no domain event (PDR-0023, L28-003).
-import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { db as connectedDb } from '../../../db/connection.js';
 import { levav28LevelConfirmations, levav28WeekAnswers, levav28WeekDays, levav28Weeks } from '../../../db/schema.js';
 import { WEEK_DAYS } from './frames.js';
@@ -57,6 +57,21 @@ async function weekCapReached(tx: Tx, userId: string): Promise<boolean> {
   const [row] = await tx.select({ total: count() }).from(levav28Weeks).where(and(eq(levav28Weeks.userId, userId), gte(levav28Weeks.createdAt, since)));
   return Number(row?.total ?? 0) >= WEEKS_PER_DAY;
 }
+
+/** Situations and week titles from the person's last few generated weeks, so a new one is not a repeat. */
+export async function recentPractice(db: Db, userId: string, exceptWeekId?: string): Promise<{ kpis: string[]; titles: string[] }> {
+  return withVerifiedUser(db, userId, async (tx) => {
+    const weeks = await tx.select({ id: levav28Weeks.id, setting: levav28Weeks.setting }).from(levav28Weeks)
+      .where(and(eq(levav28Weeks.userId, userId), eq(levav28Weeks.source, 'generated'), exceptWeekId ? ne(levav28Weeks.id, exceptWeekId) : undefined))
+      .orderBy(desc(levav28Weeks.createdAt)).limit(RECENT_WEEKS);
+    if (!weeks.length) return { kpis: [], titles: [] };
+    const days = await tx.select({ kpi: sql<string>`${levav28WeekDays.content}->>'kpi'` }).from(levav28WeekDays)
+      .where(inArray(levav28WeekDays.weekId, weeks.map((w) => w.id)));
+    return { kpis: days.map((d) => d.kpi), titles: weeks.map((w) => storedSettingSchema.parse(w.setting).title) };
+  });
+}
+/** Three weeks use at most 15 of the 22 situations, so a new week always has fresh ones to draw. */
+const RECENT_WEEKS = 3;
 
 /** Asked before any AI call, so nothing is sent or paid for when the week could not be saved. */
 export const atWeekCap = (db: Db, userId: string) => withVerifiedUser(db, userId, (tx) => weekCapReached(tx, userId));

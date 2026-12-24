@@ -81,6 +81,35 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(rows).toEqual([{ outcome: 'started', n: 6, cost: 0 }, { outcome: 'ok', n: 6, cost: expect.any(Number) }].sort((a, b) => rows.findIndex((r) => r.outcome === a.outcome) - rows.findIndex((r) => r.outcome === b.outcome)));
   });
 
+  it('builds a week from the profile without asking again, and sends no name, employer or pay', async () => {
+    const me = await person();
+    expect((await as(me).current()).profile).toBeNull();
+    expect(await code(as(me).setUp({ consent: true }))).toBe('LEVAV28_WORK_REQUIRED');
+    const { rows } = await admin!.query<{ id: string }>(
+      `insert into talents (user_id, name, headline, bio, province, seniority, skills, expected_pay_min, phone) values ($1, 'Mutinta Zulu', 'Mutinta Zulu, accountant', 'Private story', 'Copperbelt', 'mid', $2, 7654, '+260977123456') returning id`,
+      [me.userId, JSON.stringify(['Payroll'])]);
+    await admin!.query(`insert into talent_experience (talent_id, title, organisation_name, start_year, is_current) values ($1, 'Accounts clerk', 'Secret Employer Ltd', 2020, true)`, [rows[0]!.id]);
+    expect((await as(me).current()).profile).toEqual({ headline: 'accountant', jobTitles: ['Accounts clerk'], skills: ['Payroll'], province: 'Copperbelt', seniority: 'doing' });
+    expect(provider).not.toHaveBeenCalled();
+    expect(await as(me).setUp({ consent: true })).toMatchObject({ source: 'generated', days: [] });
+    const sent = provider.mock.calls[0]![1].body;
+    expect(sent).toContain('Accounts clerk');
+    expect(sent).not.toMatch(/Mutinta|Zulu|Secret Employer|Private story|7654|977123456/);
+  });
+
+  it('draws different situations across weeks', async () => {
+    const me = await person();
+    for (let w = 0; w < 2; w += 1) {
+      let week = await as(me).setUp(intake);
+      for (let day = 1; day <= 5; day += 1) {
+        week = await as(me).openDay({ weekId: week.id });
+        week = await as(me).answer({ weekId: week.id, day, optionId: 'option_1' });
+      }
+    }
+    const { rows } = await admin!.query(`select count(distinct content->>'kpi')::int n from levav28_week_days where user_id = $1`, [me.userId]);
+    expect(rows[0].n).toBe(10);
+  });
+
   it('writes no evidence and no domain event', async () => {
     const me = await person();
     const week = await as(me).startReadyMade({ level: 'stores_supervisor' });
@@ -95,7 +124,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     await as(me).setUp({ ...intake, work: 'I repair purple umbrellas near the bus station' });
     const { rows } = await admin!.query('select setting::text s, consent_version from levav28_weeks where user_id = $1', [me.userId]);
     expect(rows[0].s).not.toContain('purple');
-    expect(rows[0].consent_version).toBe('levav28.consent.v1');
+    expect(rows[0].consent_version).toBe('levav28.consent.v2');
   });
 
   it('runs a ready-made week with no AI configured', async () => {

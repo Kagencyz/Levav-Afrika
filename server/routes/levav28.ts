@@ -14,7 +14,9 @@ import { confirmLevel } from '../lib/levav28/attempts.js';
 import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
-import { atWeekCap, earlierDays, loadWeek, nextDay, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
+import { drawFrame } from '../lib/levav28/frames.js';
+import { describeProfile, profileWork } from '../lib/levav28/profile.js';
+import { atWeekCap, earlierDays, loadWeek, nextDay, recentPractice, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
 /**
@@ -24,7 +26,7 @@ import { authedProcedure, router } from '../trpc.js';
  */
 export const LEVAV28_CALLS_PER_DAY = 16;
 /** Changes whenever `practice.consent` changes meaning, so a stored consent names its wording. */
-export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v1';
+export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v2';
 
 /**
  * Generated weeks have their own switch, separate from the shared AI key, so the key alone never opens
@@ -121,27 +123,35 @@ export const levav28Router = router({
       return { confirmationId, level: input.level };
     }),
 
-  /** The person's latest week, and whether a week can be written for their own work. */
+  /** The person's latest week, and exactly what their profile would send to write a new one. */
   current: authedProcedure.query(async ({ ctx }) => {
-    const week = await loadWeek(db, ctx.user.userId);
-    return { aiAvailable: generationEnabled(), week: week && weekView(week) };
+    const aiAvailable = generationEnabled();
+    const [week, profile] = await Promise.all([loadWeek(db, ctx.user.userId), aiAvailable ? profileWork(db, ctx.user.userId) : null]);
+    return { aiAvailable, profile, week: week && weekView(week) };
   }),
 
-  /** Proposes a workplace from the person's own words. Nothing starts until they open day 1. */
+  /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
   setUp: authedProcedure
     .input(z.object({
-      work: z.string().trim().min(20).max(600),
-      goal: z.string().trim().max(400),
-      seniority: z.enum(SENIORITIES),
+      /** Left out to use the profile. */
+      work: z.string().trim().min(3).max(600).optional(),
+      goal: z.string().trim().max(400).default(''),
+      /** May be left out only when the profile says it. */
+      seniority: z.enum(SENIORITIES).optional(),
       consent: z.literal(true),
     }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
+      const profile = input.work ? null : await profileWork(db, userId);
+      const work = input.work ?? (profile && describeProfile(profile));
+      const seniority = input.seniority ?? profile?.seniority;
+      if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
       if (generationEnabled() && (await atWeekCap(db, userId))) throw weekLimit();
-      const { setting } = await withAi(userId, () => generateSetting(input));
+      const { titles } = await recentPractice(db, userId);
+      const { setting } = await withAi(userId, () => generateSetting({ work, goal: input.goal, seniority, earlierWeeks: titles }));
       const saved = await saveWeek(db, userId, {
-        source: 'generated', seniority: input.seniority, setting: { ...setting, promptVersion: PROMPT_VERSION }, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
+        source: 'generated', seniority, setting: { ...setting, promptVersion: PROMPT_VERSION }, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
       });
       if (!saved) throw weekLimit();
       return currentView(userId);
@@ -171,9 +181,14 @@ export const levav28Router = router({
       if (!week) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_WEEK_NOT_FOUND' });
       const day = nextDay(week);
       if (day === null) return weekView(week);
-      const content = week.packId
-        ? dayFromPack(PACKS[week.packId], day)
-        : (await withAi(userId, () => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week) }))).content;
+      let content;
+      if (week.packId) content = dayFromPack(PACKS[week.packId], day);
+      else {
+        const { kpis } = await recentPractice(db, userId, week.id);
+        const leads = week.seniority === 'supervising' || week.seniority === 'heading';
+        const drawn = drawFrame({ day, leads, thisWeek: week.days.map((d) => d.content.kpi), recent: kpis });
+        ({ content } = await withAi(userId, () => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week), drawn })));
+      }
       await saveDay(db, userId, week.id, day, content);
       return currentView(userId, week.id);
     }),
