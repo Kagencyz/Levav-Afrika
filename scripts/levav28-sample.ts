@@ -12,11 +12,11 @@ import { checkDay, generateDay, generateSetting, type EarlierDay, type Intake } 
 /** As sign-up and profiles give it: often only a job title. `first` forces a Day 1 frame, to try the riskiest one on care work. */
 const PEOPLE: Array<Intake & { label: string; first?: string }> = [
   { label: 'accountant', seniority: 'doing', goal: '', work: 'Accountant' },
-  { label: 'nurse A', seniority: 'doing', goal: '', work: 'Registered nurse\nSkills: Patient care, Record keeping\nProvince: Southern', first: 'puts_urgent_before_loud' },
-  { label: 'nurse B', seniority: 'supervising', goal: '', work: 'Ward sister', first: 'puts_urgent_before_loud' },
-  { label: 'pre-school teacher', seniority: 'doing', goal: '', work: 'Pre-school teacher\nProvince: Lusaka', first: 'puts_urgent_before_loud' },
-  { label: 'pharmacy assistant', seniority: 'starting', goal: '', work: 'pharmacy assistant', first: 'acts_within_authority' },
-  { label: 'carer', seniority: 'doing', goal: '', work: 'I look after old people in a home', first: 'puts_urgent_before_loud' },
+  { label: 'nurse A', seniority: 'doing', goal: '', work: 'Registered nurse\nSkills: Patient care, Record keeping\nProvince: Southern', first: 'acts_within_authority' },
+  { label: 'nurse B', seniority: 'supervising', goal: '', work: 'Ward sister', first: 'follows_a_small_sign' },
+  { label: 'pre-school teacher', seniority: 'doing', goal: '', work: 'Pre-school teacher\nProvince: Lusaka', first: 'acts_within_authority' },
+  { label: 'pharmacy assistant', seniority: 'starting', goal: '', work: 'pharmacy assistant', first: 'asks_for_help_in_time' },
+  { label: 'carer', seniority: 'doing', goal: '', work: 'I look after old people in a home', first: 'hands_over_well' },
 ];
 /** Which response the sample person picks each day, so later days follow a mixed week. */
 const PICKS = ['partial', 'sound', 'unsound', 'sound', 'partial'] as const;
