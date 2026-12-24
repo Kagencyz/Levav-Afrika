@@ -12,8 +12,8 @@ export const SENIORITIES = ['starting', 'doing', 'supervising', 'heading'] as co
 export type Seniority = (typeof SENIORITIES)[number];
 
 const SENIORITY_BRIEF: Record<Seniority, string> = {
-  starting: 'They are new to this work or hoping to enter it. Someone experienced works beside them.',
-  doing: 'They do this work themselves and answer to someone.',
+  starting: 'They are new to this work or hoping to enter it. Someone experienced works beside them. Nobody reports to them.',
+  doing: 'They do this work themselves and answer to someone. Nobody reports to them, and they are not standing in for a manager.',
   supervising: 'They do this work and supervise a few people. They also answer to someone.',
   heading: 'They run this work. They direct people and answer to an owner, board or clients. Nobody in the story is their boss or gives them orders.',
 };
@@ -28,7 +28,7 @@ export class RoleUnclearError extends Error {
 }
 
 /** Stored with every generated week and day (AI-003). Change it whenever a prompt below changes. */
-export const PROMPT_VERSION = 'levav28.prompt.v1';
+export const PROMPT_VERSION = 'levav28.prompt.v2';
 
 /**
  * Obvious claims Levav has no source for: the law, tax rates, doses, industry
@@ -81,6 +81,10 @@ function settingReplySchema(seniority: Seniority) {
     if (seniority === 'heading' && reply.people.some((p) => p.relationship === 'superior')) {
       ctx.addIssue({ code: 'custom', message: 'this person has no superior in the story' });
     }
+    // The position is the one they confirmed, not the one they hope for (PDR-0016).
+    if ((seniority === 'starting' || seniority === 'doing') && reply.people.some((p) => p.relationship === 'direct_report')) {
+      ctx.addIssue({ code: 'custom', message: 'nobody reports to this person, so use no direct_report' });
+    }
   });
 }
 
@@ -103,9 +107,10 @@ export async function generateSetting(intake: Intake, options: CallOptions = {})
       content: `You set up a simulated workplace so someone can practise one week of their own work.
 ${SHARED_RULES}
 Shape: {"status":"ok","roleTitle":string,"title":string,"context":string,"people":[{"name":string,"role":string,"relationship":"superior"|"peer"|"direct_report"|"client"|"supplier"|"auditor"}]}
-roleTitle: their work in a few words. If they want to move into different work, use the work they want.
+roleTitle: the job they do now, in 1 to 4 words, at the position you are given. Never the job they hope for, unless they are new to work and have no job yet.
 title: what the week is about, under 12 words.
-context: 2 to 4 sentences, speaking to them as "you": where they work, what the place does, what matters this week.
+context: 2 or 3 short sentences, at most 55 words, speaking to them as "you": where they work, what the place does, what matters this week.
+Let what they want next shape which situations matter, but keep them in their present position.
 people: 3 or 4 people they deal with, with first names common in Zambia and different roles.
 If the description is not real, lawful work, or is too vague to picture a workplace, reply {"status":"unclear"}.`,
     },
@@ -134,7 +139,7 @@ export type DayContent = z.infer<typeof dayContentSchema>;
 
 function dayReplySchema(setting: Setting) {
   const option = safe(260, 15);
-  return z.object({ from: z.string(), stimulus: safe(700, 60), sound: option, partial: option, unsound: option })
+  return z.object({ from: z.string(), stimulus: safe(560, 60), sound: option, partial: option, unsound: option })
     .superRefine((reply, ctx) => {
       if (!setting.people.some((p) => p.name === reply.from)) {
         ctx.addIssue({ code: 'custom', path: ['from'], message: `must be one of: ${setting.people.map((p) => p.name).join(', ')}` });
@@ -143,7 +148,10 @@ function dayReplySchema(setting: Setting) {
       if (new Set(texts.map((x) => x.toLowerCase())).size !== 3) ctx.addIssue({ code: 'custom', message: 'the three responses must differ' });
       // A response that is much longer than the others gives the answer away.
       const lengths = texts.map((x) => x.length);
-      if (Math.max(...lengths) > 2 * Math.min(...lengths)) ctx.addIssue({ code: 'custom', message: 'the three responses must be about the same length' });
+      if (Math.max(...lengths) > 1.7 * Math.min(...lengths)) ctx.addIssue({ code: 'custom', message: 'the three responses must be about the same length' });
+      if (reply.sound.length > 1.15 * Math.max(reply.partial.length, reply.unsound.length)) {
+        ctx.addIssue({ code: 'custom', path: ['sound'], message: 'must not be clearly the longest response; shorten it' });
+      }
     });
 }
 
@@ -176,8 +184,8 @@ export async function generateDay(
 ${SHARED_RULES}
 Shape: {"from":string,"stimulus":string,"sound":string,"partial":string,"unsound":string}
 from: the exact name of the person who brings this to them.
-stimulus: 2 to 5 sentences, speaking to them as "you", with concrete details from this kind of work. End when they must decide. Do not hint at what is right.
-sound, partial, unsound: three things they could do, each one sentence starting with a verb, 15 to 35 words, all about the same length and all sounding reasonable. Each must show exactly the behaviour given for it. Never use judging words such as "properly", "carelessly" or "just".
+stimulus: 3 or 4 short sentences, at most 70 words, speaking to them as "you", with one or two concrete details from this kind of work. It is read on a small phone, so leave out anything the decision does not need. End on the moment they must decide, without asking a question. Do not hint at what is right.
+sound, partial, unsound: three things they could do, each one sentence starting with a verb, 14 to 24 words. The sound one must not be the longest. Give partial and unsound a believable reason, so that a sensible person could choose any of the three. Each must show exactly the behaviour given for it. Never use judging words such as "properly", "carelessly" or "just". Never suggest anything that could injure someone, such as driving faster or skipping a safety or patient check.
 Continue the story: where an earlier choice would have a consequence, let it show.`,
     },
     {

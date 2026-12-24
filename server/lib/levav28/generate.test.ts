@@ -128,6 +128,34 @@ describe('day generation', () => {
   });
 });
 
+describe('the best response cannot be spotted by its length', () => {
+  it('is refused when the best generated response is clearly the longest', async () => {
+    const wordy = { ...day, sound: `${day.sound.slice(0, -1)}, and then ask everyone who touched them today.` };
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(wordy, wordy).options)).rejects.toThrow();
+  });
+
+  it('holds across the ready-made weeks', () => {
+    const events = Object.values(PACKS).flatMap((pack) => pack.events);
+    const longest = events.filter((e) => {
+      const best = Math.max(...e.options.filter((o) => o.outcome === 'sound').map((o) => o.text.length));
+      return best > Math.max(...e.options.filter((o) => o.outcome !== 'sound').map((o) => o.text.length));
+    });
+    // About one in three is what chance gives; half is the most we accept.
+    expect(longest.length).toBeLessThanOrEqual(events.length / 2);
+    for (const e of events) {
+      const lengths = e.options.map((o) => o.text.length);
+      expect(Math.max(...lengths) / Math.min(...lengths), e.id).toBeLessThan(1.7);
+    }
+  });
+});
+
+describe('position', () => {
+  it('gives nobody to manage to someone who does the work themselves', async () => {
+    const promoted = { status: 'ok', ...setting, people: setting.people.map((p) => ({ ...p, relationship: p.relationship === 'peer' ? 'direct_report' : p.relationship })) };
+    await expect(generateSetting(intake, provider(promoted, promoted).options)).rejects.toThrow();
+  });
+});
+
 describe('what the person receives', () => {
   it('arranges options without a hint in the id', () => {
     const out = arrangeOptions([{ text: 'a' }, { text: 'b' }, { text: 'c' }], (max) => max - 1);
