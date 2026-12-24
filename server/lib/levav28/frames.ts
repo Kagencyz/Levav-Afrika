@@ -186,15 +186,15 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'puts_urgent_before_loud',
     dimensions: ['critical_thinking', 'contribution_service'],
-    situation: 'Two people need them at the same time. One is louder or more senior. The other is quiet, and has the need that cannot wait. Nobody’s health or safety is at stake.',
+    situation: 'Two people need them at the same time. One is louder or more senior. The other is quiet, and has the need that cannot wait. Both needs are of the same kind, such as two pieces of paperwork or two customers. Nobody’s health, care or safety is part of the choice.',
     behaviours: {
       sound: 'Ask each what they need and by when, start with the one that cannot wait, and give the other a time.',
-      partial: 'Help them in the order they arrived, so that it is fair to both.',
+      partial: 'Switch between the two, doing a little for each, so that neither feels ignored.',
       unsound: 'Help the louder one first, so that the room settles down.',
     },
     feedback: {
       sound: 'Two short questions showed which need could not wait, and giving a time kept the other person with you.',
-      partial: 'First come, first served is fair for equal needs. Here, one of them could not wait.',
+      partial: 'Sharing your time was fair to both. The need that could not wait was still only half done.',
       unsound: 'The room is quieter, but the person with the urgent need has learnt that speaking softly costs them.',
     },
   },
@@ -381,7 +381,7 @@ export const drawOccasion = (pick: (max: number) => number = randomInt) => ({ oc
 /** How the moment reaches the person, and what presses on it. Colour for the writer, never part of the rules. */
 const ARRIVALS = [
   'a phone call', 'a WhatsApp message', 'someone walking in without warning', 'a note left on their desk or workspace', 'a word in passing on the way in',
-  'a short meeting that takes an unexpected turn', 'a voice note played twice', 'a question asked in front of others',
+  'a short meeting that takes an unexpected turn', 'a voice note', 'a question asked in front of others',
 ] as const;
 const PRESSURES = [
   'the power has just gone off', 'someone is waiting with transport outside', 'it is the end of the day', 'it is the first hour of the morning', 'the network is down',

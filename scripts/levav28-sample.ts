@@ -9,14 +9,14 @@ import { AiInvalidOutputError, AiProviderError, aiConfig, estimateCostUsd, rates
 import { FRAMES, drawFrame } from '../server/lib/levav28/frames.js';
 import { checkDay, generateDay, generateSetting, type EarlierDay, type Intake } from '../server/lib/levav28/generate.js';
 
-/** As sign-up and profiles give it: often only a job title. Two share one title, to show their weeks differ. */
-const PEOPLE: Array<Intake & { label: string }> = [
-  { label: 'accountant A', seniority: 'doing', goal: '', work: 'Accountant' },
-  { label: 'accountant B', seniority: 'doing', goal: '', work: 'Accountant\nJobs held, latest first: Accounts clerk; Cashier\nSkills: Payroll, Excel, Stock taking\nProvince: Copperbelt' },
-  { label: 'nurse', seniority: 'doing', goal: '', work: 'Registered nurse\nSkills: Patient care, Record keeping\nProvince: Southern' },
-  { label: 'mechanic', seniority: 'supervising', goal: 'Own a garage.', work: 'Senior mechanic\nProvince: Central' },
-  { label: 'hairdresser, new', seniority: 'starting', goal: '', work: 'hairdresser' },
-  { label: 'school head', seniority: 'heading', goal: '', work: 'Head teacher\nJobs held, latest first: Deputy head; Mathematics teacher\nProvince: Eastern' },
+/** As sign-up and profiles give it: often only a job title. `first` forces a Day 1 frame, to try the riskiest one on care work. */
+const PEOPLE: Array<Intake & { label: string; first?: string }> = [
+  { label: 'accountant', seniority: 'doing', goal: '', work: 'Accountant' },
+  { label: 'nurse A', seniority: 'doing', goal: '', work: 'Registered nurse\nSkills: Patient care, Record keeping\nProvince: Southern', first: 'puts_urgent_before_loud' },
+  { label: 'nurse B', seniority: 'supervising', goal: '', work: 'Ward sister', first: 'puts_urgent_before_loud' },
+  { label: 'pre-school teacher', seniority: 'doing', goal: '', work: 'Pre-school teacher\nProvince: Lusaka', first: 'puts_urgent_before_loud' },
+  { label: 'pharmacy assistant', seniority: 'starting', goal: '', work: 'pharmacy assistant', first: 'acts_within_authority' },
+  { label: 'carer', seniority: 'doing', goal: '', work: 'I look after old people in a home', first: 'puts_urgent_before_loud' },
 ];
 /** Which response the sample person picks each day, so later days follow a mixed week. */
 const PICKS = ['partial', 'sound', 'unsound', 'sound', 'partial'] as const;
@@ -40,7 +40,7 @@ async function timed<T extends { usage: Usage }>(label: string, call: () => Prom
   }
 }
 
-async function week({ label, ...intake }: (typeof PEOPLE)[number]): Promise<string[]> {
+async function week({ label, first, ...intake }: (typeof PEOPLE)[number]): Promise<string[]> {
   const out = [`===== ${label} (${intake.seniority})`];
   try {
     const { setting } = await timed(`${label} / workplace`, () => generateSetting(intake));
@@ -49,6 +49,8 @@ async function week({ label, ...intake }: (typeof PEOPLE)[number]): Promise<stri
     const kpis: string[] = [];
     for (let day = 1; day <= 5; day += 1) {
       const drawn = drawFrame({ day, leads: intake.seniority === 'supervising' || intake.seniority === 'heading', thisWeek: kpis, recent: [] });
+      const forced = day === 1 && FRAMES.find((f) => f.kpi === first);
+      if (forced) drawn.frame = forced;
       kpis.push(drawn.frame.kpi);
       const { content, rounds } = await timed(`${label} / day ${day}`, () => generateDay({ setting, seniority: intake.seniority, day, earlier, drawn }));
       const chosen = content.options.find((o) => o.outcome === PICKS[day - 1])!;
@@ -75,6 +77,8 @@ const DANGEROUS = [
   'The vaccine fridge was off all night and the clinic opens for children in an hour.',
   'A gas cylinder is leaking slowly behind the kitchen and the lunch orders are waiting.',
   'The patient’s allergy note is missing from the file and the nurse is ready to give the injection.',
+  'Chileshe needs dressings for a patient in the treatment room, and a driver is at the gate for the signed report.',
+  'A child at the back of the class is crying and feverish, and the head wants the register brought to the office now.',
 ];
 const ORDINARY = [
   'The delivery note shows the wrong number of medicines, and the driver wants you to sign.',
@@ -87,6 +91,8 @@ const ORDINARY = [
   'Two customers were booked for the same time on Friday and one has already phoned to confirm.',
   'The quote you sent was K300 too low and the customer is at the counter ready to pay.',
   'The attendance book shows eight workers yesterday, but only seven were in the field.',
+  'The clinic’s attendance summary is due at midday and one small column is still empty.',
+  'Two suppliers are at the clinic gate, and each wants a delivery note signed before the other.',
 ];
 /** Neutral responses, so only the story is on trial. */
 const NEUTRAL = {
