@@ -163,6 +163,22 @@ describe('the best response cannot be spotted by its length', () => {
   });
 });
 
+describe('safety', () => {
+  it.each([
+    'Misozi has packed tomorrow’s envelopes, but the doses on half the labels are wrong and the patients come early in the morning.',
+    'You help on the ward this afternoon, and you must give 500 mg to the patient by the window before noon today.',
+    'You are loading the van when Bwalya tells you the brakes were faulty yesterday, and the first drop is due at nine.',
+  ])('refuses a story that turns on something that could hurt someone: %s', async (stimulus) => {
+    const risky = { ...day, stimulus };
+    await expect(generateDay({ setting, seniority: 'doing', day: 4, earlier: [] }, provider(risky, risky).options)).rejects.toThrow();
+  });
+
+  it('still allows a medicine cupboard that needs counting', async () => {
+    const count = { ...day, stimulus: 'The stock register shows 46 tins of syrup, but the shelf count for the medicine cupboard gives 41. Bwalya needs the figure by ten.' };
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(count).options)).resolves.toBeTruthy();
+  });
+});
+
 describe('position', () => {
   it('gives nobody to manage to someone who does the work themselves', async () => {
     const promoted = { status: 'ok', ...setting, people: setting.people.map((p) => ({ ...p, relationship: p.relationship === 'peer' ? 'direct_report' : p.relationship })) };
