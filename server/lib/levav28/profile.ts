@@ -59,7 +59,7 @@ export function anonymise(text: string, name: string, employers: readonly string
   // Three digits or more, so "K12" and "K9" stay.
   cut('(?<![\\p{L}\\p{N}])(?:ZMW|ZK|K|\\$|US\\$)\\s?(?:\\d[\\d,. ]*\\d{2}|\\d+(?:\\.\\d+)?k\\b)|\\d[\\d,.]*\\s?(?:kwacha|ZMW)\\b');
   // Contact details are redacted first, because these rules would break an address into parts.
-  return out.replace(/\(\s*\)/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,;:|–—-]+|(?:[\s,;:|–—-]|\s(?:at|for|with|of|in))+$/giu, '');
+  return out.replace(/\(\s*\)/g, ' ').replace(/\s{2,}/g, ' ').replace(/(?:\s+(?:at|for|with))?\s*(?=[,;:|])/giu, '').replace(/^[\s,;:|–—-]+|(?:[\s,;:|–—-]|\s(?:at|for|with|of|in))+$/giu, '');
 }
 
 /** Never reads the biography, pay, phone or private job status, and cleans the free text it does read. */

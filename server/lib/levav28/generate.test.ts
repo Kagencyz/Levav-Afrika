@@ -114,6 +114,7 @@ describe('what the profile sends', () => {
     for (const text of ['ACCOUNTANT AT ZAMBEEF', 'ACCOUNTANT (at Zanaco)', 'ACCOUNTANT @Zambeef', 'ACCOUNTANT at 3M Zambia', 'ACCOUNTANT, K7.5k', 'ACCOUNTANT, 7,654 ZMW', 'ACCOUNTANT, K 7 500']) {
       expect(anonymise(text, 'A B'), text).toBe('ACCOUNTANT');
     }
+    expect(anonymise('Accountant for Zambeef, Kitwe', 'A B', ['Zambeef'])).toBe('Accountant, Kitwe');
     expect(anonymise('Zambeef’s accountant', 'A B', ['Zambeef'])).toBe('accountant');
   });
   it('keeps ordinary work words', () => {
