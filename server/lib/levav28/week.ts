@@ -70,8 +70,8 @@ export async function recentPractice(db: Db, userId: string, exceptWeekId?: stri
     return { kpis: days.map((d) => d.kpi), titles: weeks.map((w) => storedSettingSchema.parse(w.setting).title) };
   });
 }
-/** Three weeks use at most 15 of the 22 situations, so a new week always has fresh ones to draw. */
-const RECENT_WEEKS = 3;
+/** Two weeks use 10 situations, so even a newcomer, who can meet 17, always has fresh ones to draw. */
+const RECENT_WEEKS = 2;
 
 /** Asked before any AI call, so nothing is sent or paid for when the week could not be saved. */
 export const atWeekCap = (db: Db, userId: string) => withVerifiedUser(db, userId, (tx) => weekCapReached(tx, userId));

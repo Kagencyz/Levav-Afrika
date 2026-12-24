@@ -2137,7 +2137,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.seniority.doing` | I do the work myself |
 | `practice.seniority.supervising` | I supervise other people |
 | `practice.seniority.heading` | I run it: the department or the business |
-| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose and the decisions you make, but not your Levav name, account, phone number or employers listed on your profile. Do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
+| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose, the decisions you make and the titles of your earlier weeks. Levav does not send your name, account, phone number, pay or list of employers, and takes them out of your profile details where it finds them. Check what is shown before you agree, and do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
 | `practice.consent` | I agree to send this to the AI service so it can write my week |
 | `practice.form.submit` | Create my workplace |
 | `practice.creating` | Creating your workplace. This can take up to a minute. |
@@ -2192,6 +2192,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.profile.submit` | Create my week |
 | `practice.profile.other` | Use different work |
 | `practice.profile.use` | Use my profile |
+| `practice.error.profileChanged` | Your profile has changed. Check the new details, then agree again. |
 | `practice.offer.title` | Try a week in your own work |
 | `practice.offer.body` | Levav 28 can turn this profile into a five-day practice week. It is optional, and employers do not see it. |
 | `practice.offer.action` | Open Levav 28 |

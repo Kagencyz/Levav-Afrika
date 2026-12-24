@@ -21,6 +21,7 @@ export function practiceErrorText(error: { message: string }, stage: 'setUp' | '
   switch (error.message) {
     case 'LEVAV28_ROLE_UNCLEAR': return t('practice.error.unclear');
     case 'LEVAV28_WORK_REQUIRED': return t('practice.error.work');
+    case 'LEVAV28_PROFILE_CHANGED': return t('practice.error.profileChanged');
     case 'LEVAV28_LIMIT': return stage === 'day' ? t('practice.error.limit.day') : t('practice.error.limit');
     case 'LEVAV28_WEEK_LIMIT': return t('practice.error.weekLimit');
     case 'LEVAV28_NOT_WRITTEN':

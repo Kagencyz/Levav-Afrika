@@ -15,7 +15,7 @@ import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
 import { drawFrame } from '../lib/levav28/frames.js';
-import { describeProfile, profileWork } from '../lib/levav28/profile.js';
+import { describeProfile, profileVersion, profileWork } from '../lib/levav28/profile.js';
 import { atWeekCap, earlierDays, loadWeek, nextDay, recentPractice, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -127,13 +127,14 @@ export const levav28Router = router({
   current: authedProcedure.query(async ({ ctx }) => {
     const aiAvailable = generationEnabled();
     const [week, profile] = await Promise.all([loadWeek(db, ctx.user.userId), aiAvailable ? profileWork(db, ctx.user.userId) : null]);
-    return { aiAvailable, profile, week: week && weekView(week) };
+    return { aiAvailable, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
   }),
 
   /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
   setUp: authedProcedure
     .input(z.object({
-      /** Left out to use the profile. */
+      /** Left out to use the profile, naming the version the page showed. */
+      profileVersion: z.string().max(64).optional(),
       work: z.string().trim().min(3).max(600).optional(),
       goal: z.string().trim().max(400).default(''),
       /** May be left out only when the profile says it. */
@@ -144,6 +145,8 @@ export const levav28Router = router({
       const { userId } = ctx.user;
       await requireAdult(userId);
       const profile = input.work ? null : await profileWork(db, userId);
+      // Only what the person saw and agreed to may be sent.
+      if (profile && input.profileVersion !== profileVersion(profile)) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROFILE_CHANGED' });
       const work = input.work ?? (profile && describeProfile(profile));
       const seniority = input.seniority ?? profile?.seniority;
       if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
@@ -185,8 +188,7 @@ export const levav28Router = router({
       if (week.packId) content = dayFromPack(PACKS[week.packId], day);
       else {
         const { kpis } = await recentPractice(db, userId, week.id);
-        const leads = week.seniority === 'supervising' || week.seniority === 'heading';
-        const drawn = drawFrame({ day, leads, thisWeek: week.days.map((d) => d.content.kpi), recent: kpis });
+        const drawn = drawFrame({ day, seniority: week.seniority, thisWeek: week.days.map((d) => d.content.kpi), recent: kpis });
         ({ content } = await withAi(userId, () => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week), drawn })));
       }
       await saveDay(db, userId, week.id, day, content);
