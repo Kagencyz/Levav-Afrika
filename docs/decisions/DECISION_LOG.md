@@ -809,3 +809,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **What this needs in the build (required before merge).** Each read that exposes a member to others joins to `age_confirmations`: talent directory, QuickWork cards and browse, talent matching and the employer candidate list, job applications received by employers, and the booking target lookup. Implemented on `feat/age-gate`, with route-level tests for each read.
 
 **Not decided here.** Whether confirmation should also be checked at login for everyone (not chosen); whether to require a date of birth rather than a checkbox (a checkbox is the current choice, to keep friction low and not collect a child's date of birth).
+
+## PDR-0039: Levav 28 weeks written for the person's own work
+
+**State:** APPROVED by the owner, 24 Dec 2026 ("I approve generated scenarios in the pilot with rule-based scoring"; Kimi now, Claude later). Points 2 to 6 are the lead's decisions under PDR-0020.
+**Amends:** LEVAV_28_MVP_ROLES.md §1. **Builds on:** PDR-0016, PDR-0023, L28-003, L28-004, L28-007.
+
+1. **Any work.** A person describes their work, what they want next and their position. AI writes a workplace and one situation a day for five days. The two scripted roles stay as ready-made weeks that use no AI.
+2. **The rules are Levav's.** `server/lib/levav28/frames.ts` fixes, for each day, the behaviour that is sound, partial or unsound and the feedback for it. The AI words the situation and the three responses to match those behaviours. It never scores, and its reply cannot set an outcome or feedback.
+3. **One day at a time.** Each day is written when it is opened, so it can follow from earlier decisions and stay inside the 60-second function limit.
+4. **Practice only.** A week writes no evidence and changes no readiness. Evidence still needs the protected attempt and the approved rater (PDR-0023 §7).
+5. **Privacy.** The person agrees before anything is sent. Emails, phone numbers and NRC numbers are stripped. What they typed is not stored; the workplace, the days and their choices are.
+6. **Limits.** 16 AI calls per person in any 24 hours. Every call's cost is logged in `ai_usage`.
+
+**Known limit.** Code checks the shape, length, people and banned claims of AI text. It cannot prove that the wording of a response matches its behaviour, so a sample must be read by a person before the pilot opens.

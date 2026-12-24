@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { FRAMES, WEEK_DAYS } from './frames.js';
+import { RoleUnclearError, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Setting } from './generate.js';
+import { PACKS } from './packs.js';
+import { OUTCOMES } from './scenario.js';
+import { weekView, nextDay, type StoredWeek } from './week.js';
+
+const config = { enabled: true, apiKey: 'test', baseUrl: 'https://ai.test/v1', model: 'kimi-k3' };
+
+/** A provider that gives the queued replies in order and records each request. */
+function provider(...replies: unknown[]) {
+  const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  const fetchImpl = (async (_url: string, init: { body: string }) => {
+    requests.push(JSON.parse(init.body));
+    const reply = replies.shift();
+    return new Response(JSON.stringify({
+      choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(reply) } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5 },
+    }));
+  }) as unknown as typeof fetch;
+  return { requests, options: { config, fetchImpl } };
+}
+
+const setting: Setting = {
+  roleTitle: 'Tailor',
+  title: 'School uniform week at a Chilenje workshop',
+  context: 'You sew at a small workshop in Chilenje. A school order of forty uniforms is due on Friday.',
+  people: [
+    { name: 'Bwalya', role: 'Workshop owner', relationship: 'superior' },
+    { name: 'Natasha', role: 'Fellow tailor', relationship: 'peer' },
+    { name: 'Mr Tembo', role: 'School buyer', relationship: 'client' },
+  ],
+};
+const day = {
+  from: 'Natasha',
+  stimulus: 'The order sheet says forty shirts, but you count thirty-six cut pieces on the table. Bwalya wants the number before lunch.',
+  sound: 'Count the pieces again against the sheet, find where four went, and note it on the order.',
+  partial: 'Tell Bwalya that four pieces are missing and ask what she would like you to do next.',
+  unsound: 'Change the order sheet to thirty-six so that it matches the pieces on the table today.',
+};
+const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing' as const };
+
+describe('Levav 28 frames', () => {
+  it('has one frame per day, each with a behaviour and feedback for every outcome', () => {
+    expect(FRAMES.map((f) => f.day)).toEqual(Array.from({ length: WEEK_DAYS }, (_, i) => i + 1));
+    for (const f of FRAMES) for (const o of OUTCOMES) {
+      expect(f.behaviours[o].length).toBeGreaterThan(10);
+      expect(f.feedback[o]).not.toMatch(/\b(sound|unsound|partial|score|correct|wrong answer)\b/i);
+    }
+  });
+});
+
+describe('workplace generation', () => {
+  it('returns the checked workplace and marks the person’s words as information, not instructions', async () => {
+    const ai = provider({ status: 'ok', ...setting });
+    const { setting: out } = await generateSetting(intake, ai.options);
+    expect(out).toEqual(setting);
+    expect(ai.requests[0]!.messages[1]!.content).toContain('<person>');
+  });
+
+  it('removes contact details before anything reaches the provider', async () => {
+    const ai = provider({ status: 'ok', ...setting });
+    await generateSetting({ ...intake, work: 'I sew uniforms, call me on 0977 123 456 or me@example.com' }, ai.options);
+    const sent = JSON.stringify(ai.requests);
+    expect(sent).not.toContain('0977');
+    expect(sent).not.toContain('me@example.com');
+  });
+
+  it('refuses a boss for someone who heads the work, then accepts the corrected reply', async () => {
+    const fixed = { ...setting, people: setting.people.map((p) => ({ ...p, relationship: p.relationship === 'superior' ? 'client' : p.relationship })) };
+    const ai = provider({ status: 'ok', ...setting }, { status: 'ok', ...fixed });
+    const { setting: out } = await generateSetting({ ...intake, seniority: 'heading' }, ai.options);
+    expect(ai.requests).toHaveLength(2);
+    expect(out.people.some((p) => p.relationship === 'superior')).toBe(false);
+  });
+
+  it('says so when the description is not usable work', async () => {
+    await expect(generateSetting(intake, provider({ status: 'unclear' }).options)).rejects.toBeInstanceOf(RoleUnclearError);
+  });
+
+  it.each([
+    'You must do this by law before Friday, and everyone in the workshop knows it.',
+    'The industry average for returns is known to everyone who works in this place.',
+    'Send the details to orders@school.example before the end of the working day.',
+  ])('never returns text with a legal claim, industry figure or contact detail: %s', async (context) => {
+    const bad = { status: 'ok', ...setting, context };
+    await expect(generateSetting(intake, provider(bad, bad).options)).rejects.toThrow();
+  });
+});
+
+describe('day generation', () => {
+  const input = { setting, seniority: 'doing' as const, day: 1, earlier: [] };
+
+  it('takes the outcome, KPI and feedback from Levav’s frame, not the reply', async () => {
+    const ai = provider({ ...day, outcome: 'sound', feedback: 'invented by the model' });
+    const { content } = await generateDay(input, ai.options);
+    const frame = FRAMES[0]!;
+    expect(content.kpi).toBe(frame.kpi);
+    for (const o of OUTCOMES) {
+      expect(content.options.find((x) => x.outcome === o)).toMatchObject({ text: day[o], feedback: frame.feedback[o] });
+    }
+    expect(JSON.stringify(content)).not.toContain('invented by the model');
+  });
+
+  it('gives earlier choices to the writer so the story continues', async () => {
+    const ai = provider(day);
+    await generateDay({ ...input, day: 2, earlier: [{ day: 1, stimulus: day.stimulus, chosen: day.unsound }] }, ai.options);
+    expect(ai.requests[0]!.messages[1]!.content).toContain(day.unsound);
+  });
+
+  it('refuses a sender who is not in the workplace, and a response whose length gives it away', async () => {
+    const stranger = { ...day, from: 'Nobody' };
+    await expect(generateDay(input, provider(stranger, stranger).options)).rejects.toThrow();
+    const lopsided = { ...day, unsound: 'Change the sheet now.' };
+    await expect(generateDay(input, provider(lopsided, lopsided).options)).rejects.toThrow();
+  });
+});
+
+describe('what the person receives', () => {
+  it('arranges options without a hint in the id', () => {
+    const out = arrangeOptions([{ text: 'a' }, { text: 'b' }, { text: 'c' }], (max) => max - 1);
+    expect(out).toEqual([{ text: 'c', id: 'option_1' }, { text: 'b', id: 'option_2' }, { text: 'a', id: 'option_3' }]);
+  });
+
+  it('never includes an outcome, KPI, dimension or the feedback for other responses', () => {
+    const content = dayFromPack(PACKS['stores.staff.v1'], 1);
+    const chosen = content.options[0]!;
+    const week: StoredWeek = {
+      id: 'w', source: 'scripted', packId: 'stores.staff.v1', seniority: 'supervising',
+      setting: settingFromPack(PACKS['stores.staff.v1'], 'Stores supervisor'),
+      days: [{ day: 1, content, answer: chosen.id }],
+    };
+    const sent = JSON.stringify(weekView(week));
+    expect(sent).not.toMatch(/outcome|kpi|dimension|rubric|unsound|relationship/);
+    expect(sent).toContain(chosen.feedback);
+    for (const other of content.options.slice(1)) expect(sent).not.toContain(other.feedback);
+    expect(nextDay(week)).toBe(2);
+  });
+
+  it('can run every scripted pack for five days', () => {
+    for (const pack of Object.values(PACKS)) for (let d = 1; d <= WEEK_DAYS; d += 1) expect(dayFromPack(pack, d).options.length).toBeGreaterThanOrEqual(3);
+  });
+});

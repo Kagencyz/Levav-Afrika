@@ -1059,7 +1059,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1603,5 +1603,83 @@ export const levav28Attempts = pgTable(
     check('levav28_attempts_follow_ups_not_configured', sql`${table.followUps} = 'not_configured'`),
     pgPolicy('levav28_attempts_service_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
     pgPolicy('levav28_attempts_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// Levav 28 practice weeks (PDR-0039): one simulated workplace per row, written for the person's own
+// work or taken from a scripted pack. What the person typed is not stored. Insert-only, and practice
+// only: nothing in WRI reads these three tables. A week with no day yet is a proposal the person has
+// not accepted (PDR-0016).
+export const levav28Weeks = pgTable(
+  'levav28_weeks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source').notNull(),
+    packId: text('pack_id'),
+    seniority: text('seniority').notNull(),
+    setting: jsonb('setting').notNull(),
+    model: text('model'),
+    /** Which consent wording the person agreed to before their words went to the AI provider. */
+    consentVersion: text('consent_version'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('levav28_weeks_owner_key').on(table.id, table.userId),
+    index('levav28_weeks_user_created_idx').on(table.userId, table.createdAt),
+    check('levav28_weeks_source_complete', sql`(${table.source} = 'generated' and ${table.packId} is null and ${table.model} is not null and ${table.consentVersion} is not null)
+        or (${table.source} = 'scripted' and ${table.packId} is not null and ${table.model} is null)`),
+    check('levav28_weeks_seniority_known', sql`${table.seniority} in ('starting', 'doing', 'supervising', 'heading')`),
+    pgPolicy('levav28_weeks_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_weeks_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// One day of a week, with its rubric. The rubric is stored before the person answers and never changes.
+export const levav28WeekDays = pgTable(
+  'levav28_week_days',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekId: uuid('week_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    day: integer('day').notNull(),
+    content: jsonb('content').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_week_days_week_fk',
+      columns: [table.weekId, table.userId],
+      foreignColumns: [levav28Weeks.id, levav28Weeks.userId],
+    }).onDelete('cascade'),
+    uniqueIndex('levav28_week_days_once').on(table.weekId, table.userId, table.day),
+    check('levav28_week_days_range', sql`${table.day} between 1 and 5`),
+    pgPolicy('levav28_week_days_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_week_days_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// The person's one answer to a day.
+export const levav28WeekAnswers = pgTable(
+  'levav28_week_answers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekId: uuid('week_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    day: integer('day').notNull(),
+    optionId: text('option_id').notNull(),
+    outcome: text('outcome').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_week_answers_day_fk',
+      columns: [table.weekId, table.userId, table.day],
+      foreignColumns: [levav28WeekDays.weekId, levav28WeekDays.userId, levav28WeekDays.day],
+    }).onDelete('cascade'),
+    uniqueIndex('levav28_week_answers_once').on(table.weekId, table.userId, table.day),
+    check('levav28_week_answers_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
+    pgPolicy('levav28_week_answers_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_week_answers_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
   ],
 ).enableRLS();

@@ -200,6 +200,22 @@ function MatchesPanel() {
   );
 }
 
+/** Levav 28: practice, optional, and never a step a job depends on. */
+function Practice() {
+  return (
+    <section aria-labelledby="ws-practice" className="border-t border-ink pt-5">
+      <h2 id="ws-practice" className="label-mono text-ink-muted">{t('practice.nav')}</h2>
+      <Link
+        to="/levav28"
+        className="mt-3 inline-flex min-h-11 items-center gap-2 text-base font-medium text-copper-deep underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+      >
+        {t('practice.dashboard.body')}
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
+
 function Tools() {
   return (
     <section aria-labelledby="ws-tools" className="border-t border-ink pt-5">
@@ -318,6 +334,8 @@ export default function Dashboard() {
           </div>
 
           <MatchesPanel />
+
+          <Practice />
 
           <Tools />
 

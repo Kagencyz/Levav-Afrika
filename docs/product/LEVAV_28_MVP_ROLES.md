@@ -7,7 +7,9 @@ Owner: product (Levav). Reviewer for evidence and WRI changes: `levav-reviewer`.
 
 One simulated working week for two standard roles: **Accountant** and **Stores Manager**. Each role has three levels. The simulation changes to match the level the person has confirmed.
 
-Out of scope for the MVP: the full 28-day journey, live AI-generated scenarios, other career families, and any change to how WRI is calculated. WRI changes only through the existing controlled event pipeline (PDR-0001).
+**Amended by PDR-0039 (24 Dec 2026):** weeks are also written by AI for any person's own work, with rule-based scoring.
+
+Out of scope for the MVP: the full 28-day journey, and any change to how WRI is calculated. WRI changes only through the existing controlled event pipeline (PDR-0001).
 
 ## 2. Level model
 
@@ -47,7 +49,7 @@ Core duties found across store and stores role profiles: stock control, inventor
 
 KPIs used in the scenario:
 
-- Inventory accuracy: physical stock divided by system stock. A commonly cited target is 98% or above. We treat this as a reference value to confirm with the owner, not a fixed rule.
+- Inventory accuracy: physical stock divided by system stock. Levav's target is 99.9%, set by the owner on 24 Dec 2026. It is Levav's own target, not an industry figure.
 - Receiving accuracy: receipts checked for quantity, specification and documents.
 - Cycle count compliance: planned counts completed on time.
 - Stock availability for requests.
@@ -98,7 +100,7 @@ Each event is written in plain Zambian business English and uses ZMW amounts. Lo
 
 1. **Level confirmation.** Do we ask the person to confirm their level at the start, or infer it from the profile and let them change it? I recommend asking, because the rule in section 2 depends on it.
 2. **Protected attempts.** Confirm the timing of the protected attempt: the AI rater is needed first (PDR-0023 §7), and the owner must decide when it is switched on.
-3. **Inventory target.** Confirm the inventory accuracy reference (98%) or give a different figure.
+3. **Inventory target.** Decided: 99.9% (owner, 24 Dec 2026).
 4. **Scenario review.** Who signs off the scripted events for accuracy? I recommend a Zambian accountant and a stores manager reviewing their own role.
 5. **Data handling.** Confirm that simulation records are stored on Supabase eu-west-1 pending the legal check already open.
 
