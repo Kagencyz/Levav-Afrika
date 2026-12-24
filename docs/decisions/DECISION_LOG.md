@@ -824,3 +824,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 7. **Its own switch.** Generated weeks open only when `LEVAV28_GENERATION=on` is set as well as the AI key. It stays off in production until a person has read a sample. Ready-made weeks are not affected.
 
 **Known limit.** Code checks the shape, length and people of AI text, and refuses obvious legal, tax-rate, dose, industry-figure and well-known-company claims. It cannot catch every claim, and it cannot prove that the wording of a response matches its behaviour, so a sample must be read by a person before generation is switched on.
+
+**Production record, 24 Dec 2026.** Migrations 0021, 0022 and 0023 were applied to `levav-talent-platform` with the owner's approval. Checked afterwards: five tables with row security on, 10 of 10 policies limited to the owner of the row, insert and select only for `levav_app`, and member and usage counts unchanged.
+
+**Sample record, 24 Dec 2026.** `scripts/levav28-sample.ts` wrote weeks for four invented people with Kimi K3 inside a Vercel build. The first round showed that the best response averaged 188 characters against 149 for the worst, and that people were being promoted into the job they hoped for. The prompt and checks were changed, and the ready-made packs, which had the same length problem (109 against 57), were rewritten. Generation stays off in production until a person has read a sample.

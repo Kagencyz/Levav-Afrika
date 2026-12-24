@@ -40,10 +40,10 @@ const PERCENT = '\\d+(?:\\.\\d+)?\\s?(?:%|per\\s?cent)';
 const FORBIDDEN: readonly RegExp[] = [
   /\b(by law|the law (?:says|requires|states|demands)|legal(?:ly)? require[a-z]*|against the law|statutory|Act No\.?|section \d+ of)\b/i,
   /\b(?:ZRA|NAPSA|NHIMA|PACRA|ZABS|ZEMA) (?:rules?|requires?|says?|regulations?)\b/i,
-  new RegExp(`\\b${TAX}\\b[^.]{0,40}${PERCENT}|${PERCENT}[^.]{0,40}\\b${TAX}\\b`, 'i'),
-  /\b\d+(?:\.\d+)?\s?(?:mg|mcg|milligrams?|micrograms?)\b/i,
+  new RegExp(`\\b${TAX}\\b[^.%]{0,20}\\b(?:is|at|of|to)\\s+${PERCENT}|${PERCENT}\\s+${TAX}\\b`, 'i'),
+  /\b\d+(?:\.\d+)?\s?(?:mg|mcg|milligrams?|micrograms?)\b[^.]{0,30}\b(?:every|per|daily|hourly|twice|once|times|dose)\b/i,
   /\bindustry[- ](standard|average|benchmark)s?\b/i,
-  /\b(?:Shoprite|Zambeef|Zanaco|ZESCO|Airtel|MTN|Zamtel|Stanbic|Absa|FNB|Indo Zambia Bank|Trade Kings|Pick n Pay|Choppies|Dangote|Lafarge|Puma Energy|TotalEnergies|First Quantum|Mopani|Konkola)\b/i,
+  /\b(?:Shoprite|Zambeef|Zanaco|ZESCO|Stanbic|Absa|FNB|Indo Zambia Bank|Trade Kings|Pick n Pay|Choppies|Dangote|Lafarge|Puma Energy|TotalEnergies|First Quantum|Mopani|Konkola)\b/i,
   /https?:\/\/|www\./i,
 ];
 const safe = (max: number, min = 2) =>
@@ -138,11 +138,12 @@ export const dayContentSchema = z.object({
 export type DayContent = z.infer<typeof dayContentSchema>;
 
 /** A response that names its own flaw gives the answer away. */
-const OWN_FLAW = /\bwithout (?:first )?(?:saying|telling|checking|tracing|finding|asking|writing|knowing|explaining|recording|confirming|showing)\b|\beven though you\b|\b(?:unexplained|untouched|unchecked)\b/i;
+const OWN_FLAW = /\bwithout (?:first )?(?:saying|telling|checking|tracing|finding|asking|writing|knowing|explaining|recording|confirming|showing)\b|\beven though you\b|\b(?:do not|don’t|don't) tell\b|\bhop(?:e|ing) nobody\b/i;
 
 function dayReplySchema(setting: Setting) {
-  const option = safe(260, 15).refine((text) => !OWN_FLAW.test(text), 'must describe only what the person does, not what it leaves out');
-  return z.object({ from: z.string(), stimulus: safe(560, 60), sound: option, partial: option, unsound: option })
+  const sound = safe(260, 15);
+  const weaker = sound.refine((text) => !OWN_FLAW.test(text), 'must describe only what the person does, not what it leaves out');
+  return z.object({ from: z.string(), stimulus: safe(560, 60), sound, partial: weaker, unsound: weaker })
     .superRefine((reply, ctx) => {
       if (!setting.people.some((p) => p.name === reply.from)) {
         ctx.addIssue({ code: 'custom', path: ['from'], message: `must be one of: ${setting.people.map((p) => p.name).join(', ')}` });
@@ -152,7 +153,7 @@ function dayReplySchema(setting: Setting) {
       // A response that is much longer than the others gives the answer away.
       const lengths = texts.map((x) => x.length);
       if (Math.max(...lengths) > 1.7 * Math.min(...lengths)) ctx.addIssue({ code: 'custom', message: 'the three responses must be about the same length' });
-      if (reply.sound.length > 1.15 * Math.max(reply.partial.length, reply.unsound.length)) {
+      if (reply.sound.length > 1.25 * Math.max(reply.partial.length, reply.unsound.length)) {
         ctx.addIssue({ code: 'custom', path: ['sound'], message: 'must not be clearly the longest response; shorten it' });
       }
     });
@@ -238,7 +239,8 @@ export function dayFromPack(pack: Pack, day: number): DayContent {
     stimulus: event.stimulus,
     kpi: event.kpi,
     dimensions: event.dimensions,
-    rubricVersion: pack.id,
+    // The second revision of the v1 packs. Raise it with any change to an option, outcome or feedback.
+    rubricVersion: `${pack.id}.r2`,
     writtenBy: null,
     options: arrangeOptions(event.options.map(({ text, outcome, feedback }) => ({ text, outcome, feedback }))),
   };

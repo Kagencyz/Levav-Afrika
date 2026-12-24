@@ -1,6 +1,6 @@
 -- Levav 28 practice attempts: production deploy of migration 0021.
 -- Adds levav28_level_confirmations and levav28_attempts (append-only). No existing data changes. No
--- readiness, WRI, evidence or domain-event change. NOT APPLIED: run only with owner approval, in one transaction.
+-- readiness, WRI, evidence or domain-event change. APPLIED to levav-talent-platform on 24 Dec 2026 with owner approval. For any other database: run only with owner approval, in one transaction.
 -- Reversal: deploy the previous release first, then db/rollbacks/0021_levav28_attempts.sql.
 
 BEGIN;

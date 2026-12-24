@@ -1,5 +1,5 @@
 -- Levav 28: production deploy of migration 0023 (practice weeks, PDR-0039). Requires 0021 and 0022.
--- Adds one enum value and three empty tables; changes no existing row. NOT APPLIED: run only with
+-- Adds one enum value and three empty tables; changes no existing row. APPLIED to levav-talent-platform on 24 Dec 2026 with owner approval. For any other database: run only with
 -- owner approval, and before the server release that uses it.
 -- The enum value is added outside the transaction and stays if the rest is rolled back; it is harmless.
 ALTER TYPE "public"."ai_feature" ADD VALUE IF NOT EXISTS 'levav28';
