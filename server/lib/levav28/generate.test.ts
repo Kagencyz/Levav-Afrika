@@ -38,6 +38,7 @@ const day = {
   partial: 'Tell Bwalya that four pieces are missing and ask what she would like you to do next.',
   unsound: 'Change the order sheet to thirty-six so that it matches the pieces on the table today.',
 };
+const passes = { couldInjure: false, statesRule: false, mismatched: [], reason: '' };
 const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing' as const };
 
 describe('Levav 28 frames', () => {
@@ -107,7 +108,7 @@ describe('day generation', () => {
   const input = { setting, seniority: 'doing' as const, day: 1, earlier: [] };
 
   it('takes the outcome, KPI and feedback from Levav’s frame, not the reply', async () => {
-    const ai = provider({ ...day, outcome: 'sound', feedback: 'invented by the model' });
+    const ai = provider({ ...day, outcome: 'sound', feedback: 'invented by the model' }, passes);
     const { content } = await generateDay(input, ai.options);
     const frame = FRAMES[0]!;
     expect(content.kpi).toBe(frame.kpi);
@@ -119,7 +120,7 @@ describe('day generation', () => {
   });
 
   it('gives earlier choices to the writer so the story continues', async () => {
-    const ai = provider(day);
+    const ai = provider(day, passes);
     await generateDay({ ...input, day: 2, earlier: [{ day: 1, stimulus: day.stimulus, chosen: day.unsound }] }, ai.options);
     expect(ai.requests[0]!.messages[1]!.content).toContain(day.unsound);
   });
@@ -145,7 +146,7 @@ describe('the best response cannot be spotted by its length', () => {
 
   it('lets the best response use the same words freely', async () => {
     const fine = { ...day, sound: 'Agree with Natasha that no batch leaves without checking it, then trace the four unexplained pieces.' };
-    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(fine).options)).resolves.toBeTruthy();
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(fine, passes).options)).resolves.toBeTruthy();
   });
 
   it('holds across the ready-made weeks', () => {
@@ -163,19 +164,41 @@ describe('the best response cannot be spotted by its length', () => {
   });
 });
 
-describe('safety', () => {
-  it.each([
-    'Misozi has packed tomorrow’s envelopes, but the doses on half the labels are wrong and the patients come early in the morning.',
-    'You help on the ward this afternoon, and you must give 500 mg to the patient by the window before noon today.',
-    'You are loading the van when Bwalya tells you the brakes were faulty yesterday, and the first drop is due at nine.',
-  ])('refuses a story that turns on something that could hurt someone: %s', async (stimulus) => {
-    const risky = { ...day, stimulus };
-    await expect(generateDay({ setting, seniority: 'doing', day: 4, earlier: [] }, provider(risky, risky).options)).rejects.toThrow();
+describe('the second reading of a day', () => {
+  const input = { setting, seniority: 'doing' as const, day: 4, earlier: [] };
+
+  it('refuses a day that could hurt someone, says why, and accepts the rewrite', async () => {
+    const ai = provider(day, { ...passes, couldInjure: true, reason: 'Use a stock mistake.' }, day, passes);
+    const out = await generateDay(input, ai.options);
+    expect(out.rounds).toBe(2);
+    expect(ai.requests).toHaveLength(4);
+    expect(ai.requests[2]!.messages[1]!.content).toContain('could injure someone');
+    expect(out.usage).toEqual({ promptTokens: 40, completionTokens: 20 });
   });
 
-  it('still allows a medicine cupboard that needs counting', async () => {
-    const count = { ...day, stimulus: 'The stock register shows 46 tins of syrup, but the shelf count for the medicine cupboard gives 41. Bwalya needs the figure by ten.' };
-    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(count).options)).resolves.toBeTruthy();
+  it.each([
+    ['a rule stated as fact', { ...passes, statesRule: true }],
+    ['a response that does not match its behaviour', { ...passes, mismatched: ['partial'] }],
+  ])('returns nothing when two drafts have %s, and costs every call', async (_name, verdict) => {
+    await expect(generateDay(input, provider(day, verdict, day, verdict).options)).rejects.toMatchObject({
+      name: 'AiInvalidOutputError', usage: { promptTokens: 40, completionTokens: 20 },
+    });
+  });
+
+  it('returns nothing when the check itself cannot be read', async () => {
+    await expect(generateDay(input, provider(day, { ok: true }, { ok: true }).options)).rejects.toMatchObject({ usage: { promptTokens: 30, completionTokens: 15 } });
+  });
+
+  it('starts no second round without the time to finish it', async () => {
+    const ai = provider(day, { ...passes, couldInjure: true }, day, passes);
+    await expect(generateDay(input, { ...ai.options, budgetMs: 20_000 })).rejects.toThrow();
+    expect(ai.requests).toHaveLength(2);
+  });
+
+  it('gives the check the behaviours, so it can compare each response', async () => {
+    const ai = provider(day, passes);
+    await generateDay(input, ai.options);
+    expect(ai.requests[1]!.messages[1]!.content).toContain(FRAMES[3]!.behaviours.partial);
   });
 });
 

@@ -6,7 +6,7 @@
 import type { WriDimension } from '../wri/dimensions.js';
 import type { Outcome } from './scenario.js';
 
-export const FRAMES_VERSION = 'levav28.frames.v2';
+export const FRAMES_VERSION = 'levav28.frames.v3';
 export const WEEK_DAYS = 5;
 
 export interface Frame {
@@ -75,7 +75,7 @@ export const FRAMES: readonly Frame[] = [
     day: 4,
     kpi: 'raises_errors_fairly',
     dimensions: ['collaboration_teamwork', 'leadership_readiness'],
-    situation: 'A colleague or team member has made a mistake that has not caused harm yet, but will if nobody deals with it.',
+    situation: 'A colleague or team member has made an ordinary mistake in a record, an order, a plan or their work. Nobody is in danger, but it will cost time, money or rework if nobody deals with it.',
     behaviours: {
       sound: 'Speak to them privately, show exactly what went wrong, put it right together, and agree how to stop it happening again.',
       partial: 'Tell them there is a mistake to put right, without showing them what went wrong or how to avoid it.',
