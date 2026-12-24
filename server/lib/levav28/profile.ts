@@ -55,9 +55,10 @@ export function anonymise(text: string, name: string, employers: readonly string
     cut(`[,:|–—-]\\s*${one}\\s*$`);
   }
   // Only before a capital or a number: "at Zambeef" goes; "at primary level" and "skilled at Excel" stay.
-  cut('(?<!\\b(?:[Ss]killed|[Gg]ood|[Gg]reat|[Ee]xpert|[Ee]xperienced))(?:(?:^|[\\s(])[Aa][Tt]\\s+|@\\s*)(?!Grade|Level|Form|Primary|Secondary)(?:[Tt]he\\s+)?[\\p{Lu}\\p{N}][^,;|()–—]*\\)?', 'gu');
+  cut('(?<!\\b(?:[Ss]killed|[Gg]ood|[Gg]reat|[Ee]xpert|[Ee]xperienced))(?:(?:^|[\\s(])[Aa][Tt]\\s+|@\\s*)(?!(?:Grade|Level|Form|Primary|Secondary)\\b)(?:[Tt]he\\s+)?[\\p{Lu}\\p{N}][^,;|()–—]*\\)?', 'gu');
   // Three digits or more, so "K12" and "K9" stay.
   cut('(?<![\\p{L}\\p{N}])(?:ZMW|ZK|K|\\$|US\\$)\\s?(?:\\d[\\d,. ]*\\d{2}|\\d+(?:\\.\\d+)?k\\b)|\\d[\\d,.]*\\s?(?:kwacha|ZMW)\\b');
+  // Contact details are redacted first, because these rules would break an address into parts.
   return out.replace(/\(\s*\)/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,;:|–—-]+|(?:[\s,;:|–—-]|\s(?:at|for|with|of|in))+$/giu, '');
 }
 
@@ -72,7 +73,7 @@ export async function profileWork(db: Db, userId: string): Promise<ProfileWork |
     .where(and(eq(talentExperience.talentId, talent.id), isNull(talentExperience.archivedAt)))
     .orderBy(desc(talentExperience.isCurrent), desc(talentExperience.startYear));
   const employers = jobs.map((j) => j.employer);
-  const clean = (text: string) => redactContact(anonymise(text, talent.name ?? '', employers));
+  const clean = (text: string) => anonymise(redactContact(text), talent.name ?? '', employers);
   const headline = clean(talent.headline);
   if (headline.length < 3) return null;
   return {
