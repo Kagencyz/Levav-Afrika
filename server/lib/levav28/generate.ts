@@ -179,8 +179,8 @@ export interface EarlierDay {
 
 type DayReply = { from: string; stimulus: string } & Record<Outcome, string>;
 
-/** Time for writing and checking one day, inside the 60-second function limit. */
-const DAY_BUDGET_MS = 52_000;
+/** Time for writing and checking one day, inside the 60-second function limit with room for the database. */
+const DAY_BUDGET_MS = 48_000;
 /** A further round starts only if it can finish. A round usually takes 10 to 15 seconds. */
 const ROUND_MIN_MS = 22_000;
 
