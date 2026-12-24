@@ -59,6 +59,7 @@ if (!aiConfig().enabled) {
 } else {
   console.log(`Model ${aiConfig().model}`);
   const weeks = await Promise.all(PEOPLE.map(week));
-  for (const lines of weeks) for (const line of lines) console.log(`SAMPLE ${line}`);
+  let n = 0;
+  for (const lines of weeks) for (const line of lines) console.log(`SAMPLE ${String((n += 1)).padStart(3, '0')} ${line}`);
   console.log(`TOTAL in ${total.promptTokens} out ${total.completionTokens} $${estimateCostUsd(total, ratesFor(aiConfig().model)).toFixed(4)}`);
 }
