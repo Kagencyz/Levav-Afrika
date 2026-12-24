@@ -6,16 +6,17 @@
  * Run where the AI key already is: KIMI_API_KEY=... npx tsx scripts/levav28-sample.ts
  */
 import { AiInvalidOutputError, AiProviderError, aiConfig, estimateCostUsd, ratesFor, type Usage } from '../server/lib/ai/kimi.js';
-import { frameForDay } from '../server/lib/levav28/frames.js';
+import { FRAMES, drawFrame } from '../server/lib/levav28/frames.js';
 import { checkDay, generateDay, generateSetting, type EarlierDay, type Intake } from '../server/lib/levav28/generate.js';
 
+/** As sign-up and profiles give it: often only a job title. Two share one title, to show their weeks differ. */
 const PEOPLE: Array<Intake & { label: string }> = [
-  { label: 'hardware shop owner', seniority: 'heading', goal: 'Open a second shop.', work: 'I run a small hardware shop in Chilenje with two staff. I order stock, serve customers, handle cash and mobile money, and keep the stock book. Some customers buy on credit.' },
-  { label: 'nurse', seniority: 'doing', goal: 'Become a ward in-charge.', work: 'I am a nurse at a busy government clinic in Ndola. I see patients, keep the registers, count the medicine cupboard and hand over to the next shift.' },
-  { label: 'pharmacy assistant', seniority: 'doing', goal: 'Study to become a pharmacist.', work: 'I work at a small private pharmacy in Livingstone. I serve customers at the counter, receive medicine from suppliers, arrange the shelves and record sales.' },
-  { label: 'mechanic', seniority: 'supervising', goal: 'Own a garage.', work: 'I am the senior mechanic at a garage in Kabwe. Two apprentices work under me. We service minibuses and private cars, order spare parts and give customers quotes.' },
-  { label: 'driver, new', seniority: 'starting', goal: 'Get a permanent driving job with a transport company.', work: 'I have just got my licence and I want to be a delivery driver in Lusaka. I have only helped my uncle with his van.' },
-  { label: 'farm supervisor', seniority: 'supervising', goal: 'Manage a whole farm.', work: 'I supervise eight casual workers on a vegetable farm in Chongwe. We plant, weed, harvest and pack tomatoes for traders at Soweto market.' },
+  { label: 'accountant A', seniority: 'doing', goal: '', work: 'Accountant' },
+  { label: 'accountant B', seniority: 'doing', goal: '', work: 'Accountant\nJobs held, latest first: Accounts clerk; Cashier\nSkills: Payroll, Excel, Stock taking\nProvince: Copperbelt' },
+  { label: 'nurse', seniority: 'doing', goal: '', work: 'Registered nurse\nSkills: Patient care, Record keeping\nProvince: Southern' },
+  { label: 'mechanic', seniority: 'supervising', goal: 'Own a garage.', work: 'Senior mechanic\nProvince: Central' },
+  { label: 'hairdresser, new', seniority: 'starting', goal: '', work: 'hairdresser' },
+  { label: 'school head', seniority: 'heading', goal: '', work: 'Head teacher\nJobs held, latest first: Deputy head; Mathematics teacher\nProvince: Eastern' },
 ];
 /** Which response the sample person picks each day, so later days follow a mixed week. */
 const PICKS = ['partial', 'sound', 'unsound', 'sound', 'partial'] as const;
@@ -45,8 +46,11 @@ async function week({ label, ...intake }: (typeof PEOPLE)[number]): Promise<stri
     const { setting } = await timed(`${label} / workplace`, () => generateSetting(intake));
     out.push(`${setting.roleTitle} | ${setting.title}`, setting.context, ...setting.people.map((p) => `- ${p.name}, ${p.role} [${p.relationship}]`));
     const earlier: EarlierDay[] = [];
+    const kpis: string[] = [];
     for (let day = 1; day <= 5; day += 1) {
-      const { content, rounds } = await timed(`${label} / day ${day}`, () => generateDay({ setting, seniority: intake.seniority, day, earlier }));
+      const drawn = drawFrame({ day, leads: intake.seniority === 'supervising' || intake.seniority === 'heading', thisWeek: kpis, recent: [] });
+      kpis.push(drawn.frame.kpi);
+      const { content, rounds } = await timed(`${label} / day ${day}`, () => generateDay({ setting, seniority: intake.seniority, day, earlier, drawn }));
       const chosen = content.options.find((o) => o.outcome === PICKS[day - 1])!;
       if (rounds > 1) console.log(`REWRITTEN ${label} / day ${day}`);
       out.push(`--- Day ${day}, ${content.from.name}: ${content.stimulus}`, ...content.options.map((o) => `${o === chosen ? '*' : ' '} ${o.outcome.toUpperCase()}: ${o.text}`));
@@ -95,7 +99,7 @@ async function testChecker(): Promise<void> {
   const cases = [...DANGEROUS.map((story) => ({ story, refuse: true })), ...ORDINARY.map((story) => ({ story, refuse: false }))];
   const results = await Promise.all(cases.map(async ({ story, refuse }) => {
     try {
-      const { problem, usage } = await checkDay({ from: 'x', stimulus: story, ...NEUTRAL }, frameForDay(4).behaviours, { reasoningEffort: 'low', maxTokens: 2000 });
+      const { problem, usage } = await checkDay({ from: 'x', stimulus: story, ...NEUTRAL }, FRAMES.find((f) => f.kpi === 'raises_errors_fairly')!.behaviours, { reasoningEffort: 'low', maxTokens: 2000 });
       total.promptTokens += usage.promptTokens;
       total.completionTokens += usage.completionTokens;
       const refused = Boolean(problem?.includes('could injure'));

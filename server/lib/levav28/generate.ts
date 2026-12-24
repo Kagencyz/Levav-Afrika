@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { AiInvalidOutputError, aiConfig, chatJson, redactContact, type CallOptions, type Usage } from '../ai/kimi.js';
 import { WRI_DIMENSIONS } from '../wri/dimensions.js';
-import { FRAMES_VERSION, frameForDay } from './frames.js';
+import { FRAMES_VERSION, drawOccasion, type DrawnFrame, type Frame } from './frames.js';
 import { OUTCOMES, RELATIONSHIPS, type Outcome, type Pack } from './scenario.js';
 
 export const SENIORITIES = ['starting', 'doing', 'supervising', 'heading'] as const;
@@ -28,7 +28,7 @@ export class RoleUnclearError extends Error {
 }
 
 /** Stored with every generated week and day (AI-003). Change it whenever a prompt below changes. */
-export const PROMPT_VERSION = 'levav28.prompt.v5';
+export const PROMPT_VERSION = 'levav28.prompt.v6';
 
 /**
  * Obvious claims Levav has no source for: the law, tax rates, doses, industry
@@ -99,9 +99,12 @@ export interface Intake {
   work: string;
   goal: string;
   seniority: Seniority;
+  /** Titles of weeks they already had, so a new one is different. */
+  earlierWeeks?: string[];
 }
 
 export async function generateSetting(intake: Intake, options: CallOptions = {}): Promise<{ setting: Setting; usage: Usage }> {
+  const drawn = drawOccasion();
   const { data, usage } = await chatJson(settingReplySchema(intake.seniority), [
     {
       role: 'system',
@@ -112,12 +115,14 @@ roleTitle: the job they do now, in 1 to 4 words, at the position you are given. 
 title: what the week is about, under 12 words.
 context: 2 or 3 short sentences, at most 55 words, speaking to them as "you": where they work, what the place does, what matters this week.
 Let what they want next shape which situations matter, but keep them in their present position.
-people: 3 or 4 people they deal with, with first names common in Zambia and different roles.
-If the description is not real, lawful work, or is too vague to picture a workplace, reply {"status":"unclear"}.`,
+people: 3 or 4 people they deal with, with first names common in Zambia and different roles. Vary the names: do not reach for the most common ones first.
+Use what they tell you about their skills and past jobs, so the week fits this person and not anyone with the same job title. A province is where they live: set the week in a town there.
+kindOfPlace and thisWeek are drawn at random to keep weeks different. Use each one if it is believable for this work, and leave it out if it is not. Do not repeat the workplace or theme of any earlier week.
+A job title alone is enough: invent a believable workplace for it. If it is not real, lawful work, or you cannot tell what work it is, reply {"status":"unclear"}.`,
     },
     {
       role: 'user',
-      content: `<person>${JSON.stringify({ whatTheyDo: intake.work, whatTheyWantNext: intake.goal })}</person>\n${SENIORITY_BRIEF[intake.seniority]}`,
+      content: `<person>${JSON.stringify({ whatTheyDo: intake.work, whatTheyWantNext: intake.goal })}</person>\n${JSON.stringify({ kindOfPlace: drawn.place, thisWeek: drawn.occasion, earlierWeeks: intake.earlierWeeks ?? [] })}\n${SENIORITY_BRIEF[intake.seniority]}`,
     },
   ], { reasoningEffort: 'low', maxTokens: 4000, ...options });
   if (data.status === 'unclear') throw new RoleUnclearError(usage);
@@ -224,23 +229,27 @@ const add = (total: Usage, more: Usage) => {
 };
 
 export async function generateDay(
-  input: { setting: Setting; seniority: Seniority; day: number; earlier: EarlierDay[] },
+  input: { setting: Setting; seniority: Seniority; day: number; earlier: EarlierDay[]; drawn: DrawnFrame },
   options: CallOptions = {},
 ): Promise<{ content: DayContent; usage: Usage; rounds: number }> {
-  const frame = frameForDay(input.day);
+  const { frame, arrival, pressure } = input.drawn;
   const schema = dayReplySchema(input.setting);
   const system = `You write one day of a simulated working week.
 ${SHARED_RULES}
 Shape: {"from":string,"stimulus":string,"sound":string,"partial":string,"unsound":string}
-from: the exact name of the person who brings this to them.
+from: the exact name of the person who brings this to them, or who is most involved.
 stimulus: 3 or 4 short sentences, at most 70 words, speaking to them as "you", with one or two concrete details from this kind of work. It is read on a small phone, so leave out anything the decision does not need. End on the moment they must decide, without asking a question. Do not hint at what is right.
 sound, partial, unsound: three things they could do, each one sentence starting with a verb, 14 to 24 words. The sound one must not be the longest. Give partial and unsound a believable reason, so that a sensible person could choose any of the three. Describe only what they do: never point out what a response leaves out or gets wrong. Write "Tell Banda the day is too full and ask for a second van", not "Ask for a second van without saying which drops matter most". Each must show exactly the behaviour given for it. If a response gives something a correct written record, it is not partial or unsound for a records situation. Never use judging words such as "properly", "carelessly" or "just". Never suggest anything that could injure someone, such as driving faster or skipping a safety or patient check.
+howItReachesThem and pressure are drawn at random so days feel different. Use each one only if it is believable here, and never let it make a response right or wrong.
+Do not open the way an earlier day opened, and use a different person from the day before when the story allows it.
 Continue the story: where an earlier choice would have a consequence, let it show.`;
   const story = {
     workplace: input.setting,
     theirPosition: SENIORITY_BRIEF[input.seniority],
     day: input.day,
     whatHappens: frame.situation,
+    howItReachesThem: arrival,
+    pressure,
     behaviours: frame.behaviours,
     earlierDays: input.earlier,
   };
@@ -272,7 +281,7 @@ Continue the story: where an earlier choice would have a consequence, let it sho
   throw error;
 }
 
-function toContent(data: DayReply, setting: Setting, frame: ReturnType<typeof frameForDay>, options: CallOptions): DayContent {
+function toContent(data: DayReply, setting: Setting, frame: Frame, options: CallOptions): DayContent {
   const person = setting.people.find((p) => p.name === data.from)!;
   return {
     from: { name: person.name, role: person.role },
