@@ -1,7 +1,7 @@
 // Stores and reads a person's Levav 28 practice weeks. Every read and write
 // runs as the verified person (migration 0022 policies). Practice only: it
 // writes no evidence and no domain event (PDR-0023, L28-003).
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
 import type { db as connectedDb } from '../../../db/connection.js';
 import { levav28WeekAnswers, levav28WeekDays, levav28Weeks } from '../../../db/schema.js';
 import { WEEK_DAYS } from './frames.js';
@@ -43,13 +43,24 @@ async function load(tx: Tx, userId: string, weekId?: string): Promise<StoredWeek
 /** The named week, or the person's latest. Null when it is not theirs. */
 export const loadWeek = (db: Db, userId: string, weekId?: string) => withVerifiedUser(db, userId, (tx) => load(tx, userId, weekId));
 
-export type NewWeek = { seniority: Seniority; setting: Setting } & (
+export type NewWeek = { seniority: Seniority; setting: Setting & { promptVersion?: string } } & (
   | { source: 'generated'; model: string; consentVersion: string }
   | { source: 'scripted'; packId: PackId }
 );
 
-export async function saveWeek(db: Db, userId: string, week: NewWeek): Promise<void> {
-  await withVerifiedUser(db, userId, (tx) => tx.insert(levav28Weeks).values({ userId, ...week }));
+/** Weeks one person may set up in any 24 hours, of either kind. Stops a script filling the table. */
+export const WEEKS_PER_DAY = 10;
+
+/** Saves a week. False when the person has already set up WEEKS_PER_DAY; the lock makes the check exact. */
+export async function saveWeek(db: Db, userId: string, week: NewWeek): Promise<boolean> {
+  return withVerifiedUser(db, userId, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`levav28-week:${userId}`}))`);
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [row] = await tx.select({ total: count() }).from(levav28Weeks).where(and(eq(levav28Weeks.userId, userId), gte(levav28Weeks.createdAt, since)));
+    if (Number(row?.total ?? 0) >= WEEKS_PER_DAY) return false;
+    await tx.insert(levav28Weeks).values({ userId, ...week });
+    return true;
+  });
 }
 
 /** The day to write next, or null when a day is still unanswered or the week is finished. */

@@ -2137,7 +2137,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.seniority.doing` | I do the work myself |
 | `practice.seniority.supervising` | I supervise other people |
 | `practice.seniority.heading` | I run it: the department or the business |
-| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives what you type here and the choices you make, but not your name or account. Do not include health details, ID numbers or other people’s names. Levav keeps the workplace it creates and your choices, not what you type here. |
+| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives what you type here, the position you choose and the decisions you make, but not your Levav name or account. Do not include health details, ID numbers, or the names of people or employers. Levav does not keep what you type, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
 | `practice.consent` | I agree to send this to the AI service so it can write my week |
 | `practice.form.submit` | Create my workplace |
 | `practice.creating` | Creating your workplace. This can take up to a minute. |
@@ -2145,7 +2145,9 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.error.seniority` | Choose the one closest to you. |
 | `practice.error.consent` | Tick the box to agree, or choose a ready-made week below. |
 | `practice.error.unclear` | We could not picture a workplace from that. Add what you do each day and who you work with, then try again. |
-| `practice.error.limit` | You have reached today’s limit for Levav 28. Your week is saved. Come back tomorrow. |
+| `practice.error.limit` | You have reached the limit for new workplaces. Try again in 24 hours, or choose a ready-made week. |
+| `practice.error.limit.day` | You have reached the limit for now. Your answers are saved. Try again in 24 hours. |
+| `practice.error.weekLimit` | You have set up many weeks in the last 24 hours. Try again tomorrow. |
 | `practice.error.notWritten` | We could not write this part just now. Nothing is lost. Try again, or choose a ready-made week. |
 | `practice.error.notWritten.day` | We could not write the next day just now. Your answers are saved. Try again. |
 | `practice.ready.title` | Choose a ready-made week |
@@ -2177,5 +2179,6 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.finished.jobs` | Find jobs |
 | `practice.finished.quickwork` | See QuickWork |
 | `practice.finished.again` | Set up another week |
+| `practice.back` | Back to my week |
 | `practice.workplace` | About this workplace |
 | `practice.dashboard.body` | Practise a week of your own work. |

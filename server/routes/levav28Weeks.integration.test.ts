@@ -13,6 +13,7 @@ vi.mock('../../db/connection.js', async () => {
   return { db: drizzle(pool, { schema }), __pool: pool };
 });
 
+import { WEEKS_PER_DAY } from '../lib/levav28/week.js';
 import { LEVAV28_CALLS_PER_DAY, levav28Router } from './levav28.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' };
@@ -57,6 +58,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     provider.mockClear();
     vi.stubGlobal('fetch', provider);
     vi.stubEnv('KIMI_API_KEY', 'test-key');
+    vi.stubEnv('LEVAV28_GENERATION', 'on');
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   afterAll(async () => { await admin?.end(); await app?.end(); });
@@ -87,7 +89,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(rows[0]).toEqual({ e: 0, d: 0 });
   });
 
-  it('does not keep what the person typed', async () => {
+  it('stores no copy of the typed text', async () => {
     const me = await person();
     await as(me).setUp({ ...intake, work: 'I repair purple umbrellas near the bus station' });
     const { rows } = await admin!.query('select setting::text s, consent_version from levav28_weeks where user_id = $1', [me.userId]);
@@ -133,6 +135,34 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(a).toEqual(b);
   });
 
+  it('keeps generated weeks closed until their own switch is on, even with an AI key', async () => {
+    vi.stubEnv('LEVAV28_GENERATION', '');
+    const me = await person();
+    expect((await as(me).current()).aiAvailable).toBe(false);
+    expect(await code(as(me).setUp(intake))).toBe('AI_UNAVAILABLE');
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('holds both limits when requests arrive together', async () => {
+    const me = await person();
+    const setUps = await Promise.all(Array.from({ length: LEVAV28_CALLS_PER_DAY + 8 }, () => code(as(me).setUp(intake))));
+    expect(provider).toHaveBeenCalledTimes(LEVAV28_CALLS_PER_DAY);
+    expect(setUps.filter((x) => x === null)).toHaveLength(WEEKS_PER_DAY);
+    expect(await code(as(me).startReadyMade({ level: 'stores_manager' }))).toBe('LEVAV28_WEEK_LIMIT');
+  });
+
+  it('leaves no user behind on a pooled connection', async () => {
+    const people = await Promise.all([person(), person(), person()]);
+    await Promise.all(people.map((p) => as(p).startReadyMade({ level: 'stores_manager' })));
+    const seen = await Promise.all(Array.from({ length: 30 }, (_, i) => as(people[i % 3]!).current()));
+    for (const [i, s] of seen.entries()) expect(s.week?.id).toBe(seen[i % 3]!.week?.id);
+    expect(new Set(seen.map((s) => s.week?.id)).size).toBe(3);
+    const { db } = await import('../../db/connection.js');
+    const { sql } = await import('drizzle-orm');
+    const rows = (await Promise.all(Array.from({ length: 10 }, () => db.execute(sql`select current_setting('app.user_id', true) as u`)))).flatMap((r) => (r as unknown as { rows: { u: string | null }[] }).rows);
+    expect(rows.every((r) => !r.u)).toBe(true);
+  });
+
   it('stops at the daily cap, and a failed call still counts', async () => {
     const me = await person();
     status = 500;
@@ -154,7 +184,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it('refuses changes and deletes, but goes when the account goes', async () => {
+  it('refuses changes and deletes, and a removed week takes its days and answers with it', async () => {
     const me = await person();
     const week = await as(me).startReadyMade({ level: 'staff_accountant' });
     const open = await as(me).openDay({ weekId: week.id });

@@ -33,12 +33,13 @@ const LEVELS: { value: Level; label: CopyKey }[] = [
 const WORK_MIN = 20;
 
 /** Only approved copy reaches the person, never a server's raw message. */
-function errorText(error: { message: string }, notWritten: CopyKey): string {
+function errorText(error: { message: string }, stage: 'setUp' | 'day'): string {
   switch (error.message) {
     case 'LEVAV28_ROLE_UNCLEAR': return t('practice.error.unclear');
-    case 'LEVAV28_LIMIT': return t('practice.error.limit');
+    case 'LEVAV28_LIMIT': return stage === 'day' ? t('practice.error.limit.day') : t('practice.error.limit');
+    case 'LEVAV28_WEEK_LIMIT': return t('practice.error.weekLimit');
     case 'LEVAV28_NOT_WRITTEN':
-    case 'AI_UNAVAILABLE': return t(notWritten);
+    case 'AI_UNAVAILABLE': return stage === 'day' ? t('practice.error.notWritten.day') : t('practice.error.notWritten');
     default: return t('global.error.generic.title');
   }
 }
@@ -47,10 +48,10 @@ function Problem({ id, children }: { id?: string; children: ReactNode }) {
   return <p id={id} role="alert" className="mt-2 text-sm text-red-800">{children}</p>;
 }
 
-function Failure({ error, notWritten, onRetry }: { error: { message: string } | null; notWritten: CopyKey; onRetry: () => void }) {
+function Failure({ error, stage, onRetry }: { error: { message: string } | null; stage: 'setUp' | 'day'; onRetry: () => void }) {
   if (!error) return null;
   if (isAgeRequired(error)) return <AgeConfirmation onConfirmed={onRetry} />;
-  return <Problem>{errorText(error, notWritten)}</Problem>;
+  return <Problem>{errorText(error, stage)}</Problem>;
 }
 
 /** A visible, spoken wait. AI writing can take most of a minute, so it says so. */
@@ -91,7 +92,7 @@ function Radios<T extends string>({ name, legend, options, value, onChange, erro
   );
 }
 
-function SetUp({ aiAvailable, onWeek }: { aiAvailable: boolean; onWeek: (week: Week) => void }) {
+function SetUp({ aiAvailable, onWeek, onBack }: { aiAvailable: boolean; onWeek: (week: Week) => void; onBack: (() => void) | null }) {
   const [work, setWork] = useState('');
   const [goal, setGoal] = useState('');
   const [seniority, setSeniority] = useState<Seniority | null>(null);
@@ -127,6 +128,7 @@ function SetUp({ aiAvailable, onWeek }: { aiAvailable: boolean; onWeek: (week: W
 
   return (
     <>
+      {onBack && <button type="button" className={`${secondaryButton} mt-6`} disabled={busy} onClick={onBack}>{t('practice.back')}</button>}
       {aiAvailable && (
         <form ref={form} onSubmit={submit} noValidate className="mt-8 max-w-xl space-y-6 border-t border-ink pt-6">
           <h2 className="font-display text-2xl text-ink">{t('practice.form.title')}</h2>
@@ -167,7 +169,7 @@ function SetUp({ aiAvailable, onWeek }: { aiAvailable: boolean; onWeek: (week: W
           <div>
             <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.form.submit')}</button>
             <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
-            <Failure error={setUp.error} notWritten="practice.error.notWritten" onRetry={() => setUp.reset()} />
+            <Failure error={setUp.error} stage="setUp" onRetry={() => setUp.reset()} />
           </div>
         </form>
       )}
@@ -181,7 +183,7 @@ function SetUp({ aiAvailable, onWeek }: { aiAvailable: boolean; onWeek: (week: W
           error={triedLevel && !level ? t('practice.error.seniority') : null}
         />
         <button type="submit" className={`${secondaryButton} mt-5 w-full sm:w-auto`} aria-disabled={busy}>{t('practice.ready.start')}</button>
-        <Failure error={ready.error} notWritten="practice.error.notWritten" onRetry={() => ready.reset()} />
+        <Failure error={ready.error} stage="setUp" onRetry={() => ready.reset()} />
       </form>
     </>
   );
@@ -229,7 +231,7 @@ function Decision({ week, day, onWeek }: { week: Week; day: Day; onWeek: (week: 
       />
       <button type="submit" className={`${primaryButton} mt-5 w-full sm:w-auto`} aria-disabled={answer.isPending}>{t('practice.choose')}</button>
       <Waiting show={answer.isPending}>{t('practice.saving')}</Waiting>
-      <Failure error={answer.error} notWritten="practice.error.notWritten.day" onRetry={() => answer.reset()} />
+      <Failure error={answer.error} stage="day" onRetry={() => answer.reset()} />
     </form>
   );
 }
@@ -271,7 +273,7 @@ function Player({ week, onWeek, onRestart }: { week: Week; onWeek: (week: Week) 
       <button type="button" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={open.isPending} onClick={() => !open.isPending && open.mutate({ weekId: week.id })}>{label}</button>
       {/* Ready-made days open at once; only written days need the long wait explained. */}
       <Waiting show={open.isPending && week.source === 'generated'}>{t('practice.writing')}</Waiting>
-      <Failure error={open.error} notWritten="practice.error.notWritten.day" onRetry={() => open.reset()} />
+      <Failure error={open.error} stage="day" onRetry={() => open.reset()} />
     </>
   );
 
@@ -357,7 +359,7 @@ export default function PracticeWeek() {
   } else if (current.data.week && !restarting) {
     body = <Player key={current.data.week.id} week={current.data.week} onWeek={onWeek} onRestart={() => setRestarting(true)} />;
   } else {
-    body = <SetUp aiAvailable={current.data.aiAvailable} onWeek={onWeek} />;
+    body = <SetUp aiAvailable={current.data.aiAvailable} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
   }
 
   return (

@@ -819,7 +819,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **The rules are Levav's.** `server/lib/levav28/frames.ts` fixes, for each day, the behaviour that is sound, partial or unsound and the feedback for it. The AI words the situation and the three responses to match those behaviours. It never scores, and its reply cannot set an outcome or feedback.
 3. **One day at a time.** Each day is written when it is opened, so it can follow from earlier decisions and stay inside the 60-second function limit.
 4. **Practice only.** A week writes no evidence and changes no readiness. Evidence still needs the protected attempt and the approved rater (PDR-0023 §7).
-5. **Privacy.** The person agrees before anything is sent. Emails, phone numbers and NRC numbers are stripped. What they typed is not stored; the workplace, the days and their choices are.
-6. **Limits.** 16 AI calls per person in any 24 hours. Every call's cost is logged in `ai_usage`.
+5. **Privacy.** The person agrees before anything is sent. Emails, phone numbers and NRC numbers in their usual forms are stripped. The typed text is not stored; the workplace, the days, their position and their choices are, and the workplace can repeat details the person typed. The consent copy says so.
+6. **Limits.** 16 pieces of AI writing per person in any 24 hours, each at most two provider requests, and 10 weeks of either kind. Every call's cost is logged in `ai_usage`. Each generated week and day records its model and prompt version.
+7. **Its own switch.** Generated weeks open only when `LEVAV28_GENERATION=on` is set as well as the AI key. It stays off in production until a person has read a sample. Ready-made weeks are not affected.
 
-**Known limit.** Code checks the shape, length, people and banned claims of AI text. It cannot prove that the wording of a response matches its behaviour, so a sample must be read by a person before the pilot opens.
+**Known limit.** Code checks the shape, length and people of AI text, and refuses obvious legal, tax-rate, dose, industry-figure and well-known-company claims. It cannot catch every claim, and it cannot prove that the wording of a response matches its behaviour, so a sample must be read by a person before generation is switched on.

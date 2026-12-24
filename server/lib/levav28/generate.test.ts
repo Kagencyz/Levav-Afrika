@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRAMES, WEEK_DAYS } from './frames.js';
-import { RoleUnclearError, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Setting } from './generate.js';
+import { PROMPT_VERSION, RoleUnclearError, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Setting } from './generate.js';
 import { PACKS } from './packs.js';
 import { OUTCOMES } from './scenario.js';
 import { weekView, nextDay, type StoredWeek } from './week.js';
@@ -60,10 +60,11 @@ describe('workplace generation', () => {
 
   it('removes contact details before anything reaches the provider', async () => {
     const ai = provider({ status: 'ok', ...setting });
-    await generateSetting({ ...intake, work: 'I sew uniforms, call me on 0977 123 456 or me@example.com' }, ai.options);
+    await generateSetting({ ...intake, work: 'I sew uniforms, call me on 0977 123 456 or me@example.com, NRC 123456 78 1' }, ai.options);
     const sent = JSON.stringify(ai.requests);
     expect(sent).not.toContain('0977');
     expect(sent).not.toContain('me@example.com');
+    expect(sent).not.toContain('123456 78 1');
   });
 
   it('refuses a boss for someone who heads the work, then accepts the corrected reply', async () => {
@@ -82,6 +83,10 @@ describe('workplace generation', () => {
     'You must do this by law before Friday, and everyone in the workshop knows it.',
     'The industry average for returns is known to everyone who works in this place.',
     'Send the details to orders@school.example before the end of the working day.',
+    'You work at a shop in Lusaka. The law requires VAT on this sale and the owner knows it well.',
+    'You prepare the books for a trader in Lusaka, and the PAYE rate this month is 30% for all staff.',
+    'You work at Shoprite in Lusaka, where the shelves must be counted before the doors open today.',
+    'You help on a ward in Ndola, and the patient by the window needs 500 mg before the visitors come.',
   ])('never returns text with a legal claim, industry figure or contact detail: %s', async (context) => {
     const bad = { status: 'ok', ...setting, context };
     await expect(generateSetting(intake, provider(bad, bad).options)).rejects.toThrow();
@@ -96,6 +101,7 @@ describe('day generation', () => {
     const { content } = await generateDay(input, ai.options);
     const frame = FRAMES[0]!;
     expect(content.kpi).toBe(frame.kpi);
+    expect(content.writtenBy).toEqual({ model: 'kimi-k3', promptVersion: PROMPT_VERSION });
     for (const o of OUTCOMES) {
       expect(content.options.find((x) => x.outcome === o)).toMatchObject({ text: day[o], feedback: frame.feedback[o] });
     }
@@ -131,7 +137,7 @@ describe('what the person receives', () => {
       days: [{ day: 1, content, answer: chosen.id }],
     };
     const sent = JSON.stringify(weekView(week));
-    expect(sent).not.toMatch(/outcome|kpi|dimension|rubric|unsound|relationship/);
+    expect(sent).not.toMatch(/outcome|kpi|dimension|rubric|writtenBy|unsound|relationship/);
     expect(sent).toContain(chosen.feedback);
     for (const other of content.options.slice(1)) expect(sent).not.toContain(other.feedback);
     expect(nextDay(week)).toBe(2);

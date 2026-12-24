@@ -11,16 +11,25 @@ import { aiUsage } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
 import { AiInvalidOutputError, AiProviderError, AiUnavailableError, aiConfig, estimateCostUsd, ratesFor, type Usage } from '../lib/ai/kimi.js';
 import { confirmLevel } from '../lib/levav28/attempts.js';
-import { RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
+import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
 import { earlierDays, loadWeek, nextDay, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
-/** AI calls per person per rolling day: two full weeks (six calls each) and a few retries. */
+/**
+ * Pieces of AI writing per person per rolling day: two full weeks (six each) and a few more. The adapter
+ * may ask the provider once more to repair a reply, so the most it can cost is twice this many requests.
+ */
 export const LEVAV28_CALLS_PER_DAY = 16;
 /** Changes whenever `practice.consent` changes meaning, so a stored consent names its wording. */
 export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v1';
+
+/**
+ * Generated weeks have their own switch, separate from the shared AI key, so the key alone never opens
+ * them. It is turned on only after a person has read a sample (PDR-0039).
+ */
+export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && aiConfig().enabled;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
@@ -53,7 +62,7 @@ async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'pr
 
 /** Runs one AI call inside the cap, logs its cost, and turns every failure into a stable code. */
 async function withAi<T extends { usage: Usage }>(userId: string, call: () => Promise<T>): Promise<T> {
-  if (!aiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+  if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
   if (!(await reserveCall(userId))) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_LIMIT' });
   try {
     const result = await call();
@@ -100,6 +109,7 @@ async function currentView(userId: string, weekId?: string) {
 }
 
 const weekId = z.string().uuid();
+const weekLimit = () => new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_WEEK_LIMIT' });
 
 export const levav28Router = router({
   confirmLevel: authedProcedure
@@ -113,7 +123,7 @@ export const levav28Router = router({
   /** The person's latest week, and whether a week can be written for their own work. */
   current: authedProcedure.query(async ({ ctx }) => {
     const week = await loadWeek(db, ctx.user.userId);
-    return { aiAvailable: aiConfig().enabled, week: week && weekView(week) };
+    return { aiAvailable: generationEnabled(), week: week && weekView(week) };
   }),
 
   /** Proposes a workplace from the person's own words. Nothing starts until they open day 1. */
@@ -128,9 +138,10 @@ export const levav28Router = router({
       const { userId } = ctx.user;
       await requireAdult(userId);
       const { setting } = await withAi(userId, () => generateSetting(input));
-      await saveWeek(db, userId, {
-        source: 'generated', seniority: input.seniority, setting, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
+      const saved = await saveWeek(db, userId, {
+        source: 'generated', seniority: input.seniority, setting: { ...setting, promptVersion: PROMPT_VERSION }, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
       });
+      if (!saved) throw weekLimit();
       return currentView(userId);
     }),
 
@@ -140,11 +151,12 @@ export const levav28Router = router({
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
-      await confirmLevel(db, userId, input.level);
       const packId = packForLevel(input.level, true);
-      await saveWeek(db, userId, {
+      const saved = await saveWeek(db, userId, {
         source: 'scripted', packId, seniority: LEVEL_SENIORITY[input.level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[input.level]),
       });
+      if (!saved) throw weekLimit();
+      await confirmLevel(db, userId, input.level);
       return currentView(userId);
     }),
 
