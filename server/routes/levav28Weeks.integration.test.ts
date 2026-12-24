@@ -148,7 +148,11 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     const setUps = await Promise.all(Array.from({ length: LEVAV28_CALLS_PER_DAY + 8 }, () => code(as(me).setUp(intake))));
     expect(provider).toHaveBeenCalledTimes(LEVAV28_CALLS_PER_DAY);
     expect(setUps.filter((x) => x === null)).toHaveLength(WEEKS_PER_DAY);
+    provider.mockClear();
+    expect(await code(as(me).setUp(intake))).toBe('LEVAV28_WEEK_LIMIT');
+    expect(provider).not.toHaveBeenCalled();
     expect(await code(as(me).startReadyMade({ level: 'stores_manager' }))).toBe('LEVAV28_WEEK_LIMIT');
+    expect((await admin!.query('select 1 from levav28_level_confirmations where user_id = $1', [me.userId])).rowCount).toBe(0);
   });
 
   it('leaves no user behind on a pooled connection', async () => {

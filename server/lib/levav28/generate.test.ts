@@ -75,6 +75,12 @@ describe('workplace generation', () => {
     expect(out.people.some((p) => p.relationship === 'superior')).toBe(false);
   });
 
+  it('accepts ordinary work talk that shares a word with tax', async () => {
+    const context = 'You are on duty at a clinic in Ndola this week, and 20% of the stock cards are still missing entries.';
+    const { setting: out } = await generateSetting(intake, provider({ status: 'ok', ...setting, context }).options);
+    expect(out.context).toBe(context);
+  });
+
   it('says so when the description is not usable work', async () => {
     await expect(generateSetting(intake, provider({ status: 'unclear' }).options)).rejects.toBeInstanceOf(RoleUnclearError);
   });

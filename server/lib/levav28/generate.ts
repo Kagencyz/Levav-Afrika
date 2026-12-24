@@ -35,7 +35,7 @@ export const PROMPT_VERSION = 'levav28.prompt.v1';
  * figures, websites and well-known real companies. This is a net, not a proof:
  * a person still reads a sample before generation is switched on (PDR-0039).
  */
-const TAX = '(?:VAT|PAYE|NAPSA|NHIMA|tax|levy|duty)';
+const TAX = '(?:VAT|PAYE|NAPSA|NHIMA|tax|levy|(?:customs|import|excise|stamp) duty)';
 const PERCENT = '\\d+(?:\\.\\d+)?\\s?(?:%|per\\s?cent)';
 const FORBIDDEN: readonly RegExp[] = [
   /\b(by law|the law (?:says|requires|states|demands)|legal(?:ly)? require[a-z]*|against the law|statutory|Act No\.?|section \d+ of)\b/i,

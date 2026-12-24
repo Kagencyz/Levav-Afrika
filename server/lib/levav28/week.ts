@@ -3,10 +3,10 @@
 // writes no evidence and no domain event (PDR-0023, L28-003).
 import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
 import type { db as connectedDb } from '../../../db/connection.js';
-import { levav28WeekAnswers, levav28WeekDays, levav28Weeks } from '../../../db/schema.js';
+import { levav28LevelConfirmations, levav28WeekAnswers, levav28WeekDays, levav28Weeks } from '../../../db/schema.js';
 import { WEEK_DAYS } from './frames.js';
 import { dayContentSchema, storedSettingSchema, type DayContent, type EarlierDay, type Seniority, type Setting } from './generate.js';
-import type { PackId } from './model.js';
+import type { Level, PackId } from './model.js';
 import { withVerifiedUser, type Tx } from './session.js';
 
 type Db = typeof connectedDb;
@@ -45,19 +45,28 @@ export const loadWeek = (db: Db, userId: string, weekId?: string) => withVerifie
 
 export type NewWeek = { seniority: Seniority; setting: Setting & { promptVersion?: string } } & (
   | { source: 'generated'; model: string; consentVersion: string }
-  | { source: 'scripted'; packId: PackId }
+  /** The level the person confirmed, recorded with the week or not at all (PDR-0016). */
+  | { source: 'scripted'; packId: PackId; confirmedLevel: Level }
 );
 
 /** Weeks one person may set up in any 24 hours, of either kind. Stops a script filling the table. */
 export const WEEKS_PER_DAY = 10;
 
+async function weekCapReached(tx: Tx, userId: string): Promise<boolean> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [row] = await tx.select({ total: count() }).from(levav28Weeks).where(and(eq(levav28Weeks.userId, userId), gte(levav28Weeks.createdAt, since)));
+  return Number(row?.total ?? 0) >= WEEKS_PER_DAY;
+}
+
+/** Asked before any AI call, so nothing is sent or paid for when the week could not be saved. */
+export const atWeekCap = (db: Db, userId: string) => withVerifiedUser(db, userId, (tx) => weekCapReached(tx, userId));
+
 /** Saves a week. False when the person has already set up WEEKS_PER_DAY; the lock makes the check exact. */
 export async function saveWeek(db: Db, userId: string, week: NewWeek): Promise<boolean> {
   return withVerifiedUser(db, userId, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`levav28-week:${userId}`}))`);
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [row] = await tx.select({ total: count() }).from(levav28Weeks).where(and(eq(levav28Weeks.userId, userId), gte(levav28Weeks.createdAt, since)));
-    if (Number(row?.total ?? 0) >= WEEKS_PER_DAY) return false;
+    if (await weekCapReached(tx, userId)) return false;
+    if (week.source === 'scripted') await tx.insert(levav28LevelConfirmations).values({ userId, level: week.confirmedLevel });
     await tx.insert(levav28Weeks).values({ userId, ...week });
     return true;
   });

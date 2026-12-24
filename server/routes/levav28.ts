@@ -14,7 +14,7 @@ import { confirmLevel } from '../lib/levav28/attempts.js';
 import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
-import { earlierDays, loadWeek, nextDay, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
+import { atWeekCap, earlierDays, loadWeek, nextDay, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
 /**
@@ -137,6 +137,7 @@ export const levav28Router = router({
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
+      if (generationEnabled() && (await atWeekCap(db, userId))) throw weekLimit();
       const { setting } = await withAi(userId, () => generateSetting(input));
       const saved = await saveWeek(db, userId, {
         source: 'generated', seniority: input.seniority, setting: { ...setting, promptVersion: PROMPT_VERSION }, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
@@ -153,10 +154,9 @@ export const levav28Router = router({
       await requireAdult(userId);
       const packId = packForLevel(input.level, true);
       const saved = await saveWeek(db, userId, {
-        source: 'scripted', packId, seniority: LEVEL_SENIORITY[input.level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[input.level]),
+        source: 'scripted', packId, confirmedLevel: input.level, seniority: LEVEL_SENIORITY[input.level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[input.level]),
       });
       if (!saved) throw weekLimit();
-      await confirmLevel(db, userId, input.level);
       return currentView(userId);
     }),
 
