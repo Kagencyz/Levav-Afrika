@@ -61,13 +61,13 @@ export const FRAMES: readonly Frame[] = [
     situation: 'A deadline moves closer, or an urgent request lands on top of planned work. There is not enough time to do everything as planned.',
     behaviours: {
       sound: 'Decide what matters most, tell the people affected early what will be done and what will wait, and agree the new plan.',
-      partial: 'Work longer hours to try to finish everything, and tell nobody that some of it may be late.',
-      unsound: 'Promise that everything will be done on time and skip the usual checks to get there.',
+      partial: 'Say early that there is not enough time and ask for more, without saying what could be done first or what would wait.',
+      unsound: 'Try to finish everything by working longer or skipping checks, and tell nobody that some of it may be late.',
     },
     feedback: {
       sound: 'Choosing what comes first and saying so early let other people plan around the change.',
-      partial: 'The effort was real. Saying early that something might be late would have given others time to adjust.',
-      unsound: 'Skipping checks to keep a promise swaps a late result for one that may have to be done again.',
+      partial: 'Saying early that time was short gave people a warning. A plan for what comes first would have given them something to agree to.',
+      unsound: 'Keeping quiet about the risk means nobody can plan around work that arrives late or unchecked.',
     },
   },
   {
@@ -77,13 +77,13 @@ export const FRAMES: readonly Frame[] = [
     situation: 'A colleague or team member has made a mistake that has not caused harm yet, but will if nobody deals with it.',
     behaviours: {
       sound: 'Speak to them privately, show exactly what went wrong, put it right together, and agree how to stop it happening again.',
-      partial: 'Fix it quietly without telling them.',
-      unsound: 'Point it out in front of others, or leave it for them to find out when it causes trouble.',
+      partial: 'Tell them there is a mistake to put right, without showing them what went wrong or how to avoid it.',
+      unsound: 'Fix it yourself and say nothing to them about it.',
     },
     feedback: {
       sound: 'A private, specific conversation fixed the mistake and gave the person a way to avoid it next time.',
-      partial: 'The mistake is fixed. Because they do not know about it, they are likely to make it again.',
-      unsound: 'Embarrassing someone or letting the mistake run costs trust, and the work still has to be put right.',
+      partial: 'Telling them directly was fair. Showing them what went wrong would help them fix it and avoid it next time.',
+      unsound: 'The mistake is fixed, but they do not know about it, so it can happen again.',
     },
   },
   {
