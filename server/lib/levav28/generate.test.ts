@@ -111,7 +111,15 @@ describe('what the profile sends', () => {
     expect(anonymise('Accounts clerk, Secret Employer Ltd', 'A B', ['Secret Employer Limited'])).toBe('Accounts clerk');
     expect(anonymise('Secret-Employer payroll lead', 'A B', ['Secret Employer Ltd'])).toBe('payroll lead');
     expect(anonymise('Chef, K7,654 a month', 'A B')).not.toContain('7,654');
-    expect(anonymise('Teacher at primary level', 'A B')).toBe('Teacher at primary level');
+    for (const text of ['ACCOUNTANT AT ZAMBEEF', 'ACCOUNTANT (at Zanaco)', 'ACCOUNTANT @Zambeef', 'ACCOUNTANT at 3M Zambia', 'ACCOUNTANT, K7.5k', 'ACCOUNTANT, 7,654 ZMW', 'ACCOUNTANT, K 7 500']) {
+      expect(anonymise(text, 'A B'), text).toBe('ACCOUNTANT');
+    }
+    expect(anonymise('Zambeef’s accountant', 'A B', ['Zambeef'])).toBe('accountant');
+  });
+  it('keeps ordinary work words', () => {
+    for (const [text, employer] of [['Teacher at primary level'], ['Teacher at Grade 7 level'], ['Skilled at Excel and Payroll'], ['Driver, K9 unit'], ['K12 curriculum'], ['School teacher', 'School'], ['Tailor', 'Tailor'], ['Freelance designer', 'Freelance']]) {
+      expect(anonymise(text!, 'A B', employer ? [employer] : []), text).toBe(text);
+    }
   });
 });
 

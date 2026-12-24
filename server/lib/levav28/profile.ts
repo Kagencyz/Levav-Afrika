@@ -27,6 +27,8 @@ const tokens = (text: string) => text.normalize('NFKC').match(/[\p{L}\p{N}]+/gu)
 /** Matches a phrase whatever its hyphens, apostrophes, spaces or capitals. */
 const phrase = (parts: string[]) => `(?<![\\p{L}\\p{N}])${parts.join('[^\\p{L}\\p{N}]*')}(?![\\p{L}\\p{N}])`;
 const COMPANY_ENDING = /^(?:ltd|limited|plc|inc|company|co)$/i;
+/** Entered as an employer, these say nothing about who the person is, and they are ordinary work words. */
+const ORDINARY = /^(?:self|employed|freelance|freelancer|own|business|private|various|school|clinic|hospital|farm|shop|salon|garage|office|home|church|none|n|a)$/i;
 
 /**
  * Takes the person's name, their listed employers, an "at Company" and any amount of money out of free
@@ -38,7 +40,9 @@ export function anonymise(text: string, name: string, employers: readonly string
   for (const employer of employers) {
     const parts = tokens(employer);
     while (parts.length > 1 && COMPANY_ENDING.test(parts.at(-1)!)) parts.pop();
-    if (parts.length) cut(`${phrase(parts)}(?:\\s+(?:ltd|limited|plc|inc)\\b\\.?)?`);
+    // An employer entered as the job itself ("Tailor") is not a name to hide.
+    if (!parts.length || parts.every((x) => ORDINARY.test(x)) || tokens(out).join(' ').toLowerCase() === parts.join(' ').toLowerCase()) continue;
+    cut(`${phrase(parts)}(?:['’]s\\b)?(?:\\s+(?:ltd|limited|plc|inc)\\b\\.?)?`);
   }
   const names = tokens(name);
   if (names.length > 1) {
@@ -50,10 +54,11 @@ export function anonymise(text: string, name: string, employers: readonly string
     cut(`^\\s*${one}\\s*[,:|–—-]`);
     cut(`[,:|–—-]\\s*${one}\\s*$`);
   }
-  // Only before a capital: "at Zambeef" goes, "at primary level" stays.
-  cut('\\s(?:at|@)\\s+(?:the\\s+)?\\p{Lu}[^,;|(–—]*', 'gu');
-  cut('(?<![\\p{L}\\p{N}])(?:ZMW|K)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?kwacha');
-  return out.replace(/\s{2,}/g, ' ').replace(/^[\s,;:|–—-]+|(?:[\s,;:|–—-]|\s(?:at|for|with|of|in))+$/giu, '');
+  // Only before a capital or a number: "at Zambeef" goes; "at primary level" and "skilled at Excel" stay.
+  cut('(?<!\\b(?:[Ss]killed|[Gg]ood|[Gg]reat|[Ee]xpert|[Ee]xperienced))(?:(?:^|[\\s(])[Aa][Tt]\\s+|@\\s*)(?!Grade|Level|Form|Primary|Secondary)(?:[Tt]he\\s+)?[\\p{Lu}\\p{N}][^,;|()–—]*\\)?', 'gu');
+  // Three digits or more, so "K12" and "K9" stay.
+  cut('(?<![\\p{L}\\p{N}])(?:ZMW|ZK|K|\\$|US\\$)\\s?(?:\\d[\\d,. ]*\\d{2}|\\d+(?:\\.\\d+)?k\\b)|\\d[\\d,.]*\\s?(?:kwacha|ZMW)\\b');
+  return out.replace(/\(\s*\)/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,;:|–—-]+|(?:[\s,;:|–—-]|\s(?:at|for|with|of|in))+$/giu, '');
 }
 
 /** Never reads the biography, pay, phone or private job status, and cleans the free text it does read. */
