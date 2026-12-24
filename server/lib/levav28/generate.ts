@@ -123,7 +123,7 @@ A job title alone is enough: invent a believable workplace for it. If it is not 
     },
     {
       role: 'user',
-      content: `<person>${JSON.stringify({ whatTheyDo: intake.work, whatTheyWantNext: intake.goal })}</person>\n${JSON.stringify({ kindOfPlace: drawn.place, thisWeek: drawn.occasion, earlierWeeks: intake.earlierWeeks ?? [] })}\n${SENIORITY_BRIEF[intake.seniority]}`,
+      content: `<person>${JSON.stringify({ whatTheyDo: intake.work, whatTheyWantNext: intake.goal, earlierWeeks: intake.earlierWeeks ?? [] })}</person>\n${JSON.stringify({ kindOfPlace: drawn.place, thisWeek: drawn.occasion })}\n${SENIORITY_BRIEF[intake.seniority]}`,
     },
   ], { reasoningEffort: 'low', maxTokens: 4000, ...options });
   if (data.status === 'unclear') throw new RoleUnclearError(usage);

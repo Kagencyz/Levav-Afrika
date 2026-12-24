@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAMES, WEEK_DAYS, drawFrame, type DrawnFrame } from './frames.js';
-import { PROMPT_VERSION, RoleUnclearError, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Setting } from './generate.js';
-import { describeProfile, withoutName, type ProfileWork } from './profile.js';
+import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, arrangeOptions, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority, type Setting } from './generate.js';
+import { describeProfile, anonymise, type ProfileWork } from './profile.js';
 import { PACKS } from './packs.js';
 import { OUTCOMES } from './scenario.js';
 import { weekView, nextDay, type StoredWeek } from './week.js';
@@ -55,17 +55,17 @@ describe('Levav 28 frames', () => {
 });
 
 describe('the draw', () => {
-  const week = (leads: boolean, recent: string[] = []) => {
+  const week = (seniority: Seniority, recent: string[] = []) => {
     const kpis: string[] = [];
-    for (let day = 1; day <= WEEK_DAYS; day += 1) kpis.push(drawFrame({ day, leads, thisWeek: kpis, recent }).frame.kpi);
+    for (let day = 1; day <= WEEK_DAYS; day += 1) kpis.push(drawFrame({ day, seniority, thisWeek: kpis, recent }).frame.kpi);
     return kpis;
   };
 
-  it('repeats nothing in a week or from the last three weeks, for either position', () => {
-    for (const leads of [true, false]) for (let run = 0; run < 200; run += 1) {
+  it('repeats nothing in a week or from the last two weeks, for any position', () => {
+    for (const seniority of SENIORITIES) for (let run = 0; run < 200; run += 1) {
       const recent: string[] = [];
-      for (let w = 0; w < 4; w += 1) {
-        const kpis = week(leads, recent);
+      for (let w = 0; w < 3; w += 1) {
+        const kpis = week(seniority, recent);
         expect(new Set([...recent, ...kpis]).size).toBe(recent.length + WEEK_DAYS);
         recent.push(...kpis);
       }
@@ -73,18 +73,20 @@ describe('the draw', () => {
   });
 
   it('gives different people different weeks', () => {
-    expect(new Set(Array.from({ length: 200 }, () => week(false).join())).size).toBeGreaterThan(190);
+    expect(new Set(Array.from({ length: 200 }, () => week('doing').join())).size).toBeGreaterThan(190);
   });
 
   it('keeps leading situations from people who lead nobody, and later ones from Day 1', () => {
-    const seen = new Set(Array.from({ length: 300 }, () => week(false)).flat());
-    for (const f of FRAMES) expect(seen.has(f.kpi), f.kpi).toBe(!f.leadsOnly);
-    const firsts = new Set(Array.from({ length: 500 }, () => week(true)[0]));
+    const seen = new Set(Array.from({ length: 300 }, () => week('doing')).flat());
+    for (const f of FRAMES) expect(seen.has(f.kpi), f.kpi).toBe(f.only !== 'leads');
+    const newcomer = new Set(Array.from({ length: 300 }, () => week('starting')).flat());
+    for (const f of FRAMES) expect(newcomer.has(f.kpi), f.kpi).toBe(!f.only);
+    const firsts = new Set(Array.from({ length: 500 }, () => week('heading')[0]));
     for (const f of FRAMES.filter((x) => (x.minDay ?? 1) > 1)) expect(firsts.has(f.kpi)).toBe(false);
   });
 
   it('still finds a situation when everything is recent', () => {
-    expect(drawFrame({ day: 1, leads: false, thisWeek: [], recent: FRAMES.map((f) => f.kpi) }).frame).toBeTruthy();
+    expect(drawFrame({ day: 1, seniority: 'doing', thisWeek: [], recent: FRAMES.map((f) => f.kpi) }).frame).toBeTruthy();
   });
 });
 
@@ -94,8 +96,30 @@ describe('what the profile sends', () => {
     expect(describeProfile(profile)).toBe('Accountant\nJobs held, latest first: Accounts clerk\nSkills: Payroll\nProvince: Copperbelt');
   });
   it('takes the person’s own name out of a headline, and nothing else', () => {
-    expect(withoutName('Mary Banda, accountant in Kitwe', 'Mary Banda')).toBe('accountant in Kitwe');
-    expect(withoutName('Marketing officer', 'Mark O (Jr')).toBe('Marketing officer');
+    for (const [text, name, want] of [
+      ['Mary Banda, accountant in Kitwe', 'Mary Banda', 'accountant in Kitwe'],
+      ['Jo Li - cook', 'Jo Li', 'cook'],
+      ["Mary Jane O'Brien, chef", 'Mary-Jane O’Brien', 'chef'],
+      ['Accountant | Mutinta', 'Mutinta Zulu', 'Accountant'],
+      ['Marketing officer', 'Mark O (Jr', 'Marketing officer'],
+      ['Mason', 'Peter Mason', 'Mason'],
+      ['Truck driver', 'Grace Driver', 'Truck driver'],
+    ]) expect(anonymise(text!, name!), text).toBe(want);
+  });
+  it('takes out employers and pay', () => {
+    expect(anonymise('Accountant at Zambeef Products', 'A B')).toBe('Accountant');
+    expect(anonymise('Accounts clerk, Secret Employer Ltd', 'A B', ['Secret Employer Limited'])).toBe('Accounts clerk');
+    expect(anonymise('Secret-Employer payroll lead', 'A B', ['Secret Employer Ltd'])).toBe('payroll lead');
+    expect(anonymise('Chef, K7,654 a month', 'A B')).not.toContain('7,654');
+    for (const text of ['ACCOUNTANT AT ZAMBEEF', 'ACCOUNTANT (at Zanaco)', 'ACCOUNTANT @Zambeef', 'ACCOUNTANT at 3M Zambia', 'ACCOUNTANT, K7.5k', 'ACCOUNTANT, 7,654 ZMW', 'ACCOUNTANT, K 7 500']) {
+      expect(anonymise(text, 'A B'), text).toBe('ACCOUNTANT');
+    }
+    expect(anonymise('Zambeef’s accountant', 'A B', ['Zambeef'])).toBe('accountant');
+  });
+  it('keeps ordinary work words', () => {
+    for (const [text, employer] of [['Teacher at primary level'], ['Teacher at Grade 7 level'], ['Skilled at Excel and Payroll'], ['Driver, K9 unit'], ['K12 curriculum'], ['School teacher', 'School'], ['Tailor', 'Tailor'], ['Freelance designer', 'Freelance']]) {
+      expect(anonymise(text!, 'A B', employer ? [employer] : []), text).toBe(text);
+    }
   });
 });
 

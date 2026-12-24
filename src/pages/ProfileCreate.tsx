@@ -402,7 +402,7 @@ function ExperienceSection({ items, suggestions, onConsume }: {
   onConsume: (index: number) => void;
 }) {
   const utils = trpc.useUtils();
-  const refresh = () => utils.talent.getOwnProfile.invalidate();
+  const refresh = () => Promise.all([utils.talent.getOwnProfile.invalidate(), utils.levav28.current.invalidate()]);
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const empty = { title: '', organisationName: '', startYear: '', endYear: '', isCurrent: false, description: '' };
   const [form, setForm] = useState(empty);

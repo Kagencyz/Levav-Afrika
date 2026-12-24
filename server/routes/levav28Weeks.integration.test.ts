@@ -86,12 +86,18 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect((await as(me).current()).profile).toBeNull();
     expect(await code(as(me).setUp({ consent: true }))).toBe('LEVAV28_WORK_REQUIRED');
     const { rows } = await admin!.query<{ id: string }>(
-      `insert into talents (user_id, name, headline, bio, province, seniority, skills, expected_pay_min, phone) values ($1, 'Mutinta Zulu', 'Mutinta Zulu, accountant', 'Private story', 'Copperbelt', 'mid', $2, 7654, '+260977123456') returning id`,
+      `insert into talents (user_id, name, headline, bio, province, seniority, skills, expected_pay_min, phone) values ($1, 'Mutinta Zulu', 'Mutinta Zulu, accountant at Secret Employer', 'Private story', 'Copperbelt', 'mid', $2, 7654, '+260977123456') returning id`,
       [me.userId, JSON.stringify(['Payroll'])]);
-    await admin!.query(`insert into talent_experience (talent_id, title, organisation_name, start_year, is_current) values ($1, 'Accounts clerk', 'Secret Employer Ltd', 2020, true)`, [rows[0]!.id]);
-    expect((await as(me).current()).profile).toEqual({ headline: 'accountant', jobTitles: ['Accounts clerk'], skills: ['Payroll'], province: 'Copperbelt', seniority: 'doing' });
+    await admin!.query(`insert into talent_experience (talent_id, title, organisation_name, start_year, is_current) values ($1, 'Accounts clerk, Secret Employer', 'Secret Employer Ltd', 2020, true)`, [rows[0]!.id]);
+    const { profile } = await as(me).current();
+    expect(profile).toEqual({ version: expect.any(String), headline: 'accountant', jobTitles: ['Accounts clerk'], skills: ['Payroll'], province: 'Copperbelt', seniority: 'doing' });
+    // Only what the page showed may be sent.
+    expect(await code(as(me).setUp({ consent: true }))).toBe('LEVAV28_PROFILE_CHANGED');
+    await admin!.query(`update talents set skills = '["Payroll","Added later"]' where user_id = $1`, [me.userId]);
+    expect(await code(as(me).setUp({ profileVersion: profile!.version, consent: true }))).toBe('LEVAV28_PROFILE_CHANGED');
     expect(provider).not.toHaveBeenCalled();
-    expect(await as(me).setUp({ consent: true })).toMatchObject({ source: 'generated', days: [] });
+    const { version } = (await as(me).current()).profile!;
+    expect(await as(me).setUp({ profileVersion: version, consent: true })).toMatchObject({ source: 'generated', days: [] });
     const sent = provider.mock.calls[0]![1].body;
     expect(sent).toContain('Accounts clerk');
     expect(sent).not.toMatch(/Mutinta|Zulu|Secret Employer|Private story|7654|977123456/);

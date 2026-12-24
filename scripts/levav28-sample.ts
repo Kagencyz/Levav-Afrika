@@ -48,7 +48,7 @@ async function week({ label, first, ...intake }: (typeof PEOPLE)[number]): Promi
     const earlier: EarlierDay[] = [];
     const kpis: string[] = [];
     for (let day = 1; day <= 5; day += 1) {
-      const drawn = drawFrame({ day, leads: intake.seniority === 'supervising' || intake.seniority === 'heading', thisWeek: kpis, recent: [] });
+      const drawn = drawFrame({ day, seniority: intake.seniority, thisWeek: kpis, recent: [] });
       const forced = day === 1 && FRAMES.find((f) => f.kpi === first);
       if (forced) drawn.frame = forced;
       kpis.push(drawn.frame.kpi);

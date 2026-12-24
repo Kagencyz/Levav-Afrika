@@ -9,9 +9,10 @@
 // asking. Keep behaviours that also appear in packs.ts at the same outcome.
 import { randomInt } from 'node:crypto';
 import type { WriDimension } from '../wri/dimensions.js';
+import type { Seniority } from './generate.js';
 import type { Outcome } from './scenario.js';
 
-export const FRAMES_VERSION = 'levav28.frames.v4';
+export const FRAMES_VERSION = 'levav28.frames.v5';
 export const WEEK_DAYS = 5;
 
 export interface Frame {
@@ -20,8 +21,8 @@ export interface Frame {
   dimensions: readonly WriDimension[];
   /** The first day it can appear, when it needs earlier events to refer to. */
   minDay?: number;
-  /** Only for someone who supervises others or runs the work. */
-  leadsOnly?: boolean;
+  /** Who can meet it: anyone, anyone but a newcomer, or only someone who supervises or runs the work. */
+  only?: 'experienced' | 'leads';
   /** What happens, told to the AI. */
   situation: string;
   /** The behaviour each option must show, told to the AI. */
@@ -119,14 +120,15 @@ export const FRAMES: readonly Frame[] = [
     },
     feedback: {
       sound: 'Telling them yourself, with the fix under way, let them hold back before building on the mistake.',
-      partial: 'Correcting it quickly was right. The person about to use it needs to hear first, in case they already have.',
+      partial: 'Correcting it quickly was right. The person about to use it needs to hear first, in case they have already used it.',
       unsound: 'The longer a mistake waits, the more work gets built on top of it.',
     },
   },
   {
     kpi: 'acts_within_authority',
+    only: 'experienced',
     dimensions: ['initiative_ownership', 'problem_solving'],
-    situation: 'Someone is stuck and needs a small decision that is clearly theirs to make. The person they would usually talk it over with cannot be reached for hours.',
+    situation: 'Someone is stuck and needs a small, everyday decision about how work gets done. The story says plainly that this kind of decision has already been left to them. It is never about a child, a patient, money going out or a change to the rules. The person they would usually talk it over with cannot be reached for hours.',
     behaviours: {
       sound: 'Make the decision now, tell the person who is stuck, and let the absent person know afterwards what was decided.',
       partial: 'Let the work start on the part nobody could object to, and hold the rest until the absent person replies.',
@@ -216,7 +218,7 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'asks_for_help_in_time',
     dimensions: ['adaptability_learning', 'communication'],
-    situation: 'They are asked to do something with one part they have never done before. Everyone assumes that they know how.',
+    situation: 'They are asked to do something with one part they have never done before. Everyone assumes that they know how. Nobody’s health or safety depends on it.',
     behaviours: {
       sound: 'Say which part is new, ask someone to show it to them today, and start on the parts they know.',
       partial: 'Make a start alone, and ask for help if they are still stuck near the end.',
@@ -245,6 +247,7 @@ export const FRAMES: readonly Frame[] = [
   },
   {
     kpi: 'tests_a_new_idea',
+    only: 'experienced',
     dimensions: ['adaptability_learning', 'collaboration_teamwork'],
     situation: 'Someone newer than them suggests a different way of doing a routine job. It might be better, and nobody has tried it here.',
     behaviours: {
@@ -276,14 +279,14 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'hands_over_well',
     dimensions: ['reliability_execution', 'communication'],
-    situation: 'They must leave for the rest of the day, and someone else has to finish what they started.',
+    situation: 'They must leave for the rest of the day, and someone else has to finish what they started. It is about work such as orders, records or stock, never a patient or anyone’s safety.',
     behaviours: {
       sound: 'Show the other person where it stands, what comes next and what to watch for, and have them say it back.',
       partial: 'Leave the other person a short note with the main points.',
       unsound: 'Tell the other person to call if anything is not clear, and set off.',
     },
     feedback: {
-      sound: 'Hearing it said back showed you what was not clear while you were still there to explain.',
+      sound: 'Having it said back means anything unclear comes out while you are still there to explain.',
       partial: 'A note is much better than nothing. Things that seem obvious to you may not be on it.',
       unsound: 'People often do not know what to ask until something has already gone wrong.',
     },
@@ -305,7 +308,7 @@ export const FRAMES: readonly Frame[] = [
   },
   {
     kpi: 'negotiates_fairly',
-    leadsOnly: true,
+    only: 'leads',
     dimensions: ['problem_solving', 'communication'],
     situation: 'A customer or supplier they want to keep asks for better terms today: a lower price, more credit or a faster date.',
     behaviours: {
@@ -314,7 +317,7 @@ export const FRAMES: readonly Frame[] = [
       unsound: 'Agree to what they ask, since keeping them matters more than one deal.',
     },
     feedback: {
-      sound: 'Finding out what they needed most let you offer something that cost you less and helped them more.',
+      sound: 'Asking what mattered most to them let you agree on something that worked for you both.',
       partial: 'Halfway feels fair and keeps the peace. You may have given up something they did not even need.',
       unsound: 'They will be pleased today, and they now know that asking is enough.',
     },
@@ -322,7 +325,7 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'follows_a_small_sign',
     dimensions: ['critical_thinking', 'problem_solving'],
-    situation: 'A small thing is a little different from usual, for the second or third time. Nobody has complained, and it would be easy to miss.',
+    situation: 'A small thing is a little different from usual, for the second or third time. Nobody has complained, and it would be easy to miss. It is about numbers, habits or orders, never a symptom, a fault in a machine or anyone’s safety.',
     behaviours: {
       sound: 'Look back over the last few weeks for a pattern, and ask one person close to it what has changed.',
       partial: 'Make a note of it, and watch what happens next week.',
@@ -336,6 +339,7 @@ export const FRAMES: readonly Frame[] = [
   },
   {
     kpi: 'changes_a_decision_openly',
+    only: 'experienced',
     minDay: 2,
     dimensions: ['adaptability_learning', 'leadership_readiness'],
     situation: 'They told people about a decision or plan earlier. New information now shows that it was the wrong one, and some people have already started on it.',
@@ -352,7 +356,7 @@ export const FRAMES: readonly Frame[] = [
   },
   {
     kpi: 'delegates_with_care',
-    leadsOnly: true,
+    only: 'leads',
     dimensions: ['leadership_readiness', 'collaboration_teamwork'],
     situation: 'There is more work than they can do. Someone who reports to them is ready to take on a job that they have always done themselves.',
     behaviours: {
@@ -388,6 +392,9 @@ const PRESSURES = [
   'a visitor is present', 'it has started to rain', 'a colleague is off sick', 'it is payday', 'it is an unusually quiet day', 'everyone is in a good mood after good news', 'they were about to take their break',
 ] as const;
 
+const suits = (f: Frame, seniority: Seniority) =>
+  !f.only || (f.only === 'experienced' ? seniority !== 'starting' : seniority === 'supervising' || seniority === 'heading');
+
 export interface DrawnFrame {
   frame: Frame;
   arrival: string;
@@ -399,10 +406,10 @@ export interface DrawnFrame {
  * left. Avoids two days running that practise the same thing first.
  */
 export function drawFrame(
-  { day, leads, thisWeek, recent }: { day: number; leads: boolean; thisWeek: readonly string[]; recent: readonly string[] },
+  { day, seniority, thisWeek, recent }: { day: number; seniority: Seniority; thisWeek: readonly string[]; recent: readonly string[] },
   pick: (max: number) => number = randomInt,
 ): DrawnFrame {
-  const allowed = FRAMES.filter((f) => (f.minDay ?? 1) <= day && (leads || !f.leadsOnly) && !thisWeek.includes(f.kpi));
+  const allowed = FRAMES.filter((f) => (f.minDay ?? 1) <= day && suits(f, seniority) && !thisWeek.includes(f.kpi));
   const last = FRAMES.find((f) => f.kpi === thisWeek.at(-1))?.dimensions[0];
   const fresh = allowed.filter((f) => !recent.includes(f.kpi));
   const varied = fresh.filter((f) => f.dimensions[0] !== last);

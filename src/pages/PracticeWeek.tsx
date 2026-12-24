@@ -38,7 +38,7 @@ function FromProfile({ profile, busy, setUp, onOther }: { profile: Profile; busy
     setTried(true);
     const firstWrong = !position ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
-    setUp.mutate({ seniority: position!, consent: true });
+    setUp.mutate({ profileVersion: profile.version, seniority: position!, consent: true });
   }
 
   const details = [
@@ -134,7 +134,12 @@ function SetUp({ aiAvailable, profile, onWeek, onBack }: { aiAvailable: boolean;
   const [other, setOther] = useState(false);
   const [level, setLevel] = useState<Level | null>(null);
   const [triedLevel, setTriedLevel] = useState(false);
-  const setUp = trpc.levav28.setUp.useMutation({ onSuccess: onWeek });
+  const utils = trpc.useUtils();
+  const setUp = trpc.levav28.setUp.useMutation({
+    onSuccess: onWeek,
+    // Show the new details before anything can be sent.
+    onError: (error) => { if (error.message === 'LEVAV28_PROFILE_CHANGED') void utils.levav28.current.invalidate(); },
+  });
   const ready = trpc.levav28.startReadyMade.useMutation({ onSuccess: onWeek });
   const busy = setUp.isPending || ready.isPending;
 
@@ -163,7 +168,7 @@ function SetUp({ aiAvailable, profile, onWeek, onBack }: { aiAvailable: boolean;
     <>
       {onBack && <button type="button" className={`${secondaryButton} mt-6`} disabled={busy} onClick={onBack}>{t('practice.back')}</button>}
       {aiAvailable && (profile && !other
-        ? <FromProfile profile={profile} busy={busy} setUp={setUp} onOther={() => switchTo(true)} />
+        ? <FromProfile key={profile.version} profile={profile} busy={busy} setUp={setUp} onOther={() => switchTo(true)} />
         : <FromWords busy={busy} setUp={setUp} onProfile={profile ? () => switchTo(false) : null} />)}
       {/* A personal week comes first. Ready-made weeks stay for anyone who prefers no AI. */}
       {aiAvailable ? (
