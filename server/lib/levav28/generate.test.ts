@@ -134,6 +134,11 @@ describe('the best response cannot be spotted by its length', () => {
     await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(wordy, wordy).options)).rejects.toThrow();
   });
 
+  it('is refused when a weaker response names its own flaw', async () => {
+    const telling = { ...day, partial: 'Tell Bwalya that four pieces are missing, without checking the count again first.' };
+    await expect(generateDay({ setting, seniority: 'doing', day: 1, earlier: [] }, provider(telling, telling).options)).rejects.toThrow();
+  });
+
   it('holds across the ready-made weeks', () => {
     const events = Object.values(PACKS).flatMap((pack) => pack.events);
     const longest = events.filter((e) => {

@@ -28,7 +28,7 @@ export class RoleUnclearError extends Error {
 }
 
 /** Stored with every generated week and day (AI-003). Change it whenever a prompt below changes. */
-export const PROMPT_VERSION = 'levav28.prompt.v2';
+export const PROMPT_VERSION = 'levav28.prompt.v3';
 
 /**
  * Obvious claims Levav has no source for: the law, tax rates, doses, industry
@@ -137,8 +137,11 @@ export const dayContentSchema = z.object({
 });
 export type DayContent = z.infer<typeof dayContentSchema>;
 
+/** A response that names its own flaw gives the answer away. */
+const OWN_FLAW = /\bwithout (?:first )?(?:saying|telling|checking|tracing|finding|asking|writing|knowing|explaining|recording|confirming|showing)\b|\beven though you\b|\b(?:unexplained|untouched|unchecked)\b/i;
+
 function dayReplySchema(setting: Setting) {
-  const option = safe(260, 15);
+  const option = safe(260, 15).refine((text) => !OWN_FLAW.test(text), 'must describe only what the person does, not what it leaves out');
   return z.object({ from: z.string(), stimulus: safe(560, 60), sound: option, partial: option, unsound: option })
     .superRefine((reply, ctx) => {
       if (!setting.people.some((p) => p.name === reply.from)) {
@@ -185,7 +188,7 @@ ${SHARED_RULES}
 Shape: {"from":string,"stimulus":string,"sound":string,"partial":string,"unsound":string}
 from: the exact name of the person who brings this to them.
 stimulus: 3 or 4 short sentences, at most 70 words, speaking to them as "you", with one or two concrete details from this kind of work. It is read on a small phone, so leave out anything the decision does not need. End on the moment they must decide, without asking a question. Do not hint at what is right.
-sound, partial, unsound: three things they could do, each one sentence starting with a verb, 14 to 24 words. The sound one must not be the longest. Give partial and unsound a believable reason, so that a sensible person could choose any of the three. Each must show exactly the behaviour given for it. Never use judging words such as "properly", "carelessly" or "just". Never suggest anything that could injure someone, such as driving faster or skipping a safety or patient check.
+sound, partial, unsound: three things they could do, each one sentence starting with a verb, 14 to 24 words. The sound one must not be the longest. Give partial and unsound a believable reason, so that a sensible person could choose any of the three. Describe only what they do: never point out what a response leaves out or gets wrong. Write "Tell Banda the day is too full and ask for a second van", not "Ask for a second van without saying which drops matter most". Each must show exactly the behaviour given for it. Never use judging words such as "properly", "carelessly" or "just". Never suggest anything that could injure someone, such as driving faster or skipping a safety or patient check.
 Continue the story: where an earlier choice would have a consequence, let it show.`,
     },
     {
