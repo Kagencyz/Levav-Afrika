@@ -18,8 +18,9 @@ import { atWeekCap, earlierDays, loadWeek, nextDay, saveAnswer, saveDay, saveWee
 import { authedProcedure, router } from '../trpc.js';
 
 /**
- * Pieces of AI writing per person per rolling day: two full weeks (six each) and a few more. The adapter
- * may ask the provider once more to repair a reply, so the most it can cost is twice this many requests.
+ * Pieces of AI writing per person per rolling day: two full weeks (six each) and a few more. A
+ * workplace takes one or two provider requests. A day takes two to eight: writing and a second reading,
+ * each repaired at most once, in at most two rounds.
  */
 export const LEVAV28_CALLS_PER_DAY = 16;
 /** Changes whenever `practice.consent` changes meaning, so a stored consent names its wording. */

@@ -46,7 +46,8 @@ const dayReply = {
 let status = 200;
 const provider = vi.fn(async (_url: string, init: { body: string }) => {
   const system = JSON.parse(init.body).messages[0].content as string;
-  const reply = system.startsWith('You set up') ? setting : dayReply;
+  const reply = system.startsWith('You set up') ? setting
+    : system.startsWith('You check') ? { couldInjure: false, statesRule: false, mismatched: [], reason: '' } : dayReply;
   return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(reply) } }], usage: { prompt_tokens: 100, completion_tokens: 50 } }), { status });
 });
 const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing', consent: true } as const;
