@@ -16,7 +16,7 @@ import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
-import { stillToApply } from '@/lib/applyQueue';
+import { openToMember, stillToApply } from '@/lib/applyQueue';
 import { formatDate } from '@/components/jobs/jobUi';
 import { reasonText } from '@/components/jobs/matchUi';
 import { useBookingsWaiting } from '@/components/quickwork/Booking';
@@ -98,9 +98,9 @@ function nextStep(data: Summary, bookingsWaiting: number, toApply: number): Step
   if (bookingsWaiting > 0) return { title: 'workspace.now.booking.title', body: 'workspace.now.booking.body', action: 'workspace.now.booking.action', to: '/quickwork?tab=bookings', count: bookingsWaiting };
   if (data.pendingContactRequests > 0) return { title: 'workspace.now.requests.title', body: 'workspace.now.requests.body', action: 'workspace.now.requests.action', to: '/profile/create#requests', count: data.pendingContactRequests };
   if (!profile) return { title: 'workspace.now.profile.title', body: 'workspace.now.profile.body', action: 'workspace.profile.create', to: '/profile/create' };
+  if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   if (profile.vettingStatus !== 'vetted' && profile.vettingStatus !== 'pending') return { title: 'workspace.now.vetting.title', body: 'workspace.now.vetting.body', action: 'workspace.now.vetting.action', to: '/profile/create' };
   if (profile.vettingStatus === 'pending') return { title: 'workspace.now.checking.title', body: 'workspace.now.checking.body', action: 'workspace.now.checking.action', to: '/matches' };
-  if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   return { title: 'workspace.now.browse.title', body: 'workspace.now.browse.body', action: 'landing.cta.seeker', to: '/opportunities' };
 }
 
@@ -108,7 +108,8 @@ function Now({ data }: { data: Summary }) {
   const waiting = useBookingsWaiting();
   const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
   const tracker = trpc.jobs.trackerList.useQuery();
-  const toApply = matches.data?.state === 'ok' && tracker.data ? stillToApply(matches.data.matches, tracker.data).length : 0;
+  const toApply = matches.data?.state === 'ok' && tracker.data ? openToMember(stillToApply(matches.data.matches, tracker.data), data.talentProfile?.vettingStatus === 'vetted').length : 0;
+  const status = data.talentProfile?.vettingStatus;
   const step = nextStep(data, waiting, toApply);
   return (
     <section aria-labelledby="ws-now" className="rounded-2xl bg-ink p-6 text-paper sm:p-8">
@@ -116,6 +117,11 @@ function Now({ data }: { data: Summary }) {
       <h2 id="ws-now" className="mt-4 max-w-2xl font-display text-3xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-4xl">{t(step.title, { count: step.count ?? 0 })}</h2>
       <p className="mt-3 max-w-xl text-base leading-relaxed text-paper/80">{t(step.body)}</p>
       <Link to={step.to} className="btn-copper mt-6 inline-flex items-center gap-2 px-6 py-3 text-base">{t(step.action)} <ArrowRight size={16} aria-hidden="true" /></Link>
+      {step.to === '/matches/apply' && status !== 'vetted' && status !== 'pending' && (
+        <p className="mt-5 max-w-xl border-t border-paper/20 pt-4 text-sm leading-relaxed text-paper/80">
+          {t('workspace.now.vetting.body')} <Link to="/profile/create" className="inline-flex min-h-11 items-center font-medium text-paper underline underline-offset-4">{t('workspace.now.vetting.title')}</Link>
+        </p>
+      )}
     </section>
   );
 }
@@ -181,7 +187,7 @@ const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
 ];
 
 /** PDR-0031: the top three matches. Hidden until there is a profile with something to match on. */
-function MatchesPanel() {
+function MatchesPanel({ vetted }: { vetted: boolean }) {
   const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
   const tracker = trpc.jobs.trackerList.useQuery();
   const data = matches.data;
@@ -216,7 +222,7 @@ function MatchesPanel() {
           </ul>
         </>
       )}
-      {todo.length > 0 && <Link to="/matches/apply" className="mr-6 mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline">{t('applyMany.entry')} <ArrowRight size={16} aria-hidden="true" /></Link>}
+      {openToMember(todo, vetted).length > 0 && <Link to="/matches/apply" className="mr-6 mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline">{t('applyMany.entry')} <ArrowRight size={16} aria-hidden="true" /></Link>}
       <Link
         to="/matches"
         className="mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
@@ -357,7 +363,7 @@ export default function Dashboard() {
           <Now data={data} />
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
             <ApplicationBoard />
-            <MatchesPanel />
+            <MatchesPanel vetted={data.talentProfile?.vettingStatus === 'vetted'} />
           </div>
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
             <QuickWorkPanel />

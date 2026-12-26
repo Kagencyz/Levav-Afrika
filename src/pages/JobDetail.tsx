@@ -17,6 +17,7 @@ import { trpc } from '@/providers/trpc';
 import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
+import { AgeConfirmation } from '@/components/AgeConfirmation';
 import {
   PageShell,
   StateMessage,
@@ -158,8 +159,7 @@ export default function JobDetail() {
   const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/jobs/${data.id}` : '';
   const shareText = t('jobs.detail.share.text', { title: data.title, employer: data.employerName, url: shareUrl });
 
-  // Only vetted talent may apply (PDR-0021). The server withholds external
-  // apply links from everyone else; this explains what to do instead.
+  // Applying inside Levav needs a vetted profile (PDR-0021); other jobs need only an account (PDR-0043).
   const vettingGate = (
     <div className="w-full rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] p-5">
       {ownProfile?.vettingStatus === 'pending' ? (
@@ -186,7 +186,7 @@ export default function JobDetail() {
         </p>
       );
     }
-    if (!data.viewerVetted && !data.canManage) return vettingGate;
+    if (data.applyMethod === 'levav' && !data.viewerVetted && !data.canManage) return vettingGate;
     if (data.applyMethod === 'levav') {
       if (data.viewer?.applicationStatus) {
         return (
@@ -199,6 +199,8 @@ export default function JobDetail() {
         ? <Link to={`/apply/${data.id}`} className={`${primaryButton} w-full sm:w-auto`}>{t('jobs.detail.apply.levav')}</Link>
         : <Link to="/auth?mode=signup" className={`${primaryButton} w-full sm:w-auto`}>{t('jobs.detail.apply.signin')}</Link>;
     }
+    // Applying is for members who have confirmed they are 18 (PDR-0037); the server withholds the route until then.
+    if (!data.viewerAdult && !data.canManage) return <div className="w-full"><AgeConfirmation onConfirmed={() => void utils.jobs.getById.invalidate({ id })} /></div>;
     if (data.applyMethod === 'external_url' && data.applyUrl) {
       return (
         <a
@@ -238,7 +240,7 @@ export default function JobDetail() {
     [t('jobs.detail.fact.level'), label('jobs.seniority', data.seniority)],
   ];
   // The profile-check notice is too long for the bar: it stays in the page.
-  const canActNow = !isAuthenticated || data.viewerVetted;
+  const canActNow = !isAuthenticated || (data.applyMethod === 'levav' ? data.viewerVetted : data.viewerAdult);
   const barAction = data.isOpen && !data.canManage && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
 
   return (

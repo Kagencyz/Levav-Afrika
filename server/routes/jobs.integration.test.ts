@@ -228,9 +228,14 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       applyMethod: 'external_url',
       applyUrl: 'https://careers.example.com/sales-rep',
     });
-    // External apply routes stay on the server for anyone who is not vetted talent.
+    // Someone signed out is never sent the way to apply.
     expect((await as(null).getById({ id: external!.id })).applyUrl).toBeNull();
-    expect((await as(people.unvetted!).getById({ id: external!.id })).applyUrl).toBeNull();
+    // PDR-0043: signed in is enough for a job on another website.
+    expect((await as(people.unvetted!).getById({ id: external!.id })).applyUrl).toBe('https://careers.example.com/sales-rep');
+    // Applying still needs the 18+ confirmation (PDR-0037), and the link waits for it.
+    await admin!.query('delete from public.age_confirmations where user_id = $1', [people.unvetted!.userId]);
+    expect(await as(people.unvetted!).getById({ id: external!.id })).toMatchObject({ applyUrl: null, applyEmail: null, viewerAdult: false });
+    await admin!.query('insert into public.age_confirmations (user_id) values ($1) on conflict do nothing', [people.unvetted!.userId]);
     expect((await as(people.seeker!).getById({ id: external!.id })).applyUrl).toBe('https://careers.example.com/sales-rep');
     expect((await as(people.verifiedOwner!).getById({ id: external!.id })).applyUrl).toBe('https://careers.example.com/sales-rep');
 

@@ -14,6 +14,8 @@ export default function JobApply() {
   const isUuid = /^[0-9a-f-]{36}$/i.test(jobId);
   const job = trpc.jobs.getById.useQuery({ id: jobId }, { enabled: isUuid && isAuthenticated, retry: false });
 
+  const own = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
+
   const [phone, setPhone] = useState('');
   const [coverNote, setCoverNote] = useState('');
   const [cvLink, setCvLink] = useState('');
@@ -81,8 +83,8 @@ export default function JobApply() {
       <PageShell narrow>
         <StateMessage
           title={t('jobs.detail.apply.vetting.title')}
-          body={t('jobs.detail.apply.vetting.body')}
-          action={<Link to="/profile/create" className={primaryButton}>{t('jobs.detail.apply.vetting.action')}</Link>}
+          body={t(own.data?.vettingStatus === 'pending' ? 'jobs.detail.apply.vetting.pending' : 'jobs.detail.apply.vetting.body')}
+          action={own.data?.vettingStatus === 'pending' ? <Link to="/matches" className={primaryButton}>{t('workspace.now.checking.action')}</Link> : <Link to="/profile/create" className={primaryButton}>{t('jobs.detail.apply.vetting.action')}</Link>}
         />
       </PageShell>
     );

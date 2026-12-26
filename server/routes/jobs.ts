@@ -1,4 +1,4 @@
-import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
+import { confirmedAdult, isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -518,15 +518,18 @@ export const jobsRouter = router({
       viewer = { trackerStage: tracked?.stage ?? null, applicationStatus: application?.status ?? null };
     }
 
-    // Only vetted talent may apply (PDR-0021 §2): external routes stay on the server for everyone else.
+    // PDR-0043: any signed-in member who has confirmed they are 18 can see how to apply on another website or by email.
+    // Applying inside Levav still needs a vetted profile (submitApplication checks it).
     const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
-    const showApplyRoutes = canManage || viewerVetted;
+    const viewerAdult = ctx.user ? await isConfirmedAdult(ctx.user.userId) : false;
+    const showApplyRoutes = canManage || viewerAdult;
     const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, ...publicJob } = job;
     return {
       ...publicJob,
       applyUrl: showApplyRoutes ? applyUrl : null,
       applyEmail: showApplyRoutes ? applyEmail : null,
       viewerVetted,
+      viewerAdult,
       isOpen: isPublic,
       canManage,
       viewer,

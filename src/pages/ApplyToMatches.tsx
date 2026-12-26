@@ -7,7 +7,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { draftCoverLetter } from '@/lib/coverLetter';
-import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, stillInQueue, stillToApply } from '@/lib/applyQueue';
+import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, openToMember, stillInQueue, stillToApply } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, locationLabel, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { reasonText, type MatchItem } from '@/components/jobs/matchUi';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
@@ -102,13 +102,18 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
       )}
       <Link to={`/jobs/${data.id}`} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')} <ExternalLink size={14} aria-hidden="true" /></Link>
 
-      {!canApply ? (
+      {!inLevav && !data.viewerAdult ? (
+        <>
+          <AgeConfirmation onConfirmed={() => void utils.jobs.getById.invalidate({ id: jobId })} />
+          <button type="button" className="mt-4 min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={onSkip}>{t('applyMany.skip')}</button>
+        </>
+      ) : !canApply ? (
         <div className="mt-6 rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] p-5">
           <p className="font-display text-lg text-ink">{t('jobs.detail.apply.vetting.title')}</p>
           <p className="mt-1 text-sm text-ink/75">{t(own.data?.vettingStatus === 'pending' ? 'jobs.detail.apply.vetting.pending' : 'jobs.detail.apply.vetting.body')}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {own.data?.vettingStatus !== 'pending' && <Link to="/profile/create" className={primaryButton}>{t('jobs.detail.apply.vetting.action')}</Link>}
-            <Link to="/matches" className={secondaryButton}>{t('applyMany.back')}</Link>
+            <button type="button" className={secondaryButton} onClick={onSkip}>{t('applyMany.skip')}</button>
           </div>
         </div>
       ) : (
@@ -159,7 +164,9 @@ export default function ApplyToMatches() {
   const current = queue[0];
   const go = (ids: string[]) => setParams({ jobs: ids.join(',') }, { replace: true });
   const found = matches.data?.state === 'ok' ? matches.data.matches : [];
-  const todo = stillToApply(found, tracker.data ?? []);
+  const vetted = own.data?.vettingStatus === 'vetted';
+  const waiting = stillToApply(found, tracker.data ?? []);
+  const todo = openToMember(waiting, vetted);
 
   return (
     <PageShell narrow>
@@ -169,14 +176,6 @@ export default function ApplyToMatches() {
 
       {tracker.isPending || own.isPending ? (
         <Loading />
-      ) : own.data && own.data.vettingStatus !== 'vetted' ? (
-        <div className="mt-8">
-          <StateMessage
-            title={t(own.data.vettingStatus === 'pending' ? 'workspace.now.checking.title' : 'workspace.now.vetting.title')}
-            body={t(own.data.vettingStatus === 'pending' ? 'workspace.now.checking.body' : 'workspace.now.vetting.body')}
-            action={own.data.vettingStatus === 'pending' ? <Link to="/matches" className={primaryButton}>{t('workspace.now.checking.action')}</Link> : <Link to="/profile/create" className={primaryButton}>{t('workspace.now.vetting.action')}</Link>}
-          />
-        </div>
       ) : current ? (
         <ApplyStep
           key={current}
@@ -202,7 +201,7 @@ export default function ApplyToMatches() {
         <Choose matches={todo} onStart={go} />
       ) : (
         <div className="mt-8">
-          <StateMessage title={t('applyMany.none.title')} body={t('applyMany.none.body')} action={<Link to="/opportunities" className={primaryButton}>{t('matches.empty.action')}</Link>} />
+          <StateMessage title={t(waiting.length > 0 ? 'applyMany.held.title' : 'applyMany.none.title')} body={t(waiting.length > 0 ? 'applyMany.held.body' : 'applyMany.none.body')} action={<Link to="/opportunities" className={primaryButton}>{t('matches.empty.action')}</Link>} />
         </div>
       )}
     </PageShell>
