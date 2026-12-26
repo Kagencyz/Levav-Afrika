@@ -847,7 +847,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 ## PDR-0040 — Jobs from employers' own hiring systems, and publishing clean drafts together
 
-**State:** PROPOSED (owner, 26 Dec 2026: get jobs like KoBold's "before we start speaking to employers", in the way HiringCafe does; release awaits his approval) · **Requirements:** JOB-001, COMP-003, invariant 9 · **Extends:** PDR-0028, PDR-0029, PDR-0030
+**State:** APPROVED (owner, 26 Dec 2026: get jobs like KoBold's "before we start speaking to employers", in the way HiringCafe does; approved for release with the eight sources and the waiting jobs, 26 Dec 2026: "approve all of them, approve all the jobs") · **Requirements:** JOB-001, COMP-003, invariant 9 · **Extends:** PDR-0028, PDR-0029, PDR-0030
 
 **Context.** On 26 Dec production had 39 open jobs, all from one job board, and 67 adverts (88 posts) waiting for an admin, of which 49 posts had no warning. The shortage was sources and publishing time, not technology.
 
