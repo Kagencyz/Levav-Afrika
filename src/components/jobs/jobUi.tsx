@@ -86,7 +86,6 @@ export interface JobCardData {
   title: string;
   employerName: string;
   source: 'employer' | 'curated';
-  sourceName: string | null;
   employmentType: string;
   workMode: string;
   seniority: string;
@@ -134,9 +133,6 @@ export function JobCard({ job, featured = false, bare = false }: { job: JobCardD
               <span className="inline-flex items-center gap-1 text-[#8A4316]">
                 <BadgeCheck size={14} aria-hidden="true" /> {t('jobs.card.verified')}
               </span>
-            )}
-            {job.source === 'curated' && job.sourceName && (
-              <span className="text-ink/65">{t('jobs.card.curated', { source: job.sourceName })}</span>
             )}
           </p>
         </div>

@@ -439,7 +439,6 @@ export const enZM = {
   "jobs.tracker.stage.closed": "Closed",
   "jobs.card.salary.notStated": "Pay not stated",
   "jobs.card.verified": "Verified employer",
-  "jobs.card.curated": "Via {source}",
   "jobs.card.posted.today": "Posted today",
   "jobs.card.posted.one": "Posted 1 day ago",
   "jobs.card.posted.days": "Posted {days} days ago",
