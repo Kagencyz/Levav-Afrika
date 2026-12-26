@@ -66,11 +66,12 @@ const ANTHROPIC_VERSION = '2026-10-21';
 const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
 
 /**
- * Cover letters are written by Claude once its key is set, and by the main provider until then.
+ * Cover letters are written by Claude when `LETTER_AI_PROVIDER=anthropic`, and by the main provider
+ * otherwise. The key alone does not switch it on, so a live letter can be tested first.
  * Everything else (CV reading, job scouting, Levav 28) stays with the main provider (PDR-0047).
  */
 export function letterAiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
-  if (!env.ANTHROPIC_API_KEY?.trim()) return aiConfig(env);
+  if (env.LETTER_AI_PROVIDER?.trim().toLowerCase() !== 'anthropic') return aiConfig(env);
   return aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
 }
 
@@ -356,7 +357,8 @@ export async function chatJson<S extends ZodTypeAny>(
     } catch {
       problem = 'The reply was not valid JSON.';
     }
-    conversation.push({ role: 'assistant', content: text });
+    // Claude refuses an empty message in the conversation.
+    conversation.push({ role: 'assistant', content: text.trim() || '(no reply)' });
     conversation.push({ role: 'user', content: `That reply did not match the required JSON format (${problem}). Reply again with only the corrected JSON object.` });
   }
   const error = new AiInvalidOutputError('The AI reply did not match the expected format.');

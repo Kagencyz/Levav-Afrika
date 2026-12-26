@@ -262,11 +262,12 @@ describe('Claude provider', () => {
     ).rejects.toMatchObject({ name: 'AiProviderError', status: 401, message: 'AI provider returned 401.' });
   });
 
-  it('writes cover letters once its key is set, and changes nothing else', () => {
-    const both = { KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' };
+  it('writes cover letters only when switched on, and changes nothing else', () => {
+    const both = { LETTER_AI_PROVIDER: 'anthropic', KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' };
     expect(letterAiConfig(both)).toMatchObject({ provider: 'anthropic', model: 'claude-sonnet-5-6', apiKey: 'sk-test', enabled: true });
     expect(aiConfig(both)).toMatchObject({ provider: 'kimi', apiKey: 'k' });
-    expect(letterAiConfig({ KIMI_API_KEY: 'k' })).toMatchObject({ provider: 'kimi' });
+    expect(letterAiConfig({ KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' })).toMatchObject({ provider: 'kimi' });
+    expect(letterAiConfig({ KIMI_API_KEY: 'k', LETTER_AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
   });
 
   it('refuses web search, which has no Claude equivalent here', async () => {

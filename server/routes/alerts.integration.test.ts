@@ -99,9 +99,10 @@ describe.runIf(enabled)('alerts and letters', () => {
     expect(polished.endsWith('Kunda Banda')).toBe(true);
   });
 
-  it('uses Claude for letters when its key is set', async () => {
+  it('uses Claude for letters when switched on', async () => {
     process.env.ANTHROPIC_API_KEY = 'test';
     vi.stubEnv('ANTHROPIC_BASE_URL', '');
+    vi.stubEnv('LETTER_AI_PROVIDER', 'anthropic');
     const same = letter.replaceAll('Kunda Banda', '[NAME2]').replace('0977000222', '[CONTACT1]');
     const call = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ letter: same }) }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 300 } })));
     vi.stubGlobal('fetch', call);
