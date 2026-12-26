@@ -25,19 +25,55 @@ export interface Identity { names: (string | null | undefined)[]; phone?: string
 
 const TOKEN = /\[(?:NAME|CONTACT|KEEP)\d+\]/g;
 const DIGIT_WORD = '(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple)';
-const EMAIL_LIKE = /[\p{L}\p{N}._%+-]+\s*(?:@|\(at\)|\[at\]|\sat\s)\s*[\p{L}\p{N}-]+(?:\s*(?:\.|\(dot\)|\[dot\]|\sdot\s)\s*\p{L}{2,})+/giu;
-/** Nine or more digits in a row in any layout, even with letters typed for 0 and 1: phones and NRC numbers. */
-const NUMBER_LIKE = /(?<![\p{L}\p{N}])\+?\(?[\dOo](?:[ \t()./-]*[\dOolI]){8,}(?![\p{L}\p{N}])/gu;
+const LOCAL = '[\\p{L}\\p{N}._%+-]+';
+const DOMAIN = '[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}';
+const SPOKEN_DOMAIN = '[\\p{L}\\p{N}-]+(?:[ \\t]*(?:\\(dot\\)|\\[dot\\]|[ \\t]dot[ \\t])[ \\t]*[\\p{L}\\p{N}-]+)+';
+// The word "at" is ordinary English, so it counts as "@" only before a spoken "dot" or a mail service.
+const EMAIL_LIKE = [
+  `${LOCAL}[ \\t]?@[ \\t]?${DOMAIN}`,
+  `${LOCAL}[ \\t]*(?:\\(at\\)|\\[at\\])[ \\t]*(?:${DOMAIN}|${SPOKEN_DOMAIN})`,
+  `${LOCAL}[ \\t]+at[ \\t]+(?:${SPOKEN_DOMAIN}|(?:gmail|yahoo|ymail|outlook|hotmail|live|icloud|proton|protonmail)\\.\\p{L}{2,}(?:\\.\\p{L}{2,})?)`,
+].map((source) => new RegExp(source, 'giu'));
+/** A personal page often carries the person's name: linkedin.com/in/mwilabanda. */
+const PAGE = /(?:(?:https?:\/\/|www\.)[^\s<>"]*|\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/[^\s<>"]*)[\p{L}\p{N}/]/giu;
+const PHONE_GAP = '[ \\t\\u00a0()./\\u2010-\\u2015-]*';
+const NUMBER_LIKE = [
+  // Starts like a phone number, so commas and line breaks between the digits do not hide it.
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:\\+|\\(?0)(?:[\\s,()./\\u2010-\\u2015-]*\\d){8,13}(?![\\p{L}\\p{N}])`, 'gu'),
+  // Nine or more digits in a row in any layout, even with letters typed for 0 and 1: phones and NRC numbers.
+  new RegExp(`(?<![\\p{L}\\p{N}])\\+?\\(?[\\dOo](?:${PHONE_GAP}[\\dOolI]){8,}(?![\\p{L}\\p{N}])`, 'gu'),
+];
 const SPOKEN_NUMBER = new RegExp(`\\b${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){6,}\\b`, 'gi');
 
-/** The member's names in any order, case or spacing, with the capitalised words or initials joined to them. */
+const bare = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '');
+/** Every accented form of each plain letter, so José and Jose are the same name. */
+const FORMS = new Map<string, string>();
+for (let code = 0xc0; code <= 0x24f; code += 1) {
+  const letter = String.fromCodePoint(code);
+  const base = bare(letter).toLowerCase();
+  if (base !== letter.toLowerCase()) FORMS.set(base, (FORMS.get(base) ?? '') + letter);
+}
+/** Names that are also everyday words. Alone in lower case they are read as the word. */
+const EVERYDAY = new Set(`hope will gift gifts joy grace blessing blessings mercy memory precious faith may charity trust justice patience prudence comfort happy lucky peace love beauty given
+progress success future innocent honest wisdom knowledge favour favor brave bright rose mark bill grant frank earnest prince king queen moon star sunday monday friday june april august major
+chance choice victory glory honour honor purity clever loveness pretty royal sharp young long short white black brown green banks field mason carpenter baker driver`.split(/\s+/));
+
+/** The member's names in any order, case, accent or spacing, with the capitalised words or initials joined to them. */
 function namePattern(names: Identity['names']): RegExp | null {
-  const parts = [...new Set(names.flatMap((name) => (name ?? '').split(/[\s-]+/)).map((part) => part.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')).filter((part) => part.length > 1))];
+  const parts = [...new Set(names.flatMap((name) => bare(name ?? '').split(/[\s-]+/)).map((part) => part.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase()).filter((part) => part.length > 1))]
+    .sort((a, b) => b.length - a.length);
   if (parts.length === 0) return null;
-  const anyCase = (part: string) => [...part].map((letter) => (letter.toLowerCase() === letter.toUpperCase() ? escape(letter) : `[${letter.toLowerCase()}${letter.toUpperCase()}]`)).join('');
-  const part = `(?:${parts.sort((a, b) => b.length - a.length).map(anyCase).join('|')})(?![\\p{L}\\p{N}])`;
+  const spell = (part: string, capital: boolean) => [...part].map((letter, i) => {
+    if (!/\p{L}/u.test(letter)) return /['’‘ʼ`´]/.test(letter) ? "['’‘ʼ`´]?" : escape(letter);
+    const forms = [...(FORMS.get(letter) ?? ''), letter, letter.toUpperCase()].filter((form) => [...form].length === 1);
+    return `[${forms.filter((form) => !capital || i > 0 || form !== form.toLowerCase()).join('')}]\\p{M}*`;
+  }).join('');
+  const end = '(?![\\p{L}\\p{N}])';
+  const any = `(?:${parts.map((part) => spell(part, false)).join('|')})`;
+  const alone = `(?:${parts.map((part) => spell(part, EVERYDAY.has(part))).join('|')})`;
   const gap = '(?:[ \\t\\u00a0]+|-)';
-  return new RegExp(`(?<![\\p{L}\\p{N}])(?:\\p{Lu}\\.?${gap})?${part}(?:${gap}(?:${part}|\\p{Lu}(?:\\p{L}*|\\.)(?![\\p{L}\\p{N}])))*`, 'gu');
+  const joined = `(?:${any}[._]?){2,}\\p{N}*${end}`;
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${joined}|(?:\\p{Lu}\\.?${gap})?(?:${alone}${end}|${any}(?=${gap}${any}${end}))(?:${gap}(?:${any}${end}|\\p{Lu}(?:[\\p{L}\\p{M}]*|\\.)${end}))*)`, 'gu');
 }
 
 /** Swaps private details for tokens. Every distinct piece of text gets its own token, so it comes back exactly. */
@@ -61,11 +97,11 @@ export function hideIdentity(letter: string, identity: Identity): { text: string
       if (next.length > 0) pieces.splice(i, 1, ...next, { text: piece.text.slice(from), hidden: false });
     }
   };
-  hide('CONTACT', EMAIL_LIKE);
+  for (const pattern of [...EMAIL_LIKE, PAGE]) hide('CONTACT', pattern);
   // Anything the member typed in square brackets is theirs, not one of our tokens.
   hide('KEEP', /\[[^\]\n]*\]/g);
   for (const value of [identity.email, identity.phone]) if (value?.trim()) hide('CONTACT', new RegExp(escape(value.trim()), 'gi'));
-  hide('CONTACT', NUMBER_LIKE);
+  for (const pattern of NUMBER_LIKE) hide('CONTACT', pattern);
   hide('CONTACT', SPOKEN_NUMBER);
   const names = namePattern(identity.names);
   if (names) hide('NAME', names);
@@ -90,19 +126,23 @@ export function brokenTokens(polished: string, sent: string): boolean {
 const NUMBER_WORDS: Record<string, string> = {
   two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14',
   fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19', twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60', seventy: '70',
-  eighty: '80', ninety: '90', hundred: '100', hundreds: '100', thousand: '1000', thousands: '1000', million: '1000000', millions: '1000000', dozen: '12', dozens: '12', decade: '10', decades: '10',
+  eighty: '80', ninety: '90', hundred: '100', hundreds: '100', thousand: '1000', thousands: '1000', million: '1000000', millions: '1000000', billion: '1000000000', billions: '1000000000', dozen: '12', dozens: '12', decade: '10', decades: '10',
 };
 /** Words that may open a sentence without being in the member's letter. */
 const OPENERS = new Set(`i my me we our you your he she it its the a an this that these those there here at in on to for from with within without by of as and but or so if when where while
 who what how since after before during through over across under between until once because although though both each every all any some most many much more also then now today currently recently
 please thank thanks dear yours kind best sincerely regards faithfully hello good attached enclosed could would should can may might will shall do does did have has had am is are was were be being
-having working using not no yes sir madam alongside together beyond given looking let along`.split(/\s+/));
+having working using not no yes sir madam alongside together beyond given looking let along outside inside warm warmest respectfully daily weekly monthly good great strong clear careful
+honest safe clean people customers colleagues farmers teams team work safety skills results quality service another other others such next last later earlier always often never again just even only
+additionally furthermore moreover however therefore because across around near whether whenever whatever attention details detail one first second third`.split(/\s+/));
+/** Everyday endings ("Keeping", "Reliable"), apart from the well-known names that share them. */
+const EVERYDAY_ENDING = /^(?!boeing$|beijing$|nanjing$|reading$|sterling$|kelly$|italy$|sicily$|emily$)\p{L}{2,}(?:ing|ly|able|ible|ful|ness)$/u;
 /** Claims about a person that matter to an employer, and may only appear if the member made them. */
-const CLAIMS = /^(?:certif|degree|diploma|licen[cs]|qualif|graduat|universit|colleg|award|winn|promot|led$|lead(?!ing$)|manag|supervis|train|mentor|expert|speciali|professional|fluent|honou?r|master|bachelor|doctor|phd|years?$|months?$)/;
+const CLAIMS = /^(?:certif|degree|diploma|licen[cs]|qualif|graduat|universit|colleg|award|winn|promot|led$|lead(?!ing$)|manag|supervis|train|mentor|expert|speciali|professional|fluent|honou?r|master|bachelor|doctor|phd|charter|accredit|regist)/;
 const LINK = /(?:https?:\/\/|www\.)\S+|\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}\b/giu;
 
 const numbersIn = (text: string): string[] => {
-  const joined = text.replace(/(?<!\d)\d{1,3}(?:[,\u00a0\u202f ]\d{3})+(?!\d)/g, (value) => value.replace(/\D/g, ''));
+  const joined = text.normalize('NFKC').replace(/(?<!\d)\d{1,3}(?:[,\u00a0\u202f ]\d{3})+(?!\d)/g, (value) => value.replace(/\D/g, ''));
   const digits = (joined.match(/\d+(?:\.\d+)?/g) ?? []).map((value) => value.replace(/^0+(?=\d)/, '').replace(/\.0+$/, ''));
   const words = (joined.toLowerCase().match(/\p{L}+/gu) ?? []).flatMap((word) => (Object.hasOwn(NUMBER_WORDS, word) ? [NUMBER_WORDS[word]!] : []));
   return [...digits, ...words];
@@ -127,6 +167,9 @@ export function inventedDetails(polished: string, letter: string, phrases: strin
 
   const numbers = new Set(numbersIn(mine));
   for (const number of numbersIn(theirs)) if (!numbers.has(number)) found.add(number);
+  // A year the member gave cannot come back as a count: "since 2018" is not "2018 apprentices".
+  const counted = /(?<![\p{L}\p{N}]|\b(?:since|in|from|to|until|and|of|by|during|before|after|around) )(?:19|20)\d{2} \p{Ll}{2,}s(?!\p{L})/giu;
+  for (const phrase of theirs.match(counted) ?? []) if (!mine.includes(phrase)) found.add(phrase);
   const links = new Set((mine.match(LINK) ?? []).map((link) => link.toLowerCase()));
   for (const link of theirs.match(LINK) ?? []) if (!links.has(link.toLowerCase())) found.add(link);
   for (const word of wordsIn(theirs)) if (CLAIMS.test(word) && !known.has(word) && !sameRoot(word)) found.add(word);
@@ -134,7 +177,7 @@ export function inventedDetails(polished: string, letter: string, phrases: strin
     const word = match[0].normalize('NFKC').toLowerCase();
     if (known.has(word)) continue;
     const opens = /(?:^|[.!?:]["'”’)]*\s+|\n\s*)$/u.test(theirs.slice(0, match.index));
-    if (opens && (OPENERS.has(word) || sameRoot(word))) continue;
+    if (opens && (OPENERS.has(word) || EVERYDAY_ENDING.test(word) || sameRoot(word))) continue;
     found.add(match[0]);
   }
   return [...found];
@@ -151,11 +194,12 @@ export const polishSchemaFor = (sent: string, phrases: string[]) => z.object({
 
 // ───────────────────────── Employers that forbid AI ─────────────────────────
 
-const AI = '(?:\\bAI\\b|artificial intelligence|\\b(?:Chat)?GPT\\b|\\bLLMs?\\b|large language models?|\\bchat ?bots?\\b|(?:machine|computer)[- ]generated)';
+const AI = '(?:\\bAI\\b|artificial intelligence|\\b(?:Chat)?GPT\\b|\\bLLMs?\\b|large language models?|\\b(?:Claude|Gemini|Copilot|DeepSeek|Kimi)\\b|\\bchat ?bots?\\b|(?:machine|computer)[- ]generated)';
 const USE = '(?:allow|permit|accept|us(?:e|ed|ing)\\b|rel(?:y|ied)|submi|writ|generat|produc|consider|creat|complet|draft|tolerat|prepar|welcom|entertain)';
 const BANS = [
   // "may not use AI", "does not allow applicants to use ChatGPT", "never submit AI-generated letters"
-  `(?:\\bnot|n['’]t|\\bcannot|\\bnever)\\b.{0,40}?\\b${USE}.{0,80}?${AI}`,
+  `(?:\\bnot|n['’]t|\\bcannot|\\bnever)\\b(?! (?:need|have|required)\\b).{0,40}?\\b${USE}.{0,80}?${AI}`,
+  `\\bnot (?:by|with|from|using) (?:\\w+ ){0,2}${AI}`,
   `(?:\\bavoid|\\brefrain|\\bprohibit|\\bforbid|\\bban(?:s|ned|ning)?\\b|\\bdisallow|\\breject|\\bdisqualif|\\bdiscourag|\\bzero tolerance).{0,80}?${AI}`,
   `\\b(?:no|without|free (?:of|from))\\s+(?:(?:the|any|use|using|help|aid|assistance|support|of|from|generative)\\s+){0,5}${AI}`,
   `${AI}.{0,100}?(?:\\bprohibited|\\bforbidden|\\bbanned|\\bdisallowed|\\breject|\\bdisqualif|\\bunacceptable|\\bdiscouraged|(?:\\bnot|n['’]t|\\bnever)\\s+(?:be\\s+)?(?:\\w+\\s+)?(?:allow|permit|accept|toler|consider|welcome|used?\\b))`,
