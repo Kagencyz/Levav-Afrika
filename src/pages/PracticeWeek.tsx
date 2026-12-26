@@ -257,20 +257,29 @@ function DayRecord({ day }: { day: Day }) {
   );
 }
 
-function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: Fallback | null; onWeek: (week: Week) => void; onRestart: () => void }) {
+function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fallback: Fallback | null; /** The person has just set this week up, so its first screen must be brought to them. */ arrived: boolean; onWeek: (week: Week) => void; onRestart: () => void }) {
   const open = trpc.levav28.openDay.useMutation({ onSuccess: onWeek });
   const heading = useRef<HTMLHeadingElement>(null);
   const day = week.days.at(-1);
   const answered = Boolean(day?.answer);
   const stage = `${day?.day ?? 0}`;
+  const record = useRef<HTMLDivElement>(null);
+  const wasAnswered = useRef(answered);
+  // The Decide button goes once it is used, so focus moves to what the decision showed.
+  useEffect(() => {
+    if (answered && !wasAnswered.current) record.current?.focus();
+    wasAnswered.current = answered;
+  }, [answered]);
   const first = useRef(true);
 
   // Each new day starts at the top and its heading takes focus, so it is read out.
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    const opening = first.current;
+    first.current = false;
+    if (opening && !arrived) return;
     window.scrollTo({ top: 0 });
-    heading.current?.focus();
-  }, [stage, week.finished]);
+    heading.current?.focus({ preventScroll: true });
+  }, [stage, week.finished, arrived]);
 
   const openNext = (label: string) => (
     <>
@@ -285,9 +294,9 @@ function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: F
     return (
       <section aria-labelledby="practice-check" className="mt-8 max-w-xl border-t border-ink pt-6">
         {fallback
-          ? <p role="status" className="mb-5 border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
+          ? <p id="practice-fallback" className="mb-5 border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
           : <p className="label-mono text-ink-muted">{t('practice.check.title')}</p>}
-        <h2 id="practice-check" ref={heading} tabIndex={-1} className="mt-2 font-display text-2xl text-ink focus:outline-none">{week.title}</h2>
+        <h2 id="practice-check" ref={heading} tabIndex={-1} aria-describedby={fallback ? 'practice-fallback' : undefined} className="mt-2 font-display text-2xl text-ink focus:outline-none">{week.title}</h2>
         <Workplace week={week} />
         <div className="mt-6">
           {openNext(t('practice.check.start'))}
@@ -326,7 +335,7 @@ function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: F
       {day.standIn && <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('practice.standIn')}</p>}
       <p className="mt-4 text-base font-semibold text-ink">{t('practice.from', { name: day.from.name, role: day.from.role })}</p>
       <p className="mt-2 text-lg leading-relaxed text-ink">{day.stimulus}</p>
-      <div aria-live="polite">{answered && <DayRecord day={day} />}</div>
+      <div ref={record} tabIndex={-1} className="focus:outline-none">{answered && <DayRecord day={day} />}</div>
       {answered
         ? <div className="mt-6">{openNext(t('practice.next', { day: day.day + 1 }))}</div>
         : <Decision key={day.day} week={week} day={day} onWeek={onWeek} />}
@@ -345,6 +354,7 @@ export default function PracticeWeek() {
   const utils = trpc.useUtils();
   const current = trpc.levav28.current.useQuery(undefined, { retry: 1, refetchOnWindowFocus: false });
   const [restarting, setRestarting] = useState(false);
+  const [arrivedAt, setArrivedAt] = useState<string | null>(null);
   /** Why the week just started is ready-made. Said once, on its first screen. */
   const [fallback, setFallback] = useState(useLocation().state as { weekId: string; why: Fallback } | null);
   const onWeek = (result: Week & { fallback?: Fallback | null }) => {
@@ -352,6 +362,7 @@ export default function PracticeWeek() {
     if (why) setFallback({ weekId: week.id, why });
     utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, provider: old?.provider ?? 'kimi', nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
     setRestarting(false);
+    if (current.data?.week?.id !== week.id) setArrivedAt(week.id);
   };
   // When the next personal week opens may have changed since the page loaded.
   const restart = () => { setRestarting(true); void utils.levav28.current.invalidate(); };
@@ -370,7 +381,7 @@ export default function PracticeWeek() {
       </div>
     );
   } else if (current.data.week && !restarting) {
-    body = <Player key={current.data.week.id} week={current.data.week} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
+    body = <Player key={current.data.week.id} week={current.data.week} arrived={arrivedAt === current.data.week.id} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
   } else {
     body = <SetUp aiAvailable={current.data.aiAvailable} provider={current.data.provider} nextPersonalWeek={current.data.nextPersonalWeek} profile={current.data.profile} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
   }

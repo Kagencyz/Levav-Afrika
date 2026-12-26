@@ -2349,4 +2349,5 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
 | `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
 | `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |
+| `letter.error.short` | Write a little more first: two or three sentences are enough. |
 | `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |

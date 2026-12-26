@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BriefcaseBusiness, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
@@ -90,6 +90,13 @@ export default function Welcome() {
   const [goals, setGoals] = useState<GoalSlug[]>(isGoalSlug(seedGoal) ? [seedGoal] : []);
   const [status, setStatus] = useState<StatusSlug | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const opened = useRef(false);
+  /** Each step after the first view starts at its heading, not wherever the last one was scrolled to. */
+  const bringToStep = useCallback((heading: HTMLHeadingElement | null) => {
+    if (!heading) return;
+    if (opened.current) { window.scrollTo({ top: 0 }); heading.focus({ preventScroll: true }); }
+    opened.current = true;
+  }, []);
 
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const completeMutation = trpc.onboarding.complete.useMutation();
@@ -150,7 +157,7 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
                     <Target size={17} className="text-[#8A4316]" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.goals.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.goals.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 1, total })}</span>
                 </div>
 
@@ -210,7 +217,7 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
                     <BriefcaseBusiness size={17} className="text-[#8A4316]" aria-hidden="true" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.work.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.work.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
                 </div>
                 <WorkStep provider={practice.data?.provider ?? 'kimi'} onSkip={() => navigate(destinationForGoals(goals))} />
@@ -227,7 +234,7 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/10 border border-[#0E5A47]/25 flex items-center justify-center">
                     <UserRound size={17} className="text-[#0E5A47]" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.status.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.status.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 2, total })}</span>
                 </div>
 
