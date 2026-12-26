@@ -47,55 +47,95 @@ const SPOKEN_NUMBER = new RegExp(`\\b${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){6,}\
 
 const FOLDED: Record<string, string> = { ł: 'l', Ł: 'L', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ß: 'ss', 'ʼ': "'" };
 const bare = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[łŁøØđĐßʼ]/gu, (letter) => FOLDED[letter]!);
-/** Every accented form of each plain letter, so José and Jose are the same name. */
-const FORMS = new Map<string, string>();
-for (let code = 0xc0; code <= 0x24f; code += 1) {
-  const letter = String.fromCodePoint(code);
-  const base = bare(letter).toLowerCase();
-  if (base !== letter.toLowerCase()) FORMS.set(base, (FORMS.get(base) ?? '') + letter);
-}
 /** Names that are also everyday words. Alone in lower case they are read as the word. */
 const EVERYDAY = new Set(`hope will gift gifts joy grace blessing blessings mercy memory precious faith may charity trust justice patience prudence comfort happy lucky peace love beauty given
 progress success future innocent honest wisdom knowledge favour favor brave bright rose mark bill grant frank earnest prince king queen moon star sunday monday friday june april august major
 chance choice victory glory honour honor purity clever loveness pretty royal sharp young long short white black brown green banks field mason carpenter baker driver`.split(/\s+/));
 
-/** The member's names in any order, case, accent or spacing, with the capitalised words or initials joined to them. */
-function namePattern(names: Identity['names']): RegExp | null {
-  const parts = [...new Set(names.flatMap((name) => bare(name ?? '').split(/[\s-]+/)).map((part) => part.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase()).filter((part) => part.length > 1))]
-    .sort((a, b) => b.length - a.length).slice(0, 8);
-  if (parts.length === 0) return null;
-  const spell = (part: string, capital: boolean) => [...part].map((letter, i) => {
-    if (!/\p{L}/u.test(letter)) return /['’‘ʼ`´]/.test(letter) ? "['’‘ʼ`´]?" : escape(letter);
-    const forms = [...(FORMS.get(letter) ?? ''), letter, letter.toUpperCase()].filter((form) => [...form].length === 1);
-    return `[${forms.filter((form) => !capital || i > 0 || form !== form.toLowerCase()).join('')}]\\p{M}*`;
-  }).join('');
-  const end = '(?![\\p{L}\\p{N}])';
-  const any = `(?:${parts.map((part) => spell(part, false)).join('|')})`;
-  const alone = `(?:${parts.map((part) => spell(part, EVERYDAY.has(part))).join('|')})`;
-  const gap = '(?:[ \\t\\u00a0]+|-)';
-  // Joined names (MwilaBanda) are listed pair by pair: a repeated group here could take exponential time.
-  const pairs = parts.flatMap((first) => parts.filter((second) => second !== first).map((second) => `${spell(first, false)}[._]?${spell(second, false)}`));
-  const joined = `(?:${pairs.length > 0 ? pairs.join('|') : '(?!)'})\\p{N}*${end}`;
-  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${joined}|(?:\\p{Lu}\\.?${gap})?(?:${alone}${end}|${any}(?=${gap}${any}${end}))(?:${gap}(?:${any}${end}|\\p{Lu}(?:[\\p{L}\\p{M}]*|\\.)${end}))*)`, 'gu');
+interface Span { index: number; text: string }
+const APOSTROPHES = "'’‘ʼ`´";
+/** One spelling for comparing: no accents, apostrophes or capitals, so Ng'andu, Ng’andu and NGANDU are the same. */
+const fold = (word: string) => [...bare(word).toLowerCase()].filter((letter) => !APOSTROPHES.includes(letter)).join('');
+
+/** Two or more of the names run together, with or without something after: mwilabanda, MwilaBandaZM. */
+function joinedNames(word: string, parts: string[]): boolean {
+  if (word.length < 5 || word.length > 300) return false;
+  const reached = new Array<number>(word.length + 1).fill(-1);
+  reached[0] = 0;
+  for (let at = 0; at < word.length; at += 1) {
+    if (reached[at]! < 0) continue;
+    for (const part of parts) {
+      if (!word.startsWith(part, at)) continue;
+      const end = at + part.length;
+      reached[end] = Math.max(reached[end]!, Math.min(reached[at]! + 1, 2));
+      if (reached[end] === 2 && end >= 5) return true;
+    }
+  }
+  return false;
 }
+
+/**
+ * Where the member's names are, in any order, case, accent or spacing, with the capitalised words or
+ * initials joined to them. It compares word by word: a pattern built from a name the member chose
+ * could be made to run for minutes.
+ */
+function findNames(text: string, names: Identity['names']): Span[] {
+  const parts = [...new Set(names.flatMap((name) => (name ?? '').split(/[\s-]+/)).map((part) => fold(part).replace(/[^\p{L}\p{N}]/gu, '')).filter((part) => part.length > 1))];
+  if (parts.length === 0) return [];
+  const own = new Set(parts);
+  const words = [...text.matchAll(/[\p{L}\p{N}\p{M}'’‘ʼ`´]+/gu)].map((match) => {
+    let start = 0;
+    let end = match[0].length;
+    if (end > 2 && /s/i.test(match[0][end - 1]!) && APOSTROPHES.includes(match[0][end - 2]!) && !own.has(fold(match[0]))) end -= 2;
+    while (start < end && APOSTROPHES.includes(match[0][start]!)) start += 1;
+    while (end > start && APOSTROPHES.includes(match[0][end - 1]!)) end -= 1;
+    const raw = match[0].slice(start, end);
+    const plain = fold(raw);
+    const isOwn = own.has(plain);
+    const everyday = isOwn && EVERYDAY.has(plain) && raw === raw.toLowerCase();
+    return { from: match.index + start, to: match.index + end, isName: (isOwn && !everyday) || (!isOwn && joinedNames(plain, parts)), everyday, capital: /^\p{Lu}/u.test(raw), initial: /^\p{Lu}$/u.test(raw) };
+  });
+  // Joined to the next word on the same line by spaces or a hyphen, or by the full stop of an initial.
+  const joins = (left: number) => {
+    const [one, two] = [words[left], words[left + 1]];
+    if (!one || !two) return false;
+    const between = text.slice(one.to, two.from);
+    const gap = one.initial && between.startsWith('.') ? between.slice(1) : between;
+    return gap === '-' || (gap.length > 0 && [...gap].every((space) => space === ' ' || space === '\t' || space === '\u00a0')) || (one.initial && between === '.');
+  };
+  const spans: Span[] = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const startsHere = words[i]!.isName || (joins(i) && words[i + 1]!.isName && (words[i]!.everyday || words[i]!.initial));
+    if (!startsHere) continue;
+    let last = i;
+    while (joins(last) && (words[last + 1]!.isName || words[last + 1]!.everyday || words[last + 1]!.capital)) last += 1;
+    spans.push({ index: words[i]!.from, text: text.slice(words[i]!.from, words[last]!.to) });
+    i = last;
+  }
+  return spans;
+}
+
+const findPattern = (pattern: RegExp) => (text: string): Span[] => [...text.matchAll(pattern)].map((match) => ({ index: match.index, text: match[0] }));
 
 /** Swaps private details for tokens. Every distinct piece of text gets its own token, so it comes back exactly. */
 export function hideIdentity(letter: string, identity: Identity): { text: string; restore: (value: string) => string } {
   const tokens = new Map<string, string>();
+  const given = new Map<string, string>();
   const pieces: { text: string; hidden: boolean }[] = [{ text: letter, hidden: false }];
-  const hide = (kind: 'NAME' | 'CONTACT' | 'KEEP', pattern: RegExp) => {
+  const hide = (kind: 'NAME' | 'CONTACT' | 'KEEP', find: RegExp | ((text: string) => Span[])) => {
+    const search = typeof find === 'function' ? find : findPattern(find);
     for (let i = pieces.length - 1; i >= 0; i -= 1) {
       const piece = pieces[i]!;
       if (piece.hidden) continue;
       const next: typeof pieces = [];
       let from = 0;
-      for (const match of piece.text.matchAll(pattern)) {
-        if (!match[0]) continue;
-        const known = [...tokens].find(([token, real]) => real === match[0] && token.startsWith(`[${kind}`))?.[0];
-        const token = known ?? `[${kind}${tokens.size + 1}]`;
-        tokens.set(token, match[0]);
+      for (const match of search(piece.text)) {
+        if (!match.text) continue;
+        const token = given.get(`${kind}:${match.text}`) ?? `[${kind}${tokens.size + 1}]`;
+        given.set(`${kind}:${match.text}`, token);
+        tokens.set(token, match.text);
         next.push({ text: piece.text.slice(from, match.index), hidden: false }, { text: token, hidden: true });
-        from = match.index + match[0].length;
+        from = match.index + match.text.length;
       }
       if (next.length > 0) pieces.splice(i, 1, ...next, { text: piece.text.slice(from), hidden: false });
     }
@@ -106,8 +146,7 @@ export function hideIdentity(letter: string, identity: Identity): { text: string
   for (const value of [identity.email, identity.phone]) if (value?.trim()) hide('CONTACT', new RegExp(escape(value.trim()), 'gi'));
   for (const pattern of NUMBER_LIKE) hide('CONTACT', pattern);
   hide('CONTACT', SPOKEN_NUMBER);
-  const names = namePattern(identity.names);
-  if (names) hide('NAME', names);
+  hide('NAME', (text) => findNames(text, identity.names));
   return {
     text: pieces.map((piece) => piece.text).join(''),
     restore: (value) => value.replace(TOKEN, (token) => tokens.get(token) ?? token),
@@ -171,11 +210,12 @@ export function inventedDetails(polished: string, letter: string, phrases: strin
   const numbers = new Set(numbersIn(mine));
   for (const number of numbersIn(theirs)) if (!numbers.has(number)) found.add(number);
   // A year the member gave cannot come back as a count: "since 2018" is not "I trained 2018 people".
-  const dated = /(?:^|[(,;:–—-]\s*|\n\s*|(?<!\p{L})(?:since|in|from|to|until|till|and|or|of|by|during|before|after|around|early|late|mid|end|year|\d{1,2}(?:st|nd|rd|th)?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*)\.?,?\s+)$/iu;
+  const dated = /(?:^|[(,;:–—-]\s*|\n\s*|(?<!\p{L})(?:since|in|from|to|between|through|throughout|about|the|until|till|and|or|of|by|during|before|after|around|early|late|mid|end|year|\d{1,2}(?:st|nd|rd|th)?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*)\.?,?\s+)$/iu;
   for (const match of theirs.matchAll(/(?<![\p{L}\p{N}])(?:19|20)\d{2}(?![\p{L}\p{N}])/gu)) {
     const before = theirs.slice(Math.max(0, match.index - 40), match.index);
     const phrase = `${before.match(/\S+\s+$/)?.[0] ?? ''}${match[0]}`;
-    if (!dated.test(before) && !mine.toLowerCase().includes(phrase.toLowerCase())) found.add(phrase.trim());
+    const counts = /^ (?:people|men|women|children|(?!(?:this|always|across|perhaps|towards|whereas|besides|sometimes|working)\b)\p{Ll}{3,}s)\b/u.test(theirs.slice(match.index + 4, match.index + 40));
+    if ((!dated.test(before) || counts) && !mine.toLowerCase().includes(phrase.toLowerCase())) found.add(phrase.trim());
   }
   const links = new Set((mine.match(LINK) ?? []).map((link) => link.toLowerCase()));
   for (const link of theirs.match(LINK) ?? []) if (!links.has(link.toLowerCase())) found.add(link);

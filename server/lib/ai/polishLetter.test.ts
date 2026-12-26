@@ -24,10 +24,10 @@ describe('what leaves Levav', () => {
   it.each([
     ["Ng'andu Phiri", 'I am Ng’andu'], ['Ng’andu Phiri', "I am Ng'andu Phiri"], ['José Banda', 'I am Jose'], ['Jose\u0301 Banda', 'I am José'], ['Jose Banda', 'I am José'],
     ['Mwila Banda', 'See linkedin.com/in/mwilabanda.'], ['Mwila Banda', 'I am MwilaBanda'], ['Hope Banda', 'my name is hope banda'], ['Mwila Banda', 'Call 0977–555–111'], ['Mwila Banda', 'Call 0977\u2011555\u2011111'], ['Mwila Banda', 'Call 0977,555,111'], ['Mwila Banda', 'Call 0977\n555111'],
-    ['Mwila Banda', 'or at mwila.qkeml@example.com'], ['Mwila Banda', 'mwila at gmail.com'], ['Łukasz Phiri', 'I am Lukasz Phiri'], ['Søren Phiri', 'I am Soren'], ['Ngʼandu Phiri', "I am Ng'andu"],
+    ['Mwila Banda', 'or at mwila.qkeml@example.com'], ['Mwila Banda', 'mwila at gmail.com'], ['Łukasz Phiri', 'I am Lukasz Phiri'], ['Søren Phiri', 'I am Soren'], ['Strauß Phiri', 'I am Strauß'], ['Strauß Phiri', 'I am Strauss'], ['Mwila Chanda Banda', 'MwilaChandaBanda'], ['Mwila Banda', 'MwilaBandaZM'], ['Mwila Banda', '‘Mwila’ and Banda’s'], ['Aaaa Bbbb Cccc Dddd Eeee Ffff Gggg Hhhh Phiri Lu', 'Phiri Lu'], ['Ngʼandu Phiri', "I am Ng'andu"],
   ])('for %s hides: %s', (name, source) => {
     const { text, restore } = hideIdentity(source, { names: [name] });
-    expect(text).not.toMatch(/ng.andu|lukasz|soren|jos|phiri|mwila|banda|hope|example|gmail|\d{3}/i);
+    expect(text).not.toMatch(/ng.andu|lukasz|soren|strau|chanda|lu\b|jos|phiri|mwila|banda|hope|example|gmail|\d{3}/i);
     expect(restore(text)).toBe(source);
   });
   it('sends a readable letter: only private words are missing from our own draft', () => {
@@ -51,6 +51,15 @@ describe('what leaves Levav', () => {
     for (const unit of [...name.toLowerCase().split(' '), 'a', 'li', 'li.', 'li_', 'li ', 'li-']) hideIdentity(`${unit.repeat(4000).slice(0, 4000)}!`, { names: [name] });
     expect(performance.now() - started).toBeLessThan(2000);
   });
+  it('stays fast whatever the member calls themselves', () => {
+    const started = performance.now();
+    for (const name of [`A${"'".repeat(40)}b Phiri`, `${'é'.repeat(125)} ${'e'.repeat(125)}`, `${"n'".repeat(120)}`, 'ab '.repeat(80), Array.from({ length: 80 }, (_, i) => 'a'.repeat(i % 20 + 2)).join(' ').slice(0, 255)])
+      for (const unit of ["A''''''", "'", 'é', 'e', "n'", 'ab', 'aaa ', 'A.']) {
+        const source = `${unit.repeat(4000).slice(0, 4000)}!`;
+        expect(hideIdentity(source, { names: [name] }).restore(hideIdentity(source, { names: [name] }).text)).toBe(source);
+      }
+    expect(performance.now() - started).toBeLessThan(6000);
+  });
   it('leaves other words, and brackets the member typed, alone', () => {
     const source = 'I enjoy living here. Disgraced? No. Call [PHONE] or [NAME1].';
     const { text, restore } = hideIdentity(source, { names: ['Li Grace'] });
@@ -72,7 +81,7 @@ describe('what leaves Levav', () => {
 describe('nothing invented', () => {
   it.each([
     'I have fifteen years of experience.', 'Siemens trained me.', 'Harvard gave me a degree.', 'I am a certified engineer.', 'I led thirty people.', 'I led 12 people.',
-    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.', 'I trained 2018 apprentices.', 'I trained 2018 people.', 'I trained 2018 skilled apprentices.', 'I handled over a billion kwacha.', 'I led ３０ people.', 'I am chartered.',
+    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.', 'I trained 2018 apprentices.', 'I trained 2018 people.', 'I helped around 2018 people.', 'I sold to 2018 farmers.', 'I trained 2018 skilled apprentices.', 'I handled over a billion kwacha.', 'I led ３０ people.', 'I am chartered.',
   ])('refuses: %s', (line) => expect(invented(line)).not.toEqual([]));
 
   it('does not let an advert lend its words to a claim', () => {
@@ -84,7 +93,7 @@ describe('nothing invented', () => {
 
   it.each(['I manage K5000 a day.', 'I manage K5,000 a day.', 'I hold a Class C1 licence.', 'I came 1st.', 'I start on 3rd January.', 'I know ISO9001.', 'I wired 24kV lines and a 10kva set.', 'I sold 1 200 units. We grew.', 'I led two teams (Ndola and Kitwe).'])('accepts unchanged: %s', (line) => expect(invented(line, line)).toEqual([]));
 
-  it.each(['Keeping sites safe is my work.', 'Farmers trust me.', 'Reliable work matters to me.', 'Bringing care to each job.', 'Daily checks are my habit.', 'Outside work, I read.', 'Warm regards,', 'I bring years of experience.', 'In 2018 I started.', 'Since 2018 this has been my work.', 'Since 2018 always on time.'])('accepts honest wording: %s', (line) => expect(invented(line)).toEqual([]));
+  it.each(['Keeping sites safe is my work.', 'Farmers trust me.', 'Reliable work matters to me.', 'Bringing care to each job.', 'Daily checks are my habit.', 'Outside work, I read.', 'Warm regards,', 'I bring years of experience.', 'In 2018 I started.', 'Since 2018 this has been my work.', 'Since 2018 always on time.', 'Between 2018 and now, I grew.', 'I worked through 2018.', 'I started about 2018.', 'I was on the 2018 team.'])('accepts honest wording: %s', (line) => expect(invented(line)).toEqual([]));
   it('accepts honest rewording', () => {
     expect(invented('Since 2018, I have worked at Kansanshi as an Electrician. With that experience, I would like to join Yalelo. Thank you.')).toEqual([]);
     expect(invented('I manage K5 000 and two teams.', 'I manage K5,000 and 2 teams.')).toEqual([]);
