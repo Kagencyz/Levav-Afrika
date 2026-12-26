@@ -177,13 +177,18 @@ function SkillsInput({ value, onChange }: { value: string[]; onChange: (next: st
   );
 }
 
-function BasicsForm({ profile, fallbackName, suggestion }: {
+function BasicsForm({ profile, fallbackName, fallbackHeadline, suggestion }: {
   profile: OwnProfile | null;
   fallbackName: string;
+  /** The job title they confirmed in Levav 28, offered in the form for them to check and save (PDR-0016). */
+  fallbackHeadline: string;
   suggestion: { draft: CvDraft; nonce: number } | null;
 }) {
   const utils = trpc.useUtils();
-  const [form, setForm] = useState<Basics>(() => fromProfile(profile, fallbackName));
+  const [form, setForm] = useState<Basics>(() => {
+    const initial = fromProfile(profile, fallbackName);
+    return profile ? initial : { ...initial, headline: fallbackHeadline };
+  });
   const [appliedNonce, setAppliedNonce] = useState<number | null>(null);
 
   // A CV draft fills only what is still empty; the member reviews and saves (PDR-0016).
@@ -208,6 +213,7 @@ function BasicsForm({ profile, fallbackName, suggestion }: {
   const save = trpc.talent.saveOwnProfile.useMutation({
     onSuccess: () => {
       void utils.talent.getOwnProfile.invalidate();
+      void utils.levav28.current.invalidate();
       // A new talent profile makes the pledge due (PDR-0032).
       void utils.pledge.status.invalidate();
     },
@@ -396,7 +402,7 @@ function ExperienceSection({ items, suggestions, onConsume }: {
   onConsume: (index: number) => void;
 }) {
   const utils = trpc.useUtils();
-  const refresh = () => utils.talent.getOwnProfile.invalidate();
+  const refresh = () => Promise.all([utils.talent.getOwnProfile.invalidate(), utils.levav28.current.invalidate()]);
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const empty = { title: '', organisationName: '', startYear: '', endYear: '', isCurrent: false, description: '' };
   const [form, setForm] = useState(empty);
@@ -709,6 +715,7 @@ function RequestsSection() {
 export default function ProfileCreate() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const profile = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
+  const practice = trpc.levav28.current.useQuery(undefined, { enabled: isAuthenticated, retry: false, refetchOnWindowFocus: false });
   const [cvSuggestion, setCvSuggestion] = useState<{ draft: CvDraft; nonce: number } | null>(null);
   const [expSuggestions, setExpSuggestions] = useState<CvDraft['experience']>([]);
   const [eduSuggestions, setEduSuggestions] = useState<CvDraft['education']>([]);
@@ -736,10 +743,12 @@ export default function ProfileCreate() {
       </PageShell>
     );
   }
-  if (profile.isLoading) return <PageShell narrow><Spinner /></PageShell>;
+  if (profile.isLoading || practice.isLoading) return <PageShell narrow><Spinner /></PageShell>;
   if (profile.isError) return <PageShell narrow><StateMessage title={errorMessage(profile.error)} /></PageShell>;
 
   const data = profile.data ?? null;
+  const week = practice.data?.week;
+  const confirmedTitle = week?.source === 'generated' && week.days.length > 0 ? week.roleTitle : '';
 
   return (
     <PageShell narrow>
@@ -757,7 +766,14 @@ export default function ProfileCreate() {
       <div className="mt-8 space-y-12">
         {data && <VettingPanel status={data.vettingStatus} note={data.vettingNote} openToEmployers={data.openToEmployers} />}
         <CvImport onDraft={onDraft} />
-        <BasicsForm profile={data} fallbackName={user?.name ?? ''} suggestion={cvSuggestion} />
+        <BasicsForm profile={data} fallbackName={user?.name ?? ''} fallbackHeadline={confirmedTitle} suggestion={cvSuggestion} />
+        {data && practice.data?.aiAvailable && !week && (
+          <section className="rounded-2xl border border-[#A8541F]/30 p-5" aria-labelledby="practice-offer">
+            <h2 id="practice-offer" className="font-display text-lg text-ink">{t('practice.offer.title')}</h2>
+            <p className="mt-1 text-sm text-ink/75">{t('practice.offer.body')}</p>
+            <Link to="/levav28" className={`${primaryButton} mt-4`}>{t('practice.offer.action')}</Link>
+          </section>
+        )}
         {/* The photo belongs to the talent profile, so it appears once the profile exists. */}
         {data && <PhotoUpload />}
         {data ? (

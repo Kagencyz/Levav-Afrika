@@ -29,6 +29,7 @@ const migratedSurfaces = [
   'src/components/cv/CvDocument.tsx',
   'src/pages/Readiness.tsx',
   'src/pages/Dashboard.tsx',
+  'src/pages/PracticeWeek.tsx',
   'src/pages/About.tsx',
   'src/pages/Contact.tsx',
   'src/pages/Employers.tsx',

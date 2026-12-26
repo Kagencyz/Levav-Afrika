@@ -24,6 +24,7 @@ import MyJobs from '@/pages/MyJobs';
 import Matches from '@/pages/Matches';
 import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
+import PracticeWeek from '@/pages/PracticeWeek';
 import AdminJobs from '@/pages/AdminJobs';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -76,6 +77,14 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <QuickWork />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/levav28"
+              element={
+                <ProtectedRoute>
+                  <PracticeWeek />
                 </ProtectedRoute>
               }
             />

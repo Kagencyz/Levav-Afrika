@@ -9,6 +9,7 @@ import {
   pgEnum,
   uniqueIndex,
   check,
+  foreignKey,
   customType,
   pgPolicy,
   pgRole,
@@ -1058,7 +1059,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1516,5 +1517,169 @@ export const ageConfirmations = pgTable(
   () => [
     // Insert-only: no update policy, matching the grants.
     ...servicePolicies('age_confirmations').slice(0, 2),
+  ],
+).enableRLS();
+
+// Levav 28 level confirmation: the person confirms their own level (PDR-0016). Insert-only, one row
+// per confirmation. Attempts must point at a confirmation for the same person and level.
+export const levav28LevelConfirmations = pgTable(
+  'levav28_level_confirmations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    level: text('level').notNull(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Target of the attempts' composite key: the confirmation must belong to the same person and level.
+    uniqueIndex('levav28_level_confirmations_key').on(table.id, table.userId, table.level),
+    check(
+      'levav28_level_confirmations_level_known',
+      sql`${table.level} in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')`,
+    ),
+    pgPolicy('levav28_level_confirmations_service_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_level_confirmations_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// Levav 28 practice attempts: one row per scripted day answered. Append-only:
+// no update or delete policy or grant for the app role, and a trigger refuses
+// UPDATE and TRUNCATE for every role. Practice only (mode is constrained): an
+// attempt is never evidence and nothing in WRI reads this table (PDR-0023).
+export const levav28Attempts = pgTable(
+  'levav28_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    attemptId: uuid('attempt_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    confirmationId: uuid('confirmation_id').notNull(),
+    mode: text('mode').notNull().default('practice'),
+    packId: text('pack_id').notNull(),
+    level: text('level').notNull(),
+    day: integer('day').notNull(),
+    eventId: text('event_id').notNull(),
+    optionId: text('option_id').notNull(),
+    kpi: text('kpi').notNull(),
+    outcome: text('outcome').notNull(),
+    dimensions: text('dimensions').array().notNull(),
+    runnerVersion: text('runner_version').notNull(),
+    followUps: text('follow_ups').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_attempts_confirmation_fk',
+      columns: [table.confirmationId, table.userId, table.level],
+      foreignColumns: [levav28LevelConfirmations.id, levav28LevelConfirmations.userId, levav28LevelConfirmations.level],
+    }),
+    // One answer per scripted day, per person and attempt. Scoping the key to the owner means one
+    // person can never claim or block another person's attempt id.
+    uniqueIndex('levav28_attempts_user_attempt_day_once').on(table.userId, table.attemptId, table.day),
+    index('levav28_attempts_user_recorded_idx').on(table.userId, table.recordedAt),
+    check('levav28_attempts_mode_practice', sql`${table.mode} = 'practice'`),
+    check(
+      'levav28_attempts_pack_matches_level',
+      sql`(${table.packId} = 'accountant.staff.v1' and ${table.level} in ('staff_accountant', 'senior_accountant'))
+        or (${table.packId} = 'accountant.head.v1' and ${table.level} = 'accounting_manager')
+        or (${table.packId} = 'stores.staff.v1' and ${table.level} = 'stores_supervisor')
+        or (${table.packId} = 'stores.head.v1' and ${table.level} = 'stores_manager')`,
+    ),
+    check(
+      'levav28_attempts_pack_known',
+      sql`${table.packId} in ('accountant.staff.v1', 'accountant.head.v1', 'stores.staff.v1', 'stores.head.v1')`,
+    ),
+    check(
+      'levav28_attempts_level_known',
+      sql`${table.level} in ('staff_accountant', 'senior_accountant', 'accounting_manager', 'stores_supervisor', 'stores_manager')`,
+    ),
+    check('levav28_attempts_day_range', sql`${table.day} between 1 and 5`),
+    check('levav28_attempts_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
+    check('levav28_attempts_dimensions_present', sql`cardinality(${table.dimensions}) >= 1`),
+    // Follow-ups stay unwritten until an AI provider is approved (see day.ts).
+    check('levav28_attempts_follow_ups_not_configured', sql`${table.followUps} = 'not_configured'`),
+    pgPolicy('levav28_attempts_service_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_attempts_service_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// Levav 28 practice weeks (PDR-0039): one simulated workplace per row, written for the person's own
+// work or taken from a scripted pack. What the person typed is not stored. Insert-only, and practice
+// only: nothing in WRI reads these three tables. A week with no day yet is a proposal the person has
+// not accepted (PDR-0016).
+export const levav28Weeks = pgTable(
+  'levav28_weeks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source').notNull(),
+    packId: text('pack_id'),
+    seniority: text('seniority').notNull(),
+    setting: jsonb('setting').notNull(),
+    model: text('model'),
+    /** Which consent wording the person agreed to before their words went to the AI provider. */
+    consentVersion: text('consent_version'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('levav28_weeks_owner_key').on(table.id, table.userId),
+    index('levav28_weeks_user_created_idx').on(table.userId, table.createdAt),
+    check('levav28_weeks_source_complete', sql`(${table.source} = 'generated' and ${table.packId} is null and ${table.model} is not null and ${table.consentVersion} is not null)
+        or (${table.source} = 'scripted' and ${table.packId} is not null and ${table.model} is null)`),
+    check('levav28_weeks_seniority_known', sql`${table.seniority} in ('starting', 'doing', 'supervising', 'heading')`),
+    pgPolicy('levav28_weeks_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_weeks_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// One day of a week, with its rubric. The rubric is stored before the person answers and never changes.
+export const levav28WeekDays = pgTable(
+  'levav28_week_days',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekId: uuid('week_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    day: integer('day').notNull(),
+    content: jsonb('content').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_week_days_week_fk',
+      columns: [table.weekId, table.userId],
+      foreignColumns: [levav28Weeks.id, levav28Weeks.userId],
+    }).onDelete('cascade'),
+    uniqueIndex('levav28_week_days_once').on(table.weekId, table.userId, table.day),
+    check('levav28_week_days_range', sql`${table.day} between 1 and 5`),
+    pgPolicy('levav28_week_days_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_week_days_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+// The person's one answer to a day.
+export const levav28WeekAnswers = pgTable(
+  'levav28_week_answers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekId: uuid('week_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    day: integer('day').notNull(),
+    optionId: text('option_id').notNull(),
+    outcome: text('outcome').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_week_answers_day_fk',
+      columns: [table.weekId, table.userId, table.day],
+      foreignColumns: [levav28WeekDays.weekId, levav28WeekDays.userId, levav28WeekDays.day],
+    }).onDelete('cascade'),
+    uniqueIndex('levav28_week_answers_once').on(table.weekId, table.userId, table.day),
+    check('levav28_week_answers_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
+    pgPolicy('levav28_week_answers_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_week_answers_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
   ],
 ).enableRLS();

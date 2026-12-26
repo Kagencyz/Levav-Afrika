@@ -15,7 +15,7 @@ import {
 
 /**
  * Grouped by audience. Every destination is a working page (PDR-0025): the
- * prototype surfaces (Feed, QuickWork, Learn, Impact, Levav 28) are not linked
+ * prototype surfaces (Feed, Learn, Impact) are not linked
  * until they are built, and the notification bell, which only ever showed
  * sample notifications, was removed rather than presented as working.
  */
@@ -24,6 +24,7 @@ const talentLinks: { label: CopyKey; path: string }[] = [
   { label: 'nav.quickwork', path: '/quickwork' },
   { label: 'nav.beFound', path: '/profile/create' },
   { label: 'nav.cvBuilder', path: '/cv' },
+  { label: 'practice.nav', path: '/levav28' },
   { label: 'wri.entry', path: '/wri' },
 ];
 

@@ -95,8 +95,8 @@ const ZM_MOBILE = /(?<!\d)(?:\(?\+?260\)?[\s.-]*)?\(?0?[79]\d{1,2}\)?(?:[\s.-]*\
 const ZM_FIXED = /(?<!\d)(?:\(?\+?260\)?[\s.-]*)?\(?0?21\d\)?(?:[\s.-]*\d){6}(?!\d)/g;
 // Any other international number written with a leading +.
 const INTERNATIONAL = /\+\d(?:[\s().-]*\d){8,14}(?!\d)/g;
-// Zambian NRC numbers: 123456/78/1.
-const NRC = /\b\d{6}\/\d{2}\/\d\b/g;
+// Zambian NRC numbers: 123456/78/1, also typed with spaces or dashes.
+const NRC = /\b\d{6}\s?[\/ -]\s?\d{2}\s?[\/ -]\s?\d\b/g;
 
 const digitsOf = (match: string) => match.replace(/\D/g, '');
 const nationalPart = (digits: string) => digits.replace(/^260/, '').replace(/^0/, '');

@@ -2114,3 +2114,89 @@ Members confirm they are 18 or older before applying for jobs, posting or bookin
 | `age.checkbox` | I confirm I am 18 years or older |
 | `age.confirm` | Confirm my age |
 | `age.error` | We could not save your confirmation. Please try again. |
+
+## 36. Levav 28 practice week (PDR-0039)
+
+One simulated working week, written for the person's own work or chosen ready-made. Practice only. The page never shows a score, and never calls a response right or wrong.
+
+| Key | Text |
+|---|---|
+| `practice.nav` | Levav 28 |
+| `practice.title` | Levav 28 |
+| `practice.intro` | A simulated workplace built around your work. Over five days, people bring you real situations and you decide what to do. |
+| `practice.label` | Practice: this does not create evidence or change your readiness |
+| `practice.optional` | Levav 28 is optional. You can apply for any job without it. |
+| `practice.loading` | Opening Levav 28… |
+| `practice.form.title` | Tell us about your work |
+| `practice.form.work` | What work do you do, or want to do? |
+| `practice.form.work.help` | A job title is enough, for example: accountant. Add more if you want the week to be closer to your day. |
+| `practice.form.goal` | What would you like to do next? (optional) |
+| `practice.form.goal.help` | For example: a job you want, or a business you want to run. |
+| `practice.form.seniority` | Which is closest to you? |
+| `practice.seniority.starting` | I am new to this work, or want to start |
+| `practice.seniority.doing` | I do the work myself |
+| `practice.seniority.supervising` | I supervise other people |
+| `practice.seniority.heading` | I run it: the department or the business |
+| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose, the decisions you make and the titles of your earlier weeks. Levav does not send your name, account, phone number, pay or list of employers, and takes them out of your profile details where it finds them. Check what is shown before you agree, and do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
+| `practice.consent` | I agree to send this to the AI service so it can write my week |
+| `practice.form.submit` | Create my workplace |
+| `practice.creating` | Creating your workplace. This can take up to a minute. |
+| `practice.error.work` | Tell us the work you do, for example: accountant. |
+| `practice.error.seniority` | Choose the one closest to you. |
+| `practice.error.consent` | Tick the box to agree, or choose a ready-made week below. |
+| `practice.error.unclear` | We could not tell what work that is. Use a job title or say what you do each day, then try again. |
+| `practice.error.limit` | You have reached the limit for new workplaces. Try again in 24 hours, or choose a ready-made week. |
+| `practice.error.limit.day` | You have reached the limit for now. Your answers are saved. Try again in 24 hours. |
+| `practice.error.weekLimit` | You have set up many weeks in the last 24 hours. Try again tomorrow. |
+| `practice.error.notWritten` | We could not write this part just now. Nothing is lost. Try again, or choose a ready-made week. |
+| `practice.error.notWritten.day` | We could not write the next day just now. Your answers are saved. Try again. |
+| `practice.ready.title` | Choose a ready-made week |
+| `practice.ready.body` | Written in advance for accounts and stores work. No AI is used. |
+| `practice.ready.legend` | Your level |
+| `practice.ready.staff_accountant` | Staff accountant |
+| `practice.ready.senior_accountant` | Senior accountant |
+| `practice.ready.accounting_manager` | Accounting manager |
+| `practice.ready.stores_supervisor` | Stores supervisor |
+| `practice.ready.stores_manager` | Stores manager |
+| `practice.ready.start` | Set up this week |
+| `practice.check.title` | Is this close to your work? |
+| `practice.check.role` | Your role: {role} |
+| `practice.check.people` | People you will deal with |
+| `practice.check.start` | Yes, start Day 1 |
+| `practice.check.change` | No, start again |
+| `practice.day` | Day {day} of {total} |
+| `practice.from` | {name}, {role} |
+| `practice.question` | What do you do? |
+| `practice.choose` | Decide |
+| `practice.choose.error` | Choose what you would do. |
+| `practice.saving` | Saving your decision… |
+| `practice.chose` | You decided |
+| `practice.feedback` | What your decision showed |
+| `practice.next` | Go to Day {day} |
+| `practice.writing` | Writing the next day. This can take up to a minute. |
+| `practice.finished.title` | You finished your week |
+| `practice.finished.body` | Here is what you decided each day and what it showed. |
+| `practice.finished.jobs` | Find jobs |
+| `practice.finished.quickwork` | See QuickWork |
+| `practice.finished.again` | Set up another week |
+| `practice.back` | Back to my week |
+| `practice.workplace` | About this workplace |
+| `practice.dashboard.body` | A practice week built from your own work, different every time. |
+| `practice.profile.label` | From your profile |
+| `practice.profile.body` | Levav 28 will create a workplace for you from these details, then bring you a different situation each day. |
+| `practice.profile.jobs` | Jobs held |
+| `practice.profile.skills` | Skills |
+| `practice.profile.province` | Province |
+| `practice.profile.position` | Position |
+| `practice.profile.edit` | Change my profile |
+| `practice.profile.submit` | Create my week |
+| `practice.profile.other` | Use different work |
+| `practice.profile.use` | Use my profile |
+| `practice.error.profileChanged` | Your profile has changed. Check the new details, then agree again. |
+| `practice.offer.title` | Try a week in your own work |
+| `practice.offer.body` | Levav 28 can turn this profile into a five-day practice week. It is optional, and employers do not see it. |
+| `practice.offer.action` | Open Levav 28 |
+| `welcome.work.heading` | Your work |
+| `welcome.work.help` | Levav 28 uses this to build a practice week around the work you do. |
+| `welcome.work.skip` | Skip for now |
+| `welcome.work.consent.error` | Tick the box to agree, or skip for now. |

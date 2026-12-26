@@ -32,9 +32,9 @@ const accountantStaff = parsePack({
       kpi: 'bank_reconciliation',
       dimensions: ['critical_thinking', 'reliability_execution'],
       options: [
-        { id: 'trace_and_post', text: 'Match each statement line to the ledger, post the K650.00 charge, and write the reconciliation note.', outcome: 'sound', feedback: 'Tracing every line finds the cause, and posting it with a note leaves an audit trail.' },
-        { id: 'adjust_to_statement', text: 'Change the ledger balance to match the statement and move on.', outcome: 'unsound', feedback: 'Forcing the balance hides the cause, so the same gap can return next month without an explanation.' },
-        { id: 'report_only', text: 'Tell Mutale the difference is unexplained and wait for instructions.', outcome: 'partial', feedback: 'Raising the difference is right, but the statement already explains it, so tracing it first would have been faster.' },
+        { id: 'trace_and_post', text: 'Match the statement to the ledger, post the K650.00 charge, and write a reconciliation note.', outcome: 'sound', feedback: 'Tracing every line finds the cause, and posting it with a note leaves an audit trail.' },
+        { id: 'adjust_to_statement', text: 'Change the ledger balance to K48,250.00 so it agrees with the bank, and have it ready for the review.', outcome: 'unsound', feedback: 'Forcing the balance hides the cause, so the same gap can return next month without an explanation.' },
+        { id: 'report_only', text: 'Tell Mutale there is an unexplained difference of K650.00 and ask how she would like it handled.', outcome: 'partial', feedback: 'Raising the difference is right, but the statement already explains it, so tracing it first would have been faster.' },
       ],
     },
     {
@@ -45,9 +45,9 @@ const accountantStaff = parsePack({
       kpi: 'cutoff',
       dimensions: ['professional_discipline', 'critical_thinking'],
       options: [
-        { id: 'accrue_in_period', text: 'Accrue the K3,400.00 in last month with the delivery note as support, and record the invoice when it clears.', outcome: 'sound', feedback: 'The cost belongs to the month of delivery, and the delivery note is the evidence for it.' },
-        { id: 'post_next_month', text: 'Post the invoice in the current month when it arrived.', outcome: 'unsound', feedback: 'Posting it later moves a cost into the wrong period and misstates both months.' },
-        { id: 'accrue_no_support', text: 'Accrue the amount but leave out the delivery note and the reason.', outcome: 'partial', feedback: 'The accrual is correct, but without a recorded basis it cannot be reviewed later.' },
+        { id: 'accrue_in_period', text: 'Accrue the K3,400.00 in last month, and attach the delivery note as support.', outcome: 'sound', feedback: 'The cost belongs to the month of delivery, and the delivery note is the evidence for it.' },
+        { id: 'post_next_month', text: 'Post the K3,400.00 in the current month, since that is when the invoice was received.', outcome: 'unsound', feedback: 'Posting it later moves a cost into the wrong period and misstates both months.' },
+        { id: 'accrue_no_support', text: 'Accrue the K3,400.00 in last month so the close can go ahead, and leave the explanation for later.', outcome: 'partial', feedback: 'The accrual is correct, but without a recorded basis it cannot be reviewed later.' },
       ],
     },
     {
@@ -59,8 +59,8 @@ const accountantStaff = parsePack({
       dimensions: ['adaptability_learning', 'communication'],
       options: [
         { id: 'replan_and_tell', text: 'Re-order the tasks, tell Mutale which one will slip and why, and agree what can wait.', outcome: 'sound', feedback: 'A new plan with an early, honest note about what slips keeps the close under control.' },
-        { id: 'work_silently', text: 'Work longer hours to finish everything on Thursday without saying anything.', outcome: 'unsound', feedback: 'Hiding the risk leaves the manager unable to plan around a task that may not finish.' },
-        { id: 'ask_extension', text: 'Ask Mutale to extend the deadline without suggesting what would change.', outcome: 'partial', feedback: 'Raising the risk is useful, but a plan that shows the options makes the decision easier.' },
+        { id: 'work_silently', text: 'Work late tonight and tomorrow to fit both tasks in, and mention it only if something is missed.', outcome: 'unsound', feedback: 'Hiding the risk leaves the manager unable to plan around a task that may not finish.' },
+        { id: 'ask_extension', text: 'Tell Mutale that Thursday is too soon for two open tasks, and ask if the close can stay on Friday.', outcome: 'partial', feedback: 'Raising the risk is useful, but a plan that shows the options makes the decision easier.' },
       ],
     },
     {
@@ -72,8 +72,8 @@ const accountantStaff = parsePack({
       dimensions: ['collaboration_teamwork', 'professional_discipline'],
       options: [
         { id: 'flag_and_agree', text: 'Show Chanda the posting and the invoice, agree the correction, and check it together.', outcome: 'sound', feedback: 'Showing the evidence and agreeing the fix together corrects the error and builds the review habit.' },
-        { id: 'fix_silently', text: 'Correct the posting yourself and do not mention it to Chanda.', outcome: 'unsound', feedback: 'A silent correction leaves Chanda unaware of the cause, so the error can repeat.' },
-        { id: 'flag_to_manager_only', text: 'Tell Mutale about the posting without speaking to Chanda first.', outcome: 'partial', feedback: 'Escalating is reasonable, but a colleague should hear about their own error first.' },
+        { id: 'fix_silently', text: 'Move the posting to the fuel code yourself, since it is quick and Chanda is busy.', outcome: 'unsound', feedback: 'The posting is right now. Chanda still needs to see the error, or it can happen again.' },
+        { id: 'flag_to_manager_only', text: 'Tell Mutale about the wrong code so that she can take it up with Chanda.', outcome: 'partial', feedback: 'Escalating is reasonable, but a colleague should hear about their own error first.' },
       ],
     },
     {
@@ -84,9 +84,9 @@ const accountantStaff = parsePack({
       kpi: 'variance_analysis',
       dimensions: ['problem_solving', 'communication'],
       options: [
-        { id: 'split_volume_price', text: 'Split the increase into volume and price using the delivery records and the supplier price list, then write the explanation.', outcome: 'sound', feedback: 'Separating volume from price turns the increase into a cause that can be checked.' },
-        { id: 'assume_activity', text: 'Write that costs rose because activity was higher this month.', outcome: 'unsound', feedback: 'The explanation is not supported by any record, so it would not survive questions at the meeting.' },
-        { id: 'numbers_only', text: 'Send Mutale the two figures and the difference.', outcome: 'partial', feedback: 'The figures are right, but the meeting needs the reason for the change.' },
+        { id: 'split_volume_price', text: 'Use the delivery records and price list to show how much is volume and how much is price.', outcome: 'sound', feedback: 'Separating volume from price turns the increase into a cause that can be checked.' },
+        { id: 'assume_activity', text: 'Write that fuel costs rose because the vehicles were busier this month, which fits what people have been saying.', outcome: 'unsound', feedback: 'The explanation is not supported by any record, so it would not survive questions at the meeting.' },
+        { id: 'numbers_only', text: 'Send Mutale both months\' figures, with the K9,000.00 increase worked out clearly for the meeting.', outcome: 'partial', feedback: 'The figures are right, but the meeting needs the reason for the change.' },
       ],
     },
   ],
@@ -122,9 +122,9 @@ const accountantHead = parsePack({
       kpi: 'sign_off_control',
       dimensions: ['professional_discipline', 'leadership_readiness'],
       options: [
-        { id: 'require_explanation', text: 'Ask Ruth to trace the item and explain it in writing, agree a threshold for open items, then decide on sign-off.', outcome: 'sound', feedback: 'Requiring an explanation and a clear threshold makes the sign-off decision defensible.' },
-        { id: 'sign_off_now', text: 'Sign off now, since the amount is small.', outcome: 'unsound', feedback: 'Signing off an unexplained item without a threshold sets a standard the team will copy.' },
-        { id: 'sign_with_followup', text: 'Sign off with a note to follow up next month.', outcome: 'partial', feedback: 'A follow-up is useful, but the item should be explained before it is signed off, not after.' },
+        { id: 'require_explanation', text: 'Ask Ruth to trace the item and explain it in writing, and agree a limit for open items before you sign.', outcome: 'sound', feedback: 'Requiring an explanation and a clear threshold makes the sign-off decision defensible.' },
+        { id: 'sign_off_now', text: 'Sign off now, since K2,400.00 is small against the balance and Ruth knows the account well.', outcome: 'unsound', feedback: 'Signing off an unexplained item without a threshold sets a standard the team will copy.' },
+        { id: 'sign_with_followup', text: 'Sign off with a note on the file that Ruth must follow up the open item next month.', outcome: 'partial', feedback: 'A follow-up is useful, but the item should be explained before it is signed off, not after.' },
       ],
     },
     {
@@ -135,9 +135,9 @@ const accountantHead = parsePack({
       kpi: 'integrity_reporting',
       dimensions: ['professional_discipline', 'communication'],
       options: [
-        { id: 'refuse_and_explain', text: 'Decline, explain that the debt is uncollectable on the evidence, and offer to discuss the target with the owner.', outcome: 'sound', feedback: 'Holding the accounting basis and offering a route to the real problem protects the figures.' },
-        { id: 'agree_defer', text: 'Agree to defer the write-off to help the sales target.', outcome: 'unsound', feedback: 'Timing a write-off to a target misstates the period and cannot be defended to the auditor.' },
-        { id: 'ask_more', text: 'Say you will think about it and ask Bwalya for more information.', outcome: 'partial', feedback: 'Asking for the facts is sensible, but the basis should be stated, not left open.' },
+        { id: 'refuse_and_explain', text: 'Decline, show him why the debt cannot be collected, and offer to discuss the target with the owner.', outcome: 'sound', feedback: 'Holding the accounting basis and offering a route to the real problem protects the figures.' },
+        { id: 'agree_defer', text: 'Agree to move the write-off to next month, since the debt will still be recorded in full.', outcome: 'unsound', feedback: 'Timing a write-off to a target misstates the period and cannot be defended to the auditor.' },
+        { id: 'ask_more', text: 'Tell Bwalya you will think it over, and ask him for more background on the customer.', outcome: 'partial', feedback: 'Asking for the facts is sensible, but the basis should be stated, not left open.' },
       ],
     },
     {
@@ -148,9 +148,9 @@ const accountantHead = parsePack({
       kpi: 'audit_readiness',
       dimensions: ['reliability_execution', 'communication'],
       options: [
-        { id: 'owner_plan_date', text: 'Name an owner, check the filed and missing items against the list, and confirm a date for the rest with Mwila.', outcome: 'sound', feedback: 'A named owner, a gap list and a confirmed date turn the request into a plan the auditor can rely on.' },
-        { id: 'send_partial_now', text: 'Send what is filed now without checking the list.', outcome: 'partial', feedback: 'Sending early is helpful, but without the gap list the auditor will still be waiting for items.' },
-        { id: 'next_week', text: 'Tell Mwila the documents will be ready next week.', outcome: 'unsound', feedback: 'A date without a plan or an owner is a promise the team may not keep.' },
+        { id: 'owner_plan_date', text: 'Name an owner, check what is missing against the list, and confirm a date for the rest with Mwila.', outcome: 'sound', feedback: 'A named owner, a gap list and a confirmed date turn the request into a plan the auditor can rely on.' },
+        { id: 'send_partial_now', text: 'Send Mwila everything that is already filed today, so that she can make a start.', outcome: 'partial', feedback: 'Sending early is helpful, but without the gap list the auditor will still be waiting for items.' },
+        { id: 'next_week', text: 'Tell Mwila the team is busy with the close and the documents will be ready some time next week.', outcome: 'unsound', feedback: 'A date without a plan or an owner is a promise the team may not keep.' },
       ],
     },
     {
@@ -162,8 +162,8 @@ const accountantHead = parsePack({
       dimensions: ['leadership_readiness', 'contribution_service'],
       options: [
         { id: 'review_and_coach', text: 'Review the entry with Chanda, agree the correction, and check similar journals together.', outcome: 'sound', feedback: 'Reviewing it together corrects the entry and gives Chanda the control that would have caught it.' },
-        { id: 'fix_silently', text: 'Fix the entry yourself and say nothing to Chanda.', outcome: 'unsound', feedback: 'A silent fix removes the learning and leaves the control gap in place.' },
-        { id: 'fix_and_tell_only', text: 'Fix the entry and tell Chanda, without checking other journals.', outcome: 'partial', feedback: 'Telling Chanda is right, but checking similar entries would show whether the error is isolated.' },
+        { id: 'fix_silently', text: 'Correct the entry yourself this evening, and spare Chanda any more worry about it.', outcome: 'unsound', feedback: 'A silent fix removes the learning and leaves the control gap in place.' },
+        { id: 'fix_and_tell_only', text: 'Correct the entry, then let Chanda know it is done and which period it belonged to.', outcome: 'partial', feedback: 'Telling Chanda is right, but checking similar entries would show whether the error is isolated.' },
       ],
     },
     {
@@ -174,9 +174,9 @@ const accountantHead = parsePack({
       kpi: 'forecast_quality',
       dimensions: ['communication', 'critical_thinking'],
       options: [
-        { id: 'assumptions_and_range', text: 'Present the forecast with its assumptions, a range for the two receivables, and the decision each scenario affects.', outcome: 'sound', feedback: 'Stating assumptions and a range lets the owner decide on a realistic basis.' },
-        { id: 'optimistic_only', text: 'Present only the optimistic forecast, since the receivables are likely to pay.', outcome: 'unsound', feedback: 'Showing one optimistic case hides the risk the owner needs to see.' },
-        { id: 'wait_for_perfect', text: 'Decline to forecast until the receivables are certain.', outcome: 'partial', feedback: 'Certainty will not come in time. A range with stated assumptions is what the decision needs.' },
+        { id: 'assumptions_and_range', text: 'Present a range for the two receivables, with the assumptions and what each case means for the stock decision.', outcome: 'sound', feedback: 'Stating assumptions and a range lets the owner decide on a realistic basis.' },
+        { id: 'optimistic_only', text: 'Present one forecast with both receivables paid on time, since both customers have paid before.', outcome: 'unsound', feedback: 'Showing one optimistic case hides the risk the owner needs to see.' },
+        { id: 'wait_for_perfect', text: 'Tell Namukolo the forecast will have to wait until both customers confirm when they will pay.', outcome: 'partial', feedback: 'Certainty will not come in time. A range with stated assumptions is what the decision needs.' },
       ],
     },
   ],
@@ -211,8 +211,8 @@ const storesStaff = parsePack({
       dimensions: ['reliability_execution', 'problem_solving'],
       options: [
         { id: 'recount_and_trace', text: 'Recount bin C4 and the bins the stock passed through, record the variance with both counts, and report it.', outcome: 'sound', feedback: 'A recount across the related bins shows whether the gap is a count error or a movement error.' },
-        { id: 'adjust_to_count', text: 'Adjust the system to 108 without a second count.', outcome: 'unsound', feedback: 'Adjusting on one count hides the cause and can turn an error into a permanent record.' },
-        { id: 'report_without_recount', text: 'Report the variance now and leave the recount for the next scheduled count.', outcome: 'partial', feedback: 'Reporting is right, but a recount now gives Tendai a cause rather than a number.' },
+        { id: 'adjust_to_count', text: 'Adjust the system to 108, since that is what you counted, and tell Tendai it now agrees.', outcome: 'unsound', feedback: 'Adjusting on one count hides the cause and can turn an error into a permanent record.' },
+        { id: 'report_without_recount', text: 'Report the variance of 12 to Tendai now, and recount bin C4 at the next scheduled count.', outcome: 'partial', feedback: 'Reporting is right, but a recount now gives Tendai a cause rather than a number.' },
       ],
     },
     {
@@ -223,9 +223,9 @@ const storesStaff = parsePack({
       kpi: 'receiving_accuracy',
       dimensions: ['reliability_execution', 'professional_discipline'],
       options: [
-        { id: 'count_and_note', text: 'Count the bags, note the shortfall of six on the delivery note, and sign only for the 34 received.', outcome: 'sound', feedback: 'Signing for what was received and noting the shortfall keeps the stock record and the supplier account accurate.' },
-        { id: 'sign_for_40', text: 'Sign for 40 so the driver can leave.', outcome: 'unsound', feedback: 'Signing for 40 records stock you do not have, and the shortfall becomes your problem.' },
-        { id: 'refuse_all', text: 'Refuse the whole delivery without counting it.', outcome: 'partial', feedback: 'Stopping the delivery is a choice, but counting it first gives you the facts to act on.' },
+        { id: 'count_and_note', text: 'Count the bags, write the shortfall of six on the note, and sign for the 34 received.', outcome: 'sound', feedback: 'Signing for what was received and noting the shortfall keeps the stock record and the supplier account accurate.' },
+        { id: 'sign_for_40', text: 'Sign for the 40 on the note so the driver can leave, and ask him to bring six more next time.', outcome: 'unsound', feedback: 'Signing for 40 records stock you do not have, and the shortfall becomes your problem.' },
+        { id: 'refuse_all', text: 'Refuse the whole delivery and send the driver back, because the note and the truck do not agree.', outcome: 'partial', feedback: 'Refusing keeps the record clean, but taking the 34 bags and noting the shortfall would do that and keep stock moving.' },
       ],
     },
     {
@@ -236,9 +236,9 @@ const storesStaff = parsePack({
       kpi: 'expiry_control',
       dimensions: ['professional_discipline', 'reliability_execution'],
       options: [
-        { id: 'quarantine_record_escalate', text: 'Quarantine the units, record them, and send the write-off request to Tendai with the evidence, since it is above your limit.', outcome: 'sound', feedback: 'Quarantine, a documented record and escalation above your limit keep the decision with the right person.' },
-        { id: 'dispose_quietly', text: 'Dispose of the units and not record them, to keep the shelf clean.', outcome: 'unsound', feedback: 'Disposing without a record removes the evidence the write-off needs.' },
-        { id: 'quarantine_only', text: 'Move the units to quarantine and leave the record for later.', outcome: 'partial', feedback: 'Quarantine is correct, but the record is what makes the write-off reviewable.' },
+        { id: 'quarantine_record_escalate', text: 'Quarantine and record the units, and send Tendai the write-off request with the evidence.', outcome: 'sound', feedback: 'Quarantine, a documented record and escalation above your limit keep the decision with the right person.' },
+        { id: 'dispose_quietly', text: 'Throw the 12 units away today so that nobody can sell them by mistake, and clear the shelf.', outcome: 'unsound', feedback: 'Once the units are gone, there is nothing left to support a write-off that is above your limit.' },
+        { id: 'quarantine_only', text: 'Move the 12 units to the quarantine area, and deal with the paperwork when the day is quieter.', outcome: 'partial', feedback: 'Quarantine is correct, but the record is what makes the write-off reviewable.' },
       ],
     },
     {
@@ -250,8 +250,8 @@ const storesStaff = parsePack({
       dimensions: ['adaptability_learning', 'collaboration_teamwork'],
       options: [
         { id: 'reallocate_and_tell', text: 'Move the most experienced people to receiving, keep every check, and message Tendai the plan.', outcome: 'sound', feedback: 'Reallocating while keeping the checks and telling the manager keeps the delivery safe.' },
-        { id: 'unchecked_receiving', text: 'Receive the delivery without the usual checks until the team is back.', outcome: 'unsound', feedback: 'Receiving without checks lets errors into the record unnoticed.' },
-        { id: 'reallocate_silently', text: 'Reallocate the team but do not tell Tendai.', outcome: 'partial', feedback: 'The reallocation is sensible, but the manager needs to know who is covering what.' },
+        { id: 'unchecked_receiving', text: 'Unload the sheets on time, and leave the usual checks until the full team is back.', outcome: 'unsound', feedback: 'Receiving without checks lets errors into the record unnoticed.' },
+        { id: 'reallocate_silently', text: 'Move your most experienced people to receiving, and get on with it while Tendai is in his meeting.', outcome: 'partial', feedback: 'The reallocation is sensible, but the manager needs to know who is covering what.' },
       ],
     },
     {
@@ -262,9 +262,9 @@ const storesStaff = parsePack({
       kpi: 'customer_availability',
       dimensions: ['communication', 'reliability_execution'],
       options: [
-        { id: 'confirm_from_records', text: 'Confirm that 52 bags are available now, check the 8 arriving this afternoon, and tell Mr Phiri exactly what can be delivered by 10:00.', outcome: 'sound', feedback: 'Confirming from the records and the expected arrivals gives the customer a promise you can keep.' },
-        { id: 'promise_60', text: 'Promise 60 bags for 10:00 to keep the customer.', outcome: 'unsound', feedback: 'Promising stock you do not yet have makes the customer lose trust when it fails.' },
-        { id: 'refuse_without_check', text: 'Tell Mr Phiri you cannot supply without checking the records.', outcome: 'partial', feedback: 'Checking first is right. Refusing before checking closes off a sale you may be able to make.' },
+        { id: 'confirm_from_records', text: 'Reserve the 52 bags, check when the eight will arrive, and tell Mr Phiri exactly what he can have by 10:00.', outcome: 'sound', feedback: 'Confirming from the records and the expected arrivals gives the customer a promise you can keep.' },
+        { id: 'promise_60', text: 'Promise Mr Phiri the full 60 bags for 10:00, since the last eight are due this afternoon.', outcome: 'unsound', feedback: 'Promising stock you do not yet have makes the customer lose trust when it fails.' },
+        { id: 'refuse_without_check', text: 'Tell Mr Phiri you do not have 60 bags, and suggest he tries another supplier for this order.', outcome: 'partial', feedback: 'You have 52 bags, and eight more are due today. Checking those first might have kept the order.' },
       ],
     },
   ],
@@ -299,9 +299,9 @@ const storesHead = parsePack({
       kpi: 'write_off_control',
       dimensions: ['leadership_readiness', 'professional_discipline'],
       options: [
-        { id: 'inspect_and_escalate', text: 'Inspect the sheets against the report, then escalate the write-off above your limit with the evidence and your recommendation.', outcome: 'sound', feedback: 'Checking the evidence and escalating above your limit with a recommendation keeps the control with the right approver.' },
-        { id: 'approve_now', text: 'Approve the write-off now because the report is attached.', outcome: 'unsound', feedback: 'Approving above your limit without checking the damage bypasses the control you are responsible for.' },
-        { id: 'decline_unseen', text: 'Decline the write-off without going to see the sheets.', outcome: 'partial', feedback: 'Declining may be right, but you should see the damage before deciding on it.' },
+        { id: 'inspect_and_escalate', text: 'Inspect the sheets against the report, then send it to the approver with your recommendation.', outcome: 'sound', feedback: 'Checking the evidence and escalating above your limit with a recommendation keeps the control with the right approver.' },
+        { id: 'approve_now', text: 'Approve the write-off today, since the damage report and photos are both attached.', outcome: 'unsound', feedback: 'Approving above your limit without checking the damage bypasses the control you are responsible for.' },
+        { id: 'decline_unseen', text: 'Decline the write-off, since it is above your limit, and send the request back to Mwansa.', outcome: 'partial', feedback: 'Declining may be right, but you should see the damage before deciding on it.' },
       ],
     },
     {
@@ -312,9 +312,9 @@ const storesHead = parsePack({
       kpi: 'stock_protection',
       dimensions: ['collaboration_teamwork', 'leadership_readiness'],
       options: [
-        { id: 'split_and_record', text: 'Propose a split that protects the regular customer\'s delivery, record the decision, and tell both Bwalya and the customer.', outcome: 'sound', feedback: 'A split that protects committed orders, recorded and communicated, serves sales without breaking a customer promise.' },
-        { id: 'release_silently', text: 'Release the 200 units to sales without telling the regular customer.', outcome: 'unsound', feedback: 'Taking committed stock without telling the customer breaks a promise and leaves the record unclear.' },
-        { id: 'refuse_outright', text: 'Refuse the request without offering another route.', outcome: 'partial', feedback: 'Protecting the customer is right, but offering an alternative keeps sales working with you.' },
+        { id: 'split_and_record', text: 'Offer Bwalya only what the regular customer can spare, record it, and tell them both.', outcome: 'sound', feedback: 'A split that protects committed orders, recorded and communicated, serves sales without breaking a customer promise.' },
+        { id: 'release_silently', text: 'Release the 200 units so the promotion can start, and reorder before the customer\'s delivery is due.', outcome: 'unsound', feedback: 'That stock was promised to a regular customer. If the reorder is late, the promise is broken.' },
+        { id: 'refuse_outright', text: 'Tell Bwalya the units are held for a regular customer and cannot be released.', outcome: 'partial', feedback: 'Protecting the customer is right, but offering an alternative keeps sales working with you.' },
       ],
     },
     {
@@ -325,9 +325,9 @@ const storesHead = parsePack({
       kpi: 'audit_response',
       dimensions: ['problem_solving', 'reliability_execution'],
       options: [
-        { id: 'trace_by_location', text: 'Analyse the variance by location, shift and movement type, name an owner for each corrective action, and set a date.', outcome: 'sound', feedback: 'Tracing the variance by location and time shows where it starts, and an owner and date make the plan real.' },
-        { id: 'blame_count_team', text: 'Attribute the variance to the count team without looking at the records.', outcome: 'unsound', feedback: 'Blaming a team without evidence will not survive the audit and damages the team.' },
-        { id: 'full_recount_promise', text: 'Promise a full recount of the line by month-end.', outcome: 'partial', feedback: 'A recount may be needed, but the root cause should come first so the recount tests the right thing.' },
+        { id: 'trace_by_location', text: 'Break the variance down by location, shift and movement, then give each fix an owner and a date.', outcome: 'sound', feedback: 'Tracing the variance by location and time shows where it starts, and an owner and date make the plan real.' },
+        { id: 'blame_count_team', text: 'Tell Mwila the count team has been making mistakes on that line, and that you will speak to them.', outcome: 'unsound', feedback: 'Blaming a team without evidence will not survive the audit and damages the team.' },
+        { id: 'full_recount_promise', text: 'Promise Mwila a full recount of the paint line, with the new figures ready by month-end.', outcome: 'partial', feedback: 'A recount may be needed, but the root cause should come first so the recount tests the right thing.' },
       ],
     },
     {
@@ -338,9 +338,9 @@ const storesHead = parsePack({
       kpi: 'team_compliance',
       dimensions: ['leadership_readiness', 'contribution_service'],
       options: [
-        { id: 'find_causes', text: 'Meet the team, check workload, training and the schedule, then agree a weekly target with a follow-up.', outcome: 'sound', feedback: 'Understanding why counts were missed lets you set a target the team can meet and see whether it works.' },
-        { id: 'fine_team', text: 'Introduce a fine for each missed count.', outcome: 'unsound', feedback: 'A fine before the causes are known punishes the symptom and damages trust.' },
-        { id: 'target_only', text: 'Set a weekly target of 95% without discussing the causes.', outcome: 'partial', feedback: 'A clear target helps, but without the causes it may be impossible for the team to meet.' },
+        { id: 'find_causes', text: 'Ask the team what is getting in the way of counts, then agree a weekly target with them.', outcome: 'sound', feedback: 'Understanding why counts were missed lets you set a target the team can meet and see whether it works.' },
+        { id: 'fine_team', text: 'Agree to a small fine for each missed count, so the team can see that counts matter.', outcome: 'unsound', feedback: 'A fine before the causes are known punishes the symptom and damages trust.' },
+        { id: 'target_only', text: 'Set the team a target of 95% of planned counts, and check the figure with them every week.', outcome: 'partial', feedback: 'A clear target helps, but without the causes it may be impossible for the team to meet.' },
       ],
     },
     {
@@ -351,9 +351,9 @@ const storesHead = parsePack({
       kpi: 'supplier_terms',
       dimensions: ['critical_thinking', 'leadership_readiness'],
       options: [
-        { id: 'check_space_and_cash', text: 'Check storage space and the cash timing, then accept, decline, or ask for staggered deliveries and record the decision.', outcome: 'sound', feedback: 'Checking space and cash before deciding keeps the discount from creating a storage or cash problem.' },
-        { id: 'accept_now', text: 'Accept the discount now and find space afterwards.', outcome: 'unsound', feedback: 'Accepting without checking space risks damage, loss and an unpaid bill.' },
-        { id: 'accept_staggered_unchecked', text: 'Accept staggered deliveries without checking whether the space is available.', outcome: 'partial', feedback: 'Staggering is a good idea, but the space check is what proves it works.' },
+        { id: 'check_space_and_cash', text: 'Check the storage space and the cash timing, then decide and record why.', outcome: 'sound', feedback: 'Checking space and cash before deciding keeps the discount from creating a storage or cash problem.' },
+        { id: 'accept_now', text: 'Accept the offer now while the 6% is available, and arrange extra space before the steel arrives.', outcome: 'unsound', feedback: 'Accepting without checking space risks damage, loss and an unpaid bill.' },
+        { id: 'accept_staggered_unchecked', text: 'Accept the offer on condition that the steel comes in smaller deliveries over the month.', outcome: 'partial', feedback: 'Staggering is a good idea, but the space check is what proves it works.' },
       ],
     },
   ],
