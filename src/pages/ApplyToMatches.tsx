@@ -102,7 +102,12 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
       )}
       <Link to={`/jobs/${data.id}`} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')} <ExternalLink size={14} aria-hidden="true" /></Link>
 
-      {!canApply ? (
+      {!inLevav && !data.viewerAdult ? (
+        <>
+          <AgeConfirmation onConfirmed={() => void utils.jobs.getById.invalidate({ id: jobId })} />
+          <button type="button" className="mt-4 min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={onSkip}>{t('applyMany.skip')}</button>
+        </>
+      ) : !canApply ? (
         <div className="mt-6 rounded-2xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] p-5">
           <p className="font-display text-lg text-ink">{t('jobs.detail.apply.vetting.title')}</p>
           <p className="mt-1 text-sm text-ink/75">{t(own.data?.vettingStatus === 'pending' ? 'jobs.detail.apply.vetting.pending' : 'jobs.detail.apply.vetting.body')}</p>
@@ -160,7 +165,8 @@ export default function ApplyToMatches() {
   const go = (ids: string[]) => setParams({ jobs: ids.join(',') }, { replace: true });
   const found = matches.data?.state === 'ok' ? matches.data.matches : [];
   const vetted = own.data?.vettingStatus === 'vetted';
-  const todo = openToMember(stillToApply(found, tracker.data ?? []), vetted);
+  const waiting = stillToApply(found, tracker.data ?? []);
+  const todo = openToMember(waiting, vetted);
 
   return (
     <PageShell narrow>
@@ -195,7 +201,7 @@ export default function ApplyToMatches() {
         <Choose matches={todo} onStart={go} />
       ) : (
         <div className="mt-8">
-          <StateMessage title={t('applyMany.none.title')} body={t('applyMany.none.body')} action={<Link to="/opportunities" className={primaryButton}>{t('matches.empty.action')}</Link>} />
+          <StateMessage title={t(waiting.length > 0 ? 'applyMany.held.title' : 'applyMany.none.title')} body={t(waiting.length > 0 ? 'applyMany.held.body' : 'applyMany.none.body')} action={<Link to="/opportunities" className={primaryButton}>{t('matches.empty.action')}</Link>} />
         </div>
       )}
     </PageShell>

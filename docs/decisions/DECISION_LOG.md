@@ -893,6 +893,6 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **State:** APPROVED (owner, 26 Dec 2026: "I approve", in answer to the lead's recommendation). · **Changes:** PDR-0021 §2 · **Requirements:** JOB-001, WRI-002
 
-**Decision.** For a job that takes applications on another website or by email, a member needs only to be signed in to see how to apply. Applying inside Levav, QuickWork and being found by employers still need a vetted profile. Readiness does not unlock jobs.
+**Decision.** For a job that takes applications on another website or by email, a member needs only to be signed in and to have confirmed they are 18 (PDR-0037) to see how to apply. This includes an outside link or email given by an employer who posts on Levav. Applying inside Levav, QuickWork and being found by employers still need a vetted profile. Readiness does not unlock jobs.
 
 **Why.** Every new person had to wait for an admin before applying to adverts that are public anyway, and the original advert was already linked on each page. The check protects employers who hire through Levav, and stays for them.

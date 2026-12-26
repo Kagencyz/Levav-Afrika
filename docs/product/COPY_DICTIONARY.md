@@ -1171,9 +1171,9 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `talent.status.declined` | Declined |
 | `talent.status.withdrawn` | Withdrawn |
 | `jobs.detail.apply.vetting.title` | This employer takes applications from checked Levav profiles |
-| `jobs.detail.apply.vetting.body` | Build your profile and send it for checking. You can apply for most other jobs now. |
+| `jobs.detail.apply.vetting.body` | Build your profile and send it for checking. You can apply for jobs on other websites now. |
 | `jobs.detail.apply.vetting.action` | Build my profile |
-| `jobs.detail.apply.vetting.pending` | Your profile is being checked. You can apply here once that is done, and for most other jobs now. |
+| `jobs.detail.apply.vetting.pending` | Your profile is being checked. You can apply here once that is done, and for jobs on other websites now. |
 | `jobs.hires.summary` | {used} of {allowance} hires used |
 | `jobs.hires.free` | Your first {free} hires on Levav are free. |
 | `jobs.hires.limit.title` | You have used your hires |
@@ -2284,6 +2284,8 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `applyMany.done.title` | You have reached the end of your list |
 | `applyMany.done.body` | The applications you sent are on your dashboard. When an employer replies, update the job so it stays right. |
 | `applyMany.done.action` | Go to my dashboard |
+| `applyMany.held.title` | Your other matches open after your profile is checked |
+| `applyMany.held.body` | These employers take applications inside Levav, from checked profiles. |
 | `applyMany.none.title` | No matches waiting |
 | `applyMany.none.body` | You have dealt with every match, or your profile has none yet. New jobs are added every morning. |
 | `workspace.now.label` | Next for you |
