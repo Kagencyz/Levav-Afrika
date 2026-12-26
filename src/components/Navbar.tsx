@@ -3,6 +3,7 @@ import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase, Target } from 'lucide-react';
+import { Bell } from '@/components/Bell';
 import { t, type CopyKey } from '@/copy';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -195,6 +196,7 @@ export default function Navbar() {
 
           {/* Right Side: Bell + Auth — hidden on mobile, flex on md+ */}
           <div className="hidden md:flex items-center gap-3">
+            {isAuthenticated && <Bell />}
             {isAuthenticated && user ? (
               <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
                 <DropdownMenuTrigger asChild>
@@ -263,6 +265,7 @@ export default function Navbar() {
 
           {/* Mobile: Hamburger only — visible on mobile only */}
           <div className="flex md:hidden items-center">
+            {isAuthenticated && <Bell />}
             <button
               ref={menuTriggerRef}
               className="flex items-center justify-center w-11 h-11 -mr-1.5 text-ink rounded-xl active:bg-ink/[0.06] transition-colors touch-manipulation"

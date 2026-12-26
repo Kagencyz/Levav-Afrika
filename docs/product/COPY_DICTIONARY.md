@@ -960,18 +960,14 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 
 | Key | Value |
 |---|---|
-| `landing.hero.body` | Search open jobs across Zambia. You never pay to apply, and every listing is still open. |
+| `landing.hero.body` | Find work that fits you. Practise the hard moments before you meet them. Build a profile that says more than a CV. |
 | `landing.hero.count` | {count} open jobs right now |
 | `landing.hero.count.one` | 1 open job right now |
 | `landing.hero.quick` | Popular searches |
 | `landing.quick.remote` | Remote |
 | `landing.quick.lusaka` | Lusaka |
 | `landing.quick.copperbelt` | Copperbelt |
-| `landing.hero.lead` | Work that fits |
-| `landing.hero.word.1` | what you can do |
-| `landing.hero.word.2` | your skills |
-| `landing.hero.word.3` | your next job |
-| `landing.hero.word.4` | your time |
+| `landing.hero.lead` | Growing Zambia starts with how we work. |
 | `landing.latest.title` | Just posted |
 | `landing.latest.all` | See all jobs |
 | `landing.latest.empty` | The first vacancies are being added. Check back soon, or post one if you are hiring. |
@@ -984,10 +980,6 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
 | `landing.trust.verified.title` | Verified employers marked |
 | `landing.trust.verified.body` | Organisations Levav has verified carry a clear mark. Jobs from new organisations are checked before they go live. |
-| `landing.tools.title` | Grow into the work you want |
-| `landing.tools.profile.title` | Be found |
-| `landing.tools.profile.body` | Build one profile. Once Levav vets it, verified employers can find you and ask to talk. Your phone number stays private until you agree. |
-| `landing.tools.profile.action` | Build my profile |
 | `landing.cta.seeker` | Find jobs |
 | `landing.cta.employer` | Post a job free |
 | `landing.quickwork.title` | Capable and available. Not idle. |
@@ -1349,7 +1341,7 @@ Every link, label and claim on these surfaces points at something that works tod
 | `workspace.eyebrow` | Your workspace |
 | `workspace.title` | Welcome, {name} |
 | `workspace.title.anonymous` | Welcome |
-| `workspace.subtitle` | Your work, your practice and your next step in one place. |
+| `workspace.subtitle` | Your work, your practice and what to do next. |
 | `workspace.loading` | Loading your workspace |
 | `workspace.error.title` | We could not load your workspace |
 | `workspace.error.body` | Refresh the page. If this keeps happening, log out and log in again. |
@@ -1524,7 +1516,7 @@ The first tab of the admin desk. Live counts from the database; nothing estimate
 | `admin.overview.contact` | Contact requests |
 | `admin.overview.contact.waiting` | Waiting for the person to answer |
 | `admin.overview.contact.accepted` | Accepted |
-| `admin.overview.ai` | AI service (Kimi) |
+| `admin.overview.ai` | AI service |
 | `admin.overview.ai.reads` | CV read attempts, last 30 days |
 | `admin.overview.ai.scout` | Job scout checks and reads, last 30 days |
 | `admin.overview.ai.cost` | Estimated cost: {month} in 30 days · {total} in all |
@@ -2108,8 +2100,8 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.seniority.doing` | I do the work myself |
 | `practice.seniority.supervising` | I supervise other people |
 | `practice.seniority.heading` | I run it: the department or the business |
-| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose, the decisions you make and the titles of your earlier weeks. Levav does not send your name, account, phone number, pay or list of employers, and takes them out of your profile details where it finds them. Check what is shown before you agree, and do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
-| `practice.consent` | I agree to send this to the AI service so it can write my week |
+| `practice.privacy` | An AI service outside Zambia writes your week. We take out your name and contact details first. Please do not type other people's names, health details or ID numbers. |
+| `practice.consent` | I agree to Levav using AI to write my week |
 | `practice.form.submit` | Create my workplace |
 | `practice.creating` | Creating your workplace. This can take up to a minute. |
 | `practice.error.work` | Tell us the work you do, for example: accountant. |
@@ -2122,7 +2114,13 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.error.notWritten` | We could not write this part just now. Nothing is lost. Try again, or choose a ready-made week. |
 | `practice.error.notWritten.day` | We could not write the next day just now. Your answers are saved. Try again. |
 | `practice.ready.title` | Choose a ready-made week |
-| `practice.ready.body` | Written in advance for accounts and stores work. No AI is used. |
+| `practice.ready.body` | Written in advance for accounts, stores and general work. No AI is used. |
+| `practice.ready.general` | Any other work |
+| `practice.personal.next` | You have had your personal week for now. The next one opens on {date}. Until then, a ready-made week keeps you practising. |
+| `practice.fallback.week` | You have already had a personal week in the last 28 days, so here is a ready-made one. |
+| `practice.fallback.limit` | We cannot write a personal week just now because a limit has been reached, so here is a ready-made one. What you told us is still in the form, and you can try again later. |
+| `practice.fallback.failed` | We could not write your personal week just now, so here is a ready-made one. What you told us is still in the form, and you can try again later. |
+| `practice.standIn` | This day is ready-made, because we could not write one for your work just now. Your earlier decisions are saved. |
 | `practice.ready.legend` | Your level |
 | `practice.ready.staff_accountant` | Staff accountant |
 | `practice.ready.senior_accountant` | Senior accountant |
@@ -2152,7 +2150,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.finished.again` | Set up another week |
 | `practice.back` | Back to my week |
 | `practice.workplace` | About this workplace |
-| `practice.dashboard.body` | A practice week built from your own work, different every time. |
+| `practice.dashboard.body` | A practice week set in your kind of work. |
 | `practice.profile.label` | From your profile |
 | `practice.profile.body` | Levav 28 will create a workplace for you from these details, then bring you a different situation each day. |
 | `practice.profile.jobs` | Jobs held |
@@ -2278,7 +2276,8 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `workspace.now.checking.body` | You can apply for jobs on other websites now. Jobs from employers hiring on Levav and QuickWork open once the check is done. |
 | `workspace.now.checking.action` | See my matches |
 | `applyMany.copyFailed` | Your browser did not allow copying. Select the letter and copy it yourself. |
-| `workspace.now.apply.title` | Open jobs that fit you: {count} |
+| `workspace.now.apply.title` | {count} open jobs fit you |
+| `workspace.now.apply.title.one` | 1 open job fits you |
 | `workspace.now.apply.body` | Go through them one after another, with a letter ready for each. |
 | `workspace.now.browse.title` | See what opened today |
 | `workspace.now.browse.body` | New jobs are added every morning. |
@@ -2292,9 +2291,6 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `workspace.quickwork.mine` | My availability |
 | `workspace.quickwork.tasks` | Open tasks |
 | `practice.pace` | Go at your own pace: one sitting, two days or a full week. |
-| `landing.tools.practice.title` | Levav 28 |
-| `landing.tools.practice.body` | Practise real decisions from your own line of work and see what each one shows. Take a day or a week. |
-| `landing.tools.practice.action` | Try Levav 28 |
 | `share.tab` | Share |
 | `share.intro` | Job lists ready to send to WhatsApp groups, university career offices and student pages. Each list is made from jobs open now. Jobs closing within a day and a half are left out. |
 | `share.title.internships` | Internships |
@@ -2320,3 +2316,115 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |
 | `landing.doors.employer.title` | Find the right person |
 | `landing.doors.employer.body` | Post a job free, meet your applicants in one place, or book someone for a day. |
+
+## 40. Notifications and letter polish (PDR-0046)
+
+| Key | Approved copy |
+|---|---|
+| `alerts.title` | Notifications |
+| `alerts.bell.count` | Notifications, {count} waiting |
+| `alerts.people` | People waiting for you |
+| `alerts.matches` | Jobs that match you |
+| `alerts.new` | New |
+| `alerts.none.title` | You are up to date |
+| `alerts.none.body` | When a job that fits your profile opens, it appears here. |
+| `letter.polish` | Polish with AI |
+| `letter.polish.working` | Polishing. This can take up to a minute. |
+| `letter.polish.undo` | Go back to my version |
+| `letter.polish.done` | Polished. Read it through before you use it. |
+| `letter.polish.note` | An AI service outside Zambia improves the wording. We take out your name and contact details first. Read it through before you use it. Some employers do not allow AI, so check the advert. |
+| `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
+| `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
+| `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |
+| `letter.error.short` | Write a little more first: two or three sentences are enough. |
+| `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |
+
+## 41. How Levav uses AI (PDR-0049)
+
+| Key | Approved copy |
+|---|---|
+| `ai.link` | How Levav uses AI |
+| `ai.title` | How Levav uses AI |
+| `ai.intro` | AI helps with writing and reading on Levav. It never scores you and never decides who gets a job. You can use Levav without it. |
+| `ai.week.title` | Levav 28 |
+| `ai.week.body` | AI writes your practice week from the work details you agree to send, your position, the decisions you make and the titles of your earlier weeks. Levav keeps the workplace, which may repeat some of what you typed, with your position and your decisions. Ready-made weeks use no AI. |
+| `ai.letter.title` | Cover letters |
+| `ai.letter.body` | When you press Polish with AI, it improves the wording of your letter. We check that it added no new numbers, names or qualifications. Levav does not save the polished letter or send it to any employer. |
+| `ai.cv.title` | Reading your CV |
+| `ai.cv.body` | If you upload a CV, AI reads the text so Levav can fill in your profile for you to check. The CV is read with your name and past employers in it. Nothing is added until you save it, and the file is not kept. |
+| `ai.jobs.title` | Job adverts |
+| `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
+| `ai.removed.title` | What we take out first |
+| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28 and cover letters we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
+| `ai.who.title` | Who runs the AI |
+| `ai.who.body` | We use two services: Claude, run by Anthropic, and Kimi, run by Moonshot AI. Both are outside Zambia, so the text you agree to send leaves the country. |
+| `ai.ask.title` | Questions |
+| `ai.ask.body` | Ask us what we hold about you, or ask us to remove it. |
+
+## 42. Home page story, Levav ID card and workspace (PDR-0050)
+
+| Key | Approved copy |
+|---|---|
+| `story.why.title` | A place to find work, and to get better at it |
+| `story.why.body` | A country grows when its people grow in how they think, solve problems and finish what they start. Levav exists to build that capacity. You come for a job, and you leave each visit knowing something you can use at work tomorrow. |
+| `story.28.title` | Levav 28: meet the hard day before it happens |
+| `story.28.body` | Every workplace has moments nobody trains you for. The count that does not add up. The customer who is angry in front of others. The favour you should refuse. Levav 28 is a workplace simulation built on 28 of those moments. Each round brings you five. |
+| `story.28.why` | We created it so that your first hard day in a new job is not the first time you face it. It is practice, so a wrong answer costs you nothing. |
+| `story.28.step.1.title` | It learns your work |
+| `story.28.step.1.body` | Tell us what you do, and AI sets the round in your kind of workplace. When it cannot, you get a round we wrote ourselves. |
+| `story.28.step.2.title` | People bring you problems |
+| `story.28.step.2.body` | Simulated colleagues, managers and clients come to you, and wait for your answer. |
+| `story.28.step.3.title` | You decide, then you are coached |
+| `story.28.step.3.body` | After each decision you read what it showed, and what would have made it stronger. |
+| `story.28.step.4.title` | You set the pace |
+| `story.28.step.4.body` | Finish a round in one sitting, or take a day or a week over it. |
+| `story.28.action` | Start Levav 28 |
+| `story.try.label` | Try one now |
+| `story.try.from` | Mutale, your manager |
+| `story.try.stimulus` | It is Friday afternoon. Your report is due at four, and Mutale is already asking for it. You notice that two of the figures do not match last week’s. |
+| `story.try.sound` | Tell Mutale about the two figures, send the rest now, and say when you will confirm them. |
+| `story.try.partial` | Ask Mutale for another hour, and check the two figures before you send anything. |
+| `story.try.unsound` | Send the report as it is, and look at the two figures on Monday morning. |
+| `story.try.sound.feedback` | Mutale can use what is ready, and knows exactly what is not. Being open about a gap makes the rest of your work easier to trust. |
+| `story.try.partial.feedback` | Checking was right. Mutale still does not know why the report is late, or that most of it is ready to use. |
+| `story.try.unsound.feedback` | The report arrived on time. If someone acts on the wrong figures over the weekend, that is harder to put right than a short note today. |
+| `story.try.again` | Try another answer |
+| `story.id.title` | Your Levav ID shows what a CV cannot |
+| `story.id.body` | A CV is a list. It limits you to what fits on the page and what you say about yourself. Your Levav ID is one professional identity that stays with you. Levav can check it, and it is built to show how you work. |
+| `story.id.cv.title` | A CV can tell people |
+| `story.id.cv.1` | Where you worked |
+| `story.id.cv.2` | What you studied |
+| `story.id.cv.3` | What you say you are good at |
+| `story.id.levav.title` | Your Levav ID can also show |
+| `story.id.levav.1` | That Levav has checked your profile |
+| `story.id.levav.2` | Who you are at work: your photo, skills and experience |
+| `story.id.levav.3` | Next, how you work, through the Workforce Readiness Index |
+| `story.id.wri.title` | The Workforce Readiness Index |
+| `story.id.wri.body` | The WRI looks at ten parts of how a person works, from critical thinking to reliability. It is worked out from evidence of your work, never from your own description. It is new and is not measuring anyone yet. When it starts, you see yours first, and only you. |
+| `story.id.found` | Once your profile is checked, verified employers can find you and ask to talk. Your phone number stays private until you agree. |
+| `story.id.action` | Create my Levav ID |
+| `story.behind.title` | What happens behind the scenes |
+| `story.behind.1.title` | We go looking for jobs |
+| `story.behind.1.body` | Every morning Levav reads employers’ own career pages and public job boards, looking for work across Zambia. |
+| `story.behind.2.title` | We check each one |
+| `story.behind.2.body` | Who is hiring, how to apply and when it closes. Once the closing date passes, the job comes down. |
+| `story.behind.3.title` | We match it to you |
+| `story.behind.3.body` | Your skills, experience, level and province are compared with the newest open jobs. The ones that fit are waiting when you sign in, each with the reason. |
+| `story.behind.4.title` | We help you apply |
+| `story.behind.4.body` | You get a cover letter to start from, and AI to polish the wording. You read it, and you decide what to send. |
+| `id.card.label` | Levav ID |
+| `id.card.sample.name` | Your name |
+| `id.card.sample.headline` | The work you do |
+| `id.card.sample.place` | Your town, your province |
+| `id.card.sample.note` | An example of a Levav ID card |
+| `id.card.checked` | Checked by Levav |
+| `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills and past jobs are self-declared. |
+| `id.card.wri` | Workforce Readiness Index |
+| `id.card.wri.none` | No evidence yet |
+| `id.card.wri.loading` | Loading |
+| `id.card.wri.unavailable` | We could not load this just now. |
+| `workspace.now.org.title` | Your organisation is on Levav |
+| `workspace.now.org.body` | Post a job, and see the people who apply in one place. |
+| `id.card.wri.private` | Only you can see this |
+| `workspace.matches.title` | Jobs that fit you |
+| `workspace.stage.label` | Applications by stage |

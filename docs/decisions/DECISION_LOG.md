@@ -912,3 +912,73 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **Only real things.** Jobs, employers and counts come from live queries. "Who is hiring now" lists employers with open jobs and does not call them partners or customers.
 3. **Logos.** An employer's logo appears beside their jobs when their website has been checked and is listed in `src/lib/employerLogos.ts`. Everyone else has initials. Logos load from Brandfetch's logo service, lazily, and initials stay if one does not arrive. A visitor's browser therefore contacts that service.
 4. **Pictures** were supplied by the owner and are illustration, never presented as members.
+
+## PDR-0046 — New-match alerts, and AI that polishes a cover letter
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "it matches them and then it alerts them", "it polishes their cover letters", "they can send to all the jobs that are related"). Migration 0025 and release await his approval. · **Builds on:** PDR-0031, PDR-0042 · **Requirements:** JOB-001, AI-007, WRI-002
+
+**Decision.**
+1. **Alerts on Levav first.** A bell counts bookings and contact requests waiting for the member, and matching jobs they have not seen. New matches are worked out when the member looks, and each job is announced once. Jobs they already track are left out. The list is the closest 100 jobs that fit their profile now, so a job that stops fitting stops being announced.
+2. **Matching stays rule-based.** It explains itself, costs nothing to run and gives the same answer twice. AI is used for wording, not for deciding who fits.
+3. **Letter polish.** One press improves a letter's wording. The member's name, phone and email are replaced before the text leaves Levav. Code refuses a result with a number (in digits or words), a name, a web address or a qualification the member did not give, or a missing signature. The model gets one chance to correct itself. The member can go back to their own version, and nothing is sent. 15 a day each.
+4. **Employers that forbid AI.** Where the listing says so, Levav does not polish. The check leans towards refusing, because a banned AI letter can cost someone the job. It reads Levav's version of the advert, so the screen also tells the member to check the original. KoBold's 2027 internship is one.
+
+**Next, not built.** Email alerts and sending several applications from Levav by email need an email service and the owner's domain settings. Applications on employers' own websites cannot be sent for the member: those sites need their own form, files and declarations. Claude as the writer waits for the key and PR #65.
+
+**Known limit.** The check for invented facts does not see an invented claim in ordinary words, or a name written in lower case, and a member whose name is also an everyday word (Hope, Gift) may have it seen when they type it alone in lower case, which is why the member reads the letter first.
+
+---
+
+## PDR-0047 — Claude writes the cover-letter wording
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "use Claude, obviously, but choose which one", adding Claude as well as Kimi, and "I have topped up $20 worth of API for Claude"). Release awaits his approval. · **Builds on:** PDR-0026, PDR-0046 · **Requirements:** AI-007
+
+**Decision.** Letter polish uses Claude (`claude-sonnet-5-6`) when `LETTER_AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are both set in Vercel. With the switch off it uses Kimi. The key alone changes nothing, the switch without a key turns letter polish off, and clearing the switch goes back to Kimi. CV reading, job scouting and Levav 28 stay on Kimi, which they were tested with. The screen names whichever service reads the letter. Every check in PDR-0046 applies to both.
+
+**Live evidence, 26 Dec 2026.** `scripts/letters-sample.ts`, five invented people, two letters each, real Claude. First run 9 of 10 passed the checks, but letters with few facts were padded. After the instructions were tightened: 10 of 10, 2 to 4 seconds, about half a US cent each, no invented facts, every private detail restored.
+
+---
+
+## PDR-0048 — Claude as Levav 28's second writer, with limits and ready-made cover
+
+**State:** APPROVED TO BUILD (owner, 26 Dec 2026, on a preview branch). Merging to `main` and turning Claude on both await his approval. · **Builds on:** PDR-0026, PDR-0039, PDR-0047 · **Amends:** PDR-0039 point 6 · **Requirements:** L28-003, L28-004, AI-003, AI-007
+
+**Decision.**
+1. **Kimi stays live.** `LEVAV28_AI_PROVIDER` chooses the writer: `kimi` (default) or `anthropic`. Any other value stops AI weeks. Claude uses `claude-haiku-5-5` unless `LEVAV28_CLAUDE_MODEL` says otherwise. The key is read on the server only.
+2. **Limits, enforced on the server for signed-in, 18+-confirmed members.** One AI-written week in 28 days, counted from its first AI-written day, so turning down a proposed workplace, or a week the AI could not write, costs nothing. The rule covers every day of every week, not only Day 1. 20 AI pieces a day (a workplace, or a day that follows from earlier decisions). 5 AI requests a minute across Levav 28 and letters, where a request is one press by the member; a day can take several calls to the provider behind it. 1,500 output tokens a reply.
+3. **$1.50 a day for Claude, across all of Levav and everyone.** The day is Lusaka's. The most a piece could cost is set aside before it starts and replaced by its real cost afterwards, so requests arriving together cannot pass the limit. A request that never answers counts as billed in full; one refused with an error counts as nothing. A piece belongs to the day it started. Letters written by Claude share this budget. CV reading and job scouting stay on Kimi, and the code refuses to run them on Claude because they are outside this budget.
+4. **Every call is logged.** `ai_usage` holds the member, model, tokens and cost of each piece. The server log has a line for every single provider call.
+5. **Nothing stops at a limit or a failure.** Decisions are saved as they are made. A day that cannot be written is replaced by a ready-made day, and a week by a ready-made week: accounts, stores, or a general one for any other work. The screen says so. What the person typed stays in their form, in their own browser, for that visit.
+6. **Ready-made days for any work.** `readyDays.ts` holds ten, written by Levav to the same rules and feedback as `frames.ts`.
+7. **Agreement.** Replaced by PDR-0049: forms say that AI is used, and one page names the services.
+
+**Sample evidence, 26 Dec 2026.** `scripts/levav28-compare.ts`, two invented people, the same situations for each model, 1,500 tokens a reply, one run each. Kimi K3: 12 of 12 pieces, about 6.3 US cents a week, 13 to 16 seconds a piece, slowest 39. Haiku 5.5 without thinking: 11 of 12, about 0.4 cents, 4 seconds. Haiku with light thinking: 9 of 12, because thinking used up the reply limit, so it is off. Sonnet 5.6 with light thinking: 12 of 12, about 6.5 cents, 5 to 6 seconds. Two weeks a model is enough to choose what to try, not to prove quality.
+
+**Provider choice, 26 Dec 2026.** Owner: "use Claude, obviously, but choose which one you need to use … economical, but at the same time … the best that we want to offer." Lead's choice: Sonnet 5.6 for Levav 28 and cover letters (`LEVAV28_CLAUDE_MODEL=claude-sonnet-5-6`), because it wrote every sample piece, read best, and costs about the same as Kimi. Haiku 5.5 is about 16 times cheaper but failed a day and blurred an answer. Kimi keeps reading CVs and job adverts, which it was tested on. $1.50 a day pays for about 22 Sonnet weeks; after that people get ready-made weeks until midnight.
+
+---
+
+## PDR-0049 — Say it once: how Levav uses AI
+
+**State:** Direction APPROVED (owner, 26 Dec 2026, on the Levav 28 form: "You can’t add agents on the platform like this"). Release awaits his approval. · **Amends:** PDR-0039 point 5, PDR-0046, PDR-0047, PDR-0048 point 7
+
+**Decision.** Forms no longer carry a long notice naming an AI company. They say in two sentences that AI is used and what is left out, keep the tick box, and link to `/how-we-use-ai`. That page names Claude and Kimi, says both are outside Zambia, and says what each receives, what is taken out and what Levav keeps. It is also in the footer. Naming them somewhere stays necessary: people's words leave the country, and they may ask who receives them.
+
+**Consent.** `levav28.consent.v3` covers both services, so the switch can move without asking again. A week agreed under the earlier wording, which named Kimi alone, stays with Kimi. A page left open from before is refused.
+
+**Also.** On phones the bottom menu steps aside while someone types, because the keyboard lifted it over the form.
+
+---
+
+## PDR-0050 — The home page as a statement, the Levav ID card and the workspace
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "growing Zambia starts with growing capacity and building capacity and the capacity of how people work … Levav exists to just do that"; premium in the way Greenhouse is; the best dashboard; an extremely premium badge). Release awaits his approval. · **Extends:** PDR-0019, PDR-0045 · **Requirements:** PROF-002, WRI-001, L28-003, AFR-010, invariant 9
+
+**Decision.**
+1. **Home tells the story.** Growing Zambia starts with how we work; live jobs; why Levav exists; Levav 28 with a situation anyone can try; the Levav ID and the Workforce Readiness Index; what happens behind the scenes; QuickWork; the rules. The headline no longer types and erases itself, which also closes the WCAG 2.2.2 finding.
+2. **28 is a true number.** The pool grew from 22 to 28 situations (`levav28.frames.v6`), and a test holds the page and the pool together. A round is five of them. The new ones cover an unclear instruction, criticism, comparing offers, a newcomer, using AI with care, and a meeting with no decision.
+3. **Only what works today is claimed.** Levav 28 is described as practice and never as something that raises the index. Matching is described as a comparison of skills, experience, level and province, because rules do it, not AI. Client reviews are not mentioned, because they are not built. The index is described as new and not measuring anyone yet, because no rated evidence reaches it today. The pledge page keeps its own signed wording.
+4. **Levav ID card and seal.** The member's identity card in malachite, with a struck-copper seal when Levav has checked the profile. The words "Checked by Levav" always go with it. The same seal marks checked people in the directory, on QuickWork cards and on profiles. The card shows the index only as the server words it, with confidence and coverage, and says that only the member can see it.
+5. **Workspace.** Identity and the next step first, then matching jobs as cards, applications by stage, Levav 28 and QuickWork, then tools.
+
+**Open.** He describes Levav 28 as one full journey of 28 simulations. Today a round is five. A 28-situation journey needs a decision on cost: about 36 US cents a person on Sonnet at current sample prices.
