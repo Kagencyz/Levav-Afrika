@@ -14,6 +14,10 @@ export function stillToApply<M extends { job: { id: string } }>(matches: M[], tr
   return matches.filter((match) => !done.has(match.job.id));
 }
 
+/** Jobs that take applications inside Levav wait for a vetted profile; the rest are open to every member (PDR-0043). */
+export const openToMember = <M extends { job: { applyMethod: string } }>(matches: M[], vetted: boolean): M[] =>
+  (vetted ? matches : matches.filter((match) => match.job.applyMethod !== 'levav'));
+
 /** The session's list without anything already past "saved", so an old link can never move a job backwards. */
 export const stillInQueue = (ids: string[], tracked: { jobId: string; stage: string }[]): string[] =>
   stillToApply(ids.map((id) => ({ job: { id } })), tracked).map((item) => item.job.id);

@@ -1092,7 +1092,7 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `talent.entry.selfDeclared` | Self-declared |
 | `talent.entry.selfDeclared.hint` | Added by the person. Levav has not checked it with the employer or school. |
 | `talent.vetting.draft.title` | Ask Levav to vet your profile |
-| `talent.vetting.draft.body` | Only vetted profiles can apply for jobs on Levav and appear to employers. Levav checks that the profile belongs to a real person and is complete. |
+| `talent.vetting.draft.body` | A checked profile lets you apply to employers hiring on Levav, take QuickWork and appear to employers. Levav checks that the profile belongs to a real person and is complete. You can apply for jobs on other websites now. |
 | `talent.vetting.submit` | Submit for vetting |
 | `talent.vetting.missing` | Before you submit, add {items}. |
 | `talent.vetting.missing.headline` | a headline |
@@ -1170,10 +1170,10 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `talent.status.accepted` | Accepted |
 | `talent.status.declined` | Declined |
 | `talent.status.withdrawn` | Withdrawn |
-| `jobs.detail.apply.vetting.title` | Only vetted Levav profiles can apply |
-| `jobs.detail.apply.vetting.body` | Build your profile and submit it for vetting. Once Levav vets it, you can apply here. |
+| `jobs.detail.apply.vetting.title` | This employer takes applications from checked Levav profiles |
+| `jobs.detail.apply.vetting.body` | Build your profile and send it for checking. You can apply for most other jobs now. |
 | `jobs.detail.apply.vetting.action` | Build my profile |
-| `jobs.detail.apply.vetting.pending` | Your profile is waiting for vetting. You can apply once Levav vets it. |
+| `jobs.detail.apply.vetting.pending` | Your profile is being checked. You can apply here once that is done, and for most other jobs now. |
 | `jobs.hires.summary` | {used} of {allowance} hires used |
 | `jobs.hires.free` | Your first {free} hires on Levav are free. |
 | `jobs.hires.limit.title` | You have used your hires |
@@ -1185,7 +1185,7 @@ Talent profiles are seen by verified employers only. Contact details are release
 | `jobs.hires.dialog.total` | Total: ZMW {total} |
 | `jobs.hires.dialog.done` | Payment sent for checking. Your credit is added once Levav confirms it. |
 | `jobs.hires.dialog.submit` | I have paid, send for checking |
-| `jobs.error.VETTING_REQUIRED` | Only vetted Levav profiles can apply. Submit your profile for vetting first. |
+| `jobs.error.VETTING_REQUIRED` | This employer takes applications from checked Levav profiles. Send your profile for checking first. |
 | `jobs.error.HIRE_LIMIT` | You have used your hires. Buy hire credit to mark more people as hired. |
 | `jobs.error.HIRE_CREDIT_UNAVAILABLE` | Hire credit is not on sale yet. Contact Levav to arrange more hires. |
 | `jobs.error.MOMO_REF_USED` | This transaction ID has already been used. Check the SMS from your mobile money provider. |
@@ -2281,7 +2281,6 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `applyMany.confirm` | I have applied |
 | `applyMany.skip` | Skip this job |
 | `applyMany.next` | Go to the next job |
-| `applyMany.back` | Back to your matches |
 | `applyMany.done.title` | You have reached the end of your list |
 | `applyMany.done.body` | The applications you sent are on your dashboard. When an employer replies, update the job so it stays right. |
 | `applyMany.done.action` | Go to my dashboard |
@@ -2297,10 +2296,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `workspace.now.profile.title` | Tell your work story once |
 | `workspace.now.profile.body` | Your experience counts, whether you were employed, self-employed, volunteering or caring for others. One profile finds your matches and writes your letters and CV. |
 | `workspace.now.vetting.title` | Send your profile for checking |
-| `workspace.now.vetting.body` | Levav checks each profile so that employers can trust it and you can apply. |
+| `workspace.now.vetting.body` | A checked profile lets you apply to employers hiring on Levav and take QuickWork. It also lets employers find you. |
 | `workspace.now.vetting.action` | Finish my profile |
 | `workspace.now.checking.title` | Your profile is being checked |
-| `workspace.now.checking.body` | Open the jobs you like now and save them. Once Levav has checked your profile, you can go through them one after another with a letter ready for each. |
+| `workspace.now.checking.body` | You can apply for jobs on other websites now. Jobs from employers hiring on Levav and QuickWork open once the check is done. |
 | `workspace.now.checking.action` | See my matches |
 | `applyMany.copyFailed` | Your browser did not allow copying. Select the letter and copy it yourself. |
 | `workspace.now.apply.title` | Open jobs that fit you: {count} |

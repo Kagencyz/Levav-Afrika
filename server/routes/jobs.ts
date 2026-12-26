@@ -518,9 +518,10 @@ export const jobsRouter = router({
       viewer = { trackerStage: tracked?.stage ?? null, applicationStatus: application?.status ?? null };
     }
 
-    // Only vetted talent may apply (PDR-0021 §2): external routes stay on the server for everyone else.
+    // PDR-0043: anyone signed in can see how to apply on another website or by email.
+    // Applying inside Levav still needs a vetted profile (submitApplication checks it).
     const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
-    const showApplyRoutes = canManage || viewerVetted;
+    const showApplyRoutes = canManage || Boolean(ctx.user);
     const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, ...publicJob } = job;
     return {
       ...publicJob,

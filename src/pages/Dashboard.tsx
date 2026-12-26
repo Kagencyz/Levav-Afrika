@@ -16,7 +16,7 @@ import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
-import { stillToApply } from '@/lib/applyQueue';
+import { openToMember, stillToApply } from '@/lib/applyQueue';
 import { formatDate } from '@/components/jobs/jobUi';
 import { reasonText } from '@/components/jobs/matchUi';
 import { useBookingsWaiting } from '@/components/quickwork/Booking';
@@ -98,9 +98,9 @@ function nextStep(data: Summary, bookingsWaiting: number, toApply: number): Step
   if (bookingsWaiting > 0) return { title: 'workspace.now.booking.title', body: 'workspace.now.booking.body', action: 'workspace.now.booking.action', to: '/quickwork?tab=bookings', count: bookingsWaiting };
   if (data.pendingContactRequests > 0) return { title: 'workspace.now.requests.title', body: 'workspace.now.requests.body', action: 'workspace.now.requests.action', to: '/profile/create#requests', count: data.pendingContactRequests };
   if (!profile) return { title: 'workspace.now.profile.title', body: 'workspace.now.profile.body', action: 'workspace.profile.create', to: '/profile/create' };
+  if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   if (profile.vettingStatus !== 'vetted' && profile.vettingStatus !== 'pending') return { title: 'workspace.now.vetting.title', body: 'workspace.now.vetting.body', action: 'workspace.now.vetting.action', to: '/profile/create' };
   if (profile.vettingStatus === 'pending') return { title: 'workspace.now.checking.title', body: 'workspace.now.checking.body', action: 'workspace.now.checking.action', to: '/matches' };
-  if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   return { title: 'workspace.now.browse.title', body: 'workspace.now.browse.body', action: 'landing.cta.seeker', to: '/opportunities' };
 }
 
@@ -108,7 +108,7 @@ function Now({ data }: { data: Summary }) {
   const waiting = useBookingsWaiting();
   const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
   const tracker = trpc.jobs.trackerList.useQuery();
-  const toApply = matches.data?.state === 'ok' && tracker.data ? stillToApply(matches.data.matches, tracker.data).length : 0;
+  const toApply = matches.data?.state === 'ok' && tracker.data ? openToMember(stillToApply(matches.data.matches, tracker.data), data.talentProfile?.vettingStatus === 'vetted').length : 0;
   const step = nextStep(data, waiting, toApply);
   return (
     <section aria-labelledby="ws-now" className="rounded-2xl bg-ink p-6 text-paper sm:p-8">
