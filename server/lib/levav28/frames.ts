@@ -388,20 +388,21 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'takes_criticism_well',
     dimensions: ['adaptability_learning', 'professional_discipline'],
-    situation: 'Someone tells them bluntly, with a colleague listening, that a recent piece of their work was not good enough. Part of the criticism is fair and part is not.',
+    situation: 'Someone tells them bluntly, with a colleague listening, that a recent piece of their work was not good enough. Part of the criticism is fair. One point is not, because the person did not know an important fact.',
     behaviours: {
-      sound: 'Thank the person, ask for one example, and say what they will do differently in the next piece of work.',
-      partial: 'Listen quietly without answering, and think it over alone at the end of the day.',
-      unsound: 'Explain why the work turned out that way, so that the person understands the reasons.',
+      sound: 'Accept the fair part and say what they will do differently, then calmly give the fact the person did not know.',
+      partial: 'Accept all of it, including the point that is not right, and promise to do better next time.',
+      unsound: 'Begin with the point that is not right, and explain why the rest turned out the way it did.',
     },
     feedback: {
-      sound: 'Asking for an example turned a blunt remark into something you could use, and showed you had heard it.',
-      partial: 'Staying calm was a strength. The person cannot tell whether you agreed, and you still have no example to learn from.',
-      unsound: 'The reasons may be true. Said straight after criticism, they leave people thinking the point was missed.',
+      sound: 'Taking the fair part first showed you had listened, so the missing fact could be heard as help and not as an excuse.',
+      partial: 'Staying calm was a strength. The person still believes something that is not true, and may decide other things on it.',
+      unsound: 'That point deserved an answer. Coming first, it can seem as if none of the criticism was heard.',
     },
   },
   {
     kpi: 'compares_before_spending',
+    only: 'experienced',
     dimensions: ['critical_thinking', 'professional_discipline'],
     situation: 'They must choose between two offers for something the work needs. One is cheaper. The other costs more and includes something the first does not. Nobody’s health or safety depends on the choice.',
     behaviours: {
@@ -417,6 +418,7 @@ export const FRAMES: readonly Frame[] = [
   },
   {
     kpi: 'helps_a_newcomer',
+    only: 'experienced',
     dimensions: ['collaboration_teamwork', 'contribution_service'],
     situation: 'It is somebody’s first day. Everyone is busy, and the new person has been sitting alone, not sure what to do. Looking after new people is not their job.',
     behaviours: {
@@ -433,7 +435,7 @@ export const FRAMES: readonly Frame[] = [
   {
     kpi: 'uses_ai_with_care',
     dimensions: ['adaptability_learning', 'professional_discipline'],
-    situation: 'A message or short document is needed quickly. A colleague suggests using an AI tool to write it, and offers to paste in everything they have, including a customer’s or colleague’s private details.',
+    situation: 'A message or short document is needed quickly. The workplace allows staff to use AI tools for writing. A colleague suggests using one, and offers to paste in everything they have, including a customer’s or colleague’s private details.',
     behaviours: {
       sound: 'Use the tool for a first draft with the private details left out, and check every fact before sending it.',
       partial: 'Write it by hand without the tool, and let the person know that it will take longer.',

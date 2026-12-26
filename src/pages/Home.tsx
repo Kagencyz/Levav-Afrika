@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
@@ -12,7 +12,6 @@ import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { Photo } from '@/components/brand/Photo';
 import { PICTURES } from '@/assets/people';
 import { employerLogoUrl } from '@/lib/employerLogos';
-import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { LevavIdCard } from '@/components/profile/LevavIdCard';
 
 /* Home (PDR-0045, PDR-0050). A deep malachite opening where a real person looks at real open jobs, then
@@ -307,7 +306,7 @@ function LevavId() {
             </div>
             <div>
               <h3 className="font-semibold">{t('story.id.levav.title')}</h3>
-              <ul className="mt-3 space-y-3">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-3 font-medium"><CheckedSeal size={24} className="mt-px" />{t(`story.id.levav.${n}` as CopyKey)}</li>)}</ul>
+              <ul className="mt-3 space-y-3">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-3 font-medium"><Check size={20} strokeWidth={2.5} aria-hidden="true" className="mt-1 shrink-0 text-malachite" />{t(`story.id.levav.${n}` as CopyKey)}</li>)}</ul>
             </div>
           </div>
           <Link to="/profile/create" className="btn-copper mt-9">{t('story.id.action')}</Link>

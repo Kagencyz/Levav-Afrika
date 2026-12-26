@@ -20,7 +20,7 @@ const number = (n: number) => String(n).padStart(2, '0');
 function Heading() {
   return (
     <>
-      <p className="label-mono text-copper-deep">{t('landing.hero.lead')}</p>
+      <p className="label-mono text-copper-deep">{t('pledge.kicker')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('pledge.title')}</h1>
       <p className="mt-3 max-w-xl text-lg font-medium text-ink">{t('pledge.tagline')}</p>
     </>

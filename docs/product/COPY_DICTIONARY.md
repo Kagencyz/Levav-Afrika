@@ -960,7 +960,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 
 | Key | Value |
 |---|---|
-| `landing.hero.body` | Find work that fits you. Practise the hard moments before you meet them. Show how you work, not only what your CV says. |
+| `landing.hero.body` | Find work that fits you. Practise the hard moments before you meet them. Build a profile that says more than a CV. |
 | `landing.hero.count` | {count} open jobs right now |
 | `landing.hero.count.one` | 1 open job right now |
 | `landing.hero.quick` | Popular searches |
@@ -2368,10 +2368,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `story.why.title` | A place to find work, and to get better at it |
 | `story.why.body` | A country grows when its people grow in how they think, solve problems and finish what they start. Levav exists to build that capacity. You come for a job, and you leave each visit knowing something you can use at work tomorrow. |
 | `story.28.title` | Levav 28: meet the hard day before it happens |
-| `story.28.body` | Every workplace has moments nobody trains you for. The count that does not add up. The customer who is angry in front of others. The favour you should refuse. Levav 28 is a workplace simulation built on 28 of those moments. Each round brings you five, set in your own line of work. |
+| `story.28.body` | Every workplace has moments nobody trains you for. The count that does not add up. The customer who is angry in front of others. The favour you should refuse. Levav 28 is a workplace simulation built on 28 of those moments. Each round brings you five. |
 | `story.28.why` | We created it so that your first hard day in a new job is not the first time you face it. It is practice, so a wrong answer costs you nothing. |
 | `story.28.step.1.title` | It learns your work |
-| `story.28.step.1.body` | An accountant gets an accounts office. A teacher gets a school. No two rounds are the same. |
+| `story.28.step.1.body` | Tell us what you do, and AI sets the round in your kind of workplace. When it cannot, you get a round we wrote ourselves. |
 | `story.28.step.2.title` | People bring you problems |
 | `story.28.step.2.body` | Simulated colleagues, managers and clients come to you, and wait for your answer. |
 | `story.28.step.3.title` | You decide, then you are coached |
@@ -2390,26 +2390,26 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `story.try.unsound.feedback` | The report arrived on time. If someone acts on the wrong figures over the weekend, that is harder to put right than a short note today. |
 | `story.try.again` | Try another answer |
 | `story.id.title` | Your Levav ID shows what a CV cannot |
-| `story.id.body` | A CV is a list. It limits you to what fits on the page and what you say about yourself. Your Levav ID is one professional identity that stays with you and shows how you work. |
+| `story.id.body` | A CV is a list. It limits you to what fits on the page and what you say about yourself. Your Levav ID is one professional identity that stays with you, checked by Levav, and built to show how you work. |
 | `story.id.cv.title` | A CV can tell people |
 | `story.id.cv.1` | Where you worked |
 | `story.id.cv.2` | What you studied |
 | `story.id.cv.3` | What you say you are good at |
 | `story.id.levav.title` | Your Levav ID can also show |
 | `story.id.levav.1` | That Levav has checked your profile |
-| `story.id.levav.2` | Who you are at work: your photo, skills and the hours you are open |
-| `story.id.levav.3` | How you work, in your Workforce Readiness Index |
+| `story.id.levav.2` | Who you are at work: your photo, skills and experience |
+| `story.id.levav.3` | Next, how you work, through the Workforce Readiness Index |
 | `story.id.wri.title` | The Workforce Readiness Index |
-| `story.id.wri.body` | The WRI looks at ten parts of how a person works, from critical thinking to reliability. It is worked out from evidence of your work, never from your own description, so it starts empty and grows with you. For now, only you can see yours. |
+| `story.id.wri.body` | The WRI looks at ten parts of how a person works, from critical thinking to reliability. It is worked out from evidence of your work, never from your own description. It is new and is not measuring anyone yet. When it starts, you see yours first, and only you. |
 | `story.id.found` | Once your profile is checked, verified employers can find you and ask to talk. Your phone number stays private until you agree. |
 | `story.id.action` | Create my Levav ID |
 | `story.behind.title` | What happens behind the scenes |
 | `story.behind.1.title` | We go looking for jobs |
-| `story.behind.1.body` | Every morning Levav reads employers’ own career pages and public job boards for work in Zambia, from Lusaka to every province. |
+| `story.behind.1.body` | Every morning Levav reads employers’ own career pages and public job boards, looking for work across Zambia. |
 | `story.behind.2.title` | We check each one |
-| `story.behind.2.body` | Who is hiring, how to apply and when it closes. When a job closes, it comes down. |
+| `story.behind.2.body` | Who is hiring, how to apply and when it closes. Once the closing date passes, the job comes down. |
 | `story.behind.3.title` | We match it to you |
-| `story.behind.3.body` | Your skills, experience, level and province are compared with every open job. When one fits, we tell you, and we tell you why. |
+| `story.behind.3.body` | Your skills, experience, level and province are compared with the newest open jobs. The ones that fit are waiting when you sign in, each with the reason. |
 | `story.behind.4.title` | We help you apply |
 | `story.behind.4.body` | You get a cover letter to start from, and AI to polish the wording. You read it, and you decide what to send. |
 | `id.card.label` | Levav ID |
@@ -2420,7 +2420,11 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `id.card.checked` | Checked by Levav |
 | `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills and past jobs are self-declared. |
 | `id.card.wri` | Workforce Readiness Index |
-| `id.card.wri.none` | No evidence yet. It grows as you work. |
+| `id.card.wri.none` | No evidence yet |
+| `id.card.wri.loading` | Loading |
+| `id.card.wri.unavailable` | We could not load this just now. |
+| `workspace.now.org.title` | Your organisation is on Levav |
+| `workspace.now.org.body` | Post a job, and see the people who apply in one place. |
 | `id.card.wri.private` | Only you can see this |
 | `workspace.matches.title` | Jobs that fit you |
 | `workspace.stage.label` | Applications by stage |
