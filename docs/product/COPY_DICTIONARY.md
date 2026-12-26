@@ -977,7 +977,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.latest.empty` | The first vacancies are being added. Check back soon, or post one if you are hiring. |
 | `landing.trust.title` | Rules we keep for every job |
 | `landing.trust.fees.title` | You never pay to apply |
-| `landing.trust.fees.body` | Every employer confirms their job asks applicants for no fee, deposit or charge. |
+| `landing.trust.fees.body` | Applying on Levav is free. If an employer asks you for a fee or deposit, do not pay it. |
 | `landing.trust.fresh.title` | Nothing stale |
 | `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
 | `landing.trust.pay.title` | Pay as stated |
