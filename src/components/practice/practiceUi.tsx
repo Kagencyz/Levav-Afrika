@@ -4,8 +4,10 @@ import { Loader2 } from 'lucide-react';
 import type { inferRouterInputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { t, type CopyKey } from '@/copy';
+import { readWorkDraft } from '@/lib/workDraft';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
+export type Provider = NonNullable<inferRouterInputs<AppRouter>['levav28']['setUp']['provider']>;
 export type Seniority = NonNullable<inferRouterInputs<AppRouter>['levav28']['setUp']['seniority']>;
 
 export const WORK_MIN = 3;
@@ -22,6 +24,7 @@ export function practiceErrorText(error: { message: string }, stage: 'setUp' | '
     case 'LEVAV28_ROLE_UNCLEAR': return t('practice.error.unclear');
     case 'LEVAV28_WORK_REQUIRED': return t('practice.error.work');
     case 'LEVAV28_PROFILE_CHANGED': return t('practice.error.profileChanged');
+    case 'LEVAV28_PROVIDER_CHANGED': return t('practice.error.providerChanged');
     case 'LEVAV28_LIMIT': return stage === 'day' ? t('practice.error.limit.day') : t('practice.error.limit');
     case 'LEVAV28_WEEK_LIMIT': return t('practice.error.weekLimit');
     case 'LEVAV28_NOT_WRITTEN':
@@ -38,6 +41,12 @@ export function Failure({ error, stage, onRetry }: { error: { message: string } 
   if (!error) return null;
   if (isAgeRequired(error)) return <AgeConfirmation onConfirmed={onRetry} />;
   return <Problem>{practiceErrorText(error, stage)}</Problem>;
+}
+
+/** The kept draft, with only a position this form still offers. */
+export function readDraft() {
+  const draft = readWorkDraft();
+  return { ...draft, seniority: SENIORITIES.find((s) => s.value === draft.seniority)?.value ?? null };
 }
 
 /** A visible, spoken wait. AI writing can take most of a minute, so it says so. */
@@ -89,10 +98,10 @@ export function SeniorityRadios({ value, onChange, missing }: { value: Seniority
 }
 
 /** What is sent, to whom, and the person's agreement. Its meaning is versioned as LEVAV28_CONSENT_VERSION. */
-export function Consent({ checked, onChange, error }: { checked: boolean; onChange: (value: boolean) => void; error: string | null }) {
+export function Consent({ provider, checked, onChange, error }: { provider: Provider; checked: boolean; onChange: (value: boolean) => void; error: string | null }) {
   return (
     <div>
-      <p id="practice-privacy" className="text-sm leading-relaxed text-ink/75">{t('practice.privacy')}</p>
+      <p id="practice-privacy" className="text-sm leading-relaxed text-ink/75">{t(provider === 'anthropic' ? 'practice.privacy.claude' : 'practice.privacy')}</p>
       <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-base text-ink">
         <input
           id="practice-consent" type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}

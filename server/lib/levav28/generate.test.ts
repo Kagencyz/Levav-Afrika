@@ -292,7 +292,7 @@ describe('what the person receives', () => {
     const content = dayFromPack(PACKS['stores.staff.v1'], 1);
     const chosen = content.options[0]!;
     const week: StoredWeek = {
-      id: 'w', source: 'scripted', packId: 'stores.staff.v1', seniority: 'supervising',
+      id: 'w', source: 'scripted', packId: 'stores.staff.v1', consentVersion: null, seniority: 'supervising',
       setting: settingFromPack(PACKS['stores.staff.v1'], 'Stores supervisor'),
       days: [{ day: 1, content, answer: chosen.id }],
     };

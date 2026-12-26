@@ -13,6 +13,7 @@ vi.mock('../../db/connection.js', async () => {
   return { db: drizzle(pool, { schema }), __pool: pool };
 });
 
+import { AI_PER_MINUTE, CLAUDE_USD_PER_DAY, pieceCeilingUsd } from '../lib/ai/guard.js';
 import { WEEKS_PER_DAY } from '../lib/levav28/week.js';
 import { LEVAV28_CALLS_PER_DAY, levav28Router } from './levav28.js';
 
@@ -44,13 +45,21 @@ const dayReply = {
   unsound: 'Change the order sheet to thirty-six so that it matches the pieces today.',
 };
 let status = 200;
-const provider = vi.fn(async (_url: string, init: { body: string }) => {
-  const system = JSON.parse(init.body).messages[0].content as string;
+const provider = vi.fn(async (url: string, init: { body: string }) => {
+  const body = JSON.parse(init.body);
+  const claude = url.includes('anthropic');
+  const system = (claude ? body.system : body.messages[0].content) as string;
   const reply = system.startsWith('You set up') ? setting
     : system.startsWith('You check') ? { couldInjure: false, statesRule: false, mismatched: [], reason: '' } : dayReply;
+  if (claude) return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 400 } }), { status });
   return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(reply) } }], usage: { prompt_tokens: 100, completion_tokens: 50 } }), { status });
 });
 const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing', consent: true } as const;
+type Week = Awaited<ReturnType<ReturnType<typeof as>['openDay']>>;
+/** Puts what the person has already done far enough back for a per-minute or 28-day limit not to apply. */
+const age = async (who: Person, days = 0) => {
+  await admin!.query(`set session_replication_role = replica; update ai_usage set created_at = created_at - interval '2 minutes' where user_id = '${who.userId}'; update levav28_week_days set created_at = created_at - interval '${days} days' where user_id = '${who.userId}'; set session_replication_role = default`);
+};
 const code = (run: Promise<unknown>) => run.then(() => null, (e: { message: string }) => e.message);
 
 describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
@@ -66,9 +75,10 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
 
   it('runs a generated week from the person’s own words to the end', async () => {
     const me = await person();
-    let week = await as(me).setUp(intake);
-    expect(week).toMatchObject({ source: 'generated', roleTitle: 'Tailor', days: [], finished: false });
+    let week: Week = await as(me).setUp(intake);
+    expect(week).toMatchObject({ source: 'generated', roleTitle: 'Tailor', days: [], finished: false, fallback: null });
     for (let day = 1; day <= 5; day += 1) {
+      await age(me);
       week = await as(me).openDay({ weekId: week.id });
       expect(week.days).toHaveLength(day);
       expect(JSON.stringify(week)).not.toMatch(/outcome|kpi|unsound|dimension/);
@@ -106,11 +116,13 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
   it('draws different situations across weeks', async () => {
     const me = await person();
     for (let w = 0; w < 2; w += 1) {
-      let week = await as(me).setUp(intake);
+      let week: Week = await as(me).setUp(intake);
       for (let day = 1; day <= 5; day += 1) {
+        await age(me);
         week = await as(me).openDay({ weekId: week.id });
         week = await as(me).answer({ weekId: week.id, day, optionId: 'option_1' });
       }
+      await age(me, 29);
     }
     const { rows } = await admin!.query(`select count(distinct content->>'kpi')::int n from levav28_week_days where user_id = $1`, [me.userId]);
     expect(rows[0].n).toBe(10);
@@ -179,16 +191,165 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it('holds both limits when requests arrive together', async () => {
+  it('holds the limits when requests arrive together', async () => {
     const me = await person();
-    const setUps = await Promise.all(Array.from({ length: LEVAV28_CALLS_PER_DAY + 8 }, () => code(as(me).setUp(intake))));
-    expect(provider).toHaveBeenCalledTimes(LEVAV28_CALLS_PER_DAY);
-    expect(setUps.filter((x) => x === null)).toHaveLength(WEEKS_PER_DAY);
+    const weeks = await Promise.all(Array.from({ length: WEEKS_PER_DAY }, () => as(me).setUp(intake)));
+    // Five a minute are written; the rest get a ready-made week and never reach the provider.
+    expect(provider).toHaveBeenCalledTimes(AI_PER_MINUTE);
+    expect(weeks.filter((w) => w.fallback === 'limit')).toHaveLength(WEEKS_PER_DAY - AI_PER_MINUTE);
     provider.mockClear();
     expect(await code(as(me).setUp(intake))).toBe('LEVAV28_WEEK_LIMIT');
     expect(provider).not.toHaveBeenCalled();
     expect(await code(as(me).startReadyMade({ level: 'stores_manager' }))).toBe('LEVAV28_WEEK_LIMIT');
     expect((await admin!.query('select 1 from levav28_level_confirmations where user_id = $1', [me.userId])).rowCount).toBe(0);
+  });
+
+  it('starts one personal week in 28 days, even when several were set up first', async () => {
+    const me = await person();
+    const [a, b] = [await as(me).setUp(intake), await as(me).setUp(intake)];
+    expect((await as(me).current()).nextPersonalWeek).toBeNull();
+    const opened = await Promise.all([as(me).openDay({ weekId: a.id }), as(me).openDay({ weekId: b.id })]);
+    expect(opened.map((w) => w.days[0]!.standIn).sort()).toEqual([false, true]);
+    expect((await as(me).current()).nextPersonalWeek!.getTime()).toBeGreaterThan(Date.now() + 27 * 864e5);
+    provider.mockClear();
+    expect(await as(me).setUp(intake)).toMatchObject({ source: 'scripted', fallback: 'week', roleTitle: 'Team member' });
+    expect(provider).not.toHaveBeenCalled();
+    // Whichever week was set aside stays ready-made to its end, whatever day it reaches.
+    let late: Week = opened.find((w) => w.days[0]!.standIn)!;
+    for (let day = 1; day <= 4; day += 1) {
+      await age(me);
+      late = await as(me).answer({ weekId: late.id, day, optionId: 'option_1' });
+      late = await as(me).openDay({ weekId: late.id });
+    }
+    expect(late.days.every((d) => d.standIn)).toBe(true);
+    expect(provider).not.toHaveBeenCalled();
+    // The week that did begin can be finished.
+    let mine: Week = opened.find((w) => !w.days[0]!.standIn)!;
+    mine = await as(me).answer({ weekId: mine.id, day: 1, optionId: 'option_1' });
+    expect((await as(me).openDay({ weekId: mine.id })).days[1]!.standIn).toBe(false);
+    await age(me, 29);
+    expect((await as(me).setUp(intake)).fallback).toBeNull();
+  });
+
+  it('does not count a week the AI could not write', async () => {
+    const me = await person();
+    let week: Week = await as(me).setUp(intake);
+    status = 500;
+    week = await as(me).openDay({ weekId: week.id });
+    expect(week.days[0]!.standIn).toBe(true);
+    status = 200;
+    expect((await as(me).current()).nextPersonalWeek).toBeNull();
+    expect((await as(me).setUp(intake)).fallback).toBeNull();
+  });
+
+  it('keeps the week going with ready-made days when the provider fails or a limit is reached', async () => {
+    const me = await person();
+    let week: Week = await as(me).setUp(intake);
+    week = await as(me).openDay({ weekId: week.id });
+    week = await as(me).answer({ weekId: week.id, day: 1, optionId: 'option_1' });
+    status = 500;
+    week = await as(me).openDay({ weekId: week.id });
+    expect(week.days.map((d) => d.standIn)).toEqual([false, true]);
+    expect(week.days[0]!.answer).not.toBeNull();
+    expect(week.people.map((p) => p.name)).toContain(week.days[1]!.from.name);
+    expect(JSON.stringify(week)).not.toMatch(/outcome|kpi|unsound|dimension/);
+    week = await as(me).answer({ weekId: week.id, day: 2, optionId: 'option_1' });
+    status = 200;
+    await age(me);
+    await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, created_at) select $1, 'levav28', 'started', 'kimi-k3', now() - interval '1 hour' from generate_series(1, $2)`, [me.userId, LEVAV28_CALLS_PER_DAY - 3]);
+    provider.mockClear();
+    week = await as(me).openDay({ weekId: week.id });
+    expect(week.days[2]!.standIn).toBe(true);
+    expect(provider).not.toHaveBeenCalled();
+    for (let day = 3; day <= 5; day += 1) {
+      week = await as(me).answer({ weekId: week.id, day, optionId: 'option_1' });
+      week = await as(me).openDay({ weekId: week.id });
+    }
+    expect(week.finished).toBe(true);
+    expect(new Set(week.days.map((d) => d.stimulus)).size).toBe(5);
+  });
+
+  it('gives a ready-made week close to the work when one cannot be written', async () => {
+    status = 500;
+    for (const [work, seniority, roleTitle] of [['Accountant', 'doing', 'Staff accountant'], ['I run the main stores', 'heading', 'Stores manager'], ['Primary school teacher', 'doing', 'Team member'], ['Cashier in a clothing store', 'doing', 'Team member'], ['Storekeeper', 'starting', 'New team member'], ['Account manager in sales', 'doing', 'Team member'], ['Nurse in charge', 'supervising', 'Supervisor']] as const) {
+      const me = await person();
+      const week = await as(me).setUp({ ...intake, work, seniority });
+      expect(week).toMatchObject({ source: 'scripted', roleTitle, fallback: 'failed' });
+      expect((await as(me).openDay({ weekId: week.id })).days[0]!.options).toHaveLength(3);
+      // Levav chose this week, so it is not recorded as a level the person confirmed.
+      expect((await admin!.query('select 1 from levav28_level_confirmations where user_id = $1', [me.userId])).rowCount).toBe(0);
+    }
+  });
+
+  describe('with Claude switched on', () => {
+    const clearClaude = async () => { await admin!.query(`set session_replication_role = replica; delete from ai_usage where model like 'claude-%'; set session_replication_role = default`); };
+    beforeEach(async () => {
+      vi.stubEnv('LEVAV28_AI_PROVIDER', 'anthropic');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'test-claude');
+      vi.stubEnv('ANTHROPIC_BASE_URL', '');
+      await clearClaude();
+    });
+    // The budget is shared by everyone, so nothing may be left behind for other tests.
+    afterEach(() => clearClaude());
+
+    it('writes with Haiku, records the agreement to Claude, and logs user, model, tokens and cost', async () => {
+      const me = await person();
+      const lines = vi.spyOn(console, 'log').mockImplementation(() => {});
+      expect(await code(as(me).setUp(intake))).toBe('LEVAV28_PROVIDER_CHANGED');
+      expect(provider).not.toHaveBeenCalled();
+      const week = await as(me).setUp({ ...intake, provider: 'anthropic' });
+      expect(week.fallback).toBeNull();
+      expect(provider.mock.calls[0]![0]).toBe('https://api.anthropic.com/v1/messages');
+      expect(JSON.parse(provider.mock.calls[0]![1].body)).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: 1500 });
+      const { rows } = await admin!.query(`select u.outcome, u.model, u.prompt_tokens, u.completion_tokens, u.cost_micro_usd, w.consent_version from ai_usage u join levav28_weeks w on w.user_id = u.user_id where u.user_id = $1 and u.outcome = 'ok'`, [me.userId]);
+      expect(rows).toEqual([{ outcome: 'ok', model: 'claude-haiku-5-5', prompt_tokens: 1000, completion_tokens: 400, cost_micro_usd: 300, consent_version: 'levav28.consent.v2.claude' }]);
+      const logged = lines.mock.calls.map(([line]) => JSON.parse(line as string)).filter((line) => line.msg === 'ai.call');
+      expect(logged).toEqual([expect.objectContaining({ userId: me.userId, feature: 'levav28', model: 'claude-haiku-5-5', promptTokens: 1000, completionTokens: 400, costUsd: 0.0003 })]);
+      lines.mockRestore();
+    });
+
+    it('sends later days only to the service the person agreed to', async () => {
+      const me = await person();
+      const week = await as(me).setUp({ ...intake, provider: 'anthropic' });
+      vi.stubEnv('LEVAV28_AI_PROVIDER', 'kimi');
+      provider.mockClear();
+      expect((await as(me).openDay({ weekId: week.id })).days[0]!.standIn).toBe(false);
+      expect(provider.mock.calls.every(([url]) => url.includes('anthropic'))).toBe(true);
+    });
+
+    it('never commits more than the day’s budget, across everyone and all at once', async () => {
+      const spent = CLAUDE_USD_PER_DAY - 3.5 * pieceCeilingUsd('claude-haiku-5-5');
+      const other = await person();
+      await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, cost_micro_usd) values ($1, 'cover_letter', 'started', 'claude-haiku-5-5', 0), ($1, 'cover_letter', 'ok', 'claude-haiku-5-5', $2)`, [other.userId, Math.round(spent * 1e6)]);
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const silent = async () => { await gate; throw new TypeError('network'); };
+      provider.mockImplementationOnce(silent).mockImplementationOnce(silent).mockImplementationOnce(silent);
+      const people = await Promise.all(Array.from({ length: 8 }, () => person()));
+      const running = Promise.all(people.map((p) => as(p).setUp({ ...intake, provider: 'anthropic' })));
+      await vi.waitFor(async () => expect((await admin!.query(`select 1 from levav28_weeks where user_id = any($1)`, [people.map((p) => p.userId)])).rowCount).toBe(5));
+      release();
+      const weeks = await running;
+      expect(provider).toHaveBeenCalledTimes(3);
+      expect(weeks.map((w) => w.fallback).sort()).toEqual(['failed', 'failed', 'failed', 'limit', 'limit', 'limit', 'limit', 'limit']);
+      // A request that never answered is counted as if it had been billed in full.
+      const { rows } = await admin!.query(`select min(cost_micro_usd)::int c from ai_usage where outcome = 'provider_error' and user_id = any($1)`, [people.map((p) => p.userId)]);
+      expect(rows[0].c).toBeGreaterThan(1000);
+      // A result carries its reservation's time, so the two can never fall on different days.
+      const { rows: dated } = await admin!.query(`select user_id, count(*)::int total, count(distinct date_trunc('milliseconds', created_at))::int times from ai_usage where user_id = any($1) and model like 'claude-%' group by 1`, [people.map((p) => p.userId)]);
+      expect(dated.map((row) => [row.total, row.times])).toEqual([[2, 1], [2, 1], [2, 1]]);
+      // An error reply costs nothing, so the room it was given comes back.
+      await clearClaude();
+      const ceiling = pieceCeilingUsd('claude-haiku-5-5');
+      await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, cost_micro_usd) values ($1, 'cover_letter', 'started', 'claude-haiku-5-5', 0), ($1, 'cover_letter', 'ok', 'claude-haiku-5-5', $2)`, [other.userId, Math.round((CLAUDE_USD_PER_DAY - 1.5 * ceiling) * 1e6)]);
+      status = 500;
+      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
+      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
+      status = 200;
+      // Kimi is not held back by Claude's budget.
+      vi.stubEnv('LEVAV28_AI_PROVIDER', '');
+      expect((await as(await person()).setUp(intake)).fallback).toBeNull();
+    });
   });
 
   it('leaves no user behind on a pooled connection', async () => {
@@ -206,10 +367,11 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
   it('stops at the daily cap, and a failed call still counts', async () => {
     const me = await person();
     status = 500;
-    expect(await code(as(me).setUp(intake))).toBe('LEVAV28_NOT_WRITTEN');
-    await admin!.query(`insert into ai_usage (user_id, feature, outcome, model) select $1, 'levav28', 'started', 'kimi-k3' from generate_series(1, $2)`, [me.userId, LEVAV28_CALLS_PER_DAY - 1]);
+    expect((await as(me).setUp(intake)).fallback).toBe('failed');
+    status = 200;
+    await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, created_at) select $1, 'levav28', 'started', 'kimi-k3', now() - interval '1 hour' from generate_series(1, $2)`, [me.userId, LEVAV28_CALLS_PER_DAY - 1]);
     provider.mockClear();
-    expect(await code(as(me).setUp(intake))).toBe('LEVAV28_LIMIT');
+    expect((await as(me).setUp(intake)).fallback).toBe('limit');
     expect(provider).not.toHaveBeenCalled();
   });
 

@@ -931,8 +931,25 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 ## PDR-0047 — Claude writes the cover-letter wording
 
-**State:** Direction APPROVED (owner, 26 Dec 2026: adding Claude as well as Kimi, and "I have topped up $20 worth of API for Claude"). Release awaits his approval. · **Builds on:** PDR-0026, PDR-0046 · **Requirements:** AI-007
+**State:** Direction APPROVED (owner, 26 Dec 2026: "use Claude, obviously, but choose which one", adding Claude as well as Kimi, and "I have topped up $20 worth of API for Claude"). Release awaits his approval. · **Builds on:** PDR-0026, PDR-0046 · **Requirements:** AI-007
 
 **Decision.** Letter polish uses Claude (`claude-sonnet-5-6`) when `LETTER_AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are both set in Vercel. With the switch off it uses Kimi. The key alone changes nothing, the switch without a key turns letter polish off, and clearing the switch goes back to Kimi. CV reading, job scouting and Levav 28 stay on Kimi, which they were tested with, unless `AI_PROVIDER` is changed. The screen names whichever service reads the letter. Every check in PDR-0046 applies to both.
 
 **Before members use it.** One live letter must pass, and the provider's data terms must be confirmed (PDR-0038).
+
+---
+
+## PDR-0048 — Claude as Levav 28's second writer, with limits and ready-made cover
+
+**State:** APPROVED TO BUILD (owner, 26 Dec 2026, on a preview branch). Merging to `main` and turning Claude on both await his approval. · **Builds on:** PDR-0026, PDR-0039, PDR-0047 · **Amends:** PDR-0039 point 6 · **Requirements:** L28-003, L28-004, AI-003, AI-007
+
+**Decision.**
+1. **Kimi stays live.** `LEVAV28_AI_PROVIDER` chooses the writer: `kimi` (default) or `anthropic`. Any other value stops AI weeks. Claude uses `claude-haiku-5-5` unless `LEVAV28_CLAUDE_MODEL` says otherwise. The key is read on the server only.
+2. **Limits, enforced on the server for signed-in, 18+-confirmed members.** One AI-written week in 28 days, counted from its first AI-written day, so turning down a proposed workplace, or a week the AI could not write, costs nothing. The rule covers every day of every week, not only Day 1. 20 AI pieces a day (a workplace, or a day that follows from earlier decisions). 5 AI requests a minute across Levav 28 and letters, where a request is one press by the member; a day can take several calls to the provider behind it. 1,500 output tokens a reply.
+3. **$1.50 a day for Claude, across all of Levav and everyone.** The day is Lusaka's. The most a piece could cost is set aside before it starts and replaced by its real cost afterwards, so requests arriving together cannot pass the limit. A request that never answers counts as billed in full; one refused with an error counts as nothing. A piece belongs to the day it started. Letters written by Claude share this budget. CV reading and job scouting stay on Kimi, and the code refuses to run them on Claude because they are outside this budget.
+4. **Every call is logged.** `ai_usage` holds the member, model, tokens and cost of each piece. The server log has a line for every single provider call.
+5. **Nothing stops at a limit or a failure.** Decisions are saved as they are made. A day that cannot be written is replaced by a ready-made day, and a week by a ready-made week: accounts, stores, or a general one for any other work. The screen says so. What the person typed stays in their form, in their own browser, for that visit.
+6. **Ready-made days for any work.** `readyDays.ts` holds ten, written by Levav to the same rules and feedback as `frames.ts`.
+7. **Agreement names the service.** The consent text names Kimi or Claude, and the week records which. Later days go only to the service the person agreed to. If the switch moves while the page is open, they are asked again.
+
+**Sample evidence, 26 Dec 2026.** `scripts/levav28-compare.ts`, two invented people, the same situations for each model, 1,500 tokens a reply, one run each. Kimi K3: 12 of 12 pieces, about 6.3 US cents a week, 13 to 16 seconds a piece, slowest 39. Haiku 5.5 without thinking: 11 of 12, about 0.4 cents, 4 seconds. Haiku with light thinking: 9 of 12, because thinking used up the reply limit, so it is off. Sonnet 5.6 with light thinking: 12 of 12, about 6.5 cents, 5 to 6 seconds. Two weeks a model is enough to choose what to try, not to prove quality.

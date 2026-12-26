@@ -6,9 +6,10 @@ import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
 import { AgeCheckbox } from '@/components/AgeConfirmation';
-import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, type Seniority } from '@/components/practice/practiceUi';
+import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
 import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { t } from '@/copy';
+import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
 import {
   OFFERED_GOALS,
   PERSONAL_STATUSES,
@@ -25,19 +26,23 @@ import {
  * step 3 — for people here for work, what they do, which starts a Levav 28
  * week made for it (PDR-0039). It can always be skipped: jobs never need it.
  */
-function WorkStep({ onSkip }: { onSkip: () => void }) {
+function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void }) {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
-  const [work, setWork] = useState('');
-  const [seniority, setSeniority] = useState<Seniority | null>(null);
+  const [draft] = useState(readDraft);
+  const [work, setWork] = useState(draft.work);
+  const [seniority, setSeniority] = useState<Seniority | null>(draft.seniority);
   const [consent, setConsent] = useState(false);
   const [tried, setTried] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const setUp = trpc.levav28.setUp.useMutation({
-    onSuccess: async () => {
+    onSuccess: async ({ id, fallback }) => {
+      if (!fallback) clearWorkDraft();
       await utils.levav28.current.invalidate();
-      navigate('/levav28');
+      navigate('/levav28', { state: fallback ? { weekId: id, why: fallback } : null });
     },
+    // The note above the tick box now names another service, so the old tick no longer counts.
+    onError: (error) => { if (error.message === 'LEVAV28_PROVIDER_CHANGED') { setConsent(false); void utils.levav28.current.invalidate(); } },
   });
   const workError = tried && work.trim().length < WORK_MIN;
 
@@ -47,7 +52,8 @@ function WorkStep({ onSkip }: { onSkip: () => void }) {
     setTried(true);
     const firstWrong = work.trim().length < WORK_MIN ? '#welcome-work' : !seniority ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
-    setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true });
+    saveWorkDraft({ work: work.trim(), goal: '', seniority });
+    setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true, provider });
   }
 
   return (
@@ -64,7 +70,7 @@ function WorkStep({ onSkip }: { onSkip: () => void }) {
         {workError && <Problem id="welcome-work-error">{t('practice.error.work')}</Problem>}
       </div>
       <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />
-      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('welcome.work.consent.error') : null} />
+      <Consent provider={provider} checked={consent} onChange={setConsent} error={tried && !consent ? t('welcome.work.consent.error') : null} />
       <div>
         <button type="submit" className={`${primaryButton} w-full`} aria-disabled={setUp.isPending}>{t('practice.profile.submit')}</button>
         <button type="button" className={`${secondaryButton} mt-2 w-full`} disabled={setUp.isPending} onClick={onSkip}>{t('welcome.work.skip')}</button>
@@ -207,7 +213,7 @@ export default function Welcome() {
                   <h2 className="text-base font-semibold text-ink font-display">{t('welcome.work.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
                 </div>
-                <WorkStep onSkip={() => navigate(destinationForGoals(goals))} />
+                <WorkStep provider={practice.data?.provider ?? 'kimi'} onSkip={() => navigate(destinationForGoals(goals))} />
               </motion.div>
             ) : (
               <motion.div

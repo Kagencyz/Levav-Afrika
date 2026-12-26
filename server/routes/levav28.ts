@@ -4,91 +4,49 @@
  * userId is refused rather than ignored. No procedure returns an outcome, KPI or dimension.
  */
 import { TRPCError } from '@trpc/server';
-import { and, count, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
-import { aiUsage } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
-import { AiInvalidOutputError, AiProviderError, AiUnavailableError, aiConfig, estimateCostUsd, ratesFor, type Usage } from '../lib/ai/kimi.js';
+import { AiUnavailableError, levav28AiConfig, type AiConfig, type CallOptions } from '../lib/ai/kimi.js';
+import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
 import { confirmLevel } from '../lib/levav28/attempts.js';
 import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
 import { drawFrame } from '../lib/levav28/frames.js';
 import { describeProfile, profileVersion, profileWork } from '../lib/levav28/profile.js';
-import { atWeekCap, earlierDays, loadWeek, nextDay, recentPractice, saveAnswer, saveDay, saveWeek, weekView } from '../lib/levav28/week.js';
+import { readyDay, readySetting } from '../lib/levav28/readyDays.js';
+import { GENERAL_WEEK, atWeekCap, earlierDays, loadWeek, mayWriteWeek, nextDay, nextPersonalWeek, recentPractice, saveAnswer, saveDay, saveWeek, weekView, type NewWeek } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
-/**
- * Pieces of AI writing per person per rolling day: two full weeks (six each) and a few more. A
- * workplace takes one or two provider requests. A day takes two to eight: writing and a second reading,
- * each repaired at most once, in at most two rounds.
- */
-export const LEVAV28_CALLS_PER_DAY = 16;
-/** Changes whenever `practice.consent` changes meaning, so a stored consent names its wording. */
-export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v2';
+/** AI pieces per person in any 24 hours: a workplace or a day that follows from earlier decisions (PDR-0048). */
+export const LEVAV28_CALLS_PER_DAY = 20;
+/** The longest reply asked of any provider. */
+export const LEVAV28_MAX_OUTPUT_TOKENS = 1500;
+/** Names the service the person agreed to. Changes whenever the consent wording changes meaning. */
+export const LEVAV28_CONSENT_VERSION = { kimi: 'levav28.consent.v2', anthropic: 'levav28.consent.v2.claude' } as const;
 
 /**
  * Generated weeks have their own switch, separate from the shared AI key, so the key alone never opens
  * them. It is turned on only after a person has read a sample (PDR-0039).
  */
-export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && aiConfig().enabled;
+export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && levav28AiConfig().enabled;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
+/** Later days go to the service the person agreed to, even if the switch has moved since. */
+const configFor = (consentVersion: string | null) =>
+  levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: consentVersion === LEVAV28_CONSENT_VERSION.anthropic ? 'anthropic' : 'kimi' });
 
-const startedToday = (userId: string) => and(
-  eq(aiUsage.userId, userId),
-  eq(aiUsage.feature, 'levav28'),
-  eq(aiUsage.outcome, 'started'),
-  gte(aiUsage.createdAt, new Date(Date.now() - DAY_MS)),
-);
+/** Runs one piece of AI writing inside every limit, and logs its cost whatever happens. */
+const withAi = <T>(userId: string, config: AiConfig, write: (options: CallOptions) => Promise<T>): Promise<T> => {
+  if (!generationEnabled()) throw new AiUnavailableError();
+  return withAiGuard({ userId, feature: 'levav28', config, perDay: LEVAV28_CALLS_PER_DAY },
+    (options) => write({ ...options, maxTokens: LEVAV28_MAX_OUTPUT_TOKENS }), (error) => error instanceof RoleUnclearError);
+};
 
-/** Takes one of today's calls before any work, atomically, so parallel requests cannot pass the cap. */
-async function reserveCall(userId: string): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`levav28:${userId}`}))`);
-    const [row] = await tx.select({ total: count() }).from(aiUsage).where(startedToday(userId));
-    if (Number(row?.total ?? 0) >= LEVAV28_CALLS_PER_DAY) return false;
-    await tx.insert(aiUsage).values({ userId, feature: 'levav28', outcome: 'started', model: aiConfig().model });
-    return true;
-  });
-}
-
-async function logOutcome(userId: string, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
-  const { model } = aiConfig();
-  await db.insert(aiUsage).values({
-    userId, feature: 'levav28', outcome, model, ...usage,
-    costMicroUsd: Math.round(estimateCostUsd(usage, ratesFor(model)) * 1_000_000),
-  });
-}
-
-/** Runs one AI call inside the cap, logs its cost, and turns every failure into a stable code. */
-async function withAi<T extends { usage: Usage }>(userId: string, call: () => Promise<T>): Promise<T> {
-  if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-  if (!(await reserveCall(userId))) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_LIMIT' });
-  try {
-    const result = await call();
-    await logOutcome(userId, 'ok', result.usage);
-    return result;
-  } catch (error) {
-    if (error instanceof RoleUnclearError) {
-      await logOutcome(userId, 'rejected_input', error.usage);
-      throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_ROLE_UNCLEAR' });
-    }
-    if (error instanceof AiInvalidOutputError) {
-      await logOutcome(userId, 'invalid_output', error.usage);
-      throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'LEVAV28_NOT_WRITTEN' });
-    }
-    if (error instanceof AiProviderError) {
-      await logOutcome(userId, 'provider_error', error.usage);
-      throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'LEVAV28_NOT_WRITTEN' });
-    }
-    if (error instanceof AiUnavailableError) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-    await logOutcome(userId, 'provider_error', NO_USAGE);
-    throw error;
-  }
-}
+/** Why a ready-made week or day was used instead: they have had this month's week, a limit, or a failure. */
+type Fallback = 'week' | 'limit' | 'failed';
+/** Null when the error is not about the AI, so a fault of ours is never hidden. */
+const fallbackFor = (error: unknown): Fallback | null => (error instanceof AiLimitError ? 'limit' : isAiFailure(error) ? 'failed' : null);
 
 const LEVEL_SENIORITY: Record<Level, Seniority> = {
   staff_accountant: 'doing',
@@ -104,6 +62,19 @@ const LEVEL_TITLE: Record<Level, string> = {
   stores_supervisor: 'Stores supervisor',
   stores_manager: 'Stores manager',
 };
+
+/** The ready-made week closest to the person's work: accounts, stores, or one that suits any job. */
+function readyWeekFor(work: string, seniority: Seniority): NewWeek {
+  const heads = seniority === 'heading';
+  const accounts = /\b(?:accountant\w*|accounting|accounts (?:clerk|assistant|officer|manager|payable|receivable|department|team)|book-?keep\w*|auditor|finance (?:officer|assistant|manager|clerk))\b/i.test(work);
+  const stores = /\b(?:stores|store-?(?:keeper|man|room)|stock (?:controller|clerk|manager)|warehouse\w*|inventory (?:clerk|officer|controller|manager))\b/i.test(work);
+  // The ready-made stores weeks are for people who supervise, so anyone else gets the general week.
+  const level: Level | null = accounts ? (heads ? 'accounting_manager' : 'staff_accountant')
+    : stores && heads ? 'stores_manager' : stores && seniority === 'supervising' ? 'stores_supervisor' : null;
+  if (!level) return { source: 'scripted' as const, packId: GENERAL_WEEK, seniority, setting: readySetting(seniority) };
+  const packId = packForLevel(level, true);
+  return { source: 'scripted' as const, packId, seniority: LEVEL_SENIORITY[level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[level]) };
+}
 
 async function currentView(userId: string, weekId?: string) {
   const week = await loadWeek(db, userId, weekId);
@@ -126,8 +97,9 @@ export const levav28Router = router({
   /** The person's latest week, and exactly what their profile would send to write a new one. */
   current: authedProcedure.query(async ({ ctx }) => {
     const aiAvailable = generationEnabled();
-    const [week, profile] = await Promise.all([loadWeek(db, ctx.user.userId), aiAvailable ? profileWork(db, ctx.user.userId) : null]);
-    return { aiAvailable, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
+    const { userId } = ctx.user;
+    const [week, profile, opensAt] = await Promise.all([loadWeek(db, userId), aiAvailable ? profileWork(db, userId) : null, aiAvailable ? nextPersonalWeek(db, userId) : null]);
+    return { aiAvailable, provider: levav28AiConfig().provider, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
   }),
 
   /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
@@ -140,6 +112,8 @@ export const levav28Router = router({
       /** May be left out only when the profile says it. */
       seniority: z.enum(SENIORITIES).optional(),
       consent: z.literal(true),
+      /** The service the consent on the page named. */
+      provider: z.enum(['kimi', 'anthropic']).default('kimi'),
     }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
@@ -150,22 +124,43 @@ export const levav28Router = router({
       const work = input.work ?? (profile && describeProfile(profile));
       const seniority = input.seniority ?? profile?.seniority;
       if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
-      if (generationEnabled() && (await atWeekCap(db, userId))) throw weekLimit();
+      if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      const config = levav28AiConfig();
+      // They agreed to a named service. If the switch moved since, they are asked again.
+      if (input.provider !== config.provider) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROVIDER_CHANGED' });
+      if (await atWeekCap(db, userId)) throw weekLimit();
+      const useReadyMade = async (fallback: Fallback) => {
+        if (!(await saveWeek(db, userId, readyWeekFor(work, seniority)))) throw weekLimit();
+        return { ...(await currentView(userId)), fallback };
+      };
+      if (await nextPersonalWeek(db, userId)) return useReadyMade('week');
       const { titles } = await recentPractice(db, userId);
-      const { setting } = await withAi(userId, () => generateSetting({ work, goal: input.goal, seniority, earlierWeeks: titles }));
+      let written;
+      try {
+        written = await withAi(userId, config, (options) => generateSetting({ work, goal: input.goal, seniority, earlierWeeks: titles }, options));
+      } catch (error) {
+        if (error instanceof RoleUnclearError) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_ROLE_UNCLEAR' });
+        const fallback = fallbackFor(error);
+        if (!fallback) throw error;
+        return useReadyMade(fallback);
+      }
       const saved = await saveWeek(db, userId, {
-        source: 'generated', seniority, setting: { ...setting, promptVersion: PROMPT_VERSION }, model: aiConfig().model, consentVersion: LEVAV28_CONSENT_VERSION,
+        source: 'generated', seniority, setting: { ...written.setting, promptVersion: PROMPT_VERSION }, model: config.model, consentVersion: LEVAV28_CONSENT_VERSION[config.provider],
       });
       if (!saved) throw weekLimit();
-      return currentView(userId);
+      return { ...(await currentView(userId)), fallback: null };
     }),
 
   /** Starts one of the ready-made weeks. Uses no AI, so it works when the provider does not. */
   startReadyMade: authedProcedure
-    .input(z.object({ level: z.enum(LEVELS) }).strict())
+    .input(z.object({ level: z.enum([...LEVELS, 'general']) }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
+      if (input.level === 'general') {
+        if (!(await saveWeek(db, userId, { source: 'scripted', packId: GENERAL_WEEK, seniority: 'doing', setting: readySetting('doing') }))) throw weekLimit();
+        return currentView(userId);
+      }
       const packId = packForLevel(input.level, true);
       const saved = await saveWeek(db, userId, {
         source: 'scripted', packId, confirmedLevel: input.level, seniority: LEVEL_SENIORITY[input.level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[input.level]),
@@ -184,14 +179,26 @@ export const levav28Router = router({
       if (!week) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_WEEK_NOT_FOUND' });
       const day = nextDay(week);
       if (day === null) return weekView(week);
-      let content;
-      if (week.packId) content = dayFromPack(PACKS[week.packId], day);
-      else {
-        const { kpis } = await recentPractice(db, userId, week.id);
-        const drawn = drawFrame({ day, seniority: week.seniority, thisWeek: week.days.map((d) => d.content.kpi), recent: kpis });
-        ({ content } = await withAi(userId, () => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week), drawn })));
+      if (week.packId && week.packId !== GENERAL_WEEK) {
+        await saveDay(db, userId, week.id, day, dayFromPack(PACKS[week.packId], day));
+        return currentView(userId, week.id);
       }
-      await saveDay(db, userId, week.id, day, content);
+      const { kpis } = await recentPractice(db, userId, week.id);
+      const thisWeek = week.days.map((d) => d.content.kpi);
+      let content = null;
+      // A second personal week cannot start inside 28 days, however many were set up before.
+      if (week.source === 'generated' && (await mayWriteWeek(db, userId, week.id))) {
+        try {
+          const drawn = drawFrame({ day, seniority: week.seniority, thisWeek, recent: kpis });
+          ({ content } = await withAi(userId, configFor(week.consentVersion), (options) => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week), drawn }, options)));
+        } catch (error) {
+          if (!fallbackFor(error)) throw error;
+        }
+      }
+      // A limit or a failure never stops the week: everything so far is saved, and a reviewed day follows.
+      if (!content || !(await saveDay(db, userId, week.id, day, content))) {
+        await saveDay(db, userId, week.id, day, readyDay(week.setting, thisWeek, kpis));
+      }
       return currentView(userId, week.id);
     }),
 

@@ -5,7 +5,7 @@
  *
  * Run where the keys already are: npx tsx scripts/levav28-compare.ts
  */
-import { AiInvalidOutputError, AiProviderError, aiConfig, estimateCostUsd, ratesFor, type AiConfig, type ProviderCall, type Usage } from '../server/lib/ai/kimi.js';
+import { AiInvalidOutputError, AiProviderError, providerConfig, estimateCostUsd, ratesFor, type AiConfig, type ProviderCall, type Usage } from '../server/lib/ai/kimi.js';
 import { drawFrame, drawOccasion, type DrawnFrame } from '../server/lib/levav28/frames.js';
 import { generateDay, generateSetting, type EarlierDay, type Intake } from '../server/lib/levav28/generate.js';
 
@@ -16,10 +16,10 @@ const PEOPLE: Array<Intake & { label: string }> = [
 ];
 const env = process.env;
 const MODELS: Array<{ label: string; config: AiConfig; limit: number }> = [
-  { label: 'kimi', config: aiConfig({ ...env, AI_PROVIDER: 'kimi' }), limit: LIMIT },
-  { label: 'haiku', config: aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), limit: LIMIT },
-  { label: 'haiku-no-thinking', config: { ...aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), thinking: 'off' }, limit: LIMIT },
-  { label: 'sonnet', config: aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-sonnet-5-6' }), limit: LIMIT },
+  { label: 'kimi', config: providerConfig({ ...env, AI_PROVIDER: 'kimi' }), limit: LIMIT },
+  { label: 'haiku', config: providerConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), limit: LIMIT },
+  { label: 'haiku-no-thinking', config: { ...providerConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), thinking: 'off' }, limit: LIMIT },
+  { label: 'sonnet', config: providerConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-sonnet-5-6' }), limit: LIMIT },
 ];
 /** The same mixed week for every model, so later days follow the same kind of choices. */
 const PICKS = ['partial', 'sound', 'unsound', 'sound', 'partial'] as const;
