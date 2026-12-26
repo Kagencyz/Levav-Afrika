@@ -541,3 +541,11 @@ html.lenis body {
     break-after: avoid;
   }
 }
+
+/* The ochre illustration sits on the same ochre. Fading its edge hides the last trace of the frame. */
+.fade-into-ground {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 14%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 14%);
+  mask-composite: intersect;
+}

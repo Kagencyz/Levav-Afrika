@@ -1,3 +1,4 @@
+import { levav28AiConfig, letterAiConfig, providerConfig } from './kimi.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -13,7 +14,7 @@ import {
   webSearch,
 } from './kimi';
 
-const config = { enabled: true, apiKey: 'test-key', baseUrl: 'https://api.example.test/v1', model: 'kimi-k2.6' };
+const config = { enabled: true, provider: 'kimi' as const, apiKey: 'test-key', baseUrl: 'https://api.example.test/v1', model: 'kimi-k2.6' };
 
 function fakeFetch(replies: unknown[], seen: { url: string; body: any; headers: any }[] = []) {
   let i = 0;
@@ -206,5 +207,100 @@ describe('Kimi K3 requests', () => {
     }).catch((e) => e);
     expect(error).toBeInstanceOf(AiInvalidOutputError);
     expect(seen).toHaveLength(1);
+  });
+});
+
+describe('Claude provider', () => {
+  const claude = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-test' };
+  const reply = (text: string) => ({
+    content: [{ type: 'text', text }],
+    stop_reason: 'end_turn',
+    usage: { input_tokens: 120, output_tokens: 30 },
+  });
+  const schema = z.object({ ok: z.boolean() });
+
+  it('is selected only when asked for, with its own key and default model', () => {
+    expect(aiConfig({ ANTHROPIC_API_KEY: 'sk-test' })).toMatchObject({ provider: 'kimi', enabled: false });
+    expect(providerConfig(claude)).toMatchObject({
+      provider: 'anthropic',
+      enabled: true,
+      apiKey: 'sk-test',
+      baseUrl: 'https://api.anthropic.com/v1',
+      model: 'claude-haiku-5-5',
+    });
+    expect(providerConfig({ AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
+    // An unknown provider fails closed rather than falling back to Kimi.
+    expect(aiConfig({ AI_PROVIDER: 'openai', ANTHROPIC_API_KEY: 'sk-test', KIMI_API_KEY: 'k' })).toMatchObject({ enabled: false });
+  });
+
+  it('sends a Messages request, redacts contact details and validates the reply', async () => {
+    const seen: { url: string; body: any; headers: any }[] = [];
+    const result = await chatJson(
+      schema,
+      [
+        { role: 'system', content: 'Reply in JSON.' },
+        { role: 'user', content: 'Reach me at someone@example.com' },
+      ],
+      { config: providerConfig(claude), fetchImpl: fakeFetch([reply('{"ok":true}')], seen) },
+    );
+    expect(result.data).toEqual({ ok: true });
+    expect(result.usage).toEqual({ promptTokens: 120, completionTokens: 30 });
+    expect(seen[0].url).toBe('https://api.anthropic.com/v1/messages');
+    expect(seen[0].headers.authorization).toBe('Bearer sk-test');
+    expect(seen[0].headers['anthropic-version']).toBe('2026-10-21');
+    expect(seen[0].headers['x-api-key']).toBeUndefined();
+    expect(seen[0].body.model).toBe('claude-haiku-5-5');
+    expect(seen[0].body.system).toBe('Reply in JSON.');
+    expect(seen[0].body.messages).toEqual([{ role: 'user', content: 'Reach me at [email removed]' }]);
+    expect(seen[0].body.max_tokens).toBeGreaterThan(0);
+    expect(seen[0].body.response_format).toBeUndefined();
+  });
+
+  it('fails without echoing the provider body on an error status', async () => {
+    await expect(
+      chatJson(schema, [{ role: 'user', content: 'x' }], { config: providerConfig(claude), fetchImpl: fakeFetch([401]) }),
+    ).rejects.toMatchObject({ name: 'AiProviderError', status: 401, message: 'AI provider returned 401.' });
+  });
+
+  it('writes cover letters only when switched on, and changes nothing else', () => {
+    const both = { LETTER_AI_PROVIDER: 'anthropic', KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' };
+    expect(letterAiConfig(both)).toMatchObject({ provider: 'anthropic', model: 'claude-sonnet-5-6', apiKey: 'sk-test', enabled: true });
+    expect(aiConfig(both)).toMatchObject({ provider: 'kimi', apiKey: 'k' });
+    expect(letterAiConfig({ KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' })).toMatchObject({ provider: 'kimi' });
+    expect(letterAiConfig({ KIMI_API_KEY: 'k', LETTER_AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
+  });
+
+  it('writes Levav 28 with Kimi unless switched, and a mistyped switch stops it', () => {
+    const both = { KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' };
+    expect(levav28AiConfig(both)).toMatchObject({ provider: 'kimi', apiKey: 'k' });
+    expect(levav28AiConfig({ ...both, AI_PROVIDER: 'anthropic' })).toMatchObject({ provider: 'kimi' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'anthropic' })).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'anthropic', LEVAV28_CLAUDE_MODEL: 'claude-sonnet-5-6' })).toMatchObject({ model: 'claude-sonnet-5-6' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'claude' })).toMatchObject({ enabled: false });
+  });
+
+  it('never asks for more than 1,500 output tokens, and reports every request', async () => {
+    const seen: any[] = [];
+    const calls: unknown[] = [];
+    await chatJson(z.object({ ok: z.boolean() }), [{ role: 'user', content: 'x' }], { config: levav28AiConfig({ LEVAV28_AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-test' }), maxTokens: 9000, onCall: (call) => calls.push(call), fetchImpl: fakeFetch([reply('nope'), reply('{"ok":true}')], seen) });
+    expect(seen.map((r) => [r.body.max_tokens, r.body.thinking])).toEqual([[1500, { type: 'disabled' }], [1500, { type: 'disabled' }]]);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5', usage: { promptTokens: expect.any(Number) } });
+    expect(ratesFor('claude-something-new')).toEqual({ inputPerMillion: 4, outputPerMillion: 20 });
+  });
+
+  it('is closed to work outside the shared budget', () => {
+    expect(aiConfig({ ...claude, KIMI_API_KEY: 'k' })).toMatchObject({ enabled: false, apiKey: null });
+  });
+
+  it('refuses web search, which has no Claude equivalent here', async () => {
+    await expect(
+      webSearch([{ role: 'user', content: 'x' }], { config: providerConfig(claude), fetchImpl: fakeFetch([reply('x')]) }),
+    ).rejects.toBeInstanceOf(AiUnavailableError);
+  });
+
+  it('prices Haiku 5.5 at its list rate', () => {
+    expect(ratesFor('claude-haiku-5-5')).toEqual({ inputPerMillion: 0.1, outputPerMillion: 0.5 });
+    expect(ratesFor('claude-sonnet-5-5')).toEqual({ inputPerMillion: 2, outputPerMillion: 10 });
   });
 });

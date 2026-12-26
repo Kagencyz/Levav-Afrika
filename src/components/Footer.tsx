@@ -31,6 +31,7 @@ const columns = [
     links: [
       { label: () => t('nav.about'), to: '/about' },
       { label: () => t('pledge.nav'), to: '/pledge' },
+      { label: () => t('ai.link'), to: '/how-we-use-ai' },
       { label: () => t('nav.contact'), to: '/contact' },
       { label: () => t('nav.hiring'), to: '/employers' },
       { label: () => t('nav.browseTalent'), to: '/talent' },

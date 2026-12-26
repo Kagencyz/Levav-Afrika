@@ -102,10 +102,12 @@ export interface Intake {
   seniority: Seniority;
   /** Titles of weeks they already had, so a new one is different. */
   earlierWeeks?: string[];
+  /** Drawn at random unless given, so samples from different models can start alike. */
+  drawn?: ReturnType<typeof drawOccasion>;
 }
 
 export async function generateSetting(intake: Intake, options: CallOptions = {}): Promise<{ setting: Setting; usage: Usage }> {
-  const drawn = drawOccasion();
+  const drawn = intake.drawn ?? drawOccasion();
   const { data, usage } = await chatJson(settingReplySchema(intake.seniority), [
     {
       role: 'system',
