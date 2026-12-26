@@ -896,3 +896,9 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Decision.** For a job that takes applications on another website or by email, a member needs only to be signed in and to have confirmed they are 18 (PDR-0037) to see how to apply. This includes an outside link or email given by an employer who posts on Levav. Applying inside Levav, QuickWork and being found by employers still need a vetted profile. Readiness does not unlock jobs.
 
 **Why.** Every new person had to wait for an admin before applying to adverts that are public anyway, and the original advert was already linked on each page. The check protects employers who hire through Levav, and stays for them.
+
+## PDR-0044 — The source of a collected job shows on the job page, not on cards
+
+**State:** APPROVED (owner, 26 Dec 2026: "I don't think we need to be showing the source on the home page") · **Changes:** PDR-0018 §2
+
+**Decision.** Job cards, on the home page, in search and in matches, show the job, the employer, place, pay and dates, and no longer "Via {source}". The job's own page still names the source and links to the original advert, so Levav never presents a collected job as its own.
