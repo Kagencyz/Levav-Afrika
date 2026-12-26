@@ -20,6 +20,7 @@ import {
   type Usage,
 } from '../ai/kimi.js';
 import { CvTextError, extractCvText } from '../cvImport/extractText.js';
+import { boardFor, boardJob, boardJobs, type BoardJob } from './boards.js';
 import { parseFeed } from './feed.js';
 import { FetchRefusedError, checkUrl, fetchPage, type FetchedPage } from './fetchPage.js';
 import { extractLinks, htmlToText, linkTargets, pageTitle } from './html.js';
@@ -128,7 +129,7 @@ function fetchRefusal(error: FetchRefusedError): ScoutError {
   return new ScoutError(code, transient ? 'transient' : 'input');
 }
 
-async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>, timing: ScoutTiming = {}): Promise<FetchedPage> {
+async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>, timing: ScoutTiming = {}, json = false): Promise<FetchedPage> {
   const refused = robotsRefusal(await robots(url));
   if (refused) {
     await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
@@ -138,6 +139,7 @@ async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, r
     // Every redirect target is checked against its own site's robots.txt as well.
     return await fetchPage(url, {
       timeoutMs: timing.fetchTimeoutMs,
+      json,
       beforeRedirect: async (target) => {
         const hop = robotsRefusal(await robots(target));
         if (hop) throw hop;
@@ -192,10 +194,19 @@ export async function discoverAdverts(
 ): Promise<Discovery> {
   const feature: ScoutFeature = 'job_check';
   await startUse(actor, feature);
-  const page = await fetchOrRefuse(actor, feature, source.listingUrl, robots, timing);
+  // An employer's own hiring system lists its jobs as data: no AI is needed to pick them (PDR-0040).
+  const board = boardFor(source.listingUrl);
+  const page = await fetchOrRefuse(actor, feature, board ? board.dataUrl : source.listingUrl, robots, timing, board !== null);
 
   let candidates: { url: string; text: string }[];
-  if (page.kind === 'feed' || source.listingType === 'feed') {
+  if (board) {
+    const jobsOnBoard = boardJobs(board, page.body.toString('utf8'), source.name);
+    if (!jobsOnBoard) {
+      await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
+      throw new ScoutError('SCOUT_FETCH_WRONG_TYPE');
+    }
+    candidates = jobsOnBoard.map((job) => ({ url: job.url, text: job.title }));
+  } else if (page.kind === 'feed' || source.listingType === 'feed') {
     const items = page.kind === 'feed' || page.kind === 'text' ? parseFeed(page.body.toString('utf8'), page.url) : null;
     if (!items) {
       await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
@@ -214,7 +225,7 @@ export async function discoverAdverts(
 
   let adverts: { url: string; title: string }[] = [];
   let usage = NO_USAGE;
-  if (fresh.length > 0 && source.jobsOnly) {
+  if (fresh.length > 0 && (board || source.jobsOnly)) {
     adverts = fresh.map((link) => ({ url: link.url, title: link.text }));
   } else if (fresh.length > 0) {
     try {
@@ -230,10 +241,10 @@ export async function discoverAdverts(
     }
   }
   // Drop adverts the site asks automated readers not to visit, so they are never queued.
-  const verdicts = await Promise.all(adverts.map((advert) => robots(advert.url)));
+  const verdicts = await Promise.all(adverts.map((advert) => robots(boardFor(advert.url)?.dataUrl ?? advert.url)));
   adverts = adverts.filter((_, index) => verdicts[index] === 'allowed');
   await logOutcome(actor, feature, 'ok', usage);
-  return { listingUrl: page.url, adverts, alreadyListedCount: known.listed.size };
+  return { listingUrl: board ? source.listingUrl : page.url, adverts, alreadyListedCount: known.listed.size };
 }
 
 async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string; links?: Set<string> }> {
@@ -262,7 +273,18 @@ export async function readAdvert(
   precheck(url);
   const feature: ScoutFeature = 'job_read';
   await startUse(actor, feature);
-  const page = await fetchOrRefuse(actor, feature, url, robots, timing);
+  const board = boardFor(url);
+  const advertBoard = board?.jobId ? board : null;
+  let page = await fetchOrRefuse(actor, feature, advertBoard ? advertBoard.dataUrl : url, robots, timing, advertBoard !== null);
+  let posted: BoardJob | null = null;
+  if (advertBoard) {
+    posted = boardJob(advertBoard, page.body.toString('utf8'), sourceName);
+    if (!posted) {
+      await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
+      throw new ScoutError('SCOUT_FETCH_HTTP_ERROR');
+    }
+    page = { url: posted.url, kind: 'text', body: Buffer.from(posted.text) };
+  }
 
   let content: Awaited<ReturnType<typeof pageText>>;
   try {
@@ -277,14 +299,14 @@ export async function readAdvert(
     throw new ScoutError('SCOUT_NO_TEXT');
   }
 
-  const name = sourceName ?? new URL(page.url).hostname.replace(/^www\./, '');
+  const name = sourceName ?? posted?.employer ?? new URL(page.url).hostname.replace(/^www\./, '');
   const known = await alreadyKnown([...new Set([url, page.url])]);
   let reply: Awaited<ReturnType<typeof chatJson<typeof aiVacanciesSchema>>>;
   try {
     reply = await chatJson(aiVacanciesSchema, [
       { role: 'system', content: VACANCY_INSTRUCTIONS },
       // Redacted here as well as in the adapter. The server, not the AI, picks the application email (PDR-0028 §3).
-      { role: 'user', content: `Page address: ${page.url}\nPage title: ${content.title ?? '(none)'}\n\nPage text:\n"""\n${redactContact(content.text)}\n"""` },
+      { role: 'user', content: `Page address: ${page.url}\nPage title: ${posted?.title ?? content.title ?? '(none)'}\n\nPage text:\n"""\n${redactContact(content.text)}\n"""` },
     ], { reasoningEffort: 'low', maxTokens: 9000, budgetMs: timing.aiBudgetMs ?? 42_000, timeoutMs: timing.aiTimeoutMs ?? 38_000 });
   } catch (error) {
     return aiFailure(actor, feature, error);
@@ -295,6 +317,6 @@ export async function readAdvert(
     url: page.url,
     sourceName: name,
     alreadyListed: known.listed.size > 0,
-    drafts: toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links }),
+    drafts: toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer: posted.employer ?? name } : undefined }),
   };
 }

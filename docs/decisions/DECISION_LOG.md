@@ -844,3 +844,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 - *Ready-made weeks* move behind a link when AI is available. They remain for people who prefer no AI.
 
 **Still open.** The workplace text has no second reading, only the word list. The checker's rule and mismatch verdicts have not been measured. Older weeks are not listed.
+
+## PDR-0040 — Jobs from employers' own hiring systems, and publishing clean drafts together
+
+**State:** PROPOSED (owner, 26 Dec 2026: get jobs like KoBold's "before we start speaking to employers", in the way HiringCafe does; release awaits his approval) · **Requirements:** JOB-001, COMP-003, invariant 9 · **Extends:** PDR-0028, PDR-0029, PDR-0030
+
+**Context.** On 26 Dec production had 39 open jobs, all from one job board, and 67 adverts (88 posts) waiting for an admin, of which 49 posts had no warning. The shortage was sources and publishing time, not technology.
+
+**Decision.**
+1. **Four hiring systems.** Greenhouse, Lever, SmartRecruiters and Workable publish an employer's open jobs as data for other sites, without a key. A source or advert on one of them is read from that data instead of its web page. Title, employer, deadline and apply page come from the employer; the AI only writes the short summary and chooses categories. Picking adverts needs no AI.
+2. **Zambia only.** A job is kept if its place is in Zambia, or if it has no clear place and the employer's own name says Zambia.
+3. **Same safeguards.** Safe fetching, robots.txt (checked for the address actually read), summaries in Levav's words, no pay figures, and applicants go to the employer. Other job boards are not copied through these systems.
+4. **Closing.** These systems keep answering after a job closes, so the daily check reads the data to see whether the job is still there.
+5. **Publish together.** An admin sees the list of drafts with no warnings, an open deadline and a reading under 14 days old, and publishes them with one press. The server checks readiness again and publishes only the posts that were shown. **Nothing is published without an admin.**
+6. **Job page.** Place, deadline, pay, type and level are laid out as labelled facts, and on a phone the way to apply stays in reach.
+
+**Known limits.** The readers were built from the systems' documented formats and tested with sample data, not yet against the live systems. LinkedIn, Facebook and sites that need a sign-in are not read.

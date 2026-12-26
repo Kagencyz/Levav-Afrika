@@ -807,6 +807,13 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.card.applyOnLevav` | Apply on Levav |
 | `jobs.detail.back` | All jobs |
 | `jobs.detail.about` | About the job |
+| `jobs.detail.fact.location` | Location |
+| `jobs.detail.fact.closes` | Apply by |
+| `jobs.detail.fact.closes.none` | No date given |
+| `jobs.detail.fact.pay` | Pay |
+| `jobs.detail.fact.type` | Type |
+| `jobs.detail.fact.mode` | Where you work |
+| `jobs.detail.fact.level` | Level |
 | `jobs.detail.requirements` | What you need |
 | `jobs.detail.skills` | Skills |
 | `jobs.detail.employer` | About the employer |
@@ -1580,7 +1587,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.loadError` | The job scout could not load. Refresh the page in a moment. |
 | `scout.unavailable` | The job scout needs the AI service, which is switched off at the moment. You can still add jobs by hand in "Add a vacancy". |
 | `scout.paste.label` | Vacancy link |
-| `scout.paste.hint` | Paste the address of one advert, or of a page listing several posts. |
+| `scout.paste.hint` | Paste the address of one advert, or of a page listing several posts. Job pages on Greenhouse, Lever, SmartRecruiters and Workable are read straight from the employer's own system. |
 | `scout.paste.submit` | Read advert |
 | `scout.sources.title` | Sources |
 | `scout.sources.empty` | No sources yet. Add the vacancy page of a job board, employer, government body or NGO. |
@@ -1655,6 +1662,13 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 |---|---|
 | `scout.queue.title` | Waiting for you ({count}) |
 | `scout.queue.body` | Every morning Levav checks your sources and reads new adverts into drafts. Check each one and publish it, or skip it. Nothing goes live on its own. |
+| `scout.ready.title` | {count} jobs are ready to publish |
+| `scout.ready.title.one` | 1 job is ready to publish |
+| `scout.ready.body` | Levav found nothing to check on these: the employer, the closing date and the way to apply were clear on the advert. Look through the list, then publish them together. The rest stay below for you to check one by one. |
+| `scout.ready.list` | Jobs ready to publish |
+| `scout.ready.action` | Publish these {count} jobs |
+| `scout.ready.action.one` | Publish this job |
+| `scout.ready.done` | Published: {published}. Left for you to check: {left}. |
 | `scout.queue.reading` | {count} new adverts found. Levav reads them in the next morning runs. |
 | `scout.queue.reading.one` | 1 new advert found. Levav reads it in the next morning run. |
 | `scout.queue.empty` | Nothing waiting. New drafts appear here after the morning run. |

@@ -60,6 +60,7 @@ const ALLOWED_PROCEDURES = [
   'wri.myEvidence',
   'jobs.adminClose',
   'jobs.adminCreateCurated',
+  'jobs.adminPublishReady',
   'jobs.adminQueue',
   'jobs.adminReviewBoost',
   'jobs.adminReviewHireCredit',

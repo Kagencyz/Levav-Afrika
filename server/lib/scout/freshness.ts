@@ -13,6 +13,7 @@
 import { and, asc, eq, gt, isNotNull, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../../db/connection.js';
 import { jobAuditLog, jobs } from '../../../db/schema.js';
+import { boardFor, boardJob, boardJobs } from './boards.js';
 import { FetchRefusedError, fetchPage } from './fetchPage.js';
 
 export const FRESHNESS_BATCH = 25;
@@ -35,7 +36,18 @@ export type CheckOutcome =
 
 /** Whether the advert page is there. Its wording is not read. */
 export async function checkAdvert(url: string, fetcher: typeof fetchPage = fetchPage): Promise<CheckOutcome> {
+  const board = boardFor(url);
   try {
+    // A hiring system sends visitors of a closed advert to its job list, so the page always "answers".
+    // Its data says whether the job itself is still there (PDR-0040).
+    if (board?.jobId) {
+      const reply = await fetcher(board.dataUrl, { timeoutMs: PER_PAGE_TIMEOUT_MS, json: true });
+      if (board.system !== 'workable') return { kind: 'reachable' };
+      // One shared address for the whole board: gone only when the list itself reads properly.
+      const body = reply.body.toString('utf8');
+      if (boardJob(board, body, null)) return { kind: 'reachable' };
+      return boardJobs({ ...board, jobId: null }, body, '') ? { kind: 'missing', status: 404 } : { kind: 'unreachable', reason: 'wrong_type' };
+    }
     await fetcher(url, { timeoutMs: PER_PAGE_TIMEOUT_MS });
     return { kind: 'reachable' };
   } catch (error) {
