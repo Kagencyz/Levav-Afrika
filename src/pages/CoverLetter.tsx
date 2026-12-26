@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { PrintPortal, printAs } from '@/components/cv/CvDocument';
 import { draftCoverLetter, joinList, matchedSkills } from '@/lib/coverLetter';
+import { letterProfileFrom } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 const isUuid = (value: string | null): value is string => Boolean(value && /^[0-9a-f-]{36}$/i.test(value));
@@ -38,16 +39,7 @@ export default function CoverLetter() {
   }, []);
 
   const p = profile.data;
-  const letterProfile = useMemo(() => (p ? {
-    name: p.name,
-    phone: p.phone,
-    email: user?.email ?? null,
-    location: [p.town, p.province].filter(Boolean).join(', ') || null,
-    skills: p.skills ?? [],
-    availability: p.availability,
-    experience: p.experience,
-    education: p.education,
-  } : null), [p, user?.email]);
+  const letterProfile = useMemo(() => (p ? letterProfileFrom(p, user?.email) : null), [p, user?.email]);
 
   const jobSkills = job.data?.skills ?? [];
   const matched = letterProfile ? matchedSkills(letterProfile.skills, jobSkills) : [];

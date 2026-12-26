@@ -52,7 +52,8 @@ export default function Matches() {
                   ? t('matches.count.capped', { count: data.total, shown: data.matches.length })
                   : t('matches.count', { count: data.total })}
             </p>
-            <ul className="mt-4 space-y-5">
+            <Link to="/matches/apply" className={`${primaryButton} mt-4`}>{t('applyMany.entry')} <ArrowRight size={16} aria-hidden="true" /></Link>
+            <ul className="mt-6 space-y-5">
               {data.matches.map((match) => (
                 <li key={match.job.id}><MatchCard match={match} /></li>
               ))}

@@ -876,3 +876,15 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Known limits.** A typed name is a record of agreement, not a verified identity. Levav cannot enforce payment or a refund. The terms have not been read by a Zambian lawyer.
 
+## PDR-0042 — Talent dashboard, applying to several matches, and job lists to share
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "very, very powerful dashboards for talents", "one person, once it matches, they can send to a lot of places", "sending it to many places where young people are, universities are"). · **Requirements:** JOB-001, EMP-003, AI-007, WRI-002
+
+**Decision.**
+1. **One next step.** The dashboard opens with the one thing most worth doing: people waiting for an answer first, then the profile, then matches to apply to. Below it: applications by stage with closing dates, matches with a reason, QuickWork, Levav 28, tools including the CV.
+2. **Several applications in one sitting, each one sent by the person.** They pick up to 10 matches. For each, a first letter is written from their own profile using approved sentences. They read it, then send it through Levav, their own email or the employer's page. Levav never sends without them: a letter nobody read harms the applicant, and employers block bulk mail.
+3. **The CV** leaves the home page and the phone menu. It stays in the dashboard and beside each application.
+4. **Share lists** in Admin: internships, entry-level and newest jobs, as text for WhatsApp, universities and social pages. A person sends each one.
+5. **Levav 28 has no timetable.** Days open as soon as the one before is answered; the page now says so.
+
+**Not decided here.** Whether readiness should unlock jobs. PDR-0031 and WRI-002 keep the two apart. The lead recommends keeping it so.
