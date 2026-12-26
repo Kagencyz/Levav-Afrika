@@ -9,7 +9,8 @@ import { SlideControls } from './SlideControls';
 export function PeoplePanels({ slides, className }: { slides: PeopleSlide[]; className?: string }) {
   const { index, show, playing, canPlay, toggle } = useSlideshow(slides.length);
   return (
-    <section aria-label={t('people.label')} className={cn('flex min-w-0 gap-1.5 sm:gap-2.5', className)}>
+    <section aria-label={t('people.label')} className={cn('flex min-w-0 flex-col', className)}>
+      <div className="flex min-h-0 flex-1 gap-1.5 sm:gap-2.5">
       {slides.map((slide, i) => {
         const open = i === index;
         return (
@@ -24,19 +25,21 @@ export function PeoplePanels({ slides, className }: { slides: PeopleSlide[]; cla
             {open ? (
               <>
                 <div aria-hidden="true" className="absolute inset-x-0 bottom-0 photo-scrim h-3/5" />
-                <div className="page-enter absolute bottom-0 left-0 w-[max(100%,14rem)] px-5 pb-3 pl-8 sm:pb-5 lg:pl-14 lg:pr-8">
-                  <p className="font-display text-2xl font-semibold leading-[1.04] tracking-[-0.03em] text-balance lg:text-4xl">{t(slide.title)}</p>
+                <div className="page-enter absolute inset-x-0 bottom-0 px-4 pb-5 pl-6 sm:px-5 sm:pb-7 sm:pl-8 lg:pb-9 lg:pl-14 lg:pr-8">
+                  <p className="font-display text-xl font-semibold leading-[1.06] tracking-[-0.03em] text-balance min-[360px]:text-2xl lg:text-4xl">{t(slide.title)}</p>
                   <p className="mt-2 hidden max-w-sm leading-relaxed text-paper/90 sm:block">{t(slide.body)}</p>
-                  <SlideControls slides={slides} index={index} playing={playing} canPlay={canPlay} onShow={show} onToggle={toggle} />
                 </div>
               </>
             ) : (
-              // The bars above do the same job for the keyboard, so these stay out of the tab order.
+              // The bars below do the same job for the keyboard, so these stay out of the tab order.
               <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => show(i)} className="absolute inset-0 bg-malachite/25 transition-colors hover:bg-transparent" />
             )}
           </div>
         );
       })}
+      </div>
+      {/* Outside the panels, so keyboard focus survives when a different one opens. */}
+      <SlideControls slides={slides} index={index} playing={playing} canPlay={canPlay} onShow={show} onToggle={toggle} />
     </section>
   );
 }

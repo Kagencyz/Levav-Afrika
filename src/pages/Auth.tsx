@@ -32,6 +32,9 @@ const fieldClass = (invalid: boolean, extra = '') =>
     invalid ? 'border-red-800 focus:border-red-800' : 'border-[#8C8478] focus:border-copper'
   } ${extra}`;
 
+/** A stable ref, so the heading takes focus once when it appears and not on every render. */
+const focusOnce = (node: HTMLElement | null) => node?.focus({ preventScroll: true });
+
 export default function Auth() {
   const reduceMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
@@ -244,6 +247,7 @@ export default function Auth() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const toggleMode = () => {
+    setErrors({});
     setMode((prev) => (prev === 'login' ? 'signup' : 'login'));
   };
 
@@ -281,7 +285,7 @@ export default function Auth() {
               <h1 className="font-display text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.04em] text-balance lg:text-5xl">
                 {mode === 'login' ? t('auth.talent.signin.title') : intent === 'employer' ? t('auth.employer.signup.title') : t('auth.talent.signup.title')}
               </h1>
-              <p className="mt-3 text-base leading-relaxed text-ink-muted">
+              <p className="mt-3 text-base leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
                 {mode === 'login'
                   ? t('auth.talent.signin.subtitle')
                   : intent === 'employer'
@@ -295,8 +299,8 @@ export default function Auth() {
             <div className="space-y-6" aria-live="polite">
               <MailCheck className="w-12 h-12 text-malachite" />
               <div>
-                <h1 className="font-display text-4xl font-semibold tracking-[-0.035em] text-ink">{t('auth.verify.heading')}</h1>
-                <p className="mt-3 text-base leading-relaxed text-ink-muted">
+                <h1 ref={focusOnce} tabIndex={-1} className="font-display text-4xl font-semibold tracking-[-0.035em] text-ink outline-none">{t('auth.verify.heading')}</h1>
+                <p className="mt-3 text-base leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
                   {t('auth.verify.sentto', { email: confirmationEmail })}
                 </p>
               </div>
