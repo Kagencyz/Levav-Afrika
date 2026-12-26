@@ -965,6 +965,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Decision.** Forms no longer carry a long notice naming an AI company. They say in two sentences that AI is used and what is left out, keep the tick box, and link to `/how-we-use-ai`. That page names Claude and Kimi, says both are outside Zambia, and says what each receives, what is taken out and what Levav keeps. It is also in the footer. Naming them somewhere stays necessary: people's words leave the country, and they may ask who receives them.
 
+**Amended (owner, 26 Dec 2026: naming them "is unnecessary to mention").** The page no longer names the companies. It still says the services are outside Zambia and that the text leaves the country, and invites people to ask which ones are used, so the answer must be given when someone asks.
+
 **Consent.** `levav28.consent.v3` covers both services, so the switch can move without asking again. A week agreed under the earlier wording, which named Kimi alone, stays with Kimi. A page left open from before is refused.
 
 **Also.** On phones the bottom menu steps aside while someone types, because the keyboard lifted it over the form.

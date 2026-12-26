@@ -2356,10 +2356,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
 | `ai.removed.title` | What we take out first |
 | `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28 and cover letters we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
-| `ai.who.title` | Who runs the AI |
-| `ai.who.body` | We use two services: Claude, run by Anthropic, and Kimi, run by Moonshot AI. Both are outside Zambia, so the text you agree to send leaves the country. |
+| `ai.who.title` | Where it goes |
+| `ai.who.body` | The AI services we use are outside Zambia, so the text you agree to send leaves the country. |
 | `ai.ask.title` | Questions |
-| `ai.ask.body` | Ask us what we hold about you, or ask us to remove it. |
+| `ai.ask.body` | Ask us which services we use or what we hold about you, or ask us to remove it. |
 
 ## 42. Home page story, Levav ID card and workspace (PDR-0050)
 
