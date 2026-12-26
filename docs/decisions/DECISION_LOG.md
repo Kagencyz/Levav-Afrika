@@ -982,3 +982,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. **Workspace.** Identity and the next step first, then matching jobs as cards, applications by stage, Levav 28 and QuickWork, then tools.
 
 **Open.** He describes Levav 28 as one full journey of 28 simulations. Today a round is five. A 28-situation journey needs a decision on cost: about 36 US cents a person on Sonnet at current sample prices.
+
+---
+
+## PDR-0051 — A sign-in page and hero led by people
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: a split sign-in "using our colors", with talent on the side slide, neat on mobile, and a hero that uses his pictures and "really needs to stand out"). Release awaits his look at the preview. · **Extends:** PDR-0019, PDR-0045, PDR-0050
+
+**Decision.**
+1. **Sign-in fills the screen.** Pictures of people beside the form on laptops, above it on phones. Employers see their own pictures and words. The menus are left out so nothing leads away from the form. How sign-in works is unchanged.
+2. **Hero.** The headline and story of PDR-0050 stay. The single picture becomes four panels that open one at a time, with live jobs beneath.
+3. **Movement can be stopped.** The pictures change every six seconds, have a pause button (WCAG 2.2.2), stop when someone chooses one, and never start under reduced motion.
+4. **No Google or Facebook buttons**, because neither is set up.
+
+**Open.** There is no way to reset a forgotten password. It needs its own packet and review.

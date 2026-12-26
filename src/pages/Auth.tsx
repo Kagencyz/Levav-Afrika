@@ -1,14 +1,16 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useSearchParams, useNavigate } from 'react-router';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { Link, useSearchParams, useNavigate } from 'react-router';
 import { safeNext } from '@/lib/pledgeGate';
 import { Eye, EyeOff, ArrowRight, Loader2, MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeInput, isValidEmail } from '@/lib/safeJSON';
 import { StableInput } from '@/components/StableInputs';
 import { trpc } from '@/providers/trpc';
-import GlassCard from '@/components/GlassCard';
+import OfflineBanner from '@/components/OfflineBanner';
+import { PeopleSlider } from '@/components/brand/PeopleSlider';
+import { EMPLOYER_SLIDES, TALENT_SLIDES } from '@/lib/peopleSlides';
 import { t } from '@/copy';
 
 /** Rate limit: max attempts before cooldown */
@@ -24,7 +26,14 @@ const MAX_EMAIL_LENGTH = 254;
 const MAX_PASSWORD_LENGTH = 128;
 const MAX_NAME_LENGTH = 100;
 
+/** A white field with an edge that shows on paper (3:1 or better), and a copper ring while typing. */
+const fieldClass = (invalid: boolean, extra = '') =>
+  `min-h-[3.25rem] w-full rounded-xl border bg-white px-4 text-base text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted focus:ring-2 focus:ring-copper/25 ${
+    invalid ? 'border-red-800 focus:border-red-800' : 'border-[#8C8478] focus:border-copper'
+  } ${extra}`;
+
 export default function Auth() {
+  const reduceMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
@@ -231,40 +240,63 @@ export default function Auth() {
     }
   };
 
+  // The page has no shared layout to do this on arrival.
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   const toggleMode = () => {
     setMode((prev) => (prev === 'login' ? 'signup' : 'login'));
   };
 
-  return (
-    <div className="min-h-[calc(100dvh-72px)] flex items-center justify-center px-4 py-12 pb-24 md:pb-12">
-      <motion.div
-        className="w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
-      >
-        {/* Header */}
-        <div className="text-center mb-8">
-          <LevavLogo variant="mark" decorative className="mx-auto mb-5 h-12 w-auto text-ink" />
-          <h1 className="text-2xl font-bold text-ink mb-2">
-            {mode === 'login' ? t('auth.talent.signin.title') : intent === 'employer' ? t('auth.employer.signup.title') : t('auth.talent.signup.title')}
-          </h1>
-          <p className="text-sm text-[#5E584F]">
-            {mode === 'login'
-              ? t('auth.talent.signin.subtitle')
-              : intent === 'employer'
-                ? t('auth.employer.signup.subtitle')
-                : t('auth.talent.signup.subtitle')}
-          </p>
-        </div>
+  const slides = intent === 'employer' ? EMPLOYER_SLIDES : TALENT_SLIDES;
+  const isSignup = mode === 'signup' && !confirmationEmail;
+  const switchAction = mode === 'login' ? t('auth.switch.tosignup.action') : t('auth.switch.tosignin.action');
+  const switchPrompt = mode === 'login' ? t('auth.switch.tosignup.prompt') : t('auth.switch.tosignin.prompt');
 
-        <GlassCard className="p-6 sm:p-8" hover={false}>
+  return (
+    <div className="min-h-dvh bg-paper font-body text-ink lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+      <OfflineBanner />
+
+      {/* Phones: the picture opens the page and the form slides over it. Laptops: it stays beside the form. */}
+      <div className={`relative lg:sticky lg:top-0 lg:h-dvh lg:p-4 ${isSignup ? 'h-[clamp(13rem,30svh,17rem)]' : 'h-[clamp(17rem,42svh,24rem)]'}`}>
+        <PeopleSlider key={intent} slides={slides} compact={isSignup} />
+        <Link
+          to="/"
+          className="absolute left-0 top-0 z-10 rounded-br-3xl bg-paper py-3.5 pl-5 pr-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-copper lg:left-4 lg:top-4 lg:py-4 lg:pl-3 lg:pr-7"
+        >
+          <LevavLogo variant="compact" className="h-7 w-auto text-ink lg:h-9" />
+        </Link>
+      </div>
+
+      <main className="relative z-10 -mt-8 flex flex-col rounded-t-[2rem] bg-paper px-5 pb-10 pt-8 sm:px-8 lg:mt-0 lg:min-h-dvh lg:rounded-none lg:px-12 lg:pb-12 lg:pt-8">
+        {!confirmationEmail && (
+          <div className="hidden items-center justify-end gap-4 lg:flex">
+            <p className="text-sm text-ink-muted">{switchPrompt}</p>
+            <button type="button" onClick={toggleMode} className="btn-outline-ink text-sm text-ink hover:bg-ink hover:text-paper">{switchAction}</button>
+          </div>
+        )}
+
+        <div className="mx-auto my-auto w-full max-w-[26rem] lg:py-8">
+          {!confirmationEmail && (
+            <div className="mb-7 lg:mb-9">
+              <h1 className="font-display text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.04em] text-balance lg:text-5xl">
+                {mode === 'login' ? t('auth.talent.signin.title') : intent === 'employer' ? t('auth.employer.signup.title') : t('auth.talent.signup.title')}
+              </h1>
+              <p className="mt-3 text-base leading-relaxed text-ink-muted">
+                {mode === 'login'
+                  ? t('auth.talent.signin.subtitle')
+                  : intent === 'employer'
+                    ? t('auth.employer.signup.subtitle')
+                    : t('auth.talent.signup.subtitle')}
+              </p>
+            </div>
+          )}
+
           {confirmationEmail ? (
-            <div className="text-center space-y-5" aria-live="polite">
-              <MailCheck className="w-12 h-12 text-[#8A4316] mx-auto" />
+            <div className="space-y-6" aria-live="polite">
+              <MailCheck className="w-12 h-12 text-malachite" />
               <div>
-                <h2 className="text-xl font-semibold text-ink">{t('auth.verify.heading')}</h2>
-                <p className="text-sm text-ink/65 mt-2">
+                <h1 className="font-display text-4xl font-semibold tracking-[-0.035em] text-ink">{t('auth.verify.heading')}</h1>
+                <p className="mt-3 text-base leading-relaxed text-ink-muted">
                   {t('auth.verify.sentto', { email: confirmationEmail })}
                 </p>
               </div>
@@ -282,26 +314,26 @@ export default function Auth() {
                       : t('auth.verify.resend.failed'));
                   }
                 }}
-                className="btn-lime w-full disabled:opacity-50"
+                className="btn-copper min-h-[3.25rem] w-full !rounded-xl disabled:opacity-50"
               >
                 {resendMutation.isPending ? t('auth.verify.resend.sending') : t('auth.verify.resend.action')}
               </button>
               <button
                 type="button"
                 onClick={() => { setConfirmationEmail(null); setMode('login'); }}
-                className="text-sm text-ink/65 hover:text-ink"
+                className="inline-flex min-h-11 items-center text-base font-medium text-copper-deep underline underline-offset-4"
               >
                 {t('auth.verify.action.signin')}
               </button>
             </div>
           ) : (
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.form
               key={mode}
               onSubmit={handleSubmit}
-              initial={{ opacity: 0, x: mode === 'signup' ? 20 : -20 }}
+              initial={reduceMotion ? false : { opacity: 0, x: mode === 'signup' ? 20 : -20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: mode === 'signup' ? -20 : 20 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: mode === 'signup' ? -20 : 20 }}
               transition={{ duration: 0.2 }}
               className="space-y-5"
             >
@@ -321,10 +353,12 @@ export default function Auth() {
                         if (errors.firstName) setErrors((prev) => { const n = { ...prev }; delete n.firstName; return n; });
                       }}
                       maxLength={MAX_NAME_LENGTH}
-                      className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.firstName ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
+                      aria-invalid={!!errors.firstName}
+ aria-describedby={errors.firstName ? 'auth-firstname-error' : undefined}
+ className={fieldClass(!!errors.firstName)}
                     />
                     {errors.firstName && (
-                      <p className="text-red-800 text-xs mt-1.5">{errors.firstName}</p>
+                      <p id="auth-firstname-error" className="mt-1.5 text-sm text-red-800">{errors.firstName}</p>
                     )}
                   </div>
                   <div>
@@ -341,10 +375,12 @@ export default function Auth() {
                         if (errors.lastName) setErrors((prev) => { const n = { ...prev }; delete n.lastName; return n; });
                       }}
                       maxLength={MAX_NAME_LENGTH}
-                      className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.lastName ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
+                      aria-invalid={!!errors.lastName}
+ aria-describedby={errors.lastName ? 'auth-lastname-error' : undefined}
+ className={fieldClass(!!errors.lastName)}
                     />
                     {errors.lastName && (
-                      <p className="text-red-800 text-xs mt-1.5">{errors.lastName}</p>
+                      <p id="auth-lastname-error" className="mt-1.5 text-sm text-red-800">{errors.lastName}</p>
                     )}
                   </div>
                 </div>
@@ -365,10 +401,12 @@ export default function Auth() {
                   }}
                   placeholder={t('auth.placeholder.email')}
                   maxLength={MAX_EMAIL_LENGTH}
-                  className={`w-full px-4 py-3 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.email ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
+                  aria-invalid={!!errors.email}
+ aria-describedby={errors.email ? 'auth-email-error' : undefined}
+ className={fieldClass(!!errors.email)}
                 />
                 {errors.email && (
-                  <p className="text-red-800 text-xs mt-1.5">{errors.email}</p>
+                  <p id="auth-email-error" className="mt-1.5 text-sm text-red-800">{errors.email}</p>
                 )}
               </div>
 
@@ -389,20 +427,22 @@ export default function Auth() {
                     placeholder={t('auth.placeholder.password')}
                     minLength={6}
                     maxLength={MAX_PASSWORD_LENGTH}
-                    className={`w-full px-4 py-3 pr-12 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.password ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
+                    aria-invalid={!!errors.password}
+ aria-describedby={errors.password ? 'auth-password-error' : undefined}
+ className={fieldClass(!!errors.password, 'pr-14')}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={t('auth.password.show')}
                     aria-pressed={showPassword}
-                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
+                    className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                   >
                     {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-red-800 text-xs mt-1.5">{errors.password}</p>
+                  <p id="auth-password-error" className="mt-1.5 text-sm text-red-800">{errors.password}</p>
                 )}
               </div>
 
@@ -424,26 +464,28 @@ export default function Auth() {
                       placeholder={t('auth.placeholder.confirmpassword')}
                       minLength={6}
                       maxLength={MAX_PASSWORD_LENGTH}
-                      className={`w-full px-4 py-3 pr-12 bg-ink/[0.03] border rounded-xl text-ink placeholder:text-[#5E584F] focus:outline-none focus:border-[#A8541F]/50 transition-colors ${errors.confirmPassword ? 'border-red-400/50 focus:border-red-400' : 'border-rule'}`}
+                      aria-invalid={!!errors.confirmPassword}
+ aria-describedby={errors.confirmPassword ? 'auth-confirmpassword-error' : undefined}
+ className={fieldClass(!!errors.confirmPassword, 'pr-14')}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={t('auth.password.show')}
                       aria-pressed={showConfirmPassword}
-                      className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
+                      className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#5E584F] transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]"
                     >
                       {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="text-red-800 text-xs mt-1.5">{errors.confirmPassword}</p>
+                    <p id="auth-confirmpassword-error" className="mt-1.5 text-sm text-red-800">{errors.confirmPassword}</p>
                   )}
                 </div>
               )}
 
               {mode === 'signup' && (
-                <p className="text-xs text-ink/65 leading-relaxed">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   {t('auth.signup.subtitle')}
                 </p>
               )}
@@ -457,7 +499,7 @@ export default function Auth() {
 
               <button
                 type="submit"
-                className="btn-lime w-full inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                className="btn-copper min-h-[3.25rem] w-full !rounded-xl text-base disabled:opacity-50"
                 disabled={isLoading || isRateLimited}
               >
                 {isLoading ? (
@@ -475,20 +517,16 @@ export default function Auth() {
           </AnimatePresence>
           )}
 
-          {/* Toggle */}
-          {!confirmationEmail && <div className="mt-6 pt-6 border-t border-rule text-center">
-            <p className="text-sm text-[#5E584F]">
-              {mode === 'login' ? t('auth.switch.tosignup.prompt') : t('auth.switch.tosignin.prompt')}{' '}
-              <button
-                onClick={toggleMode}
-                className="text-[#8A4316] font-medium hover:underline"
-              >
-                {mode === 'login' ? t('auth.switch.tosignup.action') : t('auth.switch.tosignin.action')}
+          {!confirmationEmail && (
+            <p className="mt-6 text-center text-base text-ink-muted lg:hidden">
+              {switchPrompt}{' '}
+              <button type="button" onClick={toggleMode} className="inline-flex min-h-11 items-center font-semibold text-copper-deep underline underline-offset-4">
+                {switchAction}
               </button>
             </p>
-          </div>}
-        </GlassCard>
-      </motion.div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

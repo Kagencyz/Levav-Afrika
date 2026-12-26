@@ -10,7 +10,9 @@ import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatDate, formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { Photo } from '@/components/brand/Photo';
+import { PeoplePanels } from '@/components/brand/PeoplePanels';
 import { PICTURES } from '@/assets/people';
+import { TALENT_SLIDES } from '@/lib/peopleSlides';
 import { employerLogoUrl } from '@/lib/employerLogos';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { LevavIdCard } from '@/components/profile/LevavIdCard';
@@ -34,12 +36,12 @@ const QUICK_SEARCHES = [
   { key: 'landing.quick.remote', to: '/opportunities?mode=remote' },
 ] as const;
 
-/** A live job, small enough to sit on a photograph. */
+/** A live job in one line. */
 function MiniJob({ job, className }: { job: Job; className?: string }) {
   return (
     <Link
       to={`/jobs/${job.id}`}
-      className={`flex items-center gap-3 rounded-2xl bg-white p-3 pr-5 text-ink shadow-[0_18px_40px_-18px_rgba(8,38,30,0.55)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper-light ${className ?? ''}`}
+      className={`flex items-center gap-3 rounded-2xl bg-white p-3 pr-5 text-ink transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper-light ${className ?? ''}`}
     >
       <EmployerLogo name={job.employerName} />
       <span className="min-w-0">
@@ -59,18 +61,17 @@ function Hero({ data }: { data: SearchData | undefined }) {
     const q = query.trim();
     navigate(q ? `/opportunities?q=${encodeURIComponent(q)}` : '/opportunities');
   };
-  // Different employers, so the pair shows range rather than one company twice.
-  const first = data?.items[0];
-  const second = data?.items.find((job) => first && job.employerName !== first.employerName);
+  // One job per employer, so the row shows range rather than one company three times.
+  const live = (data?.items ?? []).filter((job, i, all) => all.findIndex((other) => other.employerName === job.employerName) === i).slice(0, 3);
 
   return (
-    <section aria-labelledby="hero-title" className="bg-malachite text-paper">
-      <div className={`${shell} grid grid-cols-1 gap-12 pb-14 pt-12 sm:pt-16 lg:grid-cols-[1.25fr_0.85fr] lg:items-center lg:gap-16 lg:pb-20`}>
-        <div>
-          <h1 id="hero-title" className="text-balance font-display text-[clamp(2.75rem,6.2vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">{t('landing.hero.lead')}</h1>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-paper/85 sm:text-xl">{t('landing.hero.body')}</p>
+    <section aria-labelledby="hero-title" className="overflow-hidden bg-malachite text-paper">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-x-14 px-5 pb-10 pt-8 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:grid-rows-[1fr_auto] lg:pb-14 lg:pt-10">
+        <div className="lg:self-end">
+          <h1 id="hero-title" className="text-balance font-display text-[clamp(2.6rem,5.6vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">{t('landing.hero.lead')}</h1>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-paper/85 sm:mt-6 sm:text-xl">{t('landing.hero.body')}</p>
 
-          <form onSubmit={onSubmit} role="search" className="mt-8 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-copper-light">
+          <form onSubmit={onSubmit} role="search" className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-copper-light sm:mt-8">
             <label htmlFor="landing-search" className="sr-only">{t('jobs.search.placeholder')}</label>
             <Search size={20} aria-hidden="true" className="shrink-0 text-ink-muted" />
             <input
@@ -85,29 +86,31 @@ function Hero({ data }: { data: SearchData | undefined }) {
             />
             <button type="submit" className="btn-copper shrink-0 !rounded-xl !px-5">{t('jobs.search.action')}</button>
           </form>
+        </div>
 
-          <ul aria-label={t('landing.hero.quick')} className="mt-3 flex flex-wrap gap-x-5">
+        <PeoplePanels slides={TALENT_SLIDES} className="mt-6 h-[21rem] sm:h-[28rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:h-[clamp(30rem,72svh,42rem)]" />
+
+        <div className="mt-4 lg:mb-2 lg:mt-3">
+          <ul aria-label={t('landing.hero.quick')} className="flex flex-wrap gap-x-5">
             {QUICK_SEARCHES.map((item) => (
               <li key={item.key}>
                 <Link to={item.to} className="inline-flex min-h-11 items-center text-paper underline decoration-paper/40 underline-offset-[6px] hover:decoration-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper">{t(item.key)}</Link>
               </li>
             ))}
           </ul>
-          {total !== undefined && total > 0 && (
-            <p className="mt-5 text-paper/85" aria-live="polite">{total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}</p>
-          )}
-        </div>
-
-        <div className="relative mx-auto w-full min-w-0 max-w-[460px] pb-8 lg:max-w-none">
-          <div className="aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-[#0A4738]">
-            <Photo picture={PICTURES.goodNews} eager sizes="(min-width: 1024px) 500px, 90vw" />
-          </div>
-          <div className="absolute inset-x-4 bottom-0 space-y-3 sm:-left-8 sm:right-10">
-            {first && <MiniJob job={first} />}
-            {second && <MiniJob job={second} className="ml-6 hidden sm:flex" />}
-          </div>
         </div>
       </div>
+
+      {live.length > 0 && total !== undefined && (
+        <div className="bg-[#0A4738]">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:gap-8">
+            <p className="shrink-0 font-display text-xl font-semibold tracking-[-0.02em]" aria-live="polite">{total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}</p>
+            <ul className="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
+              {live.map((job, i) => <li key={job.id} className={`min-w-0 ${i > 1 ? 'hidden sm:block' : ''}`}><MiniJob job={job} /></li>)}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
