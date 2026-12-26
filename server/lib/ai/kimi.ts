@@ -84,7 +84,9 @@ export function letterAiConfig(env: Record<string, string | undefined> = process
  * service nobody chose. Claude writes with Haiku 5.5 unless `LEVAV28_CLAUDE_MODEL` says otherwise.
  */
 export function levav28AiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
-  return aiConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
+  const config = aiConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
+  // In the 26 Dec 2026 samples Haiku's thinking alone used up the 1,500 tokens; without it, replies fit.
+  return /^claude-haiku/.test(config.model) ? { ...config, thinking: 'off' } : config;
 }
 
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {

@@ -1,4 +1,4 @@
-import { letterAiConfig } from './kimi.js';
+import { levav28AiConfig, letterAiConfig } from './kimi.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -268,6 +268,25 @@ describe('Claude provider', () => {
     expect(aiConfig(both)).toMatchObject({ provider: 'kimi', apiKey: 'k' });
     expect(letterAiConfig({ KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' })).toMatchObject({ provider: 'kimi' });
     expect(letterAiConfig({ KIMI_API_KEY: 'k', LETTER_AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
+  });
+
+  it('writes Levav 28 with Kimi unless switched, and a mistyped switch stops it', () => {
+    const both = { KIMI_API_KEY: 'k', ANTHROPIC_API_KEY: 'sk-test' };
+    expect(levav28AiConfig(both)).toMatchObject({ provider: 'kimi', apiKey: 'k' });
+    expect(levav28AiConfig({ ...both, AI_PROVIDER: 'anthropic' })).toMatchObject({ provider: 'kimi' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'anthropic' })).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'anthropic', LEVAV28_CLAUDE_MODEL: 'claude-sonnet-5-6' })).toMatchObject({ model: 'claude-sonnet-5-6' });
+    expect(levav28AiConfig({ ...both, LEVAV28_AI_PROVIDER: 'claude' })).toMatchObject({ enabled: false });
+  });
+
+  it('never asks for more than 1,500 output tokens, and reports every request', async () => {
+    const seen: any[] = [];
+    const calls: unknown[] = [];
+    await chatJson(z.object({ ok: z.boolean() }), [{ role: 'user', content: 'x' }], { config: levav28AiConfig({ LEVAV28_AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-test' }), maxTokens: 9000, onCall: (call) => calls.push(call), fetchImpl: fakeFetch([reply('nope'), reply('{"ok":true}')], seen) });
+    expect(seen.map((r) => [r.body.max_tokens, r.body.thinking])).toEqual([[1500, { type: 'disabled' }], [1500, { type: 'disabled' }]]);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5', usage: { promptTokens: expect.any(Number) } });
+    expect(ratesFor('claude-something-new')).toEqual({ inputPerMillion: 4, outputPerMillion: 20 });
   });
 
   it('refuses web search, which has no Claude equivalent here', async () => {
