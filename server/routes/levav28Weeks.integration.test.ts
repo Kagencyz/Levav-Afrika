@@ -137,6 +137,15 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(rows[0]).toEqual({ e: 0, d: 0 });
   });
 
+  it('takes the person’s own name out of what they type', async () => {
+    const me = await person();
+    await admin!.query(`update public.users set name = 'Mwila Banda' where id = $1`, [me.userId]);
+    await as(me).setUp({ ...intake, work: 'I am Mwila Banda and I sew uniforms', goal: 'Mwila Banda Tailoring, my own shop' });
+    const sent = provider.mock.calls.map(([, init]) => init.body).join(' ');
+    expect(sent).toContain('sew uniforms');
+    expect(sent).not.toMatch(/Mwila|Banda/);
+  });
+
   it('stores no copy of the typed text', async () => {
     const me = await person();
     await as(me).setUp({ ...intake, work: 'I repair purple umbrellas near the bus station' });

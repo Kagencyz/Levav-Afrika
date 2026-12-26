@@ -5,7 +5,10 @@
  */
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
+import { talents, users } from '../../db/schema.js';
+import { withoutNames } from '../lib/ai/polishLetter.js';
 import { requireAdult } from '../lib/ageGate.js';
 import { AiUnavailableError, levav28AiConfig, type AiConfig, type CallOptions } from '../lib/ai/kimi.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
@@ -37,7 +40,7 @@ export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' &
 
 /** Someone who agreed to Kimi by name is never sent to another service, even after the switch moves. */
 const configFor = (consentVersion: string | null) =>
-  consentVersion === LEVAV28_CONSENT_VERSION ? levav28AiConfig() : levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: 'kimi' });
+  consentVersion === LEVAV28_CONSENT_VERSION || consentVersion === 'levav28.consent.v2.claude' ? levav28AiConfig() : levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: 'kimi' });
 
 /** Runs one piece of AI writing inside every limit, and logs its cost whatever happens. */
 const withAi = <T>(userId: string, config: AiConfig, write: (options: CallOptions) => Promise<T>): Promise<T> => {
@@ -77,6 +80,12 @@ function readyWeekFor(work: string, seniority: Seniority): NewWeek {
   if (!level) return { source: 'scripted' as const, packId: GENERAL_WEEK, seniority, setting: readySetting(seniority) };
   const packId = packForLevel(level, true);
   return { source: 'scripted' as const, packId, seniority: LEVEL_SENIORITY[level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[level]) };
+}
+
+/** Every name the person has given Levav, so none of them goes to the AI service. */
+async function ownNames(userId: string): Promise<(string | null)[]> {
+  const [row] = await db.select({ account: users.name, talent: talents.name }).from(users).leftJoin(talents, eq(talents.userId, users.id)).where(eq(users.id, userId)).limit(1);
+  return [row?.account ?? null, row?.talent ?? null];
 }
 
 async function currentView(userId: string, weekId?: string) {
@@ -124,7 +133,9 @@ export const levav28Router = router({
       const profile = input.work ? null : await profileWork(db, userId);
       // Only what the person saw and agreed to may be sent.
       if (profile && input.profileVersion !== profileVersion(profile)) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROFILE_CHANGED' });
-      const work = input.work ?? (profile && describeProfile(profile));
+      const names = await ownNames(userId);
+      const described = input.work ?? (profile && describeProfile(profile));
+      const work = described && withoutNames(described, names);
       const seniority = input.seniority ?? profile?.seniority;
       if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
       if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
@@ -138,7 +149,7 @@ export const levav28Router = router({
       const { titles } = await recentPractice(db, userId);
       let written;
       try {
-        written = await withAi(userId, config, (options) => generateSetting({ work, goal: input.goal, seniority, earlierWeeks: titles }, options));
+        written = await withAi(userId, config, (options) => generateSetting({ work, goal: withoutNames(input.goal, names), seniority, earlierWeeks: titles }, options));
       } catch (error) {
         if (error instanceof RoleUnclearError) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_ROLE_UNCLEAR' });
         const fallback = fallbackFor(error);

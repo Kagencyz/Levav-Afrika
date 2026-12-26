@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftCoverLetter } from '../../../src/lib/coverLetter.js';
-import { brokenTokens, employerForbidsAi, hideIdentity, inventedDetails, polishMessages } from './polishLetter.js';
+import { brokenTokens, employerForbidsAi, hideIdentity, inventedDetails, polishMessages, withoutNames } from './polishLetter.js';
 
 const letter = 'Mwila Banda\n+260 977 555111\nmwila@example.com\n\nDear Yalelo hiring team,\n\nI have worked as Electrician at Kansanshi since 2018.\n\nYours faithfully,\nMwila Banda';
 const who = { names: ['Mwila Banda'], phone: '+260 977 555111', email: 'mwila@example.com' };
@@ -75,6 +75,17 @@ describe('what leaves Levav', () => {
     expect(brokenTokens('Dear team [NAME1]', '[CONTACT2] Dear team [NAME1]')).toBe(true);
     expect(brokenTokens('Dear team [NAME1] [Company]', 'Dear team [NAME1]')).toBe(true);
     expect(brokenTokens('Dear team [NAME2]', 'Dear team, I am [NAME1]. [NAME2]')).toBe(false);
+  });
+});
+
+describe('names in typed work', () => {
+  it.each([
+    ['I am Mwila Banda and I sew uniforms', 'I am (name removed) and I sew uniforms'], ['Mwila Banda Tailoring, my own shop', '(name removed) Tailoring, my own shop'],
+    ['Mwila the tailor of Ndola', '(name removed) the tailor of Ndola'], ['Truck driver', 'Truck driver'],
+  ])('%s', (typed, sent) => expect(withoutNames(typed, ['Mwila Banda'])).toBe(sent));
+  it('keeps a job that is also a surname', () => {
+    expect(withoutNames('Truck Driver in Kitwe', ['Grace Driver'])).toBe('Truck Driver in Kitwe');
+    expect(withoutNames('Grace Driver, truck driver', ['Grace Driver'])).toBe('(name removed), truck driver');
   });
 });
 

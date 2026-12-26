@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { t, type CopyKey } from '@/copy';
 import { PageShell, primaryButton } from '@/components/jobs/jobUi';
 
-const SECTIONS = ['week', 'letter', 'cv', 'removed', 'who'] as const;
+const SECTIONS = ['week', 'letter', 'cv', 'jobs', 'removed', 'who'] as const;
 
 export default function HowWeUseAi() {
   return (

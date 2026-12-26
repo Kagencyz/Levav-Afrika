@@ -80,7 +80,7 @@ function joinedNames(word: string, parts: string[]): boolean {
  * initials joined to them. It compares word by word: a pattern built from a name the member chose
  * could be made to run for minutes.
  */
-function findNames(text: string, names: Identity['names']): Span[] {
+function findNames(text: string, names: Identity['names'], join = true): Span[] {
   const parts = [...new Set(names.flatMap((name) => (name ?? '').split(/[\s-]+/)).map((part) => fold(part).replace(/[^\p{L}\p{N}]/gu, '')).filter((part) => part.length > 1))];
   if (parts.length === 0) return [];
   const own = new Set(parts);
@@ -93,7 +93,7 @@ function findNames(text: string, names: Identity['names']): Span[] {
     const raw = match[0].slice(start, end);
     const plain = fold(raw);
     const isOwn = own.has(plain);
-    const everyday = isOwn && EVERYDAY.has(plain) && raw === raw.toLowerCase();
+    const everyday = isOwn && EVERYDAY.has(plain) && (!join || raw === raw.toLowerCase());
     return { from: match.index + start, to: match.index + end, isName: (isOwn && !everyday) || (!isOwn && joinedNames(plain, parts)), everyday, capital: /^\p{Lu}/u.test(raw), initial: /^\p{Lu}$/u.test(raw) };
   });
   // Joined to the next word on the same line by spaces or a hyphen, or by the full stop of an initial.
@@ -109,11 +109,26 @@ function findNames(text: string, names: Identity['names']): Span[] {
     const startsHere = words[i]!.isName || (joins(i) && words[i + 1]!.isName && (words[i]!.everyday || words[i]!.initial));
     if (!startsHere) continue;
     let last = i;
-    while (joins(last) && (words[last + 1]!.isName || words[last + 1]!.everyday || words[last + 1]!.capital)) last += 1;
+    while (joins(last) && (words[last + 1]!.isName || words[last + 1]!.everyday || (join && words[last + 1]!.capital))) last += 1;
     spans.push({ index: words[i]!.from, text: text.slice(words[i]!.from, words[last]!.to) });
     i = last;
   }
   return spans;
+}
+
+/**
+ * Takes the person's names out of words they typed about their work, for good: nothing is put back. Only
+ * the names go, so "Banda Tailoring" keeps "Tailoring". A name that is also a job or an everyday word
+ * (Driver, Hope) goes only beside another of their names.
+ */
+export function withoutNames(text: string, names: Identity['names']): string {
+  let out = '';
+  let from = 0;
+  for (const span of findNames(text, names, false)) {
+    out += `${text.slice(from, span.index)}(name removed)`;
+    from = span.index + span.text.length;
+  }
+  return out + text.slice(from);
 }
 
 const findPattern = (pattern: RegExp) => (text: string): Span[] => [...text.matchAll(pattern)].map((match) => ({ index: match.index, text: match[0] }));
