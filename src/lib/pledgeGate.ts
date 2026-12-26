@@ -2,7 +2,7 @@
 // still go, and where they return to after signing.
 
 /** Pages a member can open before signing: the pledge itself, sign-in and the company pages. */
-const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact'];
+const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact', '/how-we-use-ai'];
 
 /** Setting up a talent profile always starts with the pledge, even before someone is talent. */
 const PROFILE_PATH = '/profile/create';
