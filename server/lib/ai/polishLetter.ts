@@ -53,6 +53,15 @@ const EVERYDAY = new Set(`hope will gift gifts joy grace blessing blessings merc
 progress success future innocent honest wisdom knowledge favour favor brave bright rose mark bill grant frank earnest prince king queen moon star sunday monday friday june april august major
 chance choice victory glory honour honor purity clever loveness pretty royal sharp young long short white black brown green banks field mason carpenter baker driver`.split(/\s+/));
 
+/** Surnames that are also jobs. In a description of someone's work they are read as the job, capital or not. */
+const JOBS = new Set(`mason carpenter baker driver teacher cook farmer nurse smith manager tailor fisher fisherman clerk guard trader butcher miner builder barber gardener cleaner welder
+painter hunter shepherd porter potter cooper turner taylor chef doctor pastor engineer mechanic plumber banker weaver field banks`.split(/\s+/));
+/** Joining words inside a full name, such as "Peter of Lusaka". On their own they are never the name. */
+const LINKING = new Set(['of', 'the', 'and', 'de', 'van', 'von']);
+/** "My name is precious": said this way the next word is the name, even in lower case. */
+const INTRODUCES = /(?:\bname(?:'|’)?s?(?: is)?|\bcalled|\bnamed|\bi am|\bi(?:'|’)?m)[ \t]+$/iu;
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060\ufeff]/gu;
+
 interface Span { index: number; text: string }
 const APOSTROPHES = "'’‘ʼ`´";
 /** One spelling for comparing: no accents, apostrophes or capitals, so Ng'andu, Ng’andu and NGANDU are the same. */
@@ -81,9 +90,17 @@ function joinedNames(word: string, parts: string[]): boolean {
  * could be made to run for minutes.
  */
 function findNames(text: string, names: Identity['names'], join = true): Span[] {
-  const parts = [...new Set(names.flatMap((name) => (name ?? '').split(/[\s-]+/)).map((part) => fold(part).replace(/[^\p{L}\p{N}]/gu, '')).filter((part) => part.length > 1))];
+  const parts = [...new Set(names.flatMap((name) => (name ?? '').split(/[\s-]+/)).map((part) => fold(part).replace(/[^\p{L}\p{N}]/gu, '')).filter((part) => part.length > 1 && !LINKING.has(part)))];
   if (parts.length === 0) return [];
   const own = new Set(parts);
+  const isWord = (plain: string) => EVERYDAY.has(plain) || (!join && JOBS.has(plain));
+  // mwila99, mbanda: a name with a number after it, or one name's initial in front of another.
+  const username = (plain: string) => {
+    const stem = plain.replace(/\d+$/u, '');
+    if (stem !== plain && own.has(stem) && !isWord(stem)) return true;
+    const rest = stem.slice(1);
+    return rest.length >= 4 && own.has(rest) && !isWord(rest) && parts.some((part) => part !== rest && part[0] === stem[0]);
+  };
   const words = [...text.matchAll(/[\p{L}\p{N}\p{M}'’‘ʼ`´]+/gu)].map((match) => {
     let start = 0;
     let end = match[0].length;
@@ -93,8 +110,10 @@ function findNames(text: string, names: Identity['names'], join = true): Span[] 
     const raw = match[0].slice(start, end);
     const plain = fold(raw);
     const isOwn = own.has(plain);
-    const everyday = isOwn && EVERYDAY.has(plain) && (!join || raw === raw.toLowerCase());
-    return { from: match.index + start, to: match.index + end, isName: (isOwn && !everyday) || (!isOwn && joinedNames(plain, parts)), everyday, capital: /^\p{Lu}/u.test(raw), initial: /^\p{Lu}$/u.test(raw) };
+    const lower = raw === raw.toLowerCase();
+    const introduced = !join && !JOBS.has(plain) && INTRODUCES.test(text.slice(Math.max(0, match.index - 24), match.index));
+    const everyday = isOwn && isWord(plain) && !introduced && (lower || (!join && JOBS.has(plain)));
+    return { from: match.index + start, to: match.index + end, isName: (isOwn && !everyday) || (!isOwn && (joinedNames(plain, parts) || username(plain))), everyday, capital: /^\p{Lu}/u.test(raw), initial: /^\p{Lu}$/u.test(raw) };
   });
   // Joined to the next word on the same line by spaces or a hyphen, or by the full stop of an initial.
   const joins = (left: number) => {
@@ -108,7 +127,7 @@ function findNames(text: string, names: Identity['names'], join = true): Span[] 
   for (let i = 0; i < words.length; i += 1) {
     const [one, two] = [words[i]!, words[i + 1]];
     // Grace Driver: two everyday words, but both hers, side by side and with capitals.
-    const pair = joins(i) && one.everyday && one.capital && Boolean(two?.everyday && two.capital);
+    const pair = joins(i) && one.everyday && Boolean(two?.everyday) && (!join || (one.capital && two!.capital));
     const startsHere = pair || words[i]!.isName || (joins(i) && words[i + 1]!.isName && (words[i]!.everyday || words[i]!.initial));
     if (!startsHere) continue;
     let last = i;
@@ -121,10 +140,11 @@ function findNames(text: string, names: Identity['names'], join = true): Span[] 
 
 /**
  * Takes the person's names out of words they typed about their work, for good: nothing is put back. Only
- * the names go, so "Banda Tailoring" keeps "Tailoring". A name that is also a job or an everyday word
- * (Driver, Hope) goes only beside another of their names.
+ * the names go, so "Banda Tailoring" keeps "Tailoring". A surname that is also a job (Driver) goes only beside
+ * another of their names. An everyday word (Grace, Hope) goes when it has a capital or follows "my name is".
  */
-export function withoutNames(text: string, names: Identity['names']): string {
+export function withoutNames(typed: string, names: Identity['names']): string {
+  const text = typed.replace(INVISIBLE, '');
   let out = '';
   let from = 0;
   for (const span of findNames(text, names, false)) {
