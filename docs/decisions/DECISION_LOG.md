@@ -950,8 +950,20 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Every call is logged.** `ai_usage` holds the member, model, tokens and cost of each piece. The server log has a line for every single provider call.
 5. **Nothing stops at a limit or a failure.** Decisions are saved as they are made. A day that cannot be written is replaced by a ready-made day, and a week by a ready-made week: accounts, stores, or a general one for any other work. The screen says so. What the person typed stays in their form, in their own browser, for that visit.
 6. **Ready-made days for any work.** `readyDays.ts` holds ten, written by Levav to the same rules and feedback as `frames.ts`.
-7. **Agreement names the service.** The consent text names Kimi or Claude, and the week records which. Later days go only to the service the person agreed to. If the switch moves while the page is open, they are asked again.
+7. **Agreement.** Replaced by PDR-0049: forms say that AI is used, and one page names the services.
 
 **Sample evidence, 26 Dec 2026.** `scripts/levav28-compare.ts`, two invented people, the same situations for each model, 1,500 tokens a reply, one run each. Kimi K3: 12 of 12 pieces, about 6.3 US cents a week, 13 to 16 seconds a piece, slowest 39. Haiku 5.5 without thinking: 11 of 12, about 0.4 cents, 4 seconds. Haiku with light thinking: 9 of 12, because thinking used up the reply limit, so it is off. Sonnet 5.6 with light thinking: 12 of 12, about 6.5 cents, 5 to 6 seconds. Two weeks a model is enough to choose what to try, not to prove quality.
 
 **Provider choice, 26 Dec 2026.** Owner: "use Claude, obviously, but choose which one you need to use … economical, but at the same time … the best that we want to offer." Lead's choice: Sonnet 5.6 for Levav 28 and cover letters (`LEVAV28_CLAUDE_MODEL=claude-sonnet-5-6`), because it wrote every sample piece, read best, and costs about the same as Kimi. Haiku 5.5 is about 16 times cheaper but failed a day and blurred an answer. Kimi keeps reading CVs and job adverts, which it was tested on. $1.50 a day pays for about 22 Sonnet weeks; after that people get ready-made weeks until midnight.
+
+---
+
+## PDR-0049 — Say it once: how Levav uses AI
+
+**State:** Direction APPROVED (owner, 26 Dec 2026, on the Levav 28 form: "You can’t add agents on the platform like this"). Release awaits his approval. · **Amends:** PDR-0039 point 5, PDR-0046, PDR-0047, PDR-0048 point 7
+
+**Decision.** Forms no longer carry a long notice naming an AI company. They say in two sentences that AI is used and what is left out, keep the tick box, and link to `/how-we-use-ai`. That page names Claude and Kimi, says both are outside Zambia, and says what each receives, what is taken out and what Levav keeps. It is also in the footer. Naming them somewhere stays necessary: people's words leave the country, and they may ask who receives them.
+
+**Consent.** `levav28.consent.v3` covers both services, so the switch can move without asking again. A week agreed under the earlier wording, which named Kimi alone, stays with Kimi. A page left open from before is refused.
+
+**Also.** On phones the bottom menu steps aside while someone types, because the keyboard lifted it over the form.

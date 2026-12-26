@@ -16,10 +16,7 @@ import { authedProcedure, router } from '../trpc.js';
 export const POLISHES_PER_DAY = 15;
 
 export const lettersRouter = router({
-  polishStatus: authedProcedure.query(() => {
-    const { enabled, provider } = letterAiConfig();
-    return { available: enabled, provider };
-  }),
+  polishStatus: authedProcedure.query(() => ({ available: letterAiConfig().enabled })),
 
   polish: authedProcedure
     .input(z.object({ jobId: z.string().uuid(), letter: z.string().trim().min(80).max(4000) }).strict())

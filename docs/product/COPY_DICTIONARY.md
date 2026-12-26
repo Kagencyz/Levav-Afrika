@@ -1524,7 +1524,7 @@ The first tab of the admin desk. Live counts from the database; nothing estimate
 | `admin.overview.contact` | Contact requests |
 | `admin.overview.contact.waiting` | Waiting for the person to answer |
 | `admin.overview.contact.accepted` | Accepted |
-| `admin.overview.ai` | AI service (Kimi) |
+| `admin.overview.ai` | AI service |
 | `admin.overview.ai.reads` | CV read attempts, last 30 days |
 | `admin.overview.ai.scout` | Job scout checks and reads, last 30 days |
 | `admin.overview.ai.cost` | Estimated cost: {month} in 30 days · {total} in all |
@@ -2108,9 +2108,8 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.seniority.doing` | I do the work myself |
 | `practice.seniority.supervising` | I supervise other people |
 | `practice.seniority.heading` | I run it: the department or the business |
-| `practice.privacy` | An AI service called Kimi, run by Moonshot AI outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose, the decisions you make and the titles of your earlier weeks. Levav does not send your name, account, phone number, pay or list of employers, and takes them out of your profile details where it finds them. Check what is shown before you agree, and do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
-| `practice.privacy.claude` | An AI service called Claude, run by Anthropic outside Zambia, writes your week. It receives the work details shown or typed on this page, the position you choose, the decisions you make and the titles of your earlier weeks. Levav does not send your name, account, phone number, pay or list of employers, and takes them out of your profile details where it finds them. Check what is shown before you agree, and do not type health details, ID numbers, or the names of people or employers. Levav does not keep a copy of what you type here, but it keeps the workplace that comes from it, which may repeat some details, along with your position and your decisions. |
-| `practice.consent` | I agree to send this to the AI service so it can write my week |
+| `practice.privacy` | An AI service outside Zambia writes your week, without your name or contact details. Please leave names, health details and ID numbers out of what you type. |
+| `practice.consent` | I agree to Levav using AI to write my week |
 | `practice.form.submit` | Create my workplace |
 | `practice.creating` | Creating your workplace. This can take up to a minute. |
 | `practice.error.work` | Tell us the work you do, for example: accountant. |
@@ -2130,7 +2129,6 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.fallback.limit` | We cannot write a personal week just now because a limit has been reached, so here is a ready-made one. What you told us is still in the form, and you can try again later. |
 | `practice.fallback.failed` | We could not write your personal week just now, so here is a ready-made one. What you told us is still in the form, and you can try again later. |
 | `practice.standIn` | This day is ready-made, because we could not write one for your work just now. Your earlier decisions are saved. |
-| `practice.error.providerChanged` | The AI service has changed. Read the note above the tick box again, then agree. |
 | `practice.ready.legend` | Your level |
 | `practice.ready.staff_accountant` | Staff accountant |
 | `practice.ready.senior_accountant` | Senior accountant |
@@ -2344,10 +2342,29 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `letter.polish.working` | Polishing. This can take up to a minute. |
 | `letter.polish.undo` | Go back to my version |
 | `letter.polish.done` | Polished. Read it through before you use it. |
-| `letter.polish.note` | It improves the wording. We check that it added no new numbers, names or qualifications, and you should read it too. An AI service called Kimi, run by Moonshot AI outside Zambia, reads the letter after we take out your name and contact details. Check the advert too: some employers do not allow AI. |
-| `letter.polish.note.claude` | It improves the wording. We check that it added no new numbers, names or qualifications, and you should read it too. An AI service called Claude, run by Anthropic outside Zambia, reads the letter after we take out your name and contact details. Check the advert too: some employers do not allow AI. |
+| `letter.polish.note` | AI improves the wording, without seeing your name or contact details. Read it through before you use it. Some employers do not allow AI, so check the advert. |
 | `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
 | `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
 | `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |
 | `letter.error.short` | Write a little more first: two or three sentences are enough. |
 | `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |
+
+## 41. How Levav uses AI (PDR-0049)
+
+| Key | Approved copy |
+|---|---|
+| `ai.link` | How Levav uses AI |
+| `ai.title` | How Levav uses AI |
+| `ai.intro` | AI helps with writing and reading on Levav. It never scores you and never decides who gets a job. You can use Levav without it. |
+| `ai.week.title` | Levav 28 |
+| `ai.week.body` | AI writes your practice week from the work details you agree to send, your position, the decisions you make and the titles of your earlier weeks. Levav keeps the workplace, your position and your decisions, but not what you typed. Ready-made weeks use no AI. |
+| `ai.letter.title` | Cover letters |
+| `ai.letter.body` | When you press Polish with AI, it improves the wording of your letter. We check that it added no new numbers, names or qualifications. Polishing does not save your letter or send it to anyone. |
+| `ai.cv.title` | Reading your CV |
+| `ai.cv.body` | If you upload a CV, AI reads the text so Levav can fill in your profile for you to check. Nothing is added until you save it, and the file is not kept. |
+| `ai.removed.title` | What we take out first |
+| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28 and cover letters we also take out your name. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
+| `ai.who.title` | Who runs the AI |
+| `ai.who.body` | We use two services: Claude, run by Anthropic, and Kimi, run by Moonshot AI. Both are outside Zambia, so the text you agree to send leaves the country. |
+| `ai.ask.title` | Questions |
+| `ai.ask.body` | Ask us what we hold about you, or ask us to remove it. |

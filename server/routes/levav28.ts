@@ -23,8 +23,11 @@ import { authedProcedure, router } from '../trpc.js';
 export const LEVAV28_CALLS_PER_DAY = 20;
 /** The longest reply asked of any provider. */
 export const LEVAV28_MAX_OUTPUT_TOKENS = 1500;
-/** Names the service the person agreed to. Changes whenever the consent wording changes meaning. */
-export const LEVAV28_CONSENT_VERSION = { kimi: 'levav28.consent.v2', anthropic: 'levav28.consent.v2.claude' } as const;
+/**
+ * Changes whenever the consent wording changes meaning. v3 covers both AI services, which are named on
+ * /how-we-use-ai (PDR-0049). Earlier versions named Kimi alone.
+ */
+export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v3';
 
 /**
  * Generated weeks have their own switch, separate from the shared AI key, so the key alone never opens
@@ -32,9 +35,9 @@ export const LEVAV28_CONSENT_VERSION = { kimi: 'levav28.consent.v2', anthropic: 
  */
 export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && levav28AiConfig().enabled;
 
-/** Later days go to the service the person agreed to, even if the switch has moved since. */
+/** Someone who agreed to Kimi by name is never sent to another service, even after the switch moves. */
 const configFor = (consentVersion: string | null) =>
-  levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: consentVersion === LEVAV28_CONSENT_VERSION.anthropic ? 'anthropic' : 'kimi' });
+  consentVersion === LEVAV28_CONSENT_VERSION ? levav28AiConfig() : levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: 'kimi' });
 
 /** Runs one piece of AI writing inside every limit, and logs its cost whatever happens. */
 const withAi = <T>(userId: string, config: AiConfig, write: (options: CallOptions) => Promise<T>): Promise<T> => {
@@ -99,7 +102,7 @@ export const levav28Router = router({
     const aiAvailable = generationEnabled();
     const { userId } = ctx.user;
     const [week, profile, opensAt] = await Promise.all([loadWeek(db, userId), aiAvailable ? profileWork(db, userId) : null, aiAvailable ? nextPersonalWeek(db, userId) : null]);
-    return { aiAvailable, provider: levav28AiConfig().provider, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
+    return { aiAvailable, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
   }),
 
   /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
@@ -112,8 +115,8 @@ export const levav28Router = router({
       /** May be left out only when the profile says it. */
       seniority: z.enum(SENIORITIES).optional(),
       consent: z.literal(true),
-      /** The service the consent on the page named. */
-      provider: z.enum(['kimi', 'anthropic']).default('kimi'),
+      /** Which consent wording the page showed. A page left open from before is refused, not assumed. */
+      terms: z.literal(3),
     }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
@@ -126,8 +129,6 @@ export const levav28Router = router({
       if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
       if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
       const config = levav28AiConfig();
-      // They agreed to a named service. If the switch moved since, they are asked again.
-      if (input.provider !== config.provider) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROVIDER_CHANGED' });
       if (await atWeekCap(db, userId)) throw weekLimit();
       const useReadyMade = async (fallback: Fallback) => {
         if (!(await saveWeek(db, userId, readyWeekFor(work, seniority)))) throw weekLimit();
@@ -145,7 +146,7 @@ export const levav28Router = router({
         return useReadyMade(fallback);
       }
       const saved = await saveWeek(db, userId, {
-        source: 'generated', seniority, setting: { ...written.setting, promptVersion: PROMPT_VERSION }, model: config.model, consentVersion: LEVAV28_CONSENT_VERSION[config.provider],
+        source: 'generated', seniority, setting: { ...written.setting, promptVersion: PROMPT_VERSION }, model: config.model, consentVersion: LEVAV28_CONSENT_VERSION,
       });
       if (!saved) throw weekLimit();
       return { ...(await currentView(userId)), fallback: null };

@@ -106,7 +106,7 @@ describe.runIf(enabled)('alerts and letters', () => {
     const same = letter.replaceAll('Kunda Banda', '[NAME2]').replace('0977000222', '[CONTACT1]');
     const call = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ letter: same }) }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 300 } })));
     vi.stubGlobal('fetch', call);
-    expect(await letters(me).polishStatus()).toEqual({ available: true, provider: 'anthropic' });
+    expect(await letters(me).polishStatus()).toEqual({ available: true });
     expect((await letters(me).polish({ jobId: first, letter })).letter).toBe(letter);
     expect(String(call.mock.calls[0]![0])).toBe('https://api.anthropic.com/v1/messages');
     expect(String(call.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222|temperature/);
