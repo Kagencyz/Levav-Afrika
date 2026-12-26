@@ -2300,7 +2300,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `workspace.now.vetting.body` | Levav checks each profile so that employers can trust it and you can apply. |
 | `workspace.now.vetting.action` | Finish my profile |
 | `workspace.now.checking.title` | Your profile is being checked |
-| `workspace.now.checking.body` | Save the jobs you want now. Once Levav has checked your profile, you can go through them one after another with a letter ready for each. |
+| `workspace.now.checking.body` | Open the jobs you like now and save them. Once Levav has checked your profile, you can go through them one after another with a letter ready for each. |
 | `workspace.now.checking.action` | See my matches |
 | `applyMany.copyFailed` | Your browser did not allow copying. Select the letter and copy it yourself. |
 | `workspace.now.apply.title` | Open jobs that fit you: {count} |
