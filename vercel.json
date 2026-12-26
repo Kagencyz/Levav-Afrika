@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "npx tsx scripts/levav28-compare.ts && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {
