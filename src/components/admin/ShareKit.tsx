@@ -20,7 +20,7 @@ function ShareList({ list }: { list: (typeof LISTS)[number] }) {
   const text = edited ?? shareText(jobs, audience, window.location.origin, link);
   return (
     <section aria-labelledby={`share-${audience}`} className="border-t border-ink pt-5">
-      <h3 id={`share-${audience}`} className="font-display text-xl text-ink">{t(`share.title.${audience}`)}</h3>
+      <h2 id={`share-${audience}`} className="font-display text-xl text-ink">{t(`share.title.${audience}`)}</h2>
       {search.isPending ? (
         <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#8A4316]" aria-label={t('global.state.loading')} />
       ) : search.isError ? (
