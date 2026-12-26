@@ -386,7 +386,7 @@ export const jobsRouter = router({
     listingLifetimeDays: LISTING_LIFETIME_DAYS,
   })),
 
-  /** Employers with open jobs and how many, most first. Spellings that differ only in case count as one. */
+  /** Employers with open jobs and how many: most jobs first, then the most recent. Spellings that differ only in case count as one. */
   employers: publicProcedure.query(async () => {
     const rows = await db
       .select({ names: sql<string[]>`array_agg(distinct ${jobs.employerName})`, open: count() })
@@ -394,7 +394,7 @@ export const jobsRouter = router({
       .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
       .where(publiclyVisible(new Date()))
       .groupBy(sql`lower(trim(${jobs.employerName}))`)
-      .orderBy(desc(count()))
+      .orderBy(desc(count()), desc(sql`max(${jobs.publishedAt})`))
       .limit(60);
     return rows.map(({ names, open }) => ({ name: names.find((name) => name !== name.toUpperCase()) ?? names[0]!, open: Number(open) }));
   }),
