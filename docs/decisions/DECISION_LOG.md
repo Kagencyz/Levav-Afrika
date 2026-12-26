@@ -935,7 +935,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Decision.** Letter polish uses Claude (`claude-sonnet-5-6`) when `LETTER_AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are both set in Vercel. With the switch off it uses Kimi. The key alone changes nothing, the switch without a key turns letter polish off, and clearing the switch goes back to Kimi. CV reading, job scouting and Levav 28 stay on Kimi, which they were tested with, unless `AI_PROVIDER` is changed. The screen names whichever service reads the letter. Every check in PDR-0046 applies to both.
 
-**Before members use it.** One live letter must pass, and the provider's data terms must be confirmed (PDR-0038).
+**Live evidence, 26 Dec 2026.** `scripts/letters-sample.ts`, five invented people, two letters each, real Claude. First run 9 of 10 passed the checks, but letters with few facts were padded. After the instructions were tightened: 10 of 10, 2 to 4 seconds, about half a US cent each, no invented facts, every private detail restored.
 
 ---
 
@@ -953,3 +953,5 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 7. **Agreement names the service.** The consent text names Kimi or Claude, and the week records which. Later days go only to the service the person agreed to. If the switch moves while the page is open, they are asked again.
 
 **Sample evidence, 26 Dec 2026.** `scripts/levav28-compare.ts`, two invented people, the same situations for each model, 1,500 tokens a reply, one run each. Kimi K3: 12 of 12 pieces, about 6.3 US cents a week, 13 to 16 seconds a piece, slowest 39. Haiku 5.5 without thinking: 11 of 12, about 0.4 cents, 4 seconds. Haiku with light thinking: 9 of 12, because thinking used up the reply limit, so it is off. Sonnet 5.6 with light thinking: 12 of 12, about 6.5 cents, 5 to 6 seconds. Two weeks a model is enough to choose what to try, not to prove quality.
+
+**Provider choice, 26 Dec 2026.** Owner: "use Claude, obviously, but choose which one you need to use … economical, but at the same time … the best that we want to offer." Lead's choice: Sonnet 5.6 for Levav 28 and cover letters (`LEVAV28_CLAUDE_MODEL=claude-sonnet-5-6`), because it wrote every sample piece, read best, and costs about the same as Kimi. Haiku 5.5 is about 16 times cheaper but failed a day and blurred an answer. Kimi keeps reading CVs and job adverts, which it was tested on. $1.50 a day pays for about 22 Sonnet weeks; after that people get ready-made weeks until midnight.
