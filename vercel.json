@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npx tsx scripts/levav28-compare.ts && npm run build",
+  "buildCommand": "LETTER_AI_PROVIDER=anthropic npx tsx scripts/letters-sample.ts && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {
