@@ -311,6 +311,18 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     await expect(as(people.verifiedOwner!).adminCreateCurated({} as never)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
+  it('lists employers with open jobs once each, whatever the capitals', async () => {
+    const job = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Records Clerk' });
+    const [row] = (await admin!.query(`select employer_name from public.jobs where id = $1`, [job!.id])).rows;
+    const open = async () => (await as(null).employers()).filter((employer) => employer.name.toLowerCase() === row.employer_name.toLowerCase());
+    const before = (await open())[0]!.open;
+    const shout = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Stores Clerk' });
+    await admin!.query(`update public.jobs set employer_name = upper(employer_name) where id = $1`, [shout!.id]);
+    expect(await open()).toEqual([{ name: row.employer_name, open: before + 1 }]);
+    await as(people.verifiedOwner!).close({ id: job!.id });
+    await as(people.verifiedOwner!).close({ id: shout!.id });
+  });
+
   it('allows two free hires, then requires confirmed hire credit', async () => {
     const job = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Driver' });
     const hirees = ['hireA', 'hireB', 'hireC'];

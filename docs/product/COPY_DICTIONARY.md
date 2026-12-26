@@ -713,7 +713,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | Key | Value |
 |---|---|
 | `jobs.search.title` | Find work in Zambia |
-| `jobs.search.subtitle` | Vacancies from employers and public sources. Every listing comes down after {days} days, so what you see is current. |
+| `jobs.search.subtitle` | Every listing comes down after {days} days, so what you see is current. |
 | `jobs.search.placeholder` | Job title, skill, employer or town |
 | `jobs.search.action` | Search |
 | `jobs.search.results` | {count} open jobs |
@@ -799,7 +799,6 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.tracker.stage.closed` | Closed |
 | `jobs.card.salary.notStated` | Pay not stated |
 | `jobs.card.verified` | Verified employer |
-| `jobs.card.curated` | Via {source} |
 | `jobs.card.posted.today` | Posted today |
 | `jobs.card.posted.one` | Posted 1 day ago |
 | `jobs.card.posted.days` | Posted {days} days ago |
@@ -961,36 +960,22 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 
 | Key | Value |
 |---|---|
-| `landing.eyebrow` | Levav · Jobs and QuickWork in Zambia |
-| `landing.hero.title` | Work that fits what you can do. |
-| `landing.hero.body` | Search open vacancies from Zambian employers and public sources. You never pay to apply, and every listing is still open. |
+| `landing.hero.body` | Search open jobs across Zambia. You never pay to apply, and every listing is still open. |
 | `landing.hero.count` | {count} open jobs right now |
 | `landing.hero.count.one` | 1 open job right now |
 | `landing.hero.quick` | Popular searches |
 | `landing.quick.remote` | Remote |
 | `landing.quick.lusaka` | Lusaka |
 | `landing.quick.copperbelt` | Copperbelt |
-| `landing.quick.internship` | Internships |
-| `landing.hero.employer` | Hiring? Post a job free |
-| `landing.hero.quickwork` | Need a task done? Try QuickWork |
 | `landing.hero.lead` | Work that fits |
 | `landing.hero.word.1` | what you can do |
 | `landing.hero.word.2` | your skills |
 | `landing.hero.word.3` | your next job |
 | `landing.hero.word.4` | your time |
-| `landing.latest.label` | 01 — Latest |
 | `landing.latest.title` | Just posted |
 | `landing.latest.all` | See all jobs |
 | `landing.latest.empty` | The first vacancies are being added. Check back soon, or post one if you are hiring. |
-| `landing.how.label` | 02 — How it works |
-| `landing.how.title` | One place for the whole search |
-| `landing.how.seekers.title` | For job seekers |
-| `landing.how.seekers.body` | Search without an account. Apply on Levav or on the employer's own page, then track every application in My jobs. |
-| `landing.how.employers.title` | For employers |
-| `landing.how.employers.body` | Post a job for free and review applicants in one dashboard. |
-| `landing.how.employers.price` | Featuring starts at K{amount} for {days} days. |
-| `landing.trust.label` | 03 — Our rules |
-| `landing.trust.title` | Rules we keep for every listing |
+| `landing.trust.title` | Rules we keep for every job |
 | `landing.trust.fees.title` | You never pay to apply |
 | `landing.trust.fees.body` | Every employer confirms their job asks applicants for no fee, deposit or charge. |
 | `landing.trust.fresh.title` | Nothing stale |
@@ -999,19 +984,12 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
 | `landing.trust.verified.title` | Verified employers marked |
 | `landing.trust.verified.body` | Organisations Levav has verified carry a clear mark. Jobs from new organisations are checked before they go live. |
-| `landing.tools.label` | 04 — Beyond the search |
-| `landing.tools.title` | Show employers what you can do |
-| `landing.tools.body` | Free tools that grow with you, from your first job to your next one. |
+| `landing.tools.title` | Grow into the work you want |
 | `landing.tools.profile.title` | Be found |
 | `landing.tools.profile.body` | Build one profile. Once Levav vets it, verified employers can find you and ask to talk. Your phone number stays private until you agree. |
 | `landing.tools.profile.action` | Build my profile |
-| `landing.tools.wri.title` | Readiness |
-| `landing.tools.wri.body` | See what your evidence shows you can do. Only you can see it. |
-| `landing.cta.title` | Start with the next job. |
 | `landing.cta.seeker` | Find jobs |
 | `landing.cta.employer` | Post a job free |
-| `landing.cta.quickwork` | Use QuickWork |
-| `landing.quickwork.label` | QuickWork · Short paid tasks |
 | `landing.quickwork.title` | Capable and available. Not idle. |
 | `landing.quickwork.body` | Some work does not need a full-time hire. QuickWork connects businesses with verified Levav talent who have posted the time they are free. |
 | `landing.quickwork.business.title` | Need something done? |
@@ -1020,9 +998,6 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.quickwork.talent.title` | Have open time? |
 | `landing.quickwork.talent.body` | Post the days and hours you are free, your rate and where you can work. Businesses find you, and you see open tasks. |
 | `landing.quickwork.talent.cta` | Offer my time |
-| `landing.quickwork.rule.verified` | Only talent Levav has verified can offer time. |
-| `landing.quickwork.rule.pledge` | Everyone offering time has made the Levav Pledge. |
-| `landing.quickwork.rule.done` | Every task says what done means before work starts. |
 | `landing.quickwork.signin` | Sign in to see who is available. Verified talent also see the open tasks. |
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
@@ -1396,7 +1371,6 @@ Every link, label and claim on these surfaces points at something that works tod
 | `org.status.in_review` | Being checked |
 | `org.status.verified` | Verified |
 | `org.status.rejected` | Not verified |
-| `employers.eyebrow` | Hiring in Zambia |
 | `employers.title` | Hire people you can reach and trust. |
 | `employers.body` | Post jobs free, review applicants in one place, and search vetted talent once Levav has verified your organisation. |
 | `employers.post.title` | Post jobs free |
@@ -2332,3 +2306,17 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `share.foot` | See them all, free, on Levav: {link} You never pay to apply for a job. |
 | `share.whatsapp` | Send on WhatsApp |
 | `share.none` | No open jobs for this list today. |
+
+## 39. Home page (PDR-0045)
+
+| Key | Approved copy |
+|---|---|
+| `landing.quick.entry` | Entry level |
+| `landing.employers.title` | Who is hiring now |
+| `landing.employers.count` | {count} open jobs |
+| `landing.employers.one` | 1 open job |
+| `landing.doors.label` | Choose where to start |
+| `landing.doors.seeker.title` | Find your next job |
+| `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |
+| `landing.doors.employer.title` | Find the right person |
+| `landing.doors.employer.body` | Post a job free, meet your applicants in one place, or book someone for a day. |

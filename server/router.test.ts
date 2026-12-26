@@ -70,6 +70,7 @@ const ALLOWED_PROCEDURES = [
   'jobs.close',
   'jobs.create',
   'jobs.employerContext',
+  'jobs.employers',
   'jobs.getById',
   'jobs.getForEdit',
   'jobs.listMine',

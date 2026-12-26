@@ -386,6 +386,19 @@ export const jobsRouter = router({
     listingLifetimeDays: LISTING_LIFETIME_DAYS,
   })),
 
+  /** Employers with open jobs and how many: most jobs first, then the most recent. Spellings that differ only in case count as one. */
+  employers: publicProcedure.query(async () => {
+    const rows = await db
+      .select({ names: sql<string[]>`array_agg(distinct ${jobs.employerName})`, open: count() })
+      .from(jobs)
+      .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+      .where(publiclyVisible(new Date()))
+      .groupBy(sql`lower(trim(${jobs.employerName}))`)
+      .orderBy(desc(count()), desc(sql`max(${jobs.publishedAt})`))
+      .limit(60);
+    return rows.map(({ names, open }) => ({ name: names.find((name) => name !== name.toUpperCase()) ?? names[0]!, open: Number(open) }));
+  }),
+
   /** PDR-0031: open jobs that fit the signed-in member's own profile, each with its reasons. */
   myMatches: authedProcedure.query(({ ctx }) => findMatches(ctx.user.userId)),
 

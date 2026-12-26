@@ -1,46 +1,40 @@
 /**
- * Photographs supplied by the owner, who confirmed on 12 Dec 2026 that Levav
- * holds the right to use them. They are illustration: never shown with a
- * name, a quote or a "member" label, and never presented as Levav users
- * (invariant 9).
+ * Pictures supplied by the owner (26 Dec 2026). They are illustration: never shown with a name, a
+ * quote or a "member" label, and never presented as Levav users (invariant 9).
  *
- * Each photo has a 640 px file for phones and, where the original is large
- * enough, a 1280 px file for laptops; WebP keeps every hero image under
- * ~60 kB for low-bandwidth connections.
+ * Each has a file for phones and, where the original is large enough, one for laptops. WebP keeps
+ * them small for low-bandwidth connections, and every page reads fully without them (AFR-002).
  */
-import laptopOrange640 from './laptop-orange-640.webp';
-import laptopOrange1280 from './laptop-orange-1280.webp';
-import tabletOffice640 from './tablet-office-640.webp';
-import macbookPortrait640 from './macbook-portrait-640.webp';
-import macbookPortrait1280 from './macbook-portrait-1280.webp';
-import phoneReading640 from './phone-reading-640.webp';
-import sofaLaptop640 from './sofa-laptop-640.webp';
-import laptopPurple640 from './laptop-purple-640.webp';
-import laptopPurple1280 from './laptop-purple-1280.webp';
+import goodNews560 from './good-news-560.webp';
+import goodNews1011 from './good-news-1011.webp';
+import teamTable640 from './team-table-640.webp';
+import teamTable1024 from './team-table-1024.webp';
+import tabletSmile640 from './tablet-smile-640.webp';
+import desk640 from './desk-illustration-640.webp';
+import desk1076 from './desk-illustration-1076.webp';
+import phoneDesk640 from './phone-desk-640.webp';
+import phoneDesk1200 from './phone-desk-1200.webp';
+import workReview640 from './work-review-640.webp';
+import workReview1000 from './work-review-1000.webp';
+import meeting640 from './meeting-tall-640.webp';
 
-export interface PersonPhoto {
-  /** 640 px wide (or the original width if smaller), used on phones. */
-  small: string;
-  /** Up to 1280 px wide, used on laptops and high-density screens. */
-  large: string;
-  /** Pixel width of `large`, for srcset. */
-  largeWidth: number;
-  /** What the photo shows, for screen readers. */
+export interface Picture {
+  src: string;
+  srcSet?: string;
+  width: number;
+  height: number;
+  /** What it shows, for screen readers. */
   alt: string;
   /** CSS object-position, so faces stay in frame when cropped. */
   focus?: string;
 }
 
-/** Hero: the first three are shown. */
-export const PEOPLE: PersonPhoto[] = [
-  { small: laptopOrange640, large: laptopOrange1280, largeWidth: 896, alt: 'A young woman smiling as she works on a laptop at her desk', focus: '55% 30%' },
-  { small: tabletOffice640, large: tabletOffice640, largeWidth: 502, alt: 'A young woman smiling at a tablet in an office', focus: '50% 18%' },
-  { small: macbookPortrait640, large: macbookPortrait1280, largeWidth: 819, alt: 'A young man holding a laptop, smiling at the camera', focus: '50% 28%' },
-];
-
-/** The "Beyond the search" tools section. */
-export const TOOL_PHOTOS: PersonPhoto[] = [
-  { small: phoneReading640, large: phoneReading640, largeWidth: 410, alt: 'A young woman reading good news on her phone', focus: '50% 40%' },
-  { small: sofaLaptop640, large: sofaLaptop640, largeWidth: 510, alt: 'A young man working on a laptop on a sofa', focus: '40% 30%' },
-  { small: laptopPurple640, large: laptopPurple1280, largeWidth: 896, alt: 'A woman smiling while typing on a laptop at home', focus: '55% 30%' },
-];
+export const PICTURES = {
+  goodNews: { src: goodNews560, srcSet: `${goodNews560} 560w, ${goodNews1011} 1011w`, width: 560, height: 700, alt: 'A young man smiling with surprise at his phone', focus: '50% 25%' },
+  team: { src: teamTable640, srcSet: `${teamTable640} 640w, ${teamTable1024} 1024w`, width: 640, height: 640, alt: 'Five colleagues talking around a table with laptops', focus: '50% 60%' },
+  tablet: { src: tabletSmile640, width: 640, height: 800, alt: 'A young woman smiling at a tablet in an office', focus: '50% 20%' },
+  desk: { src: desk640, srcSet: `${desk640} 640w, ${desk1076} 1076w`, width: 640, height: 711, alt: 'Illustration of a man at a desk with a laptop, looking up from his work' },
+  phoneDesk: { src: phoneDesk640, srcSet: `${phoneDesk640} 640w, ${phoneDesk1200} 1200w`, width: 640, height: 427, alt: 'A woman at her desk smiling at her phone', focus: '55% 30%' },
+  review: { src: workReview640, srcSet: `${workReview640} 640w, ${workReview1000} 1000w`, width: 640, height: 360, alt: 'Three colleagues going through a document in an office', focus: '50% 40%' },
+  meeting: { src: meeting640, width: 640, height: 640, alt: 'Four colleagues smiling over a document', focus: '50% 30%' },
+} satisfies Record<string, Picture>;
