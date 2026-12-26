@@ -62,7 +62,7 @@ const task = () => ({
   remote: false,
   startsOn: inAWeek(),
   hours: 6,
-  budget: 600,
+  budget: 6000,
   budgetUnit: 'job' as const,
 });
 
@@ -139,7 +139,7 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
 
   it('lets any member post and close their own tasks, and only verified talent browse them', async () => {
     const posted = await as(client).createTask(task());
-    expect(posted).toMatchObject({ budgetNgwee: 60000, status: 'open' });
+    expect(posted).toMatchObject({ budgetNgwee: 600000, status: 'open' });
     await expect(as(client).createTask({ ...task(), startsOn: '2020-01-01' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(as(client).createTask({ ...task(), remote: false, province: null })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(as(stranger).browseTasks({})).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'QW_NEEDS_PROFILE' });
@@ -171,6 +171,7 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
   });
 
   it('accepts every two-decimal amount, including large ones', async () => {
+    await expect(as(client).createTask({ ...task(), budget: 999 })).rejects.toMatchObject({ message: 'QW_TASK_MIN' });
     const created = await as(client).createTask({ ...task(), budget: 131072.02 });
     expect(created.budgetNgwee).toBe(13107202);
     await as(client).closeTask({ id: created.id });

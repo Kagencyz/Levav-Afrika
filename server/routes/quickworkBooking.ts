@@ -139,15 +139,30 @@ const depositOutstanding = (row: typeof quickworkBookings.$inferSelect) => row.d
 const waitingOnOther = (row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent') =>
   depositOutstanding(row) && (role === 'talent' ? !row.depositPaidAt : Boolean(row.depositPaidAt));
 
-/** The down payment arrived only after the agreed start, so the agreed time no longer binds anyone. */
+/** The talent confirmed the down payment only after the agreed start, so the agreed time no longer binds anyone. */
 const timeLapsed = (row: typeof quickworkBookings.$inferSelect) =>
   Boolean(row.depositReceivedAt && row.depositReceivedAt.getTime() > row.startsAt.getTime());
-/** Work can be checked in until this many hours after both the start and the down payment. */
+/** Check-in closes when the booked time ends, or 14 days after a late confirmation, so a new time can be agreed. */
 const lastCheckIn = (row: typeof quickworkBookings.$inferSelect) =>
-  Math.max(row.startsAt.getTime(), row.depositReceivedAt?.getTime() ?? 0) + row.hours * HOUR;
+  timeLapsed(row) ? row.depositReceivedAt!.getTime() + 14 * 24 * HOUR : row.startsAt.getTime() + row.hours * HOUR;
+/** The client may say that nobody came until they have confirmed an arrival, whatever the talent tapped. */
+const noShowFrom = (row: typeof quickworkBookings.$inferSelect) =>
+  (timeLapsed(row) && row.startedAt ? row.startedAt : row.startsAt).getTime() + NO_SHOW_GRACE_HOURS * HOUR;
 /** Money may have moved on a booking that then ended: both people still need to reach each other. */
 const moneyUnsettled = (row: typeof quickworkBookings.$inferSelect) =>
   (row.status === 'cancelled' || row.status === 'no_show') && Boolean(row.depositPaidAt || row.depositReceivedAt);
+
+/**
+ * Who should have the down payment on a booking that ended early, exactly as `agreement.term.cancel`
+ * says. This is about the money: whether a cancellation counts as late on a record is a separate rule.
+ */
+function depositAfterEnding(row: typeof quickworkBookings.$inferSelect): 'return' | 'keep' | 'disputed' | null {
+  if (!moneyUnsettled(row)) return null;
+  if (row.status === 'no_show') return row.startedAt ? 'disputed' : 'return';
+  if (row.cancelledByUserId !== row.clientUserId || timeLapsed(row)) return 'return';
+  const before = row.startsAt.getTime() - (row.cancelledAt?.getTime() ?? 0);
+  return before >= FREE_CANCEL_HOURS * HOUR || before <= 0 ? 'return' : 'keep';
+}
 
 function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent', names: { client: string; talent: string }, phones: { client: string | null; clientChecked: boolean; talent: string | null; talentChecked: boolean }) {
   const now = Date.now();
@@ -185,8 +200,9 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
     /** Levav has not checked the other person's number by SMS. */
     otherPhoneUnchecked: live && !(role === 'talent' ? phones.clientChecked : phones.talentChecked),
     /** What the signed terms say about a down payment on a booking that ended early. Levav cannot move it. */
-    depositAfterEnding: !moneyUnsettled(row) ? null
-      : row.status === 'no_show' || row.cancelledByUserId === row.talentUserId || !row.cancelledLate ? 'return' as const : 'keep' as const,
+    depositAfterEnding: depositAfterEnding(row),
+    /** The talent checked in and the client says nobody came. Neither side is taken at their word. */
+    disputed: row.status === 'no_show' && Boolean(row.startedAt),
     paymentRoute: row.paymentRoute,
     otherName: role === 'client' ? names.talent : names.client,
     // Numbers are exchanged only once the booking is accepted (PDR-0036 §5).
@@ -209,7 +225,8 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
       confirmDeposit: row.status === 'accepted' && depositDue && (role === 'talent' || !row.depositPaidAt),
       start: role === 'talent' && !depositDue && row.status === 'accepted' && now >= startsAt - CHECK_IN_EARLY_HOURS * HOUR && now <= lastCheckIn(row),
       confirmArrival: role === 'client' && row.status === 'started' && !row.arrivalConfirmedAt,
-      noShow: role === 'client' && !depositDue && !timeLapsed(row) && row.status === 'accepted' && now >= startsAt + NO_SHOW_GRACE_HOURS * HOUR,
+      noShow: role === 'client' && !depositDue && !row.arrivalConfirmedAt && now >= noShowFrom(row)
+        && ((row.status === 'accepted' && !timeLapsed(row)) || row.status === 'started' || row.status === 'done'),
       done: role === 'talent' && row.status === 'started',
       complete: role === 'client' && (row.status === 'done' || row.status === 'started'),
       confirmPaid: row.status === 'completed' && (role === 'client' ? !row.clientPaidAt : !row.talentReceivedAt),
@@ -384,7 +401,7 @@ export const quickworkBookingRouter = router({
       const isClient = current.clientUserId === ctx.user.userId;
       if (isClient ? current.depositPaidAt : current.depositReceivedAt) return 'QW_ALREADY_CONFIRMED';
       return isClient ? { depositPaidAt: now } : { depositReceivedAt: now };
-    }, 'deposit_confirmed');
+    }, 'deposit_confirmed', true, (row) => (timeLapsed(row) ? { confirmedAfterStart: true, markedSentBeforeStart: Boolean(row.depositPaidAt && row.depositPaidAt < row.startsAt) } : {}));
     return { status: row.status };
   }),
 
@@ -409,11 +426,12 @@ export const quickworkBookingRouter = router({
 
   noShow: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
-    const row = await move(ctx.user.userId, input.id, 'client', ['accepted'], (current, now) =>
+    const row = await move(ctx.user.userId, input.id, 'client', ['accepted', 'started', 'done'], (current, now) =>
+      current.arrivalConfirmedAt ? 'QW_ALREADY_CONFIRMED'
       // Without the down payment the talent was not due to come, so it can never count against them.
-      depositOutstanding(current) ? 'QW_DEPOSIT_FIRST'
-        : timeLapsed(current) ? 'QW_TIME_LAPSED'
-        : now.getTime() < current.startsAt.getTime() + NO_SHOW_GRACE_HOURS * HOUR ? 'QW_NO_SHOW_TOO_EARLY' : { status: 'no_show', noShowAt: now }, 'no_show');
+        : depositOutstanding(current) ? 'QW_DEPOSIT_FIRST'
+        : current.status === 'accepted' && timeLapsed(current) ? 'QW_TIME_LAPSED'
+        : now.getTime() < noShowFrom(current) ? 'QW_NO_SHOW_TOO_EARLY' : { status: 'no_show', noShowAt: now }, 'no_show', true, (row) => (row.startedAt ? { disputed: true } : {}));
     return { status: row.status };
   }),
 
