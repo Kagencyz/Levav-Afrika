@@ -63,7 +63,8 @@ export interface AiConfig {
 const KIMI_DEFAULT_BASE_URL = 'https://api.moonshot.ai/v1';
 const ANTHROPIC_DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
 const ANTHROPIC_VERSION = '2026-10-21';
-const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
+/** The owner's ceiling for one Claude reply (PDR-0048). Callers may ask for less, never more. */
+export const CLAUDE_MAX_OUTPUT_TOKENS = 1500;
 
 /**
  * Cover letters are written by Claude when `LETTER_AI_PROVIDER=anthropic`, and by the main provider
@@ -73,6 +74,15 @@ const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
 export function letterAiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   if (env.LETTER_AI_PROVIDER?.trim().toLowerCase() !== 'anthropic') return aiConfig(env);
   return aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
+}
+
+/**
+ * Who writes Levav 28 weeks: `LEVAV28_AI_PROVIDER`, kimi (the default) or anthropic (PDR-0048). Any
+ * other value disables AI, so a typing mistake shows ready-made weeks and never sends work to a
+ * service nobody chose. Claude writes with Haiku 5.5 unless `LEVAV28_CLAUDE_MODEL` says otherwise.
+ */
+export function levav28AiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  return aiConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
 }
 
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
@@ -179,6 +189,16 @@ export interface CallOptions {
   /** Injected in tests. */
   fetchImpl?: typeof fetch;
   config?: AiConfig;
+  /** Told about every request to the provider, successful or not, so each one can be logged and costed. */
+  onCall?: (call: ProviderCall) => void;
+}
+
+export interface ProviderCall {
+  provider: AiProvider;
+  model: string;
+  /** What the provider said it used. Null when it failed or did not answer in time, and may still bill. */
+  usage: Usage | null;
+  ms: number;
 }
 
 interface AnthropicResponse {
@@ -199,7 +219,7 @@ function toAnthropicBody(model: string, body: Record<string, unknown>) {
   const turns = messages
     .filter((m) => m.role !== 'system')
     .map((m) => ({ role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const), content: m.content }));
-  const maxTokens = (body.max_tokens ?? body.max_completion_tokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS) as number;
+  const maxTokens = Math.min((body.max_tokens ?? body.max_completion_tokens ?? CLAUDE_MAX_OUTPUT_TOKENS) as number, CLAUDE_MAX_OUTPUT_TOKENS);
   return {
     model,
     max_tokens: maxTokens,
@@ -219,7 +239,20 @@ function fromAnthropicResponse(payload: unknown): CompletionResponse {
   };
 }
 
-async function complete(
+async function complete(body: Record<string, unknown>, options: CallOptions): Promise<CompletionResponse> {
+  const { provider, model, enabled } = options.config ?? aiConfig();
+  const started = Date.now();
+  let usage: Usage | null = null;
+  try {
+    const response = await request(body, options);
+    usage = { promptTokens: response.usage?.prompt_tokens ?? 0, completionTokens: response.usage?.completion_tokens ?? 0 };
+    return response;
+  } finally {
+    if (enabled) options.onCall?.({ provider, model, usage, ms: Date.now() - started });
+  }
+}
+
+async function request(
   body: Record<string, unknown>,
   options: CallOptions,
 ): Promise<CompletionResponse> {
@@ -422,6 +455,8 @@ export function ratesFor(model: string) {
   if (/^claude-haiku-5-5/.test(model)) return CLAUDE_HAIKU_5_5_RATES;
   if (/^claude-sonnet-5-[56]/.test(model)) return CLAUDE_SONNET_5_5_RATES;
   if (/^claude-opus-5-5/.test(model)) return CLAUDE_OPUS_5_5_RATES;
+  // An unknown Claude model is costed at the highest rate here, so a budget is never overshot by a guess.
+  if (/^claude-/.test(model)) return CLAUDE_OPUS_5_5_RATES;
   return isReasoningModel(model) ? KIMI_K3_RATES : KIMI_K2_6_RATES;
 }
 export function estimateCostUsd(usage: Usage, rates: { inputPerMillion: number; outputPerMillion: number } = ratesFor(aiConfig().model)) {
