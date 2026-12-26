@@ -8,9 +8,10 @@
  * client ever calls a model, and no model output is trusted until validated.
  *
  * Configuration (server environment only, never committed):
- *   AI_PROVIDER    kimi (default) or anthropic. Any other value disables AI.
+ *   AI_PROVIDER    kimi (default). Leave it alone: any other value switches off CV reading and job
+ *                  scouting. Claude is chosen per feature, with LEVAV28_AI_PROVIDER and LETTER_AI_PROVIDER.
  *   KIMI_API_KEY   required when AI_PROVIDER is kimi. Unset: every call throws AiUnavailableError.
- *   ANTHROPIC_API_KEY  required when AI_PROVIDER is anthropic (Claude Messages API).
+ *   ANTHROPIC_API_KEY  required for a feature switched to Claude (Messages API).
  *   ANTHROPIC_BASE_URL default https://api.anthropic.com/v1.
  *   ANTHROPIC_MODEL    default claude-haiku-5-5 (lowest list price; change in config, not code).
  *   KIMI_BASE_URL  default https://api.moonshot.ai/v1 (international platform).

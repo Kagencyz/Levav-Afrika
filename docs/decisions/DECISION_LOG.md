@@ -931,7 +931,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 ## PDR-0047 — Claude writes the cover-letter wording
 
-**State:** Direction APPROVED (owner, 26 Dec 2026: adding Claude as well as Kimi, and "I have topped up $20 worth of API for Claude"). Release awaits his approval. · **Builds on:** PDR-0026, PDR-0046 · **Requirements:** AI-007
+**State:** Direction APPROVED (owner, 26 Dec 2026: "use Claude, obviously, but choose which one", adding Claude as well as Kimi, and "I have topped up $20 worth of API for Claude"). Release awaits his approval. · **Builds on:** PDR-0026, PDR-0046 · **Requirements:** AI-007
 
 **Decision.** Letter polish uses Claude (`claude-sonnet-5-6`) when `LETTER_AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are both set in Vercel. With the switch off it uses Kimi. The key alone changes nothing, the switch without a key turns letter polish off, and clearing the switch goes back to Kimi. CV reading, job scouting and Levav 28 stay on Kimi, which they were tested with, unless `AI_PROVIDER` is changed. The screen names whichever service reads the letter. Every check in PDR-0046 applies to both.
 
