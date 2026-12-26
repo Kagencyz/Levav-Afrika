@@ -214,7 +214,31 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     provider.mockClear();
     expect(await as(me).setUp(intake)).toMatchObject({ source: 'scripted', fallback: 'week', roleTitle: 'Team member' });
     expect(provider).not.toHaveBeenCalled();
+    // Whichever week was set aside stays ready-made to its end, whatever day it reaches.
+    let late: Week = opened.find((w) => w.days[0]!.standIn)!;
+    for (let day = 1; day <= 4; day += 1) {
+      await age(me);
+      late = await as(me).answer({ weekId: late.id, day, optionId: 'option_1' });
+      late = await as(me).openDay({ weekId: late.id });
+    }
+    expect(late.days.every((d) => d.standIn)).toBe(true);
+    expect(provider).not.toHaveBeenCalled();
+    // The week that did begin can be finished.
+    let mine: Week = opened.find((w) => !w.days[0]!.standIn)!;
+    mine = await as(me).answer({ weekId: mine.id, day: 1, optionId: 'option_1' });
+    expect((await as(me).openDay({ weekId: mine.id })).days[1]!.standIn).toBe(false);
     await age(me, 29);
+    expect((await as(me).setUp(intake)).fallback).toBeNull();
+  });
+
+  it('does not count a week the AI could not write', async () => {
+    const me = await person();
+    let week: Week = await as(me).setUp(intake);
+    status = 500;
+    week = await as(me).openDay({ weekId: week.id });
+    expect(week.days[0]!.standIn).toBe(true);
+    status = 200;
+    expect((await as(me).current()).nextPersonalWeek).toBeNull();
     expect((await as(me).setUp(intake)).fallback).toBeNull();
   });
 
@@ -247,7 +271,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
 
   it('gives a ready-made week close to the work when one cannot be written', async () => {
     status = 500;
-    for (const [work, seniority, roleTitle] of [['Accountant', 'doing', 'Staff accountant'], ['I run the main stores', 'heading', 'Stores manager'], ['Primary school teacher', 'doing', 'Team member'], ['Nurse in charge', 'supervising', 'Supervisor']] as const) {
+    for (const [work, seniority, roleTitle] of [['Accountant', 'doing', 'Staff accountant'], ['I run the main stores', 'heading', 'Stores manager'], ['Primary school teacher', 'doing', 'Team member'], ['Cashier in a clothing store', 'doing', 'Team member'], ['Storekeeper', 'starting', 'New team member'], ['Account manager in sales', 'doing', 'Team member'], ['Nurse in charge', 'supervising', 'Supervisor']] as const) {
       const me = await person();
       const week = await as(me).setUp({ ...intake, work, seniority });
       expect(week).toMatchObject({ source: 'scripted', roleTitle, fallback: 'failed' });
@@ -299,7 +323,8 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
       await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, cost_micro_usd) values ($1, 'cover_letter', 'started', 'claude-haiku-5-5', 0), ($1, 'cover_letter', 'ok', 'claude-haiku-5-5', $2)`, [other.userId, Math.round(spent * 1e6)]);
       let release = () => {};
       const gate = new Promise<void>((resolve) => { release = resolve; });
-      provider.mockImplementationOnce(async () => { await gate; return new Response('{}', { status: 500 }); }).mockImplementationOnce(async () => { await gate; return new Response('{}', { status: 500 }); }).mockImplementationOnce(async () => { await gate; return new Response('{}', { status: 500 }); });
+      const silent = async () => { await gate; throw new TypeError('network'); };
+      provider.mockImplementationOnce(silent).mockImplementationOnce(silent).mockImplementationOnce(silent);
       const people = await Promise.all(Array.from({ length: 8 }, () => person()));
       const running = Promise.all(people.map((p) => as(p).setUp({ ...intake, provider: 'anthropic' })));
       await vi.waitFor(async () => expect((await admin!.query(`select 1 from levav28_weeks where user_id = any($1)`, [people.map((p) => p.userId)])).rowCount).toBe(5));
@@ -310,6 +335,17 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
       // A request that never answered is counted as if it had been billed in full.
       const { rows } = await admin!.query(`select min(cost_micro_usd)::int c from ai_usage where outcome = 'provider_error' and user_id = any($1)`, [people.map((p) => p.userId)]);
       expect(rows[0].c).toBeGreaterThan(1000);
+      // A result carries its reservation's time, so the two can never fall on different days.
+      const { rows: dated } = await admin!.query(`select user_id, count(*)::int total, count(distinct date_trunc('milliseconds', created_at))::int times from ai_usage where user_id = any($1) and model like 'claude-%' group by 1`, [people.map((p) => p.userId)]);
+      expect(dated.map((row) => [row.total, row.times])).toEqual([[2, 1], [2, 1], [2, 1]]);
+      // An error reply costs nothing, so the room it was given comes back.
+      await clearClaude();
+      const ceiling = pieceCeilingUsd('claude-haiku-5-5');
+      await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, cost_micro_usd) values ($1, 'cover_letter', 'started', 'claude-haiku-5-5', 0), ($1, 'cover_letter', 'ok', 'claude-haiku-5-5', $2)`, [other.userId, Math.round((CLAUDE_USD_PER_DAY - 1.5 * ceiling) * 1e6)]);
+      status = 500;
+      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
+      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
+      status = 200;
       // Kimi is not held back by Claude's budget.
       vi.stubEnv('LEVAV28_AI_PROVIDER', '');
       expect((await as(await person()).setUp(intake)).fallback).toBeNull();

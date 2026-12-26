@@ -7,7 +7,8 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
-import { Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, saveDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
+import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
+import { Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
 import { PageShell, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Week = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['week']>;
@@ -97,7 +98,7 @@ function FromWords({ provider, busy, setUp, onProfile }: { provider: Provider; b
     const firstWrong = work.trim().length < WORK_MIN ? '#practice-work' : !seniority ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     // A failed submit takes focus to the first field to fix, so its error is read out.
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
-    saveDraft({ work: work.trim(), goal: goal.trim(), seniority });
+    saveWorkDraft({ work: work.trim(), goal: goal.trim(), seniority });
     setUp.mutate({ work: work.trim(), goal: goal.trim(), seniority: seniority!, consent: true, provider });
   }
 
@@ -140,7 +141,7 @@ function SetUp({ aiAvailable, provider, nextPersonalWeek, profile, onWeek, onBac
   const [triedLevel, setTriedLevel] = useState(false);
   const utils = trpc.useUtils();
   const setUp = trpc.levav28.setUp.useMutation({
-    onSuccess: (week) => { if (!week.fallback) saveDraft(null); onWeek(week); },
+    onSuccess: (week) => { if (!week.fallback) clearWorkDraft(); onWeek(week); },
     // Show the new details before anything can be sent.
     onError: (error) => { if (error.message === 'LEVAV28_PROFILE_CHANGED' || error.message === 'LEVAV28_PROVIDER_CHANGED') void utils.levav28.current.invalidate(); },
   });
@@ -284,7 +285,7 @@ function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: F
     return (
       <section aria-labelledby="practice-check" className="mt-8 max-w-xl border-t border-ink pt-6">
         {fallback
-          ? <p role="status" className="border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
+          ? <p role="status" className="mb-5 border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
           : <p className="label-mono text-ink-muted">{t('practice.check.title')}</p>}
         <h2 id="practice-check" ref={heading} tabIndex={-1} className="mt-2 font-display text-2xl text-ink focus:outline-none">{week.title}</h2>
         <Workplace week={week} />

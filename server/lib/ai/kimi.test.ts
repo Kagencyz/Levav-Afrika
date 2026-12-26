@@ -1,4 +1,4 @@
-import { levav28AiConfig, letterAiConfig } from './kimi.js';
+import { levav28AiConfig, letterAiConfig, providerConfig } from './kimi.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -221,14 +221,14 @@ describe('Claude provider', () => {
 
   it('is selected only when asked for, with its own key and default model', () => {
     expect(aiConfig({ ANTHROPIC_API_KEY: 'sk-test' })).toMatchObject({ provider: 'kimi', enabled: false });
-    expect(aiConfig(claude)).toMatchObject({
+    expect(providerConfig(claude)).toMatchObject({
       provider: 'anthropic',
       enabled: true,
       apiKey: 'sk-test',
       baseUrl: 'https://api.anthropic.com/v1',
       model: 'claude-haiku-5-5',
     });
-    expect(aiConfig({ AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
+    expect(providerConfig({ AI_PROVIDER: 'anthropic' })).toMatchObject({ enabled: false });
     // An unknown provider fails closed rather than falling back to Kimi.
     expect(aiConfig({ AI_PROVIDER: 'openai', ANTHROPIC_API_KEY: 'sk-test', KIMI_API_KEY: 'k' })).toMatchObject({ enabled: false });
   });
@@ -241,7 +241,7 @@ describe('Claude provider', () => {
         { role: 'system', content: 'Reply in JSON.' },
         { role: 'user', content: 'Reach me at someone@example.com' },
       ],
-      { config: aiConfig(claude), fetchImpl: fakeFetch([reply('{"ok":true}')], seen) },
+      { config: providerConfig(claude), fetchImpl: fakeFetch([reply('{"ok":true}')], seen) },
     );
     expect(result.data).toEqual({ ok: true });
     expect(result.usage).toEqual({ promptTokens: 120, completionTokens: 30 });
@@ -258,7 +258,7 @@ describe('Claude provider', () => {
 
   it('fails without echoing the provider body on an error status', async () => {
     await expect(
-      chatJson(schema, [{ role: 'user', content: 'x' }], { config: aiConfig(claude), fetchImpl: fakeFetch([401]) }),
+      chatJson(schema, [{ role: 'user', content: 'x' }], { config: providerConfig(claude), fetchImpl: fakeFetch([401]) }),
     ).rejects.toMatchObject({ name: 'AiProviderError', status: 401, message: 'AI provider returned 401.' });
   });
 
@@ -289,9 +289,13 @@ describe('Claude provider', () => {
     expect(ratesFor('claude-something-new')).toEqual({ inputPerMillion: 4, outputPerMillion: 20 });
   });
 
+  it('is closed to work outside the shared budget', () => {
+    expect(aiConfig({ ...claude, KIMI_API_KEY: 'k' })).toMatchObject({ enabled: false, apiKey: null });
+  });
+
   it('refuses web search, which has no Claude equivalent here', async () => {
     await expect(
-      webSearch([{ role: 'user', content: 'x' }], { config: aiConfig(claude), fetchImpl: fakeFetch([reply('x')]) }),
+      webSearch([{ role: 'user', content: 'x' }], { config: providerConfig(claude), fetchImpl: fakeFetch([reply('x')]) }),
     ).rejects.toBeInstanceOf(AiUnavailableError);
   });
 

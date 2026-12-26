@@ -4,16 +4,21 @@
 import { randomInt } from 'node:crypto';
 import { FRAMES } from './frames.js';
 import { arrangeOptions, type DayContent, type Seniority, type Setting } from './generate.js';
-import { OUTCOMES, type Outcome } from './scenario.js';
+import { OUTCOMES, type Outcome, type Pack } from './scenario.js';
 
 export const READY_DAYS_VERSION = 'levav28.ready-days.v1';
 
-interface ReadyDay { kpi: string; stimulus: (name: string) => string; responses: Record<Outcome, string> }
+type Relationship = Pack['personas'][number]['relationship'];
+/** For moments that only make sense from inside the workplace. */
+const INSIDE: readonly Relationship[] = ['superior', 'peer', 'direct_report'];
+
+interface ReadyDay { kpi: string; from?: readonly Relationship[]; stimulus: (name: string) => string; responses: Record<Outcome, string> }
 
 /** Each one suits every position, so any of them can follow any day of any week. */
 export const READY_DAYS: readonly ReadyDay[] = [
   {
     kpi: 'traces_differences',
+    from: INSIDE,
     stimulus: (name) => `${name} shows you two lists of the same work. One says twelve jobs were finished last week and the other says fourteen. The right number has to go into a summary at three o’clock today.`,
     responses: {
       sound: 'Compare the two lists line by line, find the two jobs that differ, correct the wrong list and note why.',
@@ -44,7 +49,7 @@ export const READY_DAYS: readonly ReadyDay[] = [
     stimulus: (name) => `Reading back a message you sent yesterday, you see that you gave ${name} the wrong date for a meeting. Nobody has noticed. ${name} is about to pass that date on to six other people.`,
     responses: {
       sound: 'Call them now, say the date you gave was wrong, give the right one, and send a corrected message to follow.',
-      partial: 'Send out a corrected message with the right date, and explain what happened when you next see them.',
+      partial: 'Correct the date in your own diary straight away, and tell them about it when you next see them.',
       unsound: 'Leave it for now, since the date might still change, and correct it if somebody asks you about it.',
     },
   },
@@ -59,6 +64,7 @@ export const READY_DAYS: readonly ReadyDay[] = [
   },
   {
     kpi: 'protects_private_information',
+    from: INSIDE,
     stimulus: (name) => `A colleague has been away for a week. ${name} knows that you have seen the leave form, and asks you what is wrong, saying that people would like to send something kind to the house.`,
     responses: {
       sound: 'Say that the reason is not yours to share, and offer to pass on a message or a card from everyone.',
@@ -68,11 +74,12 @@ export const READY_DAYS: readonly ReadyDay[] = [
   },
   {
     kpi: 'steadies_upset_person',
-    stimulus: (name) => `${name} brings a visitor to you who is upset. The visitor was told Tuesday and came today, Wednesday. Your book says Wednesday for one item and Tuesday for the other. Four people are listening.`,
+    from: INSIDE,
+    stimulus: (name) => `${name} brings you a visitor who is upset. You have one of the two items the visitor came for, and the other is not ready. The visitor says that both were promised for yesterday. Your book says today. Four people are listening.`,
     responses: {
-      sound: 'Hear them out, say back what went wrong for them, and tell them which item you can settle today.',
-      partial: 'Say sorry to them straight away, and promise that somebody will look into both of the items soon.',
-      unsound: 'Open the book and show them the line that says Wednesday, so that they can see how it happened.',
+      sound: 'Hear them out, say back what went wrong for them, and tell them what you can do today about the missing item.',
+      partial: 'Say sorry to them straight away, and promise that somebody will look into the missing item for them.',
+      unsound: 'Open the book and show them the line with the date, so that they can see that both were due today.',
     },
   },
   {
@@ -95,9 +102,10 @@ export const READY_DAYS: readonly ReadyDay[] = [
   },
   {
     kpi: 'uses_free_time_well',
-    stimulus: (name) => `${name} tells you that the two o’clock meeting is cancelled. You now have two free hours. Three jobs on your list are overdue, and one of them is holding up somebody else’s work.`,
+    from: INSIDE,
+    stimulus: (name) => `${name} tells you that the two o’clock meeting is cancelled. You now have two free hours. Three jobs on your list are overdue: your own filing, a form for next month, and some figures that another team asked for on Monday.`,
     responses: {
-      sound: 'Start the overdue job that is holding up somebody else, and let them know when they can expect it.',
+      sound: 'Work on the figures for the other team, and tell them at what time today they can expect them.',
       partial: 'Go round the others and ask whether there is anything that they would like some help with today.',
       unsound: 'Use the time to answer messages and put your papers in order until the next piece of work arrives.',
     },
@@ -108,12 +116,16 @@ const frameFor = (kpi: string) => FRAMES.find((frame) => frame.kpi === kpi)!;
 
 /** A ready-made day for this workplace: never a situation from this week, and one new to the person if there is one. */
 export function readyDay(setting: Setting, thisWeek: readonly string[], recent: readonly string[], pick: (max: number) => number = randomInt): DayContent {
-  const left = READY_DAYS.filter((day) => !thisWeek.includes(day.kpi));
+  const people = (day: ReadyDay) => setting.people.filter((person) => !day.from || day.from.includes(person.relationship));
+  const unused = READY_DAYS.filter((day) => !thisWeek.includes(day.kpi));
+  const fitting = unused.filter((day) => people(day).length > 0);
+  const left = fitting.length > 0 ? fitting : unused;
   const fresh = left.filter((day) => !recent.includes(day.kpi));
   const pool = fresh.length > 0 ? fresh : left;
   const day = pool[pick(pool.length)]!;
   const frame = frameFor(day.kpi);
-  const person = setting.people[pick(setting.people.length)]!;
+  const speakers = people(day).length > 0 ? people(day) : setting.people;
+  const person = speakers[pick(speakers.length)]!;
   return {
     from: { name: person.name, role: person.role },
     stimulus: day.stimulus(person.name),

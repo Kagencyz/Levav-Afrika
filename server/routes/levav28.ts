@@ -16,7 +16,7 @@ import { PACKS } from '../lib/levav28/packs.js';
 import { drawFrame } from '../lib/levav28/frames.js';
 import { describeProfile, profileVersion, profileWork } from '../lib/levav28/profile.js';
 import { readyDay, readySetting } from '../lib/levav28/readyDays.js';
-import { GENERAL_WEEK, atWeekCap, earlierDays, loadWeek, nextDay, nextPersonalWeek, recentPractice, saveAnswer, saveDay, saveWeek, weekView, type NewWeek } from '../lib/levav28/week.js';
+import { GENERAL_WEEK, atWeekCap, earlierDays, loadWeek, mayWriteWeek, nextDay, nextPersonalWeek, recentPractice, saveAnswer, saveDay, saveWeek, weekView, type NewWeek } from '../lib/levav28/week.js';
 import { authedProcedure, router } from '../trpc.js';
 
 /** AI pieces per person in any 24 hours: a workplace or a day that follows from earlier decisions (PDR-0048). */
@@ -66,8 +66,11 @@ const LEVEL_TITLE: Record<Level, string> = {
 /** The ready-made week closest to the person's work: accounts, stores, or one that suits any job. */
 function readyWeekFor(work: string, seniority: Seniority): NewWeek {
   const heads = seniority === 'heading';
-  const level: Level | null = /\b(?:account(?:s|ant|ants|ing)?|book-?keep\w*|audit(?:or|ing)?|financ\w*)\b/i.test(work) ? (heads ? 'accounting_manager' : 'staff_accountant')
-    : /\b(?:stores?|store-?(?:keeper|room|man)|warehouse\w*|stock|inventory)\b/i.test(work) ? (heads ? 'stores_manager' : 'stores_supervisor') : null;
+  const accounts = /\b(?:accountant\w*|accounting|accounts (?:clerk|assistant|officer|manager|payable|receivable|department|team)|book-?keep\w*|auditor|finance (?:officer|assistant|manager|clerk))\b/i.test(work);
+  const stores = /\b(?:stores|store-?(?:keeper|man|room)|stock (?:controller|clerk|manager)|warehouse\w*|inventory (?:clerk|officer|controller|manager))\b/i.test(work);
+  // The ready-made stores weeks are for people who supervise, so anyone else gets the general week.
+  const level: Level | null = accounts ? (heads ? 'accounting_manager' : 'staff_accountant')
+    : stores && heads ? 'stores_manager' : stores && seniority === 'supervising' ? 'stores_supervisor' : null;
   if (!level) return { source: 'scripted' as const, packId: GENERAL_WEEK, seniority, setting: readySetting(seniority) };
   const packId = packForLevel(level, true);
   return { source: 'scripted' as const, packId, seniority: LEVEL_SENIORITY[level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[level]) };
@@ -184,7 +187,7 @@ export const levav28Router = router({
       const thisWeek = week.days.map((d) => d.content.kpi);
       let content = null;
       // A second personal week cannot start inside 28 days, however many were set up before.
-      if (week.source === 'generated' && !(day === 1 && (await nextPersonalWeek(db, userId, week.id)))) {
+      if (week.source === 'generated' && (await mayWriteWeek(db, userId, week.id))) {
         try {
           const drawn = drawFrame({ day, seniority: week.seniority, thisWeek, recent: kpis });
           ({ content } = await withAi(userId, configFor(week.consentVersion), (options) => generateDay({ setting: week.setting, seniority: week.seniority, day, earlier: earlierDays(week), drawn }, options)));

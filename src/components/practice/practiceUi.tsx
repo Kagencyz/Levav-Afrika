@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import type { inferRouterInputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { t, type CopyKey } from '@/copy';
+import { readWorkDraft } from '@/lib/workDraft';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 export type Provider = NonNullable<inferRouterInputs<AppRouter>['levav28']['setUp']['provider']>;
@@ -42,18 +43,10 @@ export function Failure({ error, stage, onRetry }: { error: { message: string } 
   return <Problem>{practiceErrorText(error, stage)}</Problem>;
 }
 
-/** What the person typed about their work, kept for this visit so a failure never makes them type it twice. */
-const DRAFT = 'levav28.draft';
-export interface WorkDraft { work: string; goal: string; seniority: Seniority | null }
-export function readDraft(): WorkDraft {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}') as Partial<WorkDraft>;
-    return { work: String(saved.work ?? ''), goal: String(saved.goal ?? ''), seniority: SENIORITIES.find((s) => s.value === saved.seniority)?.value ?? null };
-  } catch { return { work: '', goal: '', seniority: null }; }
-}
-/** Null forgets it, once a week has been written from it. */
-export function saveDraft(draft: WorkDraft | null) {
-  try { if (draft) sessionStorage.setItem(DRAFT, JSON.stringify(draft)); else sessionStorage.removeItem(DRAFT); } catch { /* Storage can be blocked; the form still works. */ }
+/** The kept draft, with only a position this form still offers. */
+export function readDraft() {
+  const draft = readWorkDraft();
+  return { ...draft, seniority: SENIORITIES.find((s) => s.value === draft.seniority)?.value ?? null };
 }
 
 /** A visible, spoken wait. AI writing can take most of a minute, so it says so. */

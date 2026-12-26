@@ -67,20 +67,32 @@ async function weekCapReached(tx: Tx, userId: string): Promise<boolean> {
 /** A person's own week, written by AI, may start once in this many days (PDR-0048). Ready-made weeks are not limited by it. */
 export const PERSONAL_WEEK_DAYS = 28;
 
+/** A day the AI wrote. A ready-made day standing in for one never uses up the person's week. */
+const aiWritten = sql`${levav28WeekDays.content}->>'writtenBy' is not null`;
+
 /**
- * When the person may start another AI-written week, or null when they may now. It counts from Day 1, so
- * turning down a proposed workplace costs nothing.
+ * When the person may start another AI-written week, or null when they may now. A week counts from its
+ * first AI-written day, so turning down a workplace, or a week the AI could not write, costs nothing.
  */
 async function personalWeekOpensAt(tx: Tx, userId: string, exceptWeekId?: string): Promise<Date | null> {
-  const [row] = await tx.select({ startedAt: levav28WeekDays.createdAt }).from(levav28WeekDays)
+  const startedAt = sql<Date>`min(${levav28WeekDays.createdAt})`.mapWith(levav28WeekDays.createdAt);
+  const [row] = await tx.select({ startedAt }).from(levav28WeekDays)
     .innerJoin(levav28Weeks, eq(levav28Weeks.id, levav28WeekDays.weekId))
-    .where(and(eq(levav28WeekDays.userId, userId), eq(levav28WeekDays.day, 1), eq(levav28Weeks.source, 'generated'), exceptWeekId ? ne(levav28Weeks.id, exceptWeekId) : undefined))
-    .orderBy(desc(levav28WeekDays.createdAt)).limit(1);
+    .where(and(eq(levav28WeekDays.userId, userId), eq(levav28Weeks.source, 'generated'), aiWritten, exceptWeekId ? ne(levav28Weeks.id, exceptWeekId) : undefined))
+    .groupBy(levav28WeekDays.weekId).orderBy(desc(startedAt)).limit(1);
   if (!row) return null;
   const opens = new Date(row.startedAt.getTime() + PERSONAL_WEEK_DAYS * 24 * 60 * 60 * 1000);
   return opens > new Date() ? opens : null;
 }
-export const nextPersonalWeek = (db: Db, userId: string, exceptWeekId?: string) => withVerifiedUser(db, userId, (tx) => personalWeekOpensAt(tx, userId, exceptWeekId));
+export const nextPersonalWeek = (db: Db, userId: string) => withVerifiedUser(db, userId, (tx) => personalWeekOpensAt(tx, userId));
+
+/** Whether the AI may write in this week: it already has, or no other week has used the 28 days. */
+async function mayWrite(tx: Tx, userId: string, weekId: string): Promise<boolean> {
+  const [begun] = await tx.select({ id: levav28WeekDays.id }).from(levav28WeekDays)
+    .where(and(eq(levav28WeekDays.userId, userId), eq(levav28WeekDays.weekId, weekId), aiWritten)).limit(1);
+  return Boolean(begun) || !(await personalWeekOpensAt(tx, userId, weekId));
+}
+export const mayWriteWeek = (db: Db, userId: string, weekId: string) => withVerifiedUser(db, userId, (tx) => mayWrite(tx, userId, weekId));
 
 /** Situations and week titles from the person's last few generated weeks, so a new one is not a repeat. */
 export async function recentPractice(db: Db, userId: string, exceptWeekId?: string): Promise<{ kpis: string[]; titles: string[] }> {
@@ -131,9 +143,9 @@ export function earlierDays(week: StoredWeek): EarlierDay[] {
  */
 export async function saveDay(db: Db, userId: string, weekId: string, day: number, content: DayContent): Promise<boolean> {
   return withVerifiedUser(db, userId, async (tx) => {
-    if (day === 1 && content.writtenBy) {
+    if (content.writtenBy) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`levav28-week:${userId}`}))`);
-      if (await personalWeekOpensAt(tx, userId, weekId)) return false;
+      if (!(await mayWrite(tx, userId, weekId))) return false;
     }
     await tx.insert(levav28WeekDays).values({ weekId, userId, day, content }).onConflictDoNothing();
     return true;

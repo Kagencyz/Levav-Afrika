@@ -6,9 +6,10 @@ import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
 import { AgeCheckbox } from '@/components/AgeConfirmation';
-import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, saveDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
+import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
 import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { t } from '@/copy';
+import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
 import {
   OFFERED_GOALS,
   PERSONAL_STATUSES,
@@ -28,18 +29,20 @@ import {
 function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void }) {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
-  const [work, setWork] = useState('');
-  const [seniority, setSeniority] = useState<Seniority | null>(null);
+  const [draft] = useState(readDraft);
+  const [work, setWork] = useState(draft.work);
+  const [seniority, setSeniority] = useState<Seniority | null>(draft.seniority);
   const [consent, setConsent] = useState(false);
   const [tried, setTried] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const setUp = trpc.levav28.setUp.useMutation({
     onSuccess: async ({ id, fallback }) => {
-      if (!fallback) saveDraft(null);
+      if (!fallback) clearWorkDraft();
       await utils.levav28.current.invalidate();
       navigate('/levav28', { state: fallback ? { weekId: id, why: fallback } : null });
     },
-    onError: (error) => { if (error.message === 'LEVAV28_PROVIDER_CHANGED') void utils.levav28.current.invalidate(); },
+    // The note above the tick box now names another service, so the old tick no longer counts.
+    onError: (error) => { if (error.message === 'LEVAV28_PROVIDER_CHANGED') { setConsent(false); void utils.levav28.current.invalidate(); } },
   });
   const workError = tried && work.trim().length < WORK_MIN;
 
@@ -49,7 +52,7 @@ function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void
     setTried(true);
     const firstWrong = work.trim().length < WORK_MIN ? '#welcome-work' : !seniority ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
-    saveDraft({ work: work.trim(), goal: '', seniority });
+    saveWorkDraft({ work: work.trim(), goal: '', seniority });
     setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true, provider });
   }
 
@@ -210,7 +213,7 @@ export default function Welcome() {
                   <h2 className="text-base font-semibold text-ink font-display">{t('welcome.work.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
                 </div>
-                <WorkStep key={practice.data?.provider} provider={practice.data?.provider ?? 'kimi'} onSkip={() => navigate(destinationForGoals(goals))} />
+                <WorkStep provider={practice.data?.provider ?? 'kimi'} onSkip={() => navigate(destinationForGoals(goals))} />
               </motion.div>
             ) : (
               <motion.div

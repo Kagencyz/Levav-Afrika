@@ -43,7 +43,7 @@ async function claudeCommittedUsd(tx: Tx): Promise<number> {
   return rows.reduce((sum, row) => sum + Number(row.spent) / 1_000_000 + Math.max(0, Number(row.open)) * pieceCeilingUsd(row.model), 0);
 }
 
-async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLimit | null> {
+async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLimit | Date> {
   return db.transaction(async (tx) => {
     // Always the person first, then the shared budget, so two requests can never wait on each other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`ai:${userId}`}))`);
@@ -58,8 +58,8 @@ async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLim
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ai:claude-budget'))`);
       if ((await claudeCommittedUsd(tx)) + pieceCeilingUsd(config.model) > CLAUDE_USD_PER_DAY) return 'budget';
     }
-    await tx.insert(aiUsage).values({ userId, feature, outcome: 'started', model: config.model });
-    return null;
+    const [row] = await tx.insert(aiUsage).values({ userId, feature, outcome: 'started', model: config.model }).returning({ startedAt: aiUsage.createdAt });
+    return row!.startedAt;
   });
 }
 
@@ -70,24 +70,26 @@ async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLim
 export async function withAiGuard<T>(work: Work, run: (options: { config: AiConfig; onCall: (call: ProviderCall) => void }) => Promise<T>, isRejectedInput: (error: unknown) => boolean = () => false): Promise<T> {
   const { userId, feature, config } = work;
   if (!config.enabled) throw new AiUnavailableError();
-  const limit = await reserve(work);
-  if (limit) throw new AiLimitError(limit);
+  const startedAt = await reserve(work);
+  if (typeof startedAt === 'string') throw new AiLimitError(startedAt);
 
   const usage: Usage = { promptTokens: 0, completionTokens: 0 };
   let unknown = 0;
   const onCall = (call: ProviderCall) => {
     usage.promptTokens += call.usage?.promptTokens ?? 0;
     usage.completionTokens += call.usage?.completionTokens ?? 0;
-    if (!call.usage) unknown += 1;
+    if (!call.usage && !call.refused) unknown += 1;
     console.log(JSON.stringify({
-      msg: 'ai.call', userId, feature, provider: call.provider, model: call.model, ms: call.ms, answered: call.usage !== null,
+      msg: 'ai.call', userId, feature, provider: call.provider, model: call.model, ms: call.ms, answered: call.usage !== null, refused: call.refused,
       promptTokens: call.usage?.promptTokens ?? null, completionTokens: call.usage?.completionTokens ?? null, costUsd: call.usage ? estimateCostUsd(call.usage, ratesFor(call.model)) : null,
     }));
   };
   const log = (outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input') => {
     // A Claude request that never answered may still be billed, so it counts against the budget in full.
+    // One that was refused with an error is not billed.
     const lost = config.provider === 'anthropic' ? unknown * requestCeilingUsd(config.model) : 0;
-    return db.insert(aiUsage).values({ userId, feature, outcome, model: config.model, ...usage, costMicroUsd: Math.ceil((estimateCostUsd(usage, ratesFor(config.model)) + lost) * 1_000_000) });
+    // Dated when it started, so the result always lands in the same day as its reservation, even at midnight.
+    return db.insert(aiUsage).values({ userId, feature, outcome, model: config.model, createdAt: startedAt, ...usage, costMicroUsd: Math.ceil((estimateCostUsd(usage, ratesFor(config.model)) + lost) * 1_000_000) });
   };
   try {
     const result = await run({ config, onCall });

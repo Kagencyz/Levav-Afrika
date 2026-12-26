@@ -75,7 +75,7 @@ export const CLAUDE_MAX_OUTPUT_TOKENS = 1500;
  */
 export function letterAiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   if (env.LETTER_AI_PROVIDER?.trim().toLowerCase() !== 'anthropic') return aiConfig(env);
-  return aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
+  return providerConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
 }
 
 /**
@@ -84,12 +84,22 @@ export function letterAiConfig(env: Record<string, string | undefined> = process
  * service nobody chose. Claude writes with Haiku 5.5 unless `LEVAV28_CLAUDE_MODEL` says otherwise.
  */
 export function levav28AiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
-  const config = aiConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
+  const config = providerConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
   // In the 26 Dec 2026 samples Haiku's thinking alone used up the 1,500 tokens; without it, replies fit.
   return /^claude-haiku/.test(config.model) ? { ...config, thinking: 'off' } : config;
 }
 
+/**
+ * The main provider, for work outside the shared guard (CV reading, job scouting). Claude is refused here
+ * because its daily budget is enforced only by the guard (PDR-0048).
+ */
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const config = providerConfig(env);
+  return config.provider === 'anthropic' ? { ...config, enabled: false, apiKey: null } : config;
+}
+
+/** Reads one provider's settings. Features choose through aiConfig, letterAiConfig or levav28AiConfig. */
+export function providerConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   const requested = env.AI_PROVIDER?.trim().toLowerCase() || 'kimi';
   if (requested === 'anthropic') {
     const apiKey = env.ANTHROPIC_API_KEY?.trim() || null;
@@ -202,6 +212,8 @@ export interface ProviderCall {
   model: string;
   /** What the provider said it used. Null when it failed or did not answer in time, and may still bill. */
   usage: Usage | null;
+  /** The provider answered with an error, so nothing was written or billed. */
+  refused: boolean;
   ms: number;
 }
 
@@ -248,12 +260,16 @@ async function complete(body: Record<string, unknown>, options: CallOptions): Pr
   const { provider, model, enabled } = options.config ?? aiConfig();
   const started = Date.now();
   let usage: Usage | null = null;
+  let refused = false;
   try {
     const response = await request(body, options);
     usage = { promptTokens: response.usage?.prompt_tokens ?? 0, completionTokens: response.usage?.completion_tokens ?? 0 };
     return response;
+  } catch (error) {
+    refused = error instanceof AiProviderError && error.status !== undefined;
+    throw error;
   } finally {
-    if (enabled) options.onCall?.({ provider, model, usage, ms: Date.now() - started });
+    if (enabled) options.onCall?.({ provider, model, usage, refused, ms: Date.now() - started });
   }
 }
 
