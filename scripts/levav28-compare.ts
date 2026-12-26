@@ -16,9 +16,9 @@ const PEOPLE: Array<Intake & { label: string }> = [
 ];
 const env = process.env;
 const MODELS: Array<{ label: string; config: AiConfig; limit: number }> = [
-  { label: 'kimi-1500', config: aiConfig({ ...env, AI_PROVIDER: 'kimi' }), limit: LIMIT },
-  { label: 'kimi-live', config: aiConfig({ ...env, AI_PROVIDER: 'kimi' }), limit: 4000 },
+  { label: 'kimi', config: aiConfig({ ...env, AI_PROVIDER: 'kimi' }), limit: LIMIT },
   { label: 'haiku', config: aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), limit: LIMIT },
+  { label: 'haiku-no-thinking', config: { ...aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-haiku-5-5' }), thinking: 'off' }, limit: LIMIT },
   { label: 'sonnet', config: aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: 'claude-sonnet-5-6' }), limit: LIMIT },
 ];
 /** The same mixed week for every model, so later days follow the same kind of choices. */
