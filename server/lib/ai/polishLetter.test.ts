@@ -87,6 +87,19 @@ describe('names in typed work', () => {
     expect(withoutNames('Truck Driver in Kitwe', ['Grace Driver'])).toBe('Truck Driver in Kitwe');
     expect(withoutNames('Grace Driver, truck driver', ['Grace Driver'])).toBe('(name removed), truck driver');
   });
+  it.each([
+    ['Grace Banda', 'I am Grace and I teach', 'I am (name removed) and I teach'],
+    ['Blessing Phiri', 'I am Blessing, a cook', 'I am (name removed), a cook'],
+    ['Precious', 'My name is Precious and I clean offices', 'My name is (name removed) and I clean offices'],
+    ['Precious', 'my name is precious and i clean offices', 'my name is (name removed) and i clean offices'],
+    ['Grace Driver', 'my name is grace driver', 'my name is (name removed)'],
+    ['Hope Zulu', 'I hope to run my own shop', 'I hope to run my own shop'],
+    ['Joseph Teacher', 'Primary school teacher', 'Primary school teacher'],
+    ['Joseph Teacher', 'Teacher at a primary school', 'Teacher at a primary school'],
+    ['Peter of Lusaka', 'I am in charge of stores', 'I am in charge of stores'],
+    ['Mwila Banda', 'mbanda sells on Facebook as Mwila99', '(name removed) sells on Facebook as (name removed)'],
+    ['Mwila Banda', 'I am Mwi\u200bla', 'I am (name removed)'],
+  ])('%s: %s', (name, typed, sent) => expect(withoutNames(typed, [name])).toBe(sent));
 });
 
 describe('nothing invented', () => {
