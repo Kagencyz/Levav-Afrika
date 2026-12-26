@@ -10,6 +10,7 @@ import { draftCoverLetter } from '@/lib/coverLetter';
 import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, openToMember, stillInQueue, stillToApply } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, locationLabel, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { reasonText, type MatchItem } from '@/components/jobs/matchUi';
+import { PolishLetter } from '@/components/jobs/PolishLetter';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 function Loading() {
@@ -121,6 +122,7 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
           <label htmlFor="ap-letter" className="mt-6 block font-medium text-ink">{t('applyMany.letter')}</label>
           <p id="ap-letter-help" className="mt-1 text-sm text-ink/75">{t('applyMany.letter.help')}</p>
           <textarea id="ap-letter" aria-describedby="ap-letter-help" rows={12} maxLength={4000} className={`${fieldClass} mt-2 leading-relaxed`} value={letter} onChange={(event) => { setEdited(event.target.value); setCopied(false); }} />
+          <PolishLetter jobId={data.id} letter={letter} onChange={(text) => { setEdited(text); setCopied(false); }} />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={secondaryButton} onClick={copy}><Copy size={16} aria-hidden="true" /> {copied ? t('letter.copied') : t('letter.copy')}</button>
             <Link to="/cv" target="_blank" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('applyMany.cv')}</Link>

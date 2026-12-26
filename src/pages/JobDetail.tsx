@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   Bookmark,
   BookmarkCheck,
-  Building2,
   ExternalLink,
   Loader2,
   Mail,
@@ -17,6 +16,7 @@ import { trpc } from '@/providers/trpc';
 import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
+import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { AgeConfirmation } from '@/components/AgeConfirmation';
 import {
   PageShell,
@@ -260,9 +260,10 @@ export default function JobDetail() {
 
       <article>
         <header className="border-b border-rule pb-6">
-          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{data.title}</h1>
+          <EmployerLogo name={data.employerName} className="mb-5 h-16 w-16" />
+          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-4xl">{data.title}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink/70">
-            <span className="inline-flex items-center gap-1.5"><Building2 size={16} aria-hidden="true" /> {data.employerName}</span>
+            <span>{data.employerName}</span>
             {data.employerVerified && (
               <span className="inline-flex items-center gap-1 text-sm text-[#8A4316]">
                 <BadgeCheck size={16} aria-hidden="true" /> {t('jobs.card.verified')}

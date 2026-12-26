@@ -110,7 +110,7 @@ export default function Opportunities() {
   return (
     <PageShell>
       <header className="mb-8">
-        <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">{t('jobs.search.title')}</h1>
+        <h1 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl">{t('jobs.search.title')}</h1>
         <p className="mt-3 max-w-2xl text-base text-ink/65">
           {t('jobs.search.subtitle', { days: LISTING_LIFETIME_DAYS })}
         </p>
@@ -125,7 +125,7 @@ export default function Opportunities() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('jobs.search.placeholder')}
-              className={`${fieldClass} pl-11`}
+              className={`${fieldClass} !bg-white pl-11`}
               maxLength={120}
               enterKeyHint="search"
             />

@@ -13,6 +13,7 @@ import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
 import About from '@/pages/About';
+import HowWeUseAi from '@/pages/HowWeUseAi';
 import Contact from '@/pages/Contact';
 import Auth from '@/pages/Auth';
 import Dashboard from '@/pages/Dashboard';
@@ -22,6 +23,7 @@ import JobApply from '@/pages/JobApply';
 import EmployerJobs from '@/pages/EmployerJobs';
 import MyJobs from '@/pages/MyJobs';
 import Matches from '@/pages/Matches';
+import Notifications from '@/pages/Notifications';
 import ApplyToMatches from '@/pages/ApplyToMatches';
 import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
@@ -60,6 +62,7 @@ function AnimatedRoutes() {
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
             <Route path="/about" element={<About />} />
+            <Route path="/how-we-use-ai" element={<HowWeUseAi />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/welcome" element={<Welcome />} />
@@ -102,6 +105,14 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <Matches />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <Notifications />
                 </ProtectedRoute>
               }
             />

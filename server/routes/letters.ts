@@ -1,0 +1,48 @@
+// PDR-0046: polishing a cover letter with AI. Nothing is stored or sent: the member gets the wording
+// back, reads it and decides.
+import { TRPCError } from '@trpc/server';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../../db/connection.js';
+import { jobs, talents, users } from '../../db/schema.js';
+import { requireAdult } from '../lib/ageGate.js';
+import { AiInvalidOutputError, chatJson, letterAiConfig } from '../lib/ai/kimi.js';
+import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
+import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor } from '../lib/ai/polishLetter.js';
+import { publiclyVisible } from '../lib/jobsQuery.js';
+import { authedProcedure, router } from '../trpc.js';
+
+/** Enough for a full sitting of applications with second tries; the cap stops abuse and cost. */
+export const POLISHES_PER_DAY = 15;
+
+export const lettersRouter = router({
+  polishStatus: authedProcedure.query(() => ({ available: letterAiConfig().enabled })),
+
+  polish: authedProcedure
+    .input(z.object({ jobId: z.string().uuid(), letter: z.string().trim().min(80).max(4000) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const { userId } = ctx.user;
+      await requireAdult(userId);
+      if (!letterAiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      const [job] = await db
+        .select({ role: jobs.title, employer: jobs.employerName, summary: jobs.description, requirements: jobs.requirements })
+        .from(jobs).where(and(eq(jobs.id, input.jobId), publiclyVisible(new Date()))).limit(1);
+      if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'This job is no longer open.' });
+      if (employerForbidsAi(`${job.summary}\n${job.requirements ?? ''}`)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LETTER_AI_FORBIDDEN' });
+      const [person] = await db.select({ account: users.name, email: users.email, name: talents.name, phone: talents.phone })
+        .from(users).leftJoin(talents, eq(talents.userId, users.id)).where(eq(users.id, userId)).limit(1);
+      if (!person) throw new TRPCError({ code: 'UNAUTHORIZED' });
+
+      const { text, restore } = hideIdentity(input.letter, { names: [person.name, person.account], phone: person.phone, email: person.email });
+      try {
+        const { data } = await withAiGuard({ userId, feature: 'cover_letter', config: letterAiConfig(), perDay: POLISHES_PER_DAY }, (options) =>
+          chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, job), { ...options, temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 }));
+        return { letter: restore(data.letter).slice(0, 4000) };
+      } catch (error) {
+        if (error instanceof AiLimitError && error.limit === 'day') throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LETTER_LIMIT' });
+        if (error instanceof AiInvalidOutputError) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LETTER_NOT_FAITHFUL' });
+        if (error instanceof AiLimitError || isAiFailure(error)) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'LETTER_FAILED' });
+        throw error;
+      }
+    }),
+});
