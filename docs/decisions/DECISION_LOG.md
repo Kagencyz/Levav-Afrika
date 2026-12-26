@@ -996,3 +996,13 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **No Google or Facebook buttons**, because neither is set up.
 
 **Open.** There is no way to reset a forgotten password. It needs its own packet and review.
+
+---
+
+## PDR-0051 — A chosen photo saves itself, and the AI page names no companies
+
+**State:** APPROVED direction (owner, 26 Dec 2026: "The picture is not adding and I feel that it’s not necessary to mention the agents like this"). · **Amends:** PDR-0035 (preview, then save) and PDR-0049 (naming the services on the page)
+
+**Photo.** On the owner's iPhone a chosen photo never reached the server, and the page showed no error. Choosing a photo now saves it at once, because the second button was easy to miss below "Save profile". The phone reads the photo in a way that needs less memory, keeps the file until it is read, and sends a small photo as it is when it cannot shrink it. If the phone closes the page while someone is choosing, the page says so when it returns. Levav still checks every photo before others see it.
+
+**AI page.** `/how-we-use-ai` still says that AI is used, for what, what is taken out and that the text leaves Zambia. It no longer names the companies. It tells members they can ask which services receive their words, so Levav must answer: Claude by Anthropic for Levav 28 and cover letters, Kimi by Moonshot AI for CV reading and job adverts.
