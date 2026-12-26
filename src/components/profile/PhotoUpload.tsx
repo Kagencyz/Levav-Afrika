@@ -15,46 +15,72 @@ const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-f
 const primary = `${button} bg-[#A8541F] text-white hover:bg-[#8A4316]`;
 const secondary = `${button} border border-rule text-ink hover:border-ink`;
 
-async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
-  if ('createImageBitmap' in window) {
-    try {
-      return await createImageBitmap(file, { imageOrientation: 'from-image' });
-    } catch {
-      // Fall through to the <img> path, which some browsers handle better.
-    }
-  }
+/** <img> first: phones can read a large photo at a smaller size that way. A full bitmap of a 48-megapixel photo can make the browser reload the page. */
+async function decode(file: File): Promise<{ source: ImageBitmap | HTMLImageElement; done: () => void }> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
-    img.decoding = 'async';
     img.src = url;
-    await img.decode();
-    return img;
-  } finally {
+    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });
+    // The address stays valid until the picture is drawn: some browsers read the file only then.
+    return { source: img, done: () => URL.revokeObjectURL(url) };
+  } catch {
     URL.revokeObjectURL(url);
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    return { source: bitmap, done: () => bitmap.close() };
   }
 }
 
-/** Centre square, as the server crops it, so the preview is what others will see. */
-async function prepare(file: File): Promise<{ blob: Blob; base64: string }> {
-  const source = await decode(file);
-  const width = 'naturalWidth' in source ? source.naturalWidth : source.width;
-  const height = 'naturalHeight' in source ? source.naturalHeight : source.height;
-  const side = Math.min(width, height);
-  const out = Math.min(SEND_SIZE, side);
-  const canvas = document.createElement('canvas');
-  canvas.width = out;
-  canvas.height = out;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('no canvas');
-  context.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, out, out);
-  if ('close' in source) source.close();
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.88));
+async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { blob, base64: btoa(binary) };
+  return btoa(binary);
 }
+
+type SendType = 'image/jpeg' | 'image/png' | 'image/webp';
+const SEND_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+/** The server's own limit. */
+const MAX_SEND_BYTES = 3 * 1024 * 1024;
+
+/** Centre square, as the server crops it, so the preview is what others will see. */
+async function square(file: File): Promise<Blob> {
+  const { source, done } = await decode(file);
+  try {
+    const width = 'naturalWidth' in source ? source.naturalWidth : source.width;
+    const height = 'naturalHeight' in source ? source.naturalHeight : source.height;
+    const side = Math.min(width, height);
+    const out = Math.min(SEND_SIZE, side);
+    const canvas = document.createElement('canvas');
+    canvas.width = out;
+    canvas.height = out;
+    const context = canvas.getContext('2d');
+    if (!context || out === 0) throw new Error('no canvas');
+    context.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, out, out);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.88));
+  } finally {
+    done();
+  }
+}
+
+async function prepare(file: File): Promise<{ blob: Blob; mimeType: SendType; base64: string }> {
+  try {
+    const blob = await square(file);
+    return { blob, mimeType: 'image/jpeg', base64: await toBase64(blob) };
+  } catch (error) {
+    // The phone could not shrink it. A small enough photo can go as it is: the server makes its own copy.
+    if (!SEND_TYPES.includes(file.type) || file.size > MAX_SEND_BYTES) throw error;
+    return { blob: file, mimeType: file.type as SendType, base64: await toBase64(file) };
+  }
+}
+
+/** Set while the person is in their camera or photo library. Still there when the page starts again, it means the phone closed the page. */
+const CHOOSING = 'levav.photo.choosing';
+const remember = {
+  start: () => { try { sessionStorage.setItem(CHOOSING, String(Date.now())); } catch { /* storage is off: only the message is lost */ } },
+  end: () => { try { sessionStorage.removeItem(CHOOSING); } catch { /* as above */ } },
+  wasClosed: () => { try { return Date.now() - Number(sessionStorage.getItem(CHOOSING) ?? 0) < 10 * 60_000; } catch { return false; } },
+};
 
 function errorText(error: { message?: string } | null | undefined): string | null {
   if (!error) return null;
@@ -63,8 +89,8 @@ function errorText(error: { message?: string } | null | undefined): string | nul
 }
 
 /**
- * The talent's own photo: choose one from the phone or computer (camera or gallery), see the
- * square crop, then save. A new photo waits for Levav to check it before others see it.
+ * The talent's own photo: choosing one from the phone or computer (camera or gallery) saves it, and
+ * the square crop shows while it does (PDR-0051). A new photo waits for Levav to check it before others see it.
  */
 export function PhotoUpload() {
   const utils = trpc.useUtils();
@@ -77,11 +103,14 @@ export function PhotoUpload() {
   const statusRef = useRef<HTMLParagraphElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const focusStatus = () => requestAnimationFrame(() => statusRef.current?.focus());
-  const [draft, setDraft] = useState<{ url: string; base64: string } | null>(null);
+  const [draft, setDraft] = useState<{ url: string; mimeType: SendType; base64: string } | null>(null);
   const [readError, setReadError] = useState(false);
+  const [phoneClosed, setPhoneClosed] = useState(remember.wasClosed);
   const [preparing, setPreparing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [ownFailed, setOwnFailed] = useState<string | null>(null);
+
+  const busy = upload.isPending || preparing;
 
   function clearDraft() {
     setDraft((current) => {
@@ -91,26 +120,47 @@ export function PhotoUpload() {
   }
   useEffect(() => () => { if (draft) URL.revokeObjectURL(draft.url); }, [draft]);
 
+  // Closing the picker, or leaving for another page in Levav, is not the phone closing the page.
+  useEffect(() => {
+    const field = input.current;
+    remember.end();
+    field?.addEventListener('cancel', remember.end);
+    return () => { field?.removeEventListener('cancel', remember.end); remember.end(); };
+  }, [mine.isPending]);
+
+  function choose() {
+    if (busy) return;
+    setPhoneClosed(false);
+    remember.start();
+    input.current?.click();
+  }
+
   async function onPick(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const picker = event.target;
+    const file = picker.files?.[0];
     if (!file) return;
     setReadError(false);
     upload.reset();
     remove.reset();
     if (file.size > MAX_PICK_BYTES) {
       setReadError(true);
+      picker.value = '';
+      remember.end();
       return;
     }
     setPreparing(true);
     try {
-      const { blob, base64 } = await prepare(file);
+      const { blob, mimeType, base64 } = await prepare(file);
       clearDraft();
-      setDraft({ url: URL.createObjectURL(blob), base64 });
+      setDraft({ url: URL.createObjectURL(blob), mimeType, base64 });
       focusStatus();
+      upload.mutate({ mimeType, base64 });
     } catch {
       setReadError(true);
     } finally {
+      // Cleared only now: some phones drop the file as soon as the field is emptied.
+      picker.value = '';
+      remember.end();
       setPreparing(false);
     }
   }
@@ -138,7 +188,6 @@ export function PhotoUpload() {
   }
 
   const photo = mine.data?.photo ?? null;
-  const busy = upload.isPending || preparing;
   const status = photo
     ? photo.status === 'rejected'
       ? t('photo.status.rejected', { note: photo.reviewNote ?? '' })
@@ -164,18 +213,18 @@ export function PhotoUpload() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]">{draft ? t('photo.preview') : status}</p>
+          <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]">{preparing || upload.isPending ? t('photo.uploading') : draft ? t('photo.notSaved') : status}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {draft ? (
               <>
-                <button type="button" className={primary} aria-disabled={busy} onClick={() => !busy && upload.mutate({ mimeType: 'image/jpeg', base64: draft.base64 })}>
+                <button type="button" className={primary} aria-disabled={busy} onClick={() => !busy && upload.mutate({ mimeType: draft.mimeType, base64: draft.base64 })}>
                   {upload.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  {upload.isPending ? t('photo.uploading') : t('photo.use')}
+                  {t(upload.isPending ? 'photo.uploading' : 'photo.retry')}
                 </button>
-                <button type="button" className={secondary} disabled={busy} onClick={() => input.current?.click()}>{t('photo.chooseAnother')}</button>
+                <button type="button" className={secondary} disabled={busy} onClick={choose}>{t('photo.chooseAnother')}</button>
               </>
             ) : (
-              <button type="button" className={photo ? secondary : primary} aria-disabled={busy} onClick={() => !busy && input.current?.click()}>
+              <button type="button" className={photo ? secondary : primary} aria-disabled={busy} onClick={choose}>
                 {preparing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera size={16} aria-hidden="true" />}
                 {photo ? t('photo.chooseAnother') : t('photo.choose')}
               </button>
@@ -198,6 +247,8 @@ export function PhotoUpload() {
           </div>
         </div>
       )}
+
+      {phoneClosed && !photo && !draft && <p role="alert" className="mt-4 text-sm font-medium text-[#8A4316]">{t('photo.error.closed')}</p>}
 
       {(readError || upload.error || remove.error) && (isAgeRequired(upload.error) || isAgeRequired(remove.error) ? (
         <div className="mt-4">

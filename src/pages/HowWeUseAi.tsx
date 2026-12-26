@@ -1,4 +1,4 @@
-// PDR-0049: the one place that says which AI services Levav uses, for what, and what they receive.
+// PDR-0049: the one place that says what Levav uses AI for and what is sent (PDR-0051: companies are named on request).
 import { Link } from 'react-router';
 import { t, type CopyKey } from '@/copy';
 import { PageShell, primaryButton } from '@/components/jobs/jobUi';
