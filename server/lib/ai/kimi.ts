@@ -8,9 +8,10 @@
  * client ever calls a model, and no model output is trusted until validated.
  *
  * Configuration (server environment only, never committed):
- *   AI_PROVIDER    kimi (default) or anthropic. Any other value disables AI.
+ *   AI_PROVIDER    kimi (default). Leave it alone: any other value switches off CV reading and job
+ *                  scouting. Claude is chosen per feature, with LEVAV28_AI_PROVIDER and LETTER_AI_PROVIDER.
  *   KIMI_API_KEY   required when AI_PROVIDER is kimi. Unset: every call throws AiUnavailableError.
- *   ANTHROPIC_API_KEY  required when AI_PROVIDER is anthropic (Claude Messages API).
+ *   ANTHROPIC_API_KEY  required for a feature switched to Claude (Messages API).
  *   ANTHROPIC_BASE_URL default https://api.anthropic.com/v1.
  *   ANTHROPIC_MODEL    default claude-haiku-5-5 (lowest list price; change in config, not code).
  *   KIMI_BASE_URL  default https://api.moonshot.ai/v1 (international platform).
@@ -58,12 +59,15 @@ export interface AiConfig {
   apiKey: string | null;
   baseUrl: string;
   model: string;
+  /** Claude only. Thinking counts towards the reply limit, so it is kept light unless turned off. */
+  thinking?: 'light' | 'off';
 }
 
 const KIMI_DEFAULT_BASE_URL = 'https://api.moonshot.ai/v1';
 const ANTHROPIC_DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
 const ANTHROPIC_VERSION = '2026-10-21';
-const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
+/** The owner's ceiling for one Claude reply (PDR-0048). Callers may ask for less, never more. */
+export const CLAUDE_MAX_OUTPUT_TOKENS = 1500;
 
 /**
  * Cover letters are written by Claude when `LETTER_AI_PROVIDER=anthropic`, and by the main provider
@@ -72,10 +76,31 @@ const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
  */
 export function letterAiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   if (env.LETTER_AI_PROVIDER?.trim().toLowerCase() !== 'anthropic') return aiConfig(env);
-  return aiConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
+  return providerConfig({ ...env, AI_PROVIDER: 'anthropic', ANTHROPIC_MODEL: env.ANTHROPIC_LETTER_MODEL?.trim() || 'claude-sonnet-5-6' });
 }
 
+/**
+ * Who writes Levav 28 weeks: `LEVAV28_AI_PROVIDER`, kimi (the default) or anthropic (PDR-0048). Any
+ * other value disables AI, so a typing mistake shows ready-made weeks and never sends work to a
+ * service nobody chose. Claude writes with Haiku 5.5 unless `LEVAV28_CLAUDE_MODEL` says otherwise.
+ */
+export function levav28AiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const config = providerConfig({ ...env, AI_PROVIDER: env.LEVAV28_AI_PROVIDER?.trim() || 'kimi', ANTHROPIC_MODEL: env.LEVAV28_CLAUDE_MODEL?.trim() || 'claude-haiku-5-5' });
+  // In the 26 Dec 2026 samples Haiku's thinking alone used up the 1,500 tokens; without it, replies fit.
+  return /^claude-haiku/.test(config.model) ? { ...config, thinking: 'off' } : config;
+}
+
+/**
+ * The main provider, for work outside the shared guard (CV reading, job scouting). Claude is refused here
+ * because its daily budget is enforced only by the guard (PDR-0048).
+ */
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const config = providerConfig(env);
+  return config.provider === 'anthropic' ? { ...config, enabled: false, apiKey: null } : config;
+}
+
+/** Reads one provider's settings. Features choose through aiConfig, letterAiConfig or levav28AiConfig. */
+export function providerConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   const requested = env.AI_PROVIDER?.trim().toLowerCase() || 'kimi';
   if (requested === 'anthropic') {
     const apiKey = env.ANTHROPIC_API_KEY?.trim() || null;
@@ -179,6 +204,18 @@ export interface CallOptions {
   /** Injected in tests. */
   fetchImpl?: typeof fetch;
   config?: AiConfig;
+  /** Told about every request to the provider, successful or not, so each one can be logged and costed. */
+  onCall?: (call: ProviderCall) => void;
+}
+
+export interface ProviderCall {
+  provider: AiProvider;
+  model: string;
+  /** What the provider said it used. Null when it failed or did not answer in time, and may still bill. */
+  usage: Usage | null;
+  /** The provider answered with an error, so nothing was written or billed. */
+  refused: boolean;
+  ms: number;
 }
 
 interface AnthropicResponse {
@@ -193,17 +230,18 @@ interface AnthropicResponse {
  * is a top-level field, `max_tokens` is required, and there is no
  * `response_format`: JSON is requested in the prompt and checked by `chatJson`.
  */
-function toAnthropicBody(model: string, body: Record<string, unknown>) {
+function toAnthropicBody({ model, thinking }: AiConfig, body: Record<string, unknown>) {
   const messages = (body.messages as Message[]) ?? [];
   const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
   const turns = messages
     .filter((m) => m.role !== 'system')
     .map((m) => ({ role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const), content: m.content }));
-  const maxTokens = (body.max_tokens ?? body.max_completion_tokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS) as number;
+  const maxTokens = Math.min((body.max_tokens ?? body.max_completion_tokens ?? CLAUDE_MAX_OUTPUT_TOKENS) as number, CLAUDE_MAX_OUTPUT_TOKENS);
   return {
     model,
     max_tokens: maxTokens,
     ...(system ? { system } : {}),
+    ...(thinking === 'off' ? { thinking: { type: 'disabled' } } : { output_config: { effort: 'low' } }),
     messages: turns,
   };
 }
@@ -219,7 +257,24 @@ function fromAnthropicResponse(payload: unknown): CompletionResponse {
   };
 }
 
-async function complete(
+async function complete(body: Record<string, unknown>, options: CallOptions): Promise<CompletionResponse> {
+  const { provider, model, enabled } = options.config ?? aiConfig();
+  const started = Date.now();
+  let usage: Usage | null = null;
+  let refused = false;
+  try {
+    const response = await request(body, options);
+    usage = { promptTokens: response.usage?.prompt_tokens ?? 0, completionTokens: response.usage?.completion_tokens ?? 0 };
+    return response;
+  } catch (error) {
+    refused = error instanceof AiProviderError && error.status !== undefined;
+    throw error;
+  } finally {
+    if (enabled) options.onCall?.({ provider, model, usage, refused, ms: Date.now() - started });
+  }
+}
+
+async function request(
   body: Record<string, unknown>,
   options: CallOptions,
 ): Promise<CompletionResponse> {
@@ -230,7 +285,7 @@ async function complete(
       'content-type': 'application/json',
       authorization: `Bearer ${config.apiKey}`,
       'anthropic-version': ANTHROPIC_VERSION,
-    }, toAnthropicBody(config.model, body), options);
+    }, toAnthropicBody(config, body), options);
     return fromAnthropicResponse(payload);
   }
   const payload = await post(`${config.baseUrl}/chat/completions`, {
@@ -422,6 +477,8 @@ export function ratesFor(model: string) {
   if (/^claude-haiku-5-5/.test(model)) return CLAUDE_HAIKU_5_5_RATES;
   if (/^claude-sonnet-5-[56]/.test(model)) return CLAUDE_SONNET_5_5_RATES;
   if (/^claude-opus-5-5/.test(model)) return CLAUDE_OPUS_5_5_RATES;
+  // An unknown Claude model is costed at the highest rate here, so a budget is never overshot by a guess.
+  if (/^claude-/.test(model)) return CLAUDE_OPUS_5_5_RATES;
   return isReasoningModel(model) ? KIMI_K3_RATES : KIMI_K2_6_RATES;
 }
 export function estimateCostUsd(usage: Usage, rates: { inputPerMillion: number; outputPerMillion: number } = ratesFor(aiConfig().model)) {

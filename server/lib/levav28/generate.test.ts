@@ -46,7 +46,8 @@ const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run m
 describe('Levav 28 frames', () => {
   it('has a large pool of different situations, each with a behaviour and feedback for every outcome', () => {
     expect(new Set(FRAMES.map((f) => f.kpi)).size).toBe(FRAMES.length);
-    expect(FRAMES.length).toBeGreaterThanOrEqual(20);
+    // The home page says there are 28. Change both together.
+    expect(FRAMES).toHaveLength(28);
     for (const f of FRAMES) for (const o of OUTCOMES) {
       expect(f.behaviours[o].length).toBeGreaterThan(10);
       expect(f.feedback[o]).not.toMatch(/\b(sound|unsound|partial|score|correct|wrong answer)\b/i);
@@ -292,7 +293,7 @@ describe('what the person receives', () => {
     const content = dayFromPack(PACKS['stores.staff.v1'], 1);
     const chosen = content.options[0]!;
     const week: StoredWeek = {
-      id: 'w', source: 'scripted', packId: 'stores.staff.v1', seniority: 'supervising',
+      id: 'w', source: 'scripted', packId: 'stores.staff.v1', consentVersion: null, seniority: 'supervising',
       setting: settingFromPack(PACKS['stores.staff.v1'], 'Stores supervisor'),
       days: [{ day: 1, content, answer: chosen.id }],
     };
