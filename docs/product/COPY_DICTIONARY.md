@@ -1279,8 +1279,9 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `letter.d.open` | I am writing to apply for the {role} role at {employer}. |
 | `letter.d.experience.current` | I currently work as {title} at {organisation}, where I have been since {startYear}. |
 | `letter.d.experience.past` | Most recently, I worked as {title} at {organisation} from {startYear} to {endYear}. |
+| `letter.d.experience.started` | I have worked as {title} at {organisation}, starting in {startYear}. |
 | `letter.d.achievement` | One example of my work there: {line} |
-| `letter.d.skills.matched` | You are looking for {skills}, and these are skills I use in my work. |
+| `letter.d.skills.matched` | You are looking for {skills}, and these are skills I have. |
 | `letter.d.skills.general` | My skills include {skills}. |
 | `letter.d.education` | My qualifications include {qualification} from {institution}. |
 | `letter.d.availability.now` | I am available to start immediately. |
@@ -2298,6 +2299,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `workspace.now.vetting.title` | Send your profile for checking |
 | `workspace.now.vetting.body` | Levav checks each profile so that employers can trust it and you can apply. |
 | `workspace.now.vetting.action` | Finish my profile |
+| `workspace.now.checking.title` | Your profile is being checked |
+| `workspace.now.checking.body` | Save the jobs you want now. Once Levav has checked your profile, you can go through them one after another with a letter ready for each. |
+| `workspace.now.checking.action` | See my matches |
+| `applyMany.copyFailed` | Your browser did not allow copying. Select the letter and copy it yourself. |
 | `workspace.now.apply.title` | Open jobs that fit you: {count} |
 | `workspace.now.apply.body` | Go through them one after another, with a letter ready for each. |
 | `workspace.now.browse.title` | See what opened today |

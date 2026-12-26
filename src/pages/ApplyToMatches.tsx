@@ -7,7 +7,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { draftCoverLetter } from '@/lib/coverLetter';
-import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, stillToApply } from '@/lib/applyQueue';
+import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, stillInQueue, stillToApply } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, locationLabel, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { reasonText, type MatchItem } from '@/components/jobs/matchUi';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
@@ -64,6 +64,7 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
   const [edited, setEdited] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const click = trpc.jobs.recordApplyClick.useMutation();
   const done = () => { void utils.jobs.trackerList.invalidate(); void utils.dashboard.summary.invalidate(); onApplied(); };
@@ -85,7 +86,7 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
   const inLevav = data.applyMethod === 'levav';
   const canApply = inLevav ? data.viewerVetted : Boolean(data.applyUrl || data.applyEmail);
   const error = send.error ?? mark.error;
-  const copy = () => navigator.clipboard.writeText(letter).then(() => setCopied(true), () => setCopied(false));
+  const copy = () => navigator.clipboard.writeText(letter).then(() => { setCopied(true); setCopyFailed(false); }, () => { setCopied(false); setCopyFailed(true); });
 
   return (
     <article aria-labelledby="ap-title" className="mt-8">
@@ -121,6 +122,7 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
             <span className="sr-only" role="status">{copied ? t('letter.copied') : ''}</span>
           </div>
 
+          {copyFailed && <p role="alert" className="mt-2 text-sm text-[#8A4316]">{t('applyMany.copyFailed')}</p>}
           {inLevav ? (
             <form className="mt-8 border-t border-rule pt-6" onSubmit={(event) => { event.preventDefault(); if (!send.isPending) send.mutate({ jobId: data.id, phone: (phone ?? own.data?.phone ?? '').trim(), coverNote: letter.trim() }); }}>
               <label htmlFor="ap-phone" className="block text-sm font-medium text-ink">{t('jobs.apply.phone')}</label>
@@ -152,7 +154,8 @@ export default function ApplyToMatches() {
   const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
   const tracker = trpc.jobs.trackerList.useQuery();
   const started = params.has('jobs');
-  const queue = idsFromParam(params.get('jobs'));
+  const own = trpc.talent.getOwnProfile.useQuery(undefined, { retry: false });
+  const queue = stillInQueue(idsFromParam(params.get('jobs')), tracker.data ?? []);
   const current = queue[0];
   const go = (ids: string[]) => setParams({ jobs: ids.join(',') }, { replace: true });
   const found = matches.data?.state === 'ok' ? matches.data.matches : [];
@@ -164,7 +167,17 @@ export default function ApplyToMatches() {
       <h1 className={current ? 'text-base font-medium text-ink' : 'font-display text-3xl text-ink sm:text-4xl'}>{t('applyMany.title')}</h1>
       {!started && <p className="mt-2 max-w-xl text-ink/75">{t('applyMany.subtitle')}</p>}
 
-      {current ? (
+      {tracker.isPending || own.isPending ? (
+        <Loading />
+      ) : own.data && own.data.vettingStatus !== 'vetted' ? (
+        <div className="mt-8">
+          <StateMessage
+            title={t(own.data.vettingStatus === 'pending' ? 'workspace.now.checking.title' : 'workspace.now.vetting.title')}
+            body={t(own.data.vettingStatus === 'pending' ? 'workspace.now.checking.body' : 'workspace.now.vetting.body')}
+            action={own.data.vettingStatus === 'pending' ? <Link to="/matches" className={primaryButton}>{t('workspace.now.checking.action')}</Link> : <Link to="/profile/create" className={primaryButton}>{t('workspace.now.vetting.action')}</Link>}
+          />
+        </div>
+      ) : current ? (
         <ApplyStep
           key={current}
           jobId={current}

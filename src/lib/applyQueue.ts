@@ -14,6 +14,10 @@ export function stillToApply<M extends { job: { id: string } }>(matches: M[], tr
   return matches.filter((match) => !done.has(match.job.id));
 }
 
+/** The session's list without anything already past "saved", so an old link can never move a job backwards. */
+export const stillInQueue = (ids: string[], tracked: { jobId: string; stage: string }[]): string[] =>
+  stillToApply(ids.map((id) => ({ job: { id } })), tracked).map((item) => item.job.id);
+
 export const isJobId = (value: string): boolean => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 /** Job ids carried in the address, so a phone that reloads the page loses nothing. */

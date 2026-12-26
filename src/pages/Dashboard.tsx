@@ -99,6 +99,7 @@ function nextStep(data: Summary, bookingsWaiting: number, toApply: number): Step
   if (data.pendingContactRequests > 0) return { title: 'workspace.now.requests.title', body: 'workspace.now.requests.body', action: 'workspace.now.requests.action', to: '/profile/create#requests', count: data.pendingContactRequests };
   if (!profile) return { title: 'workspace.now.profile.title', body: 'workspace.now.profile.body', action: 'workspace.profile.create', to: '/profile/create' };
   if (profile.vettingStatus !== 'vetted' && profile.vettingStatus !== 'pending') return { title: 'workspace.now.vetting.title', body: 'workspace.now.vetting.body', action: 'workspace.now.vetting.action', to: '/profile/create' };
+  if (profile.vettingStatus === 'pending') return { title: 'workspace.now.checking.title', body: 'workspace.now.checking.body', action: 'workspace.now.checking.action', to: '/matches' };
   if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   return { title: 'workspace.now.browse.title', body: 'workspace.now.browse.body', action: 'landing.cta.seeker', to: '/opportunities' };
 }

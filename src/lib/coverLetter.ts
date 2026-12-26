@@ -54,9 +54,12 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
 
   const lead = leadExperience(profile.experience);
   if (lead) {
-    const intro = lead.isCurrent || !lead.endYear
+    // Only what the profile says: a job with no end year is not assumed to be current.
+    const intro = lead.isCurrent
       ? t('letter.d.experience.current', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear })
-      : t('letter.d.experience.past', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear, endYear: lead.endYear });
+      : !lead.endYear
+        ? t('letter.d.experience.started', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear })
+        : t('letter.d.experience.past', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear, endYear: lead.endYear });
     const example = bullets(lead.description)[0];
     paragraphs.push(example ? `${intro} ${t('letter.d.achievement', { line: ensureFullStop(example) })}` : intro);
   }

@@ -29,6 +29,13 @@ describe('cover letter draft', () => {
     expect(joinList(['A', 'B', 'C'])).toBe('A, B and C');
   });
 
+  it('never calls a job current unless the profile does', () => {
+    const letter = draftCoverLetter({ ...profile, experience: [{ ...profile.experience[1]!, isCurrent: false, endYear: null }] }, job);
+    expect(letter).not.toContain('currently');
+    expect(letter).toContain('I have worked as Electrician at Kansanshi contractor, starting in 2018.');
+    expect(letter).toContain('these are skills I have');
+  });
+
   it('uses the current job, its first achievement, matched skills and availability', () => {
     const letter = draftCoverLetter(profile, job, new Date('2026-12-09T10:00:00Z'));
     expect(letter).toContain('Dear Lumwana Mining hiring team,');
