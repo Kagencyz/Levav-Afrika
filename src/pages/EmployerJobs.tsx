@@ -264,6 +264,7 @@ function HiresPanel({ onBuy }: { onBuy: () => void }) {
   const context = trpc.jobs.employerContext.useQuery();
   const hires = context.data?.hires;
   if (!hires) return null;
+  if (context.data?.freePilot) return <p className="mt-6 text-sm text-ink/75">{t('jobs.hires.pilot', { used: hires.used })}</p>;
   const atLimit = hires.remaining === 0;
   return (
     <section className={`mt-6 rounded-2xl border p-5 ${atLimit ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04]' : 'border-rule'}`} aria-labelledby="hires-title">
@@ -487,7 +488,7 @@ export default function EmployerJobs() {
                   {editable && (
                     <button type="button" className={secondaryButton} onClick={() => setView({ kind: 'edit', id: job.id })}>{t('jobs.employer.edit')}</button>
                   )}
-                  {editable && job.latestBoost?.status !== 'pending' && (
+                  {editable && job.latestBoost?.status !== 'pending' && Boolean(context.data?.plans.length) && (
                     <button type="button" className={secondaryButton} onClick={() => setFeatureJobId(job.id)}>
                       <Star size={14} aria-hidden="true" /> {t('jobs.employer.feature')}
                     </button>

@@ -21,6 +21,7 @@ import { quickworkRouter } from './quickwork.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
 import { setSmsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
+import { AGREEMENT_VERSION } from '../lib/quickworkAgreement.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' };
@@ -69,6 +70,7 @@ const listing = {
   onSite: true,
   remote: false,
 };
+const signed = { signedName: 'Talent Phiri', agreementVersion: AGREEMENT_VERSION };
 const request = (talentId: string, hoursFromNow = 48) => ({
   talentId,
   title: 'Balance the November books',
@@ -79,7 +81,8 @@ const request = (talentId: string, hoursFromNow = 48) => ({
   province: 'Lusaka' as const,
   remote: false,
   price: 400,
-  priceUnit: 'job' as const,
+  signedName: 'Client Banda',
+  agreementVersion: AGREEMENT_VERSION,
 });
 
 describe.runIf(enabled)('phone check and QuickWork booking against Postgres as levav_app', () => {
@@ -170,17 +173,28 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect(mine.asClient[0]).toMatchObject({ id, status: 'requested', otherPhone: null, otherName: 'talent Phiri' });
     expect((await booking(talent).mine()).asTalent[0]).toMatchObject({ id, otherPhone: null, can: { respond: true } });
     // Strangers and the wrong side cannot move it.
-    await expect(booking(other).respond({ id, accept: true })).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(booking(client).respond({ id, accept: true })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(booking(other).respond({ id, accept: true, ...signed })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(booking(client).respond({ id, accept: true, ...signed })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await booking(other).mine()).asClient).toHaveLength(0);
 
-    await booking(talent).respond({ id, accept: true });
+    await booking(talent).respond({ id, accept: true, ...signed });
     expect(sent.at(-1)).toEqual({ to: '0971112233', message: SMS_TEXT.bookingAccepted });
     mine = await booking(client).mine();
     expect(mine.asClient[0]).toMatchObject({ status: 'accepted', otherPhone: '0977123456' });
     expect((await booking(talent).mine()).asTalent[0]!.otherPhone).toBe('0971112233');
-    await expect(booking(talent).respond({ id, accept: true })).rejects.toMatchObject({ code: 'CONFLICT', message: 'QW_BOOKING_ACCEPTED' });
+    await expect(booking(talent).respond({ id, accept: true, ...signed })).rejects.toMatchObject({ code: 'CONFLICT', message: 'QW_BOOKING_ACCEPTED' });
 
+    await expect(booking(talent).start({ id })).rejects.toMatchObject({ message: 'QW_DEPOSIT_FIRST' });
+    await setStart(id, 0.25);
+    // No work before the down payment, and only the talent can say that it arrived.
+    await expect(booking(talent).start({ id })).rejects.toMatchObject({ message: 'QW_DEPOSIT_FIRST' });
+    expect((await booking(talent).mine()).asTalent[0]).toMatchObject({ can: { start: false, confirmDeposit: true }, agreement: { depositNgwee: 12_000, balanceNgwee: 28_000, clientSignedName: 'Client Banda', talentSignedName: 'Talent Phiri', version: AGREEMENT_VERSION } });
+    await expect(booking(other).confirmDeposit({ id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await booking(client).confirmDeposit({ id });
+    await expect(booking(client).confirmDeposit({ id })).rejects.toMatchObject({ message: 'QW_ALREADY_CONFIRMED' });
+    await expect(booking(talent).start({ id })).rejects.toMatchObject({ message: 'QW_DEPOSIT_FIRST' });
+    await booking(talent).confirmDeposit({ id });
+    await setStart(id, 30);
     await expect(booking(talent).start({ id })).rejects.toMatchObject({ message: 'QW_CHECKIN_TOO_EARLY' });
     await setStart(id, 0.25);
     await booking(talent).start({ id });
@@ -194,7 +208,7 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
 
     const { rows } = await admin!.query(`select event from public.quickwork_booking_events where booking_id = $1 order by at, id`, [id]);
     expect(rows.map((row) => row.event)).toEqual(
-      expect.arrayContaining(['requested', 'accepted', 'started', 'arrival_confirmed', 'done', 'completed', 'payment_confirmed']),
+      expect.arrayContaining(['requested', 'accepted', 'deposit_confirmed', 'started', 'arrival_confirmed', 'done', 'completed', 'payment_confirmed']),
     );
     await expect(admin!.query(`set role levav_app; delete from public.quickwork_booking_events where booking_id = '${id}'`)).rejects.toThrow(/permission denied/);
     await admin!.query('reset role');
@@ -202,16 +216,19 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
 
   it('records late cancellations and no-shows, and lets one tap win', async () => {
     const first = await booking(client).create(request(talent.talentId!));
-    await booking(talent).respond({ id: first.id, accept: true });
+    await booking(talent).respond({ id: first.id, accept: true, ...signed });
     expect(await booking(client).cancel({ id: first.id })).toEqual({ status: 'cancelled', late: false });
 
     const second = await booking(client).create(request(talent.talentId!));
-    await booking(talent).respond({ id: second.id, accept: true });
+    await booking(talent).respond({ id: second.id, accept: true, ...signed });
+    await booking(talent).confirmDeposit({ id: second.id });
     await setStart(second.id, 5);
     expect(await booking(talent).cancel({ id: second.id })).toEqual({ status: 'cancelled', late: true });
 
     const third = await booking(client).create(request(talent.talentId!));
-    await booking(talent).respond({ id: third.id, accept: true });
+    await booking(talent).respond({ id: third.id, accept: true, ...signed });
+    await expect(booking(client).noShow({ id: third.id })).rejects.toMatchObject({ message: 'QW_DEPOSIT_FIRST' });
+    await booking(talent).confirmDeposit({ id: third.id });
     await expect(booking(client).noShow({ id: third.id })).rejects.toMatchObject({ message: 'QW_NO_SHOW_TOO_EARLY' });
     await setStart(third.id, -3);
     // After the start a no-show cannot be turned into a cancellation by either side.
@@ -221,7 +238,7 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
 
     // Accept and cancel race: either order is legal, so the test checks the outcome, not the order.
     const raced = await booking(client).create(request(talent.talentId!, 72));
-    const race = await Promise.allSettled([booking(talent).respond({ id: raced.id, accept: true }), booking(client).cancel({ id: raced.id })]);
+    const race = await Promise.allSettled([booking(talent).respond({ id: raced.id, accept: true, ...signed }), booking(client).cancel({ id: raced.id })]);
     for (const outcome of race) {
       if (outcome.status === 'rejected') expect(outcome.reason).toMatchObject({ code: 'CONFLICT' });
     }
@@ -231,12 +248,12 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
 
     // Accept and decline on the same request: exactly one can win, whichever runs first.
     const contested = await booking(client).create(request(talent.talentId!, 120));
-    const decide = await Promise.allSettled([booking(talent).respond({ id: contested.id, accept: true }), booking(talent).respond({ id: contested.id, accept: false })]);
+    const decide = await Promise.allSettled([booking(talent).respond({ id: contested.id, accept: true, ...signed }), booking(talent).respond({ id: contested.id, accept: false })]);
     expect(decide.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
     await booking(client).cancel({ id: contested.id }).catch(() => undefined);
 
     const fourth = await booking(client).create(request(talent.talentId!));
-    await booking(talent).respond({ id: fourth.id, accept: true });
+    await booking(talent).respond({ id: fourth.id, accept: true, ...signed });
     // Two cancels at once: exactly one can succeed, whichever runs first.
     const taps = await Promise.allSettled([booking(client).cancel({ id: fourth.id }), booking(client).cancel({ id: fourth.id })]);
     expect(taps.filter((tap) => tap.status === 'fulfilled')).toHaveLength(1);
@@ -260,6 +277,53 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await expect(booking(pest).create(request(talent.talentId!))).rejects.toMatchObject({ message: 'QW_BOOK_DAILY' });
   });
 
+  it('needs both signatures, on the terms each person saw', async () => {
+    await expect(booking(client).create({ ...request(talent.talentId!), signedName: ' ' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(booking(client).create({ ...request(talent.talentId!), agreementVersion: 'old' })).rejects.toMatchObject({ message: 'QW_TERMS_CHANGED' });
+    const { id } = await booking(client).create(request(talent.talentId!));
+    await expect(booking(talent).respond({ id, accept: true })).rejects.toMatchObject({ message: 'QW_SIGN_FIRST' });
+    await expect(booking(talent).respond({ id, accept: true, signedName: 'Talent Phiri', agreementVersion: 'old' })).rejects.toMatchObject({ message: 'QW_TERMS_CHANGED' });
+    await expect(booking(client).confirmDeposit({ id })).rejects.toMatchObject({ code: 'CONFLICT' });
+    await booking(talent).respond({ id, accept: false });
+    await expect(admin!.query(`update public.quickwork_bookings set deposit_ngwee = price_ngwee + 1 where id = $1`, [id])).rejects.toThrow(/deposit_range/);
+  });
+
+  it('marks nobody late while the down payment waits on the other person', async () => {
+    const agreed = async () => {
+      const { id } = await booking(client).create(request(talent.talentId!));
+      await booking(talent).respond({ id, accept: true, ...signed });
+      return id;
+    };
+    const unpaid = await agreed();
+    await setStart(unpaid, -1); // Still open to close after the start, because no work could begin.
+    expect(await booking(talent).cancel({ id: unpaid })).toEqual({ status: 'cancelled', late: false });
+    const neverSent = await agreed();
+    await setStart(neverSent, 5);
+    expect(await booking(client).cancel({ id: neverSent })).toEqual({ status: 'cancelled', late: true });
+    const unconfirmed = await agreed();
+    await booking(client).confirmDeposit({ id: unconfirmed });
+    await setStart(unconfirmed, 5);
+    expect(await booking(client).cancel({ id: unconfirmed })).toEqual({ status: 'cancelled', late: false });
+  });
+
+  it('accepts an unchecked number only while SMS is off, and says so to the talent', async () => {
+    const newcomer = await person('newcomer');
+    await expect(booking(newcomer).create({ ...request(talent.talentId!), phone: '0977888999' })).rejects.toMatchObject({ message: 'PHONE_REQUIRED' });
+    setSmsSender(null);
+    try {
+      await expect(booking(newcomer).create(request(talent.talentId!))).rejects.toMatchObject({ message: 'PHONE_INVALID' });
+      await expect(booking(newcomer).create({ ...request(talent.talentId!), phone: '12345' })).rejects.toMatchObject({ message: 'PHONE_INVALID' });
+      const { id } = await booking(newcomer).create({ ...request(talent.talentId!), phone: '+260 977 888999' });
+      const seen = async () => (await booking(talent).mine()).asTalent.find((item) => item.id === id)!;
+      expect(await seen()).toMatchObject({ otherPhone: null, otherPhoneUnchecked: false });
+      await booking(talent).respond({ id, accept: true, ...signed });
+      expect(await seen()).toMatchObject({ otherPhone: '0977888999', otherPhoneUnchecked: true });
+      await booking(newcomer).cancel({ id });
+    } finally {
+      setSmsSender({ send: async (to, message) => { sent.push({ to, message }); return { ok: true }; } });
+    }
+  });
+
   it('does not book talent whose card is paused', async () => {
     await qw(talent).setListingStatus({ status: 'paused' });
     await expect(booking(client).create(request(talent.talentId!))).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'QW_BOOK_UNAVAILABLE' });
@@ -274,14 +338,14 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await admin!.query(`delete from public.age_confirmations where user_id = $1`, [lapsed.userId]);
     expect((await booking(client).mine()).asClient.map((item) => item.id)).not.toContain(hidden.id);
     await expect(booking(client).create(request(lapsed.talentId!))).rejects.toMatchObject({ message: 'QW_BOOK_UNAVAILABLE' });
-    await expect(booking(lapsed).respond({ id: hidden.id, accept: true })).rejects.toMatchObject({ message: AGE_REQUIRED });
+    await expect(booking(lapsed).respond({ id: hidden.id, accept: true, ...signed })).rejects.toMatchObject({ message: AGE_REQUIRED });
     expect(await booking(client).cancel({ id: hidden.id })).toMatchObject({ status: 'cancelled' });
     await admin!.query(`insert into public.age_confirmations (user_id) values ($1) on conflict do nothing`, [lapsed.userId]);
 
     // The client is unconfirmed after the booking exists: the talent (confirmed) cannot act on it.
     const pending = await booking(client).create(request(lapsed.talentId!));
     await admin!.query(`delete from public.age_confirmations where user_id = $1`, [client.userId]);
-    await expect(booking(lapsed).respond({ id: pending.id, accept: true })).rejects.toMatchObject({ message: 'QW_BOOKING_UNAVAILABLE' });
+    await expect(booking(lapsed).respond({ id: pending.id, accept: true, ...signed })).rejects.toMatchObject({ message: 'QW_BOOKING_UNAVAILABLE' });
     // Cancelling stays open for everyone, so a member can always leave a booking.
     expect(await booking(client).cancel({ id: pending.id })).toMatchObject({ status: 'cancelled' });
   });

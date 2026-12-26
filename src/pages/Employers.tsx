@@ -14,7 +14,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { CONTACT_EMAIL } from '@/lib/contact';
-import { FREE_HIRES } from '@api/lib/jobsCatalog';
 
 // ─── Industry & Size Options ───────────────────────────
 const INDUSTRIES = [
@@ -130,7 +129,7 @@ function Offer() {
     { title: t('employers.post.title'), body: t('employers.post.body') },
     { title: t('employers.applicants.title'), body: t('employers.applicants.body') },
     { title: t('employers.search.title'), body: t('employers.search.body') },
-    { title: t('employers.hires.title'), body: t('employers.hires.body', { free: FREE_HIRES }) },
+    { title: t('employers.hires.title'), body: t('employers.hires.body') },
   ];
   return (
     <section className={`${shell} pb-16 sm:pb-24`}>

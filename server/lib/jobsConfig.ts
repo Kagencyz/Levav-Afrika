@@ -14,7 +14,14 @@ function positiveInt(raw: string | undefined, fallback: number): number {
   return Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
+/**
+ * PDR-0041: during the pilot Levav charges nobody. Nothing is on sale and hires are unlimited.
+ * On unless LEVAV_FREE_PILOT is "off", so ending the pilot is a deliberate step.
+ */
+export const freePilot = (env: NodeJS.ProcessEnv = process.env): boolean => env.LEVAV_FREE_PILOT !== 'off';
+
 export function featuredPlans(env: NodeJS.ProcessEnv = process.env): FeaturedPlan[] {
+  if (freePilot(env)) return [];
   return [
     { code: 'featured_7', days: 7, amount: positiveInt(env.JOBS_FEATURED_7_PRICE_ZMW, 150) },
     { code: 'featured_30', days: 30, amount: positiveInt(env.JOBS_FEATURED_30_PRICE_ZMW, 450) },
@@ -34,7 +41,7 @@ export function payeeConfig(env: NodeJS.ProcessEnv = process.env): PayeeConfig {
   const airtelNumber = env.JOBS_MOMO_AIRTEL_NUMBER?.trim() || null;
   return {
     // Payments stay off until a real payee is configured — never a placeholder number.
-    enabled: Boolean(accountName && (mtnNumber || airtelNumber)),
+    enabled: !freePilot(env) && Boolean(accountName && (mtnNumber || airtelNumber)),
     accountName,
     mtnNumber,
     airtelNumber,
@@ -47,6 +54,7 @@ export function payeeConfig(env: NodeJS.ProcessEnv = process.env): PayeeConfig {
  * employers past their free hires are asked to contact Levav. No default price.
  */
 export function hireCreditPrice(env: NodeJS.ProcessEnv = process.env): number | null {
+  if (freePilot(env)) return null;
   const value = Number(env.JOBS_HIRE_CREDIT_PRICE_ZMW);
   return Number.isInteger(value) && value > 0 ? value : null;
 }

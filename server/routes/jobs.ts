@@ -35,7 +35,7 @@ import {
   WORK_MODES,
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
-import { featuredPlans, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
+import { featuredPlans, freePilot, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
 import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
@@ -732,6 +732,7 @@ export const jobsRouter = router({
       payments: payeeConfig(),
       hires: membership ? { ...(await hireUsage(db, membership.organizationId)), freeHires: FREE_HIRES } : null,
       hireCreditPrice: hireCreditPrice(),
+      freePilot: freePilot(),
     };
   }),
 
@@ -941,7 +942,7 @@ export const jobsRouter = router({
           await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${membership.organizationId}))`);
           const usage = await hireUsage(tx, membership.organizationId);
           // Re-hiring someone already counted costs nothing more.
-          if (!(await wasEverHired(tx, current.id)) && usage.used >= usage.allowance) {
+          if (!freePilot() && !(await wasEverHired(tx, current.id)) && usage.used >= usage.allowance) {
             throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'HIRE_LIMIT' });
           }
         }

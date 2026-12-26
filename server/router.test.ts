@@ -107,6 +107,7 @@ const ALLOWED_PROCEDURES = [
   'booking.cancel',
   'booking.complete',
   'booking.confirmArrival',
+  'booking.confirmDeposit',
   'booking.confirmPaid',
   'booking.create',
   'booking.done',
