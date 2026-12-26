@@ -363,6 +363,7 @@ export default function PracticeWeek() {
     <PageShell narrow>
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('practice.title')}</h1>
       {!underWay && <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/85">{t('practice.intro')}</p>}
+      {!underWay && <p className="mt-2 max-w-xl text-base text-ink/85">{t('practice.pace')}</p>}
       <p className="mt-4 max-w-xl text-sm font-medium text-ink">{t('practice.label')}</p>
       {!underWay && <p className="mt-1 max-w-xl text-sm text-ink/75">{t('practice.optional')}</p>}
       {body}

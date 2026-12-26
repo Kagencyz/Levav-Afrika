@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Bookmark,
-  Check,
   FileText,
   Gauge,
   Loader2,
@@ -17,6 +16,10 @@ import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
+import { stillToApply } from '@/lib/applyQueue';
+import { formatDate } from '@/components/jobs/jobUi';
+import { reasonText } from '@/components/jobs/matchUi';
+import { useBookingsWaiting } from '@/components/quickwork/Booking';
 
 /* The member's workspace. Every figure is a count of their own rows from
    dashboard.summary; every link goes to a working page (PDR-0025). No
@@ -25,22 +28,6 @@ import { t, type CopyKey } from '@/copy';
 type Summary = inferRouterOutputs<AppRouter>['dashboard']['summary'];
 
 const shell = 'mx-auto w-full max-w-[1100px] px-5 sm:px-8';
-
-function Stat({ label, value, detail, to }: { label: string; value: number; detail: string; to: string }) {
-  return (
-    <Link
-      to={to}
-      className="group flex flex-col border-t border-ink py-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper"
-    >
-      <span className="label-mono text-ink-muted">{label}</span>
-      <span className="mt-3 font-display text-5xl font-semibold leading-none tracking-[-0.04em] tabular-nums">{value}</span>
-      <span className="mt-3 flex items-center justify-between gap-3 text-sm text-ink-muted">
-        {detail}
-        <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </Link>
-  );
-}
 
 function vettingKey(status: NonNullable<Summary['talentProfile']>['vettingStatus']): CopyKey {
   switch (status) {
@@ -65,7 +52,7 @@ function ProfilePanel({ profile }: { profile: Summary['talentProfile'] }) {
     );
   }
 
-  const place = [profile.town, profile.province].filter(Boolean).join(', ');
+  const place = [...new Set([profile.town, profile.province].filter(Boolean))].join(', ');
   const vetted = profile.vettingStatus === 'vetted';
   return (
     <section aria-labelledby="ws-profile" className="border-t border-ink pt-5">
@@ -103,46 +90,83 @@ function ProfilePanel({ profile }: { profile: Summary['talentProfile'] }) {
   );
 }
 
-function NextSteps({ data }: { data: Summary }) {
-  const profile = data.talentProfile;
-  const steps: { key: CopyKey; to: string; done: boolean }[] = [
-    { key: 'workspace.next.goals', to: '/welcome', done: Boolean(data.onboarding) },
-    { key: 'workspace.next.profile', to: '/profile/create', done: Boolean(profile) },
-    {
-      key: 'workspace.next.vetting',
-      to: '/profile/create',
-      done: profile?.vettingStatus === 'pending' || profile?.vettingStatus === 'vetted',
-    },
-    { key: 'workspace.next.apply', to: '/opportunities', done: data.applications.total > 0 },
-  ];
+type Step = { title: CopyKey; body: CopyKey; action: CopyKey; to: string; count?: number };
 
+/** The one thing most worth doing now. People waiting on an answer come before the member's own set-up. */
+function nextStep(data: Summary, bookingsWaiting: number, toApply: number): Step {
+  const profile = data.talentProfile;
+  if (bookingsWaiting > 0) return { title: 'workspace.now.booking.title', body: 'workspace.now.booking.body', action: 'workspace.now.booking.action', to: '/quickwork?tab=bookings', count: bookingsWaiting };
+  if (data.pendingContactRequests > 0) return { title: 'workspace.now.requests.title', body: 'workspace.now.requests.body', action: 'workspace.now.requests.action', to: '/profile/create#requests', count: data.pendingContactRequests };
+  if (!profile) return { title: 'workspace.now.profile.title', body: 'workspace.now.profile.body', action: 'workspace.profile.create', to: '/profile/create' };
+  if (profile.vettingStatus !== 'vetted' && profile.vettingStatus !== 'pending') return { title: 'workspace.now.vetting.title', body: 'workspace.now.vetting.body', action: 'workspace.now.vetting.action', to: '/profile/create' };
+  if (profile.vettingStatus === 'pending') return { title: 'workspace.now.checking.title', body: 'workspace.now.checking.body', action: 'workspace.now.checking.action', to: '/matches' };
+  if (toApply > 0) return { title: 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
+  return { title: 'workspace.now.browse.title', body: 'workspace.now.browse.body', action: 'landing.cta.seeker', to: '/opportunities' };
+}
+
+function Now({ data }: { data: Summary }) {
+  const waiting = useBookingsWaiting();
+  const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
+  const tracker = trpc.jobs.trackerList.useQuery();
+  const toApply = matches.data?.state === 'ok' && tracker.data ? stillToApply(matches.data.matches, tracker.data).length : 0;
+  const step = nextStep(data, waiting, toApply);
   return (
-    <section aria-labelledby="ws-next" className="border-t border-ink pt-5">
-      <h2 id="ws-next" className="label-mono text-ink-muted">{t('workspace.next.title')}</h2>
-      <ol className="mt-4 border-b border-rule">
-        {steps.map((step) => (
-          <li key={step.key} className="border-t border-rule">
-            <Link
-              to={step.to}
-              className="flex min-h-14 items-center gap-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
-            >
-              <span
-                aria-hidden="true"
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${
-                  step.done ? 'border-malachite bg-malachite text-paper' : 'border-ink/40'
-                }`}
-              >
-                {step.done && <Check size={14} strokeWidth={3} />}
-              </span>
-              <span className={`flex-1 text-base ${step.done ? 'text-ink-muted' : 'text-ink'}`}>
-                {t(step.key)}
-                {step.done && <span className="sr-only"> ({t('workspace.next.done')})</span>}
-              </span>
-              {!step.done && <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep" />}
-            </Link>
-          </li>
+    <section aria-labelledby="ws-now" className="rounded-2xl bg-ink p-6 text-paper sm:p-8">
+      <p className="label-mono text-paper/75">{t('workspace.now.label')}</p>
+      <h2 id="ws-now" className="mt-4 max-w-2xl font-display text-3xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-4xl">{t(step.title, { count: step.count ?? 0 })}</h2>
+      <p className="mt-3 max-w-xl text-base leading-relaxed text-paper/80">{t(step.body)}</p>
+      <Link to={step.to} className="btn-copper mt-6 inline-flex items-center gap-2 px-6 py-3 text-base">{t(step.action)} <ArrowRight size={16} aria-hidden="true" /></Link>
+    </section>
+  );
+}
+
+const BOARD = ['saved', 'applied', 'interviewing', 'offer'] as const;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Where every application stands, from the member's own tracker. The soonest closing dates come first. */
+function ApplicationBoard() {
+  const tracker = trpc.jobs.trackerList.useQuery();
+  const rows = tracker.data ?? [];
+  const now = Date.now();
+  const active = rows
+    .filter((row) => row.stage !== 'closed')
+    .map((row) => ({ ...row, closes: row.closesAt ? new Date(row.closesAt).getTime() : null, open: row.jobStatus === 'open' && new Date(row.expiresAt).getTime() > now && (!row.closesAt || new Date(row.closesAt).getTime() > now) }));
+  const urgency = (row: (typeof active)[number]) => (row.stage === 'offer' ? 0 : row.stage === 'interviewing' ? 1 : row.stage === 'saved' && row.open ? 2 : 3);
+  const shown = [...active].sort((a, b) => urgency(a) - urgency(b) || (a.closes ?? Infinity) - (b.closes ?? Infinity)).slice(0, 5);
+  return (
+    <section aria-labelledby="ws-board" className="border-t border-ink pt-5">
+      <h2 id="ws-board" className="label-mono text-ink-muted">{t('workspace.board.title')}</h2>
+      <dl className="mt-4 grid grid-cols-2 border-l border-t border-rule sm:grid-cols-4">
+        {BOARD.map((stage) => (
+          <div key={stage} className="flex flex-col-reverse border-b border-r border-rule p-4">
+            <dt className="mt-2 text-sm text-ink-muted">{t(`jobs.tracker.stage.${stage}`)}</dt>
+            <dd className="font-display text-4xl font-semibold leading-none tracking-[-0.04em] tabular-nums">{tracker.isPending ? '–' : active.filter((row) => row.stage === stage).length}</dd>
+          </div>
         ))}
-      </ol>
+      </dl>
+      {tracker.isError ? (
+        <p role="alert" className="mt-4 text-sm text-copper-deep">{t('global.error.generic.title')}</p>
+      ) : shown.length > 0 ? (
+        <ul className="border-b border-rule">
+          {shown.map((row) => (
+            <li key={row.jobId} className="border-b border-rule last:border-b-0">
+              <Link to={`/jobs/${row.jobId}`} className="flex min-h-16 items-center gap-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-ink">{row.title}</span>
+                  <span className="block text-sm text-ink-muted">{row.employerName}</span>
+                  <span className={`block text-sm ${row.stage === 'saved' && row.open && row.closes && row.closes - now < 7 * DAY ? 'font-medium text-copper-deep' : 'text-ink-muted'}`}>
+                    {row.open ? (row.closesAt ? t('jobs.card.closes', { date: formatDate(row.closesAt) }) : t('jobs.detail.fact.closes.none')) : t('jobs.mine.jobClosed')}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full border border-rule px-3 py-1 text-xs text-ink">{t(`jobs.tracker.stage.${row.stage}`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : tracker.data ? (
+        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{t('workspace.board.empty')}</p>
+      ) : null}
+      <Link to="/my-jobs" className="mt-4 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline">{t('workspace.board.all')} <ArrowRight size={16} aria-hidden="true" /></Link>
     </section>
   );
 }
@@ -159,20 +183,22 @@ const TOOLS: { key: CopyKey; to: string; icon: LucideIcon }[] = [
 /** PDR-0031: the top three matches. Hidden until there is a profile with something to match on. */
 function MatchesPanel() {
   const matches = trpc.jobs.myMatches.useQuery(undefined, { retry: 1 });
+  const tracker = trpc.jobs.trackerList.useQuery();
   const data = matches.data;
-  if (!data || data.state !== 'ok') return null;
+  if (!data || data.state !== 'ok' || !tracker.data) return null;
+  const todo = stillToApply(data.matches, tracker.data);
   return (
     <section aria-labelledby="ws-matches" className="border-t border-ink pt-5">
       <h2 id="ws-matches" className="label-mono text-ink-muted">{t('matches.dashboard.title')}</h2>
-      {data.total === 0 ? (
+      {todo.length === 0 ? (
         <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{t('matches.dashboard.none')}</p>
       ) : (
         <>
           <p className="mt-4 text-base text-ink-muted">
-            {data.total === 1 ? t('matches.count.one') : t('matches.count', { count: data.total })}
+            {todo.length === 1 ? t('matches.count.one') : t('matches.count', { count: todo.length })}
           </p>
           <ul className="mt-3 border-b border-rule">
-            {data.matches.slice(0, 3).map((match) => (
+            {todo.slice(0, 3).map((match) => (
               <li key={match.job.id} className="border-t border-rule">
                 <Link
                   to={`/jobs/${match.job.id}`}
@@ -181,6 +207,7 @@ function MatchesPanel() {
                   <span className="flex-1">
                     <span className="block font-medium text-ink">{match.job.title}</span>
                     <span className="block text-sm text-ink-muted">{match.job.employerName}</span>
+                    {match.reasons[0] && <span className="block text-sm text-malachite">{reasonText(match.reasons[0])}</span>}
                   </span>
                   <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-copper-deep" />
                 </Link>
@@ -189,6 +216,7 @@ function MatchesPanel() {
           </ul>
         </>
       )}
+      {todo.length > 0 && <Link to="/matches/apply" className="mr-6 mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline">{t('applyMany.entry')} <ArrowRight size={16} aria-hidden="true" /></Link>}
       <Link
         to="/matches"
         className="mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline"
@@ -200,18 +228,43 @@ function MatchesPanel() {
   );
 }
 
-/** Levav 28: practice, optional, and never a step a job depends on. */
+/** Levav 28: practice at the member's own pace, and never a step a job depends on. */
 function Practice() {
+  const current = trpc.levav28.current.useQuery(undefined, { retry: 1 });
+  const week = current.data?.week;
+  const answered = week ? week.days.filter((day) => day.answer !== null).length : 0;
   return (
     <section aria-labelledby="ws-practice" className="border-t border-ink pt-5">
       <h2 id="ws-practice" className="label-mono text-ink-muted">{t('practice.nav')}</h2>
-      <Link
-        to="/levav28"
-        className="mt-3 inline-flex min-h-11 items-center gap-2 text-base font-medium text-copper-deep underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
-      >
-        {t('practice.dashboard.body')}
-        <ArrowRight size={16} aria-hidden="true" />
+      {week && !week.finished ? (
+        <>
+          <p className="mt-4 text-lg font-medium text-ink">{week.title}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t('workspace.practice.progress', { done: answered, total: week.totalDays })}</p>
+          <div aria-hidden="true" className="mt-3 flex max-w-xs gap-1">
+            {Array.from({ length: week.totalDays }, (_, n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n < answered ? 'bg-malachite' : 'bg-ink/15'}`} />)}
+          </div>
+        </>
+      ) : (
+        <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{t('practice.dashboard.body')} {t('practice.pace')}</p>
+      )}
+      <Link to="/levav28" className="mt-3 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline-offset-4 hover:underline">
+        {t(week && !week.finished ? 'workspace.practice.continue' : 'practice.offer.action')} <ArrowRight size={16} aria-hidden="true" />
       </Link>
+    </section>
+  );
+}
+
+function QuickWorkPanel() {
+  const waiting = useBookingsWaiting();
+  return (
+    <section aria-labelledby="ws-quickwork" className="border-t border-ink pt-5">
+      <h2 id="ws-quickwork" className="label-mono text-ink-muted">{t('nav.quickwork')}</h2>
+      <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">{waiting > 0 ? t('workspace.now.booking.title', { count: waiting }) : t('workspace.quickwork.body')}</p>
+      <div className="mt-3 flex flex-wrap gap-x-6">
+        {([['/quickwork?tab=bookings', 'workspace.quickwork.bookings'], ['/quickwork?tab=mine', 'workspace.quickwork.mine'], ['/quickwork?tab=tasks', 'workspace.quickwork.tasks']] as const).map(([to, key]) => (
+          <Link key={to} to={to} className="inline-flex min-h-11 items-center font-medium text-copper-deep underline-offset-4 hover:underline">{t(key)}</Link>
+        ))}
+      </div>
     </section>
   );
 }
@@ -301,50 +354,22 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="mt-10 space-y-14">
-          <section aria-label={t('workspace.nav.label')} className="grid gap-x-8 sm:grid-cols-3">
-            <Stat
-              label={t('workspace.applications.label')}
-              value={data.applications.total}
-              detail={data.applications.total > 0
-                ? t('workspace.applications.active', { count: data.applications.active })
-                : t('workspace.applications.none')}
-              to="/my-jobs"
-            />
-            <Stat
-              label={t('workspace.tracked.label')}
-              value={data.trackedJobs}
-              detail={t('workspace.tracked.detail')}
-              to="/my-jobs"
-            />
-            <Stat
-              label={t('workspace.requests.label')}
-              value={data.pendingContactRequests}
-              detail={data.pendingContactRequests === 0
-                ? t('workspace.requests.none')
-                : data.pendingContactRequests === 1
-                  ? t('workspace.requests.pending.one')
-                  : t('workspace.requests.pending', { count: data.pendingContactRequests })}
-              to="/profile/create#requests"
-            />
-          </section>
-
+          <Now data={data} />
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
-            <ProfilePanel profile={data.talentProfile} />
-            <NextSteps data={data} />
+            <ApplicationBoard />
+            <MatchesPanel />
           </div>
-
-          <MatchesPanel />
-
-          <Practice />
-
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
+            <QuickWorkPanel />
+            <Practice />
+          </div>
           <Tools />
 
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-12">
+            <ProfilePanel profile={data.talentProfile} />
             <Organisation organizations={data.organizations} />
-            <section className="border-t border-rule pt-5">
-              <p className="text-sm text-ink-muted">{t('workspace.signedInAs', { email: data.account.email })}</p>
-            </section>
           </div>
+          <p className="text-sm text-ink-muted">{t('workspace.signedInAs', { email: data.account.email })}</p>
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router';
-import { Bookmark, Briefcase, FileText, Home, User, type LucideIcon } from 'lucide-react';
+import { Bookmark, Briefcase, Handshake, Home, User, type LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { t } from '@/copy';
 import type { CopyKey } from '@/copy';
@@ -11,7 +11,7 @@ const navItems: { icon: LucideIcon; label: CopyKey; to: string }[] = [
   { icon: Home, label: 'nav.home', to: '/' },
   { icon: Briefcase, label: 'nav.jobs', to: '/opportunities' },
   { icon: Bookmark, label: 'jobs.nav.mine', to: '/my-jobs' },
-  { icon: FileText, label: 'nav.cv', to: '/cv' },
+  { icon: Handshake, label: 'nav.quickwork', to: '/quickwork' },
   { icon: User, label: 'nav.account', to: '/dashboard' },
 ];
 

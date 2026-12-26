@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AdminPhotos } from '@/components/admin/AdminPhotos';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
+import { ShareKit } from '@/components/admin/ShareKit';
 import { JobScout } from '@/components/admin/JobScout';
 import {
   PageShell,
@@ -88,9 +89,14 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="share">{t('share.tab')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="share" className="mt-6">
+            <ShareKit />
+          </TabsContent>
 
           <TabsContent value="photos" className="mt-6">
             <AdminPhotos />
