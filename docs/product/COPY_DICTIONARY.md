@@ -807,6 +807,13 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.card.applyOnLevav` | Apply on Levav |
 | `jobs.detail.back` | All jobs |
 | `jobs.detail.about` | About the job |
+| `jobs.detail.fact.location` | Location |
+| `jobs.detail.fact.closes` | Apply by |
+| `jobs.detail.fact.closes.none` | No date given |
+| `jobs.detail.fact.pay` | Pay |
+| `jobs.detail.fact.type` | Type |
+| `jobs.detail.fact.mode` | Where you work |
+| `jobs.detail.fact.level` | Level |
 | `jobs.detail.requirements` | What you need |
 | `jobs.detail.skills` | Skills |
 | `jobs.detail.employer` | About the employer |
@@ -1580,7 +1587,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.loadError` | The job scout could not load. Refresh the page in a moment. |
 | `scout.unavailable` | The job scout needs the AI service, which is switched off at the moment. You can still add jobs by hand in "Add a vacancy". |
 | `scout.paste.label` | Vacancy link |
-| `scout.paste.hint` | Paste the address of one advert, or of a page listing several posts. |
+| `scout.paste.hint` | Paste the address of one advert, or of a page listing several posts. Job pages on Greenhouse, Lever, SmartRecruiters and Workable are read straight from the employer's own system. |
 | `scout.paste.submit` | Read advert |
 | `scout.sources.title` | Sources |
 | `scout.sources.empty` | No sources yet. Add the vacancy page of a job board, employer, government body or NGO. |
@@ -1618,6 +1625,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.warning.apply_email_check` | Several email addresses are on the page. Check this is the one for applications. |
 | `scout.warning.apply_method_unknown` | The advert does not say clearly how to apply. Applicants will be sent to the advert page. |
 | `scout.warning.fields_defaulted` | Some details were not clear and have default values. Check the category, type and level. |
+| `scout.warning.place_check` | Check the place: this job may not be in Zambia. |
 | `scout.error.SCOUT_LIMIT` | You have used today's reads. Try again tomorrow. |
 | `scout.error.SCOUT_FETCH_BAD_URL` | That is not a web page address Levav can read. |
 | `scout.error.SCOUT_FETCH_BLOCKED_HOST` | That address is not a public web page. |
@@ -1632,6 +1640,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.error.SCOUT_SOURCE_PAUSED` | This source is paused. Resume it first. |
 | `scout.error.SCOUT_SOURCE_EXISTS` | That vacancy page is already a source. |
 | `scout.error.AI_PROVIDER_ERROR` | The AI service is not responding. Try again in a few minutes. |
+| `scout.error.DRAFT_DECIDED` | Another admin has already decided on this draft. Refresh the page. |
 | `scout.error.AI_UNAVAILABLE` | The AI service is switched off at the moment. |
 
 ## 27. Listing freshness (PDR-0029)
@@ -1655,6 +1664,14 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 |---|---|
 | `scout.queue.title` | Waiting for you ({count}) |
 | `scout.queue.body` | Every morning Levav checks your sources and reads new adverts into drafts. Check each one and publish it, or skip it. Nothing goes live on its own. |
+| `scout.ready.title` | {count} jobs are ready to publish |
+| `scout.ready.title.one` | 1 job is ready to publish |
+| `scout.ready.body` | Levav found nothing to check on these: the employer and the way to apply were clear. Look through the list, then publish them together. The rest stay below for you to check one by one. |
+| `scout.ready.noDate` | No closing date given |
+| `scout.ready.list` | Jobs ready to publish |
+| `scout.ready.action` | Publish these {count} jobs |
+| `scout.ready.action.one` | Publish this job |
+| `scout.ready.done` | Published: {published}. Left for you to check: {left}. |
 | `scout.queue.reading` | {count} new adverts found. Levav reads them in the next morning runs. |
 | `scout.queue.reading.one` | 1 new advert found. Levav reads it in the next morning run. |
 | `scout.queue.empty` | Nothing waiting. New drafts appear here after the morning run. |
@@ -1670,6 +1687,7 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 | `scout.queue.queuedTitle` | Adverts waiting to be read ({count}) |
 | `scout.queue.loading` | Loading the queue… |
 | `jobs.error.ALREADY_PUBLISHED` | This post from this advert is already live on Levav. |
+| `jobs.error.DRAFT_DECIDED` | Another admin has already decided on this draft. Refresh the page. |
 | `scout.queue.skip` | Skip |
 | `scout.queue.failed` | Levav could not read this advert. Open it to check it yourself. |
 | `scout.queue.failedTitle` | Adverts Levav could not read ({count}) |

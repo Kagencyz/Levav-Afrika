@@ -15,7 +15,7 @@ export const FETCH_MAX_BYTES = 3 * 1024 * 1024;
 export const FETCH_MAX_REDIRECTS = 3;
 const USER_AGENT = 'LevavJobScout/1.0 (+https://www.levavtalent.com; vacancy listings with links to the original)';
 
-export type PageKind = 'html' | 'text' | 'pdf' | 'feed';
+export type PageKind = 'html' | 'text' | 'pdf' | 'feed' | 'json';
 
 export interface FetchedPage {
   /** The URL that finally answered, after redirects. */
@@ -119,8 +119,9 @@ const guardedLookup = (allowLoopback: boolean): LookupFunction => (hostname, opt
   });
 };
 
-function kindOf(contentType: string, url: URL): PageKind | null {
+function kindOf(contentType: string, url: URL, json: boolean): PageKind | null {
   const type = contentType.split(';')[0]!.trim().toLowerCase();
+  if (json) return type === 'application/json' ? 'json' : null;
   if (type === 'text/html' || type === 'application/xhtml+xml') return 'html';
   if (type === 'application/pdf' || (type === 'application/octet-stream' && url.pathname.toLowerCase().endsWith('.pdf'))) return 'pdf';
   if (type === 'text/plain') return 'text';
@@ -142,7 +143,7 @@ function decoder(encoding: string | undefined) {
 
 interface RawResponse { status: number; headers: http.IncomingHttpHeaders; body: Buffer }
 
-function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promise<RawResponse> {
+function requestOnce(url: URL, deadline: number, allowLoopback: boolean, json: boolean): Promise<RawResponse> {
   return new Promise((resolveOuter, rejectOuter) => {
     const remaining = deadline - Date.now();
     if (remaining <= 0) return rejectOuter(new FetchRefusedError('timeout', 'The page took too long to answer.'));
@@ -171,7 +172,7 @@ function requestOnce(url: URL, deadline: number, allowLoopback: boolean): Promis
       timeout: remaining,
       headers: {
         'user-agent': USER_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml;q=0.9,application/pdf;q=0.9,text/plain;q=0.8',
+        accept: json ? 'application/json' : 'text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml;q=0.9,application/pdf;q=0.9,text/plain;q=0.8',
         'accept-encoding': 'gzip, deflate, br',
         'accept-language': 'en-GB,en;q=0.9',
       },
@@ -235,6 +236,8 @@ export async function fetchPage(
   options: {
     timeoutMs?: number;
     allowLoopbackForTests?: boolean;
+    /** Read structured data from an employer's hiring system instead of a page (PDR-0040). */
+    json?: boolean;
     /** Called before following each redirect; throw to refuse it (PDR-0030: robots.txt per hop). */
     beforeRedirect?: (target: string) => Promise<void>;
   } = {},
@@ -243,7 +246,7 @@ export async function fetchPage(
   const allowLoopback = loopbackAllowed(options.allowLoopbackForTests);
   let url = checkUrl(raw, { allowLoopbackForTests: allowLoopback });
   for (let hop = 0; hop <= FETCH_MAX_REDIRECTS; hop += 1) {
-    const response = await requestOnce(url, deadline, allowLoopback);
+    const response = await requestOnce(url, deadline, allowLoopback, options.json === true);
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.location;
       if (!location) throw new FetchRefusedError('http_error', 'The page redirected nowhere.');
@@ -253,7 +256,7 @@ export async function fetchPage(
       continue;
     }
     if (response.status !== 200) throw new FetchRefusedError('http_error', `The page answered with status ${response.status}.`, response.status);
-    const kind = kindOf(String(response.headers['content-type'] ?? ''), url);
+    const kind = kindOf(String(response.headers['content-type'] ?? ''), url, options.json === true);
     if (!kind) throw new FetchRefusedError('wrong_type', 'Only web pages, text and PDF files can be read.');
     return { url: url.toString(), kind, body: response.body };
   }

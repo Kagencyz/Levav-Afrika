@@ -10,6 +10,7 @@ import { jobDrafts, jobSources, jobs } from '../../db/schema.js';
 import { adminProcedure, router } from '../trpc.js';
 import { aiConfig } from '../lib/ai/kimi.js';
 import { runMorningSlot } from '../lib/scout/morning.js';
+import { readyToPublish } from '../lib/scout/vacancy.js';
 import { SCOUT_LIMITS, ScoutError, discoverAdverts, precheck, readAdvert, usedToday, type ScoutFeature } from '../lib/scout/pipeline.js';
 
 export { SCOUT_LIMITS };
@@ -155,7 +156,7 @@ export const scoutRouter = router({
       const drafts = Array.isArray(row.drafts) ? (row.drafts as Draft[]) : [];
       const recorded = (row.publishedJobIds ?? {}) as Record<string, string>;
       const { publishedJobIds: _ids, ...rest } = row;
-      return { ...rest, drafts: drafts.map((draft, index) => ({ ...draft, published: Boolean(recorded[String(index)]) || isLive(row, draft.title) })) };
+      return { ...rest, drafts: drafts.map((draft, index) => ({ ...draft, published: Boolean(recorded[String(index)]) || isLive(row, draft.title), ready: row.status === 'pending' && readyToPublish(draft, row.createdAt) })) };
     };
     const counts = { pending: 0, queued: 0, failed: 0 };
     for (const row of totals) counts[row.status as keyof typeof counts] = Number(row.total);

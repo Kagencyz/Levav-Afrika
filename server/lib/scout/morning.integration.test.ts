@@ -30,7 +30,9 @@ vi.mock('./fetchPage.js', async (original) => {
   return {
     ...real,
     checkUrl: (raw: string) => real.checkUrl(raw, { allowLoopbackForTests: true }),
-    fetchPage: (url: string, options: { timeoutMs?: number } = {}) => real.fetchPage(url, { ...options, allowLoopbackForTests: true }),
+    // The hiring system's address is played by the local server too.
+    fetchPage: (url: string, options: { timeoutMs?: number; json?: boolean } = {}) =>
+      real.fetchPage(url.replace('https://boards-api.greenhouse.io', (globalThis as { __base?: string }).__base ?? ''), { ...options, allowLoopbackForTests: true }),
   };
 });
 
@@ -120,6 +122,11 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
         res.writeHead(200, { 'content-type': 'application/rss+xml' });
         return res.end(`<rss><channel>${['records-clerk', 'driver', 'cashier', 'storekeeper'].map((slug) => `<item><title>${slug.replace('-', ' ')}</title><link>${base}/job/${slug}</link></item>`).join('')}<item><title>Hidden</title><link>${base}/private/hidden</link></item></channel></rss>`);
       }
+      if (url.startsWith('/v1/boards/zambold/jobs')) {
+        const one = { id: 77, title: 'Graduate Internship', company_name: 'KoBold Metals Zambia', location: { name: 'Lusaka' }, application_deadline: '2099-01-04T21:59:00Z', content: `&lt;p&gt;${'A year of learning on real projects. '.repeat(6)}&lt;/p&gt;` };
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify(url.endsWith('/77') ? one : { jobs: [one, { ...one, id: 78, location: { name: 'Toronto' } }] }));
+      }
       const job = url.match(/^\/(job|private)\/([a-z-]+)$/);
       if (job) {
         res.writeHead(200, { 'content-type': 'text/html' });
@@ -130,6 +137,7 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    (globalThis as { __base?: string }).__base = base;
     const make = async (level: 'admin' | 'standard') => {
       const email = `morning-${crypto.randomUUID().slice(0, 8)}@example.com`;
       const { rows } = await admin!.query<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`, [email]);
@@ -338,5 +346,34 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
   it('the database refuses usage rows without a member except for the scout', async () => {
     await expect(admin!.query(`insert into public.ai_usage (user_id, feature, outcome, model) values (null, 'cv_import', 'started', 'kimi-k3')`))
       .rejects.toThrow(/ai_usage_user_required/);
+  });
+
+  it('reads an employer’s hiring system without AI picking, then publishes only what the admin was shown', async () => {
+    await reset();
+    await admin!.query(`insert into public.job_sources (name, kind, listing_url) values ('KoBold', 'employer', 'https://job-boards.greenhouse.io/zambold')`);
+    aiCalls.length = 0;
+    expect(await runMorningSlot()).toMatchObject({ step: 'discover', queuedNew: 1 });
+    expect(aiCalls).toEqual([]);
+    expect(await runMorningSlot()).toMatchObject({ step: 'read', pending: 1 });
+    const scout = scoutRouter.createCaller({ user: adminUser } as never);
+    const item = (await scout.queue()).items.find((row) => row.advertUrl === 'https://job-boards.greenhouse.io/zambold/jobs/77')!;
+    expect(item.drafts[0]).toMatchObject({ title: 'Graduate Internship', employerName: 'KoBold Metals Zambia', applyUrl: item.advertUrl, ready: true });
+
+    const posts = [{ id: item.id, index: 0 }];
+    await expect(jobsRouter.createCaller({ user: member } as never).adminPublishReady({ posts })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const jobs = jobsRouter.createCaller({ user: adminUser } as never);
+    // A draft with something to check is left for the form, whatever the caller sends.
+    await admin!.query(`update public.job_drafts set drafts = jsonb_set(drafts, '{0,warnings}', '["salary_check"]') where id = $1`, [item.id]);
+    expect(await jobs.adminPublishReady({ posts })).toEqual({ published: 0, left: 1 });
+    await admin!.query(`update public.job_drafts set drafts = jsonb_set(drafts, '{0,warnings}', '[]') where id = $1`, [item.id]);
+    // Another admin's Skip wins, and a broken draft never hides what was published.
+    await admin!.query(`update public.job_drafts set status = 'skipped' where id = $1`, [item.id]);
+    expect(await jobs.adminPublishReady({ posts })).toEqual({ published: 0, left: 1 });
+    await admin!.query(`update public.job_drafts set status = 'pending' where id = $1`, [item.id]);
+    const broken = (await admin!.query<{ id: string }>(`insert into public.job_drafts (source_name, advert_url, advert_title, status, drafts) values ('X', 'https://x.test/broken', 'Broken', 'pending', '[{"title":"No warnings list"}]') returning id`)).rows[0]!.id;
+    expect(await jobs.adminPublishReady({ posts: [{ id: broken, index: 0 }, ...posts, ...posts, { id: crypto.randomUUID(), index: 0 }] })).toEqual({ published: 1, left: 3 });
+    const { rows } = await admin!.query(`select j.employer_name, j.apply_url, j.source_name, (select count(*)::int from public.job_audit_log a where a.entity_id = j.id and a.actor_user_id = $2) audits from public.jobs j where j.source_url = $1`, [item.advertUrl, adminUser.userId]);
+    expect(rows).toEqual([{ employer_name: 'KoBold Metals Zambia', apply_url: item.advertUrl, source_name: 'KoBold', audits: 1 }]);
+    expect((await row(item.id)).status).toBe('published');
   });
 });

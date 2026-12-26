@@ -172,6 +172,46 @@ function QueueRow({ item }: { item: QueueItem }) {
   );
 }
 
+/** Publishes drafts with nothing to check. The admin sees exactly which ones first. */
+function PublishReady({ items }: { items: QueueItem[] }) {
+  const utils = trpc.useUtils();
+  const publish = trpc.jobs.adminPublishReady.useMutation({
+    onSettled: () => {
+      void utils.scout.queue.invalidate();
+      void utils.jobs.adminQueue.invalidate();
+    },
+  });
+  const ready = items.flatMap((item) => item.drafts.map((draft, index) => ({ item, draft, index }))).filter(({ draft }) => draft.ready && !draft.published).slice(0, 25);
+  if (ready.length === 0 && !publish.data) return null;
+  return (
+    <div className="mt-4 rounded-2xl border border-[#A8541F]/30 p-5">
+      {ready.length > 0 && (
+        <>
+          <h4 className="font-display text-lg text-ink">{ready.length === 1 ? t('scout.ready.title.one') : t('scout.ready.title', { count: ready.length })}</h4>
+          <p className="mt-1 text-sm text-ink/75">{t('scout.ready.body')}</p>
+          <ul className="mt-4 max-h-80 divide-y divide-rule overflow-y-auto border-y border-rule text-sm" tabIndex={0} aria-label={t('scout.ready.list')}>
+            {ready.map(({ item, draft, index }) => (
+              <li key={`${item.id}-${index}`} className="py-2.5">
+                <a href={item.pageUrl ?? item.advertUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline-offset-4 hover:underline">{draft.title}</a>
+                <span className="block text-ink/70">{[draft.employerName, draft.city ?? draft.province, draft.closesAt ? t('jobs.card.closes', { date: formatDate(draft.closesAt) }) : t('scout.ready.noDate')].filter(Boolean).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button" className={`${primaryButton} mt-4 w-full sm:w-auto`} aria-disabled={publish.isPending}
+            onClick={() => !publish.isPending && publish.mutate({ posts: ready.map(({ item, index }) => ({ id: item.id, index })) })}
+          >
+            {publish.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {ready.length === 1 ? t('scout.ready.action.one') : t('scout.ready.action', { count: ready.length })}
+          </button>
+        </>
+      )}
+      {publish.data && <p role="status" className="mt-3 text-sm text-ink/75">{t('scout.ready.done', { published: publish.data.published, left: publish.data.left })}</p>}
+      <ErrorLine error={publish.error} />
+    </div>
+  );
+}
+
 function WaitingQueue() {
   const utils = trpc.useUtils();
   const queue = trpc.scout.queue.useQuery();
@@ -215,6 +255,7 @@ function WaitingQueue() {
       <ErrorLine error={ran?.stoppedBy ? { message: ran.stoppedBy } : runNow.error ?? queue.error} />
       {queue.isLoading && <p className="mt-3 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('scout.queue.loading')}</p>}
       {queue.data && counts.pending === 0 && counts.failed === 0 && counts.queued === 0 && <p className="mt-3 text-sm text-ink/65">{t('scout.queue.empty')}</p>}
+      <PublishReady items={pending} />
       {pending.length > 0 && <ul className="mt-4 space-y-4">{pending.map((item) => <QueueRow key={item.id} item={item} />)}</ul>}
       {queued.length > 0 && (
         <details className="mt-4 rounded-2xl border border-rule p-4">

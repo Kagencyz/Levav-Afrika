@@ -84,7 +84,7 @@ Rules:
 - "employerName": the organisation that is hiring, exactly as the page names it. If a recruitment agency advertises for a client it does not name, give the agency's name. Never give the name of the website or job board the advert is posted on. null if the page does not say.
 - Do not extract pay figures. Set "salaryMentioned" to true if the advert states a salary or pay figure, else false. An admin adds pay by hand.
 - "summary": 2 to 4 sentences IN YOUR OWN WORDS describing the role, 300 to 800 characters. Do not copy sentences from the advert.
-- "requirements": the key qualifications and experience as short lines starting with "- ", in your own words, at most 8 lines.
+- "requirements": the key qualifications and experience as short lines starting with "- ", in your own words, at most 8 lines. If the advert forbids using AI for the application, say so in one of these lines.
 - "skills": up to 8 short skill names.
 - "category": one of ${JOB_CATEGORIES.join(', ')}.
 - "employmentType": one of ${EMPLOYMENT_TYPES.join(', ')}. "workMode": one of ${WORK_MODES.join(', ')}. "seniority": one of ${SENIORITIES.join(', ')}.
@@ -100,7 +100,8 @@ export type DraftWarning =
   | 'closing_date_unclear'
   | 'apply_email_check'
   | 'apply_method_unknown'
-  | 'fields_defaulted';
+  | 'fields_defaulted'
+  | 'place_check';
 
 export interface VacancyDraft {
   title: string;
@@ -198,7 +199,7 @@ function parseDate(value: unknown): Date | null {
  */
 export function toDrafts(
   ai: AiVacancies,
-  page: { url: string; text: string; raw: string; sourceName: string; links?: Set<string> },
+  page: { url: string; text: string; raw: string; sourceName: string; links?: Set<string>; board?: { title: string; employer: string | null; deadline: string | null; zambian: boolean } },
   now: Date = new Date(),
 ): VacancyDraft[] {
   const text = squash(page.text);
@@ -206,13 +207,15 @@ export function toDrafts(
   const email = applicationEmail(page.text);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-  return ai.vacancies.slice(0, 10).map((vacancy): VacancyDraft => {
+  // One advert on an employer's hiring system is one job, and its title, employer and apply page are given (PDR-0040).
+  return ai.vacancies.slice(0, page.board ? 1 : 10).map((vacancy): VacancyDraft => {
     const warnings = new Set<DraftWarning>();
 
     // The site hosting the advert is never the employer: a job board's own name is treated as no answer.
     const stated = (vacancy.employerName ?? '').trim().slice(0, 255);
-    const employerName = stated && squash(stated) !== squash(page.sourceName) ? stated : '';
-    if (!employerName || !text.includes(squash(employerName))) warnings.add('employer_not_found');
+    const employerName = page.board ? page.board.employer ?? '' : (stated && squash(stated) !== squash(page.sourceName) ? stated : '');
+    if (!employerName || (!page.board && !text.includes(squash(employerName)))) warnings.add('employer_not_found');
+    if (page.board && !page.board.zambian) warnings.add('place_check');
 
     // PDR-0028 §3 (amended): the scout never fills in pay. Reading a salary from free advert text
     // proved unreliable (wrong period, allowances, references), so an admin adds it by hand (COMP-003).
@@ -230,6 +233,15 @@ export function toDrafts(
     let closing = parseDate(vacancy.closingDate);
     if (closing && !dateOnPage(page.text, closing)) closing = null;
     if (vacancy.closingDate && !closing) warnings.add('closing_date_unclear');
+    if (page.board?.deadline) {
+      // The hiring system's own date always wins over the AI's reading.
+      closing = parseDate(page.board.deadline);
+      warnings.delete('closing_date_unclear');
+      if (!closing) warnings.add('closing_date_unclear');
+    } else if (page.board && closing) {
+      // The system gives no deadline, so a date the AI found may be something else, such as a start date.
+      warnings.add('closing_date_unclear');
+    }
     const closed = Boolean(closing && closing.getTime() < today.getTime());
 
     // Application route: a link must appear on the page; otherwise the advert page itself.
@@ -246,7 +258,9 @@ export function toDrafts(
     let applyMethod: 'external_url' | 'email' = 'external_url';
     let applyUrl: string | null = urlOnPage ? normalised : (page.url.startsWith('https://') ? page.url : null);
     let applyEmail: string | null = null;
-    if (vacancy.applyBy === 'email' && email.email) {
+    if (page.board) {
+      applyUrl = page.url;
+    } else if (vacancy.applyBy === 'email' && email.email) {
       applyMethod = 'email';
       applyEmail = email.email;
       applyUrl = null;
@@ -256,7 +270,7 @@ export function toDrafts(
     }
 
     return {
-      title: vacancy.title.trim().slice(0, 200),
+      title: (page.board?.title ?? vacancy.title).trim().slice(0, 200),
       // Left empty rather than guessed: the admin fills it in from the advert before publishing.
       employerName,
       description,
@@ -279,4 +293,14 @@ export function toDrafts(
       warnings: [...warnings],
     };
   });
+}
+
+/** A draft older than this may describe a job that has gone, so a person looks at it first. */
+const READY_DAYS = 14;
+
+/** Nothing for an admin to check: no warnings, still open, and read recently (PDR-0040). */
+export function readyToPublish(draft: Pick<VacancyDraft, 'warnings' | 'closed' | 'closesAt'>, readAt: Date, now: Date = new Date()): boolean {
+  if (!Array.isArray(draft.warnings) || draft.warnings.length > 0 || draft.closed) return false;
+  if (draft.closesAt && !(new Date(`${draft.closesAt}T23:59:59+02:00`).getTime() >= now.getTime())) return false;
+  return now.getTime() - readAt.getTime() < READY_DAYS * 24 * 60 * 60 * 1000;
 }

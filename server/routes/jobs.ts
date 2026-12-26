@@ -36,6 +36,7 @@ import {
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
 import { featuredPlans, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
+import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -269,6 +270,113 @@ async function claimMomoReference(tx: Tx, provider: 'mtn_momo' | 'airtel_money',
 }
 
 // ───────────────────────── Router ─────────────────────────
+
+/** Publishes one checked vacancy that Levav did not host itself, and records who did it. */
+async function publishCurated(actorUserId: string, input: z.output<typeof curatedJobInput>, together = false) {
+  const now = new Date();
+  return db.transaction(async (tx) => {
+    // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
+    // (or a double press) cannot both publish the same post.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`curate:${input.sourceUrl}`}))`);
+    const { scoutDraft, ...listing } = input;
+    if (scoutDraft) {
+      // A queued post already published (under any title) is not published twice.
+      const [draftRow] = await tx
+        .select({ published: jobDrafts.publishedJobIds, status: jobDrafts.status })
+        .from(jobDrafts)
+        .where(eq(jobDrafts.id, scoutDraft.id))
+        .for('update');
+      if (!draftRow) throw new TRPCError({ code: 'NOT_FOUND' });
+      if ((draftRow.published as Record<string, string>)[String(scoutDraft.index)]) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+      }
+      // Another admin may have skipped it a moment ago: their decision stands.
+      if (draftRow.status !== 'pending') throw new TRPCError({ code: 'CONFLICT', message: 'DRAFT_DECIDED' });
+    }
+    const [duplicate] = await tx
+      .select({ id: jobs.id })
+      .from(jobs)
+      .where(and(eq(jobs.sourceUrl, input.sourceUrl), eq(jobs.status, 'open'), sql`lower(${jobs.title}) = lower(${input.title})`))
+      .limit(1);
+    if (duplicate) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+    const [job] = await tx
+      .insert(jobs)
+      .values({
+        source: 'curated',
+        organizationId: null,
+        postedByUserId: actorUserId,
+        employerName: listing.employerName,
+        sourceName: listing.sourceName,
+        sourceUrl: listing.sourceUrl,
+        ...commonColumns(listing),
+        status: 'open',
+        publishedAt: now,
+        expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
+      })
+      .returning({ id: jobs.id, status: jobs.status });
+    if (!job) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+    await tx.insert(jobAuditLog).values({
+      actorUserId: actorUserId,
+      action: 'job.curate',
+      entityType: 'job',
+      entityId: job.id,
+      detail: { sourceUrl: input.sourceUrl, ...(together ? { together } : {}) },
+    });
+    // PDR-0030: record which post this is, then a queued draft is done once every post on
+    // it is live — recorded by id, or (for a listing made outside the queue) by title.
+    if (scoutDraft) {
+      await tx
+        .update(jobDrafts)
+        .set({ publishedJobIds: sql`${jobDrafts.publishedJobIds} || jsonb_build_object(${String(scoutDraft.index)}::text, ${job.id}::text)`, updatedAt: now })
+        .where(eq(jobDrafts.id, scoutDraft.id));
+    }
+    await tx
+      .update(jobDrafts)
+      .set({ status: 'published', decidedByUserId: actorUserId, decidedAt: now, updatedAt: now })
+      .where(and(
+        or(eq(jobDrafts.advertUrl, input.sourceUrl), eq(jobDrafts.pageUrl, input.sourceUrl)),
+        eq(jobDrafts.status, 'pending'),
+        sql`not exists (
+          select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) with ordinality as post(value, n)
+           where not (${jobDrafts.publishedJobIds} ? ((n - 1)::text))
+             and not exists (
+             select 1 from jobs live
+              where live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
+                and live.status = 'open'
+                and lower(live.title) = lower(post.value->>'title')))`,
+      ));
+    return job;
+  });
+}
+
+/** Enough for a morning, and well inside the 60-second limit. */
+const PUBLISH_READY_MAX = 25;
+
+/** A drafted vacancy as the curated form would send it. */
+function fromDraft(row: { id: string; sourceName: string; pageUrl: string | null; advertUrl: string }, draft: VacancyDraft, index: number) {
+  const optional = <T,>(value: T | null) => value ?? undefined;
+  return {
+    title: draft.title,
+    description: draft.description,
+    requirements: optional(draft.requirements),
+    skills: draft.skills,
+    category: draft.category,
+    employmentType: draft.employmentType,
+    workMode: draft.workMode,
+    seniority: draft.seniority,
+    province: optional(draft.province),
+    city: optional(draft.city),
+    applyMethod: draft.applyMethod,
+    applyUrl: optional(draft.applyUrl),
+    applyEmail: optional(draft.applyEmail),
+    // The end of the closing day in Zambia, as the form writes it.
+    closesAt: draft.closesAt ? new Date(`${draft.closesAt}T23:59:59+02:00`).toISOString() : undefined,
+    employerName: draft.employerName,
+    sourceName: row.sourceName,
+    sourceUrl: row.pageUrl ?? row.advertUrl,
+    scoutDraft: { id: row.id, index },
+  };
+}
 
 export const jobsRouter = router({
   /** Pricing and payee for Featured placement. Payee is null until configured. */
@@ -1092,80 +1200,37 @@ export const jobsRouter = router({
       });
     }),
 
-  adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(async ({ ctx, input }) => {
-    const now = new Date();
-    return db.transaction(async (tx) => {
-      // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
-      // (or a double press) cannot both publish the same post.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`curate:${input.sourceUrl}`}))`);
-      const { scoutDraft, ...listing } = input;
-      if (scoutDraft) {
-        // A queued post already published (under any title) is not published twice.
-        const [draftRow] = await tx
-          .select({ published: jobDrafts.publishedJobIds })
-          .from(jobDrafts)
-          .where(eq(jobDrafts.id, scoutDraft.id))
-          .for('update');
-        if (!draftRow) throw new TRPCError({ code: 'NOT_FOUND' });
-        if ((draftRow.published as Record<string, string>)[String(scoutDraft.index)]) {
-          throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
+  adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(({ ctx, input }) => publishCurated(ctx.user.userId, input)),
+
+  /**
+   * Publishes the drafts an admin was just shown and agreed to, exactly as drafted (PDR-0040).
+   * Only drafts with nothing to check: any warning, a passed deadline or an old draft is left
+   * for the form. What was skipped is reported, never hidden.
+   */
+  adminPublishReady: adminProcedure
+    .input(z.object({ posts: z.array(z.object({ id: z.string().uuid(), index: z.number().int().min(0).max(49) })).min(1).max(PUBLISH_READY_MAX) }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await db.select().from(jobDrafts).where(and(inArray(jobDrafts.id, input.posts.map((post) => post.id)), eq(jobDrafts.status, 'pending')));
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const result = { published: 0, left: 0 };
+      for (const { id, index } of input.posts) {
+        const row = byId.get(id);
+        const draft = row && Array.isArray(row.drafts) ? (row.drafts as VacancyDraft[])[index] : undefined;
+        if (!row || !draft || !readyToPublish(draft, row.createdAt)) {
+          result.left += 1;
+          continue;
+        }
+        // Each post stands alone: one that cannot be published never hides that others were.
+        try {
+          await publishCurated(ctx.user.userId, curatedJobInput.parse(fromDraft(row, draft, index)), true);
+          result.published += 1;
+        } catch (error) {
+          if (!(error instanceof TRPCError) && !(error instanceof z.ZodError)) console.error('[jobs.adminPublishReady]', id, index, error);
+          result.left += 1;
         }
       }
-      const [duplicate] = await tx
-        .select({ id: jobs.id })
-        .from(jobs)
-        .where(and(eq(jobs.sourceUrl, input.sourceUrl), eq(jobs.status, 'open'), sql`lower(${jobs.title}) = lower(${input.title})`))
-        .limit(1);
-      if (duplicate) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
-      const [job] = await tx
-        .insert(jobs)
-        .values({
-          source: 'curated',
-          organizationId: null,
-          postedByUserId: ctx.user.userId,
-          employerName: listing.employerName,
-          sourceName: listing.sourceName,
-          sourceUrl: listing.sourceUrl,
-          ...commonColumns(listing),
-          status: 'open',
-          publishedAt: now,
-          expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
-        })
-        .returning({ id: jobs.id, status: jobs.status });
-      if (!job) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
-      await tx.insert(jobAuditLog).values({
-        actorUserId: ctx.user.userId,
-        action: 'job.curate',
-        entityType: 'job',
-        entityId: job.id,
-        detail: { sourceUrl: input.sourceUrl },
-      });
-      // PDR-0030: record which post this is, then a queued draft is done once every post on
-      // it is live — recorded by id, or (for a listing made outside the queue) by title.
-      if (scoutDraft) {
-        await tx
-          .update(jobDrafts)
-          .set({ publishedJobIds: sql`${jobDrafts.publishedJobIds} || jsonb_build_object(${String(scoutDraft.index)}::text, ${job.id}::text)`, updatedAt: now })
-          .where(eq(jobDrafts.id, scoutDraft.id));
-      }
-      await tx
-        .update(jobDrafts)
-        .set({ status: 'published', decidedByUserId: ctx.user.userId, decidedAt: now, updatedAt: now })
-        .where(and(
-          or(eq(jobDrafts.advertUrl, input.sourceUrl), eq(jobDrafts.pageUrl, input.sourceUrl)),
-          eq(jobDrafts.status, 'pending'),
-          sql`not exists (
-            select 1 from jsonb_array_elements(coalesce(${jobDrafts.drafts}, '[]'::jsonb)) with ordinality as post(value, n)
-             where not (${jobDrafts.publishedJobIds} ? ((n - 1)::text))
-               and not exists (
-               select 1 from jobs live
-                where live.source_url in (${jobDrafts.advertUrl}, coalesce(${jobDrafts.pageUrl}, ${jobDrafts.advertUrl}))
-                  and live.status = 'open'
-                  and lower(live.title) = lower(post.value->>'title')))`,
-        ));
-      return job;
-    });
-  }),
+      return result;
+    }),
 
   adminClose: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     return db.transaction(async (tx) => {

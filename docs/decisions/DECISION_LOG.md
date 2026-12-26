@@ -844,3 +844,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 - *Ready-made weeks* move behind a link when AI is available. They remain for people who prefer no AI.
 
 **Still open.** The workplace text has no second reading, only the word list. The checker's rule and mismatch verdicts have not been measured. Older weeks are not listed.
+
+## PDR-0040 — Jobs from employers' own hiring systems, and publishing clean drafts together
+
+**State:** APPROVED (owner, 26 Dec 2026: get jobs like KoBold's "before we start speaking to employers", in the way HiringCafe does; approved for release with the eight sources and the waiting jobs, 26 Dec 2026: "approve all of them, approve all the jobs") · **Requirements:** JOB-001, COMP-003, invariant 9 · **Extends:** PDR-0028, PDR-0029, PDR-0030
+
+**Context.** On 26 Dec production had 39 open jobs, all from one job board, and 67 adverts (88 posts) waiting for an admin, of which 49 posts had no warning. The shortage was sources and publishing time, not technology.
+
+**Decision.**
+1. **Four hiring systems.** Greenhouse, Lever, SmartRecruiters and Workable publish an employer's open jobs as data for other sites, without a key. A source or advert on one of them is read from that data instead of its web page. Title, deadline and apply page come from the employer's data, and so does the employer's name where the system gives one. Lever does not, so the name an admin gave to that employer's own board is used; otherwise the draft asks the admin. A date found only by the AI is flagged. The AI writes the short summary and chooses categories. Picking adverts needs no AI.
+2. **Zambia only.** A country in the data decides. Otherwise every part of the place must be Zambian, or, with no place, the employer's own name must say Zambia. A pasted advert that fails this is flagged.
+3. **Same safeguards.** Safe fetching, robots.txt (checked for the address actually read), summaries in Levav's words, no pay figures, and applicants go to the employer. Other job boards are not copied through these systems.
+4. **Closing.** These systems keep answering after a job closes, so the daily check reads the data to see whether the job is still there. For Workable, where one list serves the whole board, an error, an empty list or a changed format is never taken as proof that a job has gone.
+5. **Publish together.** An admin sees the list of drafts with no warnings, an open deadline and a reading under 14 days old, and publishes up to 25 with one press. The server checks readiness again and publishes only the posts that were shown. **Nothing is published without an admin.**
+6. **Job page.** Place, deadline, pay, type and level are laid out as labelled facts, and on a phone the way to apply stays in reach.
+
+**Known limits.** The readers were built from the systems' documented formats and tested with sample data. Greenhouse's live reply for KoBold was read on 26 Dec (15 jobs, stored copy of 1 Dec) and has the fields used here. Lever, SmartRecruiters and Workable have not been checked live, and neither have the four systems' robots.txt files. LinkedIn, Facebook and sites that need a sign-in are not read.

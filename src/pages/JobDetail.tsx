@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router';
 import {
   ArrowLeft,
@@ -9,7 +10,6 @@ import {
   ExternalLink,
   Loader2,
   Mail,
-  MapPin,
   Share2,
   ShieldAlert,
 } from 'lucide-react';
@@ -50,6 +50,18 @@ export default function JobDetail() {
   const recordClick = trpc.jobs.recordApplyClick.useMutation();
   const save = trpc.jobs.trackerSave.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
   const remove = trpc.jobs.trackerRemove.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
+
+  // On a phone the way to apply stays in reach once the first button has scrolled away.
+  const actions = useRef<HTMLDivElement>(null);
+  const [actionsPassed, setActionsPassed] = useState(false);
+  const loaded = Boolean(job.data);
+  useEffect(() => {
+    const apply = actions.current?.firstElementChild;
+    if (!apply) return;
+    const watcher = new IntersectionObserver(([entry]) => setActionsPassed(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
+    watcher.observe(apply);
+    return () => watcher.disconnect();
+  }, [loaded]);
 
   const viewed = useRef(false);
   useEffect(() => {
@@ -217,6 +229,18 @@ export default function JobDetail() {
     return null;
   })();
 
+  const facts: [string, string][] = [
+    [t('jobs.detail.fact.location'), locationLabel(data)],
+    [t('jobs.detail.fact.closes'), data.closesAt ? formatDate(data.closesAt) : t('jobs.detail.fact.closes.none')],
+    [t('jobs.detail.fact.pay'), salary ?? t('jobs.card.salary.notStated')],
+    [t('jobs.detail.fact.type'), label('jobs.type', data.employmentType)],
+    [t('jobs.detail.fact.mode'), label('jobs.workMode', data.workMode)],
+    [t('jobs.detail.fact.level'), label('jobs.seniority', data.seniority)],
+  ];
+  // The profile-check notice is too long for the bar: it stays in the page.
+  const canActNow = !isAuthenticated || data.viewerVetted;
+  const barAction = data.isOpen && !data.canManage && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
+
   return (
     <PageShell narrow>
       <Link to="/opportunities" className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-ink/65 hover:text-ink">
@@ -243,22 +267,17 @@ export default function JobDetail() {
               </span>
             )}
           </p>
-          <p className="mt-4 text-xl font-medium text-ink">
-            {salary ?? <span className="text-base font-normal text-ink/65">{t('jobs.card.salary.notStated')}</span>}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-sm text-ink/70">
-            <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-3 py-1"><MapPin size={14} aria-hidden="true" /> {locationLabel(data)}</span>
-            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.workMode', data.workMode)}</span>
-            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.type', data.employmentType)}</span>
-            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.seniority', data.seniority)}</span>
-            <span className="rounded-full bg-ink/[0.06] px-3 py-1">{label('jobs.category', data.category)}</span>
-          </div>
-          <p className="mt-3 text-sm text-ink/65">
-            {postedLabel(data.publishedAt)}
-            {data.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(data.closesAt) })}` : ''}
-          </p>
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-rule sm:grid-cols-3">
+            {facts.map(([name, value]) => (
+              <div key={name} className="border-b border-rule py-3">
+                <dt className="text-sm text-ink/65">{name}</dt>
+                <dd className="mt-0.5 font-medium text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-sm text-ink/65">{postedLabel(data.publishedAt)} · {label('jobs.category', data.category)}</p>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div ref={actions} className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {applyAction}
             {ownProfile && data.isOpen && !data.canManage && (
               <Link to={`/cv/cover-letter?job=${data.id}`} className={secondaryButton}>{t('letter.entry')}</Link>
@@ -345,6 +364,13 @@ export default function JobDetail() {
           </p>
         </aside>
       </article>
+      {/* In the body, because the page's entrance animation would otherwise pin it to the page, not the screen. */}
+      {actionsPassed && barAction && createPortal(
+        <div className="fixed inset-x-0 bottom-[calc(3.875rem+max(1.25rem,0.75rem+env(safe-area-inset-bottom)))] z-40 border-t border-rule bg-paper px-4 py-3 sm:hidden">
+          {barAction}
+        </div>,
+        document.body,
+      )}
     </PageShell>
   );
 }
