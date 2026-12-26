@@ -38,14 +38,15 @@ const EMAIL_LIKE = [
 const PAGE = /(?:(?:https?:\/\/|www\.)[^\s<>"]*|\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/[^\s<>"]*)[\p{L}\p{N}/]/giu;
 const PHONE_GAP = '[ \\t\\u00a0()./\\u2010-\\u2015-]*';
 const NUMBER_LIKE = [
-  // Starts like a phone number, so commas and line breaks between the digits do not hide it.
-  new RegExp(`(?<![\\p{L}\\p{N}])(?:\\+|\\(?0)(?:[\\s,()./\\u2010-\\u2015-]*\\d){8,13}(?![\\p{L}\\p{N}])`, 'gu'),
+  // Exactly a Zambian number, so commas and line breaks between the digits do not hide it and nothing after it is taken.
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:\\(?\\+?260\\)?|\\(?0)(?:[\\s,()./\\u2010-\\u2015-]{0,3}\\d){9}(?![\\p{L}\\p{N}])`, 'gu'),
   // Nine or more digits in a row in any layout, even with letters typed for 0 and 1: phones and NRC numbers.
   new RegExp(`(?<![\\p{L}\\p{N}])\\+?\\(?[\\dOo](?:${PHONE_GAP}[\\dOolI]){8,}(?![\\p{L}\\p{N}])`, 'gu'),
 ];
 const SPOKEN_NUMBER = new RegExp(`\\b${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){6,}\\b`, 'gi');
 
-const bare = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '');
+const FOLDED: Record<string, string> = { ł: 'l', Ł: 'L', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ß: 'ss', 'ʼ': "'" };
+const bare = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[łŁøØđĐßʼ]/gu, (letter) => FOLDED[letter]!);
 /** Every accented form of each plain letter, so José and Jose are the same name. */
 const FORMS = new Map<string, string>();
 for (let code = 0xc0; code <= 0x24f; code += 1) {
@@ -61,7 +62,7 @@ chance choice victory glory honour honor purity clever loveness pretty royal sha
 /** The member's names in any order, case, accent or spacing, with the capitalised words or initials joined to them. */
 function namePattern(names: Identity['names']): RegExp | null {
   const parts = [...new Set(names.flatMap((name) => bare(name ?? '').split(/[\s-]+/)).map((part) => part.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase()).filter((part) => part.length > 1))]
-    .sort((a, b) => b.length - a.length);
+    .sort((a, b) => b.length - a.length).slice(0, 8);
   if (parts.length === 0) return null;
   const spell = (part: string, capital: boolean) => [...part].map((letter, i) => {
     if (!/\p{L}/u.test(letter)) return /['’‘ʼ`´]/.test(letter) ? "['’‘ʼ`´]?" : escape(letter);
@@ -72,7 +73,9 @@ function namePattern(names: Identity['names']): RegExp | null {
   const any = `(?:${parts.map((part) => spell(part, false)).join('|')})`;
   const alone = `(?:${parts.map((part) => spell(part, EVERYDAY.has(part))).join('|')})`;
   const gap = '(?:[ \\t\\u00a0]+|-)';
-  const joined = `(?:${any}[._]?){2,}\\p{N}*${end}`;
+  // Joined names (MwilaBanda) are listed pair by pair: a repeated group here could take exponential time.
+  const pairs = parts.flatMap((first) => parts.filter((second) => second !== first).map((second) => `${spell(first, false)}[._]?${spell(second, false)}`));
+  const joined = `(?:${pairs.length > 0 ? pairs.join('|') : '(?!)'})\\p{N}*${end}`;
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${joined}|(?:\\p{Lu}\\.?${gap})?(?:${alone}${end}|${any}(?=${gap}${any}${end}))(?:${gap}(?:${any}${end}|\\p{Lu}(?:[\\p{L}\\p{M}]*|\\.)${end}))*)`, 'gu');
 }
 
@@ -167,9 +170,13 @@ export function inventedDetails(polished: string, letter: string, phrases: strin
 
   const numbers = new Set(numbersIn(mine));
   for (const number of numbersIn(theirs)) if (!numbers.has(number)) found.add(number);
-  // A year the member gave cannot come back as a count: "since 2018" is not "2018 apprentices".
-  const counted = /(?<![\p{L}\p{N}]|\b(?:since|in|from|to|until|and|of|by|during|before|after|around) )(?:19|20)\d{2} \p{Ll}{2,}s(?!\p{L})/giu;
-  for (const phrase of theirs.match(counted) ?? []) if (!mine.includes(phrase)) found.add(phrase);
+  // A year the member gave cannot come back as a count: "since 2018" is not "I trained 2018 people".
+  const dated = /(?:^|[(,;:–—-]\s*|\n\s*|(?<!\p{L})(?:since|in|from|to|until|till|and|or|of|by|during|before|after|around|early|late|mid|end|year|\d{1,2}(?:st|nd|rd|th)?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*)\.?,?\s+)$/iu;
+  for (const match of theirs.matchAll(/(?<![\p{L}\p{N}])(?:19|20)\d{2}(?![\p{L}\p{N}])/gu)) {
+    const before = theirs.slice(Math.max(0, match.index - 40), match.index);
+    const phrase = `${before.match(/\S+\s+$/)?.[0] ?? ''}${match[0]}`;
+    if (!dated.test(before) && !mine.toLowerCase().includes(phrase.toLowerCase())) found.add(phrase.trim());
+  }
   const links = new Set((mine.match(LINK) ?? []).map((link) => link.toLowerCase()));
   for (const link of theirs.match(LINK) ?? []) if (!links.has(link.toLowerCase())) found.add(link);
   for (const word of wordsIn(theirs)) if (CLAIMS.test(word) && !known.has(word) && !sameRoot(word)) found.add(word);

@@ -24,10 +24,10 @@ describe('what leaves Levav', () => {
   it.each([
     ["Ng'andu Phiri", 'I am Ng’andu'], ['Ng’andu Phiri', "I am Ng'andu Phiri"], ['José Banda', 'I am Jose'], ['Jose\u0301 Banda', 'I am José'], ['Jose Banda', 'I am José'],
     ['Mwila Banda', 'See linkedin.com/in/mwilabanda.'], ['Mwila Banda', 'I am MwilaBanda'], ['Hope Banda', 'my name is hope banda'], ['Mwila Banda', 'Call 0977–555–111'], ['Mwila Banda', 'Call 0977\u2011555\u2011111'], ['Mwila Banda', 'Call 0977,555,111'], ['Mwila Banda', 'Call 0977\n555111'],
-    ['Mwila Banda', 'or at mwila.qkeml@example.com'], ['Mwila Banda', 'mwila at gmail.com'],
+    ['Mwila Banda', 'or at mwila.qkeml@example.com'], ['Mwila Banda', 'mwila at gmail.com'], ['Łukasz Phiri', 'I am Lukasz Phiri'], ['Søren Phiri', 'I am Soren'], ['Ngʼandu Phiri', "I am Ng'andu"],
   ])('for %s hides: %s', (name, source) => {
     const { text, restore } = hideIdentity(source, { names: [name] });
-    expect(text).not.toMatch(/ng.andu|jos|phiri|mwila|banda|hope|example|gmail|\d{3}/i);
+    expect(text).not.toMatch(/ng.andu|lukasz|soren|jos|phiri|mwila|banda|hope|example|gmail|\d{3}/i);
     expect(restore(text)).toBe(source);
   });
   it('sends a readable letter: only private words are missing from our own draft', () => {
@@ -41,6 +41,15 @@ describe('what leaves Levav', () => {
   });
   it.each(['I worked at Kansanshi. My role was fitter.', 'I started at 8.30 at Lusaka. We met targets.', 'I will work hard and hope to join in 2018 – 2022, K1,200,300 and 12 trucks.'])('leaves ordinary words alone: %s', (source) => {
     expect(hideIdentity(source, { names: ['Hope Will'] }).text).toBe(source);
+  });
+  it('takes the phone number and nothing after it', () => {
+    for (const [source, sent] of [['0966123456\n\n26 December 2026', '[CONTACT1]\n\n26 December 2026'], ['Call 0977123456, 12 trucks were mine', 'Call [CONTACT1], 12 trucks were mine']])
+      expect(hideIdentity(source!, who).text).toBe(sent);
+  });
+  it.each(['Lili Li', 'Aa Aaa', 'Ana Anaana', 'Aa Aaa Aaaa Aaaaa Aaaaaa Aaaaaaa'])('stays fast when one name is built from another: %s', (name) => {
+    const started = performance.now();
+    for (const unit of [...name.toLowerCase().split(' '), 'a', 'li', 'li.', 'li_', 'li ', 'li-']) hideIdentity(`${unit.repeat(4000).slice(0, 4000)}!`, { names: [name] });
+    expect(performance.now() - started).toBeLessThan(2000);
   });
   it('leaves other words, and brackets the member typed, alone', () => {
     const source = 'I enjoy living here. Disgraced? No. Call [PHONE] or [NAME1].';
@@ -63,7 +72,7 @@ describe('what leaves Levav', () => {
 describe('nothing invented', () => {
   it.each([
     'I have fifteen years of experience.', 'Siemens trained me.', 'Harvard gave me a degree.', 'I am a certified engineer.', 'I led thirty people.', 'I led 12 people.',
-    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.', 'I trained 2018 apprentices.', 'I handled over a billion kwacha.', 'I led ３０ people.', 'I am chartered.',
+    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.', 'I trained 2018 apprentices.', 'I trained 2018 people.', 'I trained 2018 skilled apprentices.', 'I handled over a billion kwacha.', 'I led ３０ people.', 'I am chartered.',
   ])('refuses: %s', (line) => expect(invented(line)).not.toEqual([]));
 
   it('does not let an advert lend its words to a claim', () => {
