@@ -902,3 +902,13 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** APPROVED (owner, 26 Dec 2026: "I don't think we need to be showing the source on the home page") · **Changes:** PDR-0018 §2
 
 **Decision.** Job cards, on the home page, in search and in matches, show the job, the employer, place, pay and dates, and no longer "Via {source}". The job's own page still names the source and links to the original advert, so Levav never presents a collected job as its own.
+
+## PDR-0045 — A premium home page, and employer logos
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "Make the site attractive and with a more premium more feel like greenhouse and please add the Kobold jobs and pull their logos from their sites as well"). Release awaits his look at the preview. · **Builds on:** PDR-0019
+
+**Decision.**
+1. **Home page.** A malachite opening with a large photograph and live job cards on it, then who is hiring, the newest jobs, QuickWork, Levav 28 and the profile, the rules, and two doors. Section numbers, small capital labels and the dark photo backdrop are gone. The palette and typefaces stay.
+2. **Only real things.** Jobs, employers and counts come from live queries. "Who is hiring now" lists employers with open jobs and does not call them partners or customers.
+3. **Logos.** An employer's logo appears beside their jobs when their website has been checked and is listed in `src/lib/employerLogos.ts`. Everyone else has initials. Logos load from Brandfetch's logo service, lazily, and initials stay if one does not arrive. A visitor's browser therefore contacts that service.
+4. **Pictures** were supplied by the owner and are illustration, never presented as members.

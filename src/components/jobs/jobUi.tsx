@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { BadgeCheck, Building2, MapPin, Star } from 'lucide-react';
+import { BadgeCheck, MapPin, Star } from 'lucide-react';
+import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { locales, t, type CopyKey } from '@/copy';
 import { cn } from '@/lib/utils';
 
@@ -114,21 +115,20 @@ export function JobCard({ job, featured = false, bare = false }: { job: JobCardD
           ? 'rounded-b-none border-0 border-b border-rule hover:bg-ink/[0.03]'
           : featured
             ? 'border-[#A8541F]/40 bg-[#A8541F]/[0.04] hover:border-[#A8541F]/70'
-            : 'border-rule bg-ink/[0.02] hover:border-ink/[0.2] hover:bg-ink/[0.04]',
+            : 'border-transparent bg-white hover:border-ink/[0.2]',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start gap-4">
+        <EmployerLogo name={job.employerName} />
         <div className="min-w-0">
           {featured && (
             <span className="mb-2 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[#8A4316]">
               <Star size={12} aria-hidden="true" /> {t('jobs.search.featured')}
             </span>
           )}
-          <h3 className="font-display text-lg leading-snug text-ink group-hover:text-[#8A4316]">{job.title}</h3>
+          <h3 className="font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-ink group-hover:text-[#8A4316]">{job.title}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/65">
-            <span className="inline-flex items-center gap-1">
-              <Building2 size={14} aria-hidden="true" /> {job.employerName}
-            </span>
+            <span>{job.employerName}</span>
             {job.employerVerified && (
               <span className="inline-flex items-center gap-1 text-[#8A4316]">
                 <BadgeCheck size={14} aria-hidden="true" /> {t('jobs.card.verified')}
@@ -138,33 +138,29 @@ export function JobCard({ job, featured = false, bare = false }: { job: JobCardD
         </div>
       </div>
 
-      <p className="mt-3 text-base font-medium text-ink/90">
-        {salary ?? <span className="font-normal text-ink/65">{t('jobs.card.salary.notStated')}</span>}
-      </p>
-
-      <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink/65">
-        <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-2.5 py-1">
-          <MapPin size={12} aria-hidden="true" /> {locationLabel(job)}
-        </span>
-        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.workMode', job.workMode)}</span>
-        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.type', job.employmentType)}</span>
-        <span className="rounded-full bg-ink/[0.06] px-2.5 py-1">{label('jobs.seniority', job.seniority)}</span>
-        {job.applyMethod === 'levav' && (
-          <span className="rounded-full border border-[#A8541F]/30 px-2.5 py-1 text-[#8A4316]">{t('jobs.card.applyOnLevav')}</span>
-        )}
+      {/* Lined up with the title on wider screens, so a list reads down one clean edge. */}
+      <div className="mt-4 sm:ml-16">
+        {/* Pay appears only when the employer states it; the job page says when it is not stated. */}
+        {salary && <p className="mb-2 font-medium text-ink">{salary}</p>}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/75">
+          <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" /> {locationLabel(job)}</span>
+          <span>{label('jobs.workMode', job.workMode)}</span>
+          <span>{label('jobs.type', job.employmentType)}</span>
+          <span>{label('jobs.seniority', job.seniority)}</span>
+          {job.applyMethod === 'levav' && <span className="font-medium text-[#8A4316]">{t('jobs.card.applyOnLevav')}</span>}
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink/65">
+          <span>{postedLabel(job.publishedAt)}</span>
+          {job.closesAt && <span>{t('jobs.card.closes', { date: formatDate(job.closesAt) })}</span>}
+        </p>
       </div>
-
-      <p className="mt-3 text-xs text-ink/65">
-        {postedLabel(job.publishedAt)}
-        {job.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(job.closesAt) })}` : ''}
-      </p>
     </Link>
   );
 }
 
 export function PageShell({ children, narrow = false }: { children: React.ReactNode; narrow?: boolean }) {
   return (
-    <div className="min-h-screen bg-paper pb-24 pt-24 sm:pt-28">
+    <div className="min-h-screen bg-paper pb-24 pt-10 sm:pt-14">
       <div className={cn('mx-auto px-4 sm:px-6', narrow ? 'max-w-3xl' : 'max-w-5xl')}>{children}</div>
     </div>
   );

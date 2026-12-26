@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { trpc } from '@/providers/trpc';
+import { Photo } from '@/components/brand/Photo';
+import { PICTURES } from '@/assets/people';
 import { t, type CopyKey } from '@/copy';
 import { CONTACT_EMAIL } from '@/lib/contact';
 
@@ -102,9 +104,9 @@ export default function Employers() {
 
 function Hero() {
   return (
-    <section className={`${shell} pb-12 pt-14 sm:pt-20`}>
-      <p className="label-mono text-copper-deep">{t('employers.eyebrow')}</p>
-      <h1 className="mt-5 max-w-5xl font-display text-[clamp(2.5rem,9vw,7rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-balance">
+    <section className={`${shell} grid grid-cols-1 gap-12 pb-12 pt-12 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16`}>
+      <div>
+      <h1 className="font-display text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-balance">
         {t('employers.title')}
       </h1>
       <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('employers.body')}</p>
@@ -120,6 +122,8 @@ function Hero() {
           {t('nav.browseTalent')}
         </Link>
       </div>
+      </div>
+      <div className="aspect-square overflow-hidden rounded-[1.75rem]"><Photo picture={PICTURES.meeting} eager sizes="(min-width: 1024px) 520px, 92vw" /></div>
     </section>
   );
 }
