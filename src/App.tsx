@@ -64,7 +64,6 @@ function AnimatedRoutes() {
             <Route path="/about" element={<About />} />
             <Route path="/how-we-use-ai" element={<HowWeUseAi />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/auth" element={<Auth />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/profile/create" element={<ProfileCreate />} />
             <Route path="/apply/:jobId" element={<JobApply />} />
@@ -156,6 +155,8 @@ function AnimatedRoutes() {
               <Route key={from} path={from} element={<Navigate to={to} replace />} />
             ))}
           </Route>
+      {/* Sign-in fills the screen: no menus to lead a person away from the form. */}
+      <Route path="/auth" element={<Auth />} />
       {/* Catch-all 404 route */}
       <Route path="*" element={<NotFound />} />
     </Routes>
