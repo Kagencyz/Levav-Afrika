@@ -388,6 +388,9 @@ function BookingCard({ booking }: { booking: Booking }) {
   const start = trpc.booking.start.useMutation(options);
   const arrived = trpc.booking.confirmArrival.useMutation(options);
   const noShow = trpc.booking.noShow.useMutation(options);
+  const withdraw = trpc.booking.withdrawNoShow.useMutation(options);
+  const [askNoShow, setAskNoShow] = useState(false);
+  const noShowRef = useRef<HTMLButtonElement>(null);
   const done = trpc.booking.done.useMutation(options);
   const complete = trpc.booking.complete.useMutation(options);
   const paid = trpc.booking.confirmPaid.useMutation(options);
@@ -401,8 +404,8 @@ function BookingCard({ booking }: { booking: Booking }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
-  const busy = [respond, cancel, start, arrived, noShow, done, complete, paid, deposit].some((m) => m.isPending);
-  const failed = [respond, cancel, start, arrived, noShow, done, complete, paid, deposit].filter((m) => m.error);
+  const busy = [respond, cancel, start, arrived, noShow, done, complete, paid, deposit, withdraw].some((m) => m.isPending);
+  const failed = [respond, cancel, start, arrived, noShow, done, complete, paid, deposit, withdraw].filter((m) => m.error);
   const error = failed.find((m) => isAgeRequired(m.error))?.error ?? failed[0]?.error;
   const id = booking.id;
   const place = [booking.town, booking.province].filter(Boolean).join(', ') || (booking.remote ? t('quickwork.card.remote') : '');
@@ -456,7 +459,8 @@ function BookingCard({ booking }: { booking: Booking }) {
         {can.confirmPaid && (
           <button type="button" className={primaryButton} onClick={act(() => paid.mutate({ id }))}>{booking.role === 'client' ? t('bookings.action.paidClient') : t('bookings.action.paidTalent')}</button>
         )}
-        {can.noShow && <button type="button" className={secondaryButton} onClick={act(() => noShow.mutate({ id }))}>{t('bookings.action.noShow')}</button>}
+        {can.noShow && !askNoShow && <button ref={noShowRef} type="button" className={secondaryButton} onClick={() => setAskNoShow(true)}>{t('bookings.action.noShow')}</button>}
+        {can.withdrawNoShow && <button type="button" className={secondaryButton} onClick={act(() => withdraw.mutate({ id }))}>{t('bookings.noShow.withdraw')}</button>}
         {can.cancel && !confirmCancel && !booking.expired && (
           <button ref={cancelRef} type="button" className={secondaryButton} onClick={() => setConfirmCancel(true)}>{can.cancelIsLate ? t('bookings.action.cancelLate') : t('bookings.action.cancel')}</button>
         )}
@@ -517,6 +521,15 @@ function BookingCard({ booking }: { booking: Booking }) {
           </div>
         </div>
       )}
+      {askNoShow && can.noShow && (
+        <div role="alertdialog" aria-labelledby={`bk-noshow-${id}`} className="mt-4 rounded-xl border border-rule p-4">
+          <p id={`bk-noshow-${id}`} className="text-sm text-ink">{t('bookings.noShow.confirm', { name: booking.otherName })}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={primaryButton} onClick={act(() => noShow.mutate({ id }, { onSettled: () => setAskNoShow(false) }))}>{t('bookings.noShow.yes')}</button>
+            <button type="button" className={secondaryButton} autoFocus onClick={() => { setAskNoShow(false); requestAnimationFrame(() => noShowRef.current?.focus()); }}>{t('bookings.noShow.back')}</button>
+          </div>
+        </div>
+      )}
       {confirmCancel && (
         <div role="alertdialog" aria-labelledby={`bk-cancel-${id}`} className="mt-4 rounded-xl border border-rule p-4">
           <p id={`bk-cancel-${id}`} className="text-sm text-ink">{t('bookings.action.cancelConfirm')}{agreement && booking.status === 'accepted' ? ` ${t('agreement.term.cancel')}` : ''}</p>
@@ -527,7 +540,7 @@ function BookingCard({ booking }: { booking: Booking }) {
         </div>
       )}
       {isAgeRequired(error) ? (
-        <AgeConfirmation onConfirmed={() => [respond, cancel, start, arrived, noShow, done, complete, paid, deposit].forEach((m) => m.reset())} />
+        <AgeConfirmation onConfirmed={() => [respond, cancel, start, arrived, noShow, done, complete, paid, deposit, withdraw].forEach((m) => m.reset())} />
       ) : (
         <Alert text={codeText('booking', error)} />
       )}
