@@ -106,7 +106,10 @@ function findNames(text: string, names: Identity['names'], join = true): Span[] 
   };
   const spans: Span[] = [];
   for (let i = 0; i < words.length; i += 1) {
-    const startsHere = words[i]!.isName || (joins(i) && words[i + 1]!.isName && (words[i]!.everyday || words[i]!.initial));
+    const [one, two] = [words[i]!, words[i + 1]];
+    // Grace Driver: two everyday words, but both hers, side by side and with capitals.
+    const pair = joins(i) && one.everyday && one.capital && Boolean(two?.everyday && two.capital);
+    const startsHere = pair || words[i]!.isName || (joins(i) && words[i + 1]!.isName && (words[i]!.everyday || words[i]!.initial));
     if (!startsHere) continue;
     let last = i;
     while (joins(last) && (words[last + 1]!.isName || words[last + 1]!.everyday || (join && words[last + 1]!.capital))) last += 1;
