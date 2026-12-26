@@ -925,4 +925,4 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Next, not built.** Email alerts and sending several applications from Levav by email need an email service and the owner's domain settings. Applications on employers' own websites cannot be sent for the member: those sites need their own form, files and declarations. Claude as the writer waits for the key and PR #65.
 
-**Known limit.** The check for invented facts does not see an invented claim in ordinary words, or a name written in lower case, which is why the member reads the letter first.
+**Known limit.** The check for invented facts does not see an invented claim in ordinary words, or a name written in lower case, and a member whose name is also an everyday word (Hope, Gift) may have it seen when they type it alone in lower case, which is why the member reads the letter first.

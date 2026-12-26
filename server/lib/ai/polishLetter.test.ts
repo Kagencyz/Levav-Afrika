@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { draftCoverLetter } from '../../../src/lib/coverLetter.js';
 import { brokenTokens, employerForbidsAi, hideIdentity, inventedDetails, polishMessages } from './polishLetter.js';
 
 const letter = 'Mwila Banda\n+260 977 555111\nmwila@example.com\n\nDear Yalelo hiring team,\n\nI have worked as Electrician at Kansanshi since 2018.\n\nYours faithfully,\nMwila Banda';
@@ -19,6 +20,27 @@ describe('what leaves Levav', () => {
     const { text, restore } = hideIdentity(source, who);
     expect(text).not.toMatch(/mwila|banda|chanda|example|\d{3}[ /]?\d{2,3}|seven/i);
     expect(restore(text)).toBe(source);
+  });
+  it.each([
+    ["Ng'andu Phiri", 'I am Ng’andu'], ['Ng’andu Phiri', "I am Ng'andu Phiri"], ['José Banda', 'I am Jose'], ['Jose\u0301 Banda', 'I am José'], ['Jose Banda', 'I am José'],
+    ['Mwila Banda', 'See linkedin.com/in/mwilabanda.'], ['Mwila Banda', 'I am MwilaBanda'], ['Hope Banda', 'my name is hope banda'], ['Mwila Banda', 'Call 0977–555–111'], ['Mwila Banda', 'Call 0977\u2011555\u2011111'], ['Mwila Banda', 'Call 0977,555,111'], ['Mwila Banda', 'Call 0977\n555111'],
+    ['Mwila Banda', 'or at mwila.qkeml@example.com'], ['Mwila Banda', 'mwila at gmail.com'],
+  ])('for %s hides: %s', (name, source) => {
+    const { text, restore } = hideIdentity(source, { names: [name] });
+    expect(text).not.toMatch(/ng.andu|jos|phiri|mwila|banda|hope|example|gmail|\d{3}/i);
+    expect(restore(text)).toBe(source);
+  });
+  it('sends a readable letter: only private words are missing from our own draft', () => {
+    const profile = { name: 'Mwila Banda', email: 'mwila.b@example.com', phone: '+260 977 555111', skills: ['PLC'], education: [], availability: 'now', experience: [{ title: 'Electrician', organisationName: 'ZESCO', isCurrent: false, startYear: 2018, endYear: 2022 }] } as unknown as Parameters<typeof draftCoverLetter>[0];
+    const draft = draftCoverLetter(profile, { role: 'Electrician', employer: 'Yalelo' });
+    const { text, restore } = hideIdentity(draft, { names: [profile.name], phone: profile.phone, email: profile.email });
+    const visible = draft.replaceAll('Mwila Banda', '~').replaceAll('mwila.b@example.com', '~').replaceAll('+260 977 555111', '~');
+    expect(text.replace(/\[(?:NAME|CONTACT)\d+\]/g, '~')).toBe(visible);
+    expect(restore(text)).toBe(draft);
+    expect(inventedDetails(text, text, ['Electrician', 'Yalelo'])).toEqual([]);
+  });
+  it.each(['I worked at Kansanshi. My role was fitter.', 'I started at 8.30 at Lusaka. We met targets.', 'I will work hard and hope to join in 2018 – 2022, K1,200,300 and 12 trucks.'])('leaves ordinary words alone: %s', (source) => {
+    expect(hideIdentity(source, { names: ['Hope Will'] }).text).toBe(source);
   });
   it('leaves other words, and brackets the member typed, alone', () => {
     const source = 'I enjoy living here. Disgraced? No. Call [PHONE] or [NAME1].';
@@ -41,7 +63,7 @@ describe('what leaves Levav', () => {
 describe('nothing invented', () => {
   it.each([
     'I have fifteen years of experience.', 'Siemens trained me.', 'Harvard gave me a degree.', 'I am a certified engineer.', 'I led thirty people.', 'I led 12 people.',
-    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.',
+    'At Kansanshi I worked with Siemens.', 'I worked at "Siemens" too.', 'I worked at Kansanshi-Siemens.', 'Send my documents to jobs-check.example.', 'I hold a diploma.', 'I trained 2018 apprentices.', 'I handled over a billion kwacha.', 'I led ３０ people.', 'I am chartered.',
   ])('refuses: %s', (line) => expect(invented(line)).not.toEqual([]));
 
   it('does not let an advert lend its words to a claim', () => {
@@ -53,6 +75,7 @@ describe('nothing invented', () => {
 
   it.each(['I manage K5000 a day.', 'I manage K5,000 a day.', 'I hold a Class C1 licence.', 'I came 1st.', 'I start on 3rd January.', 'I know ISO9001.', 'I wired 24kV lines and a 10kva set.', 'I sold 1 200 units. We grew.', 'I led two teams (Ndola and Kitwe).'])('accepts unchanged: %s', (line) => expect(invented(line, line)).toEqual([]));
 
+  it.each(['Keeping sites safe is my work.', 'Farmers trust me.', 'Reliable work matters to me.', 'Bringing care to each job.', 'Daily checks are my habit.', 'Outside work, I read.', 'Warm regards,', 'I bring years of experience.', 'In 2018 I started.', 'Since 2018 this has been my work.', 'Since 2018 always on time.'])('accepts honest wording: %s', (line) => expect(invented(line)).toEqual([]));
   it('accepts honest rewording', () => {
     expect(invented('Since 2018, I have worked at Kansanshi as an Electrician. With that experience, I would like to join Yalelo. Thank you.')).toEqual([]);
     expect(invented('I manage K5 000 and two teams.', 'I manage K5,000 and 2 teams.')).toEqual([]);
@@ -64,10 +87,10 @@ describe('employers that forbid AI', () => {
   it.each([
     'KoBold does not allow generative AI to be used for any part of it', 'The use of generative AI to draft your responses is strictly prohibited.', 'AI-generated applications will be rejected.',
     'Candidates are not allowed to use generative AI.', 'Applicants should not use AI to write the application.', "Don't use ChatGPT", 'You may not use AI', 'Please refrain from using AI', 'No AI-generated content',
-    'Use of LLMs is prohibited', 'Applicants may not use\nAI tools', 'Artificial intelligence must not be used', 'We will disqualify anyone who uses A.I. to apply', 'Write it without the help of AI', 'AI tools are not permitted', 'Answers written by ChatGPT will not be considered',
+    'Use of LLMs is prohibited', 'Applicants may not use\nAI tools', 'Artificial intelligence must not be used', 'We will disqualify anyone who uses A.I. to apply', 'Write it without the help of AI', 'AI tools are not permitted', 'Answers written by ChatGPT will not be considered', 'Do not use Claude, Gemini or Copilot', 'Written in your own words, not by AI',
   ])('sees the ban: %s', (text) => expect(employerForbidsAi(text)).toBe(true));
   it.each([
     'Works without supervision and uses AI tools daily', 'You will train AI models; remote work is not allowed', 'We encourage AI tools in applications; plagiarism is prohibited',
-    'You will build AI models for mineral exploration. Smoking is not permitted on site.', 'No experience with AI is needed.', 'Experience with AI is not required.',
+    'You will build AI models for mineral exploration. Smoking is not permitted on site.', 'No experience with AI is needed.', 'Experience with AI is not required.', 'You do not need to use AI',
   ])('does not see one: %s', (text) => expect(employerForbidsAi(text)).toBe(false));
 });
