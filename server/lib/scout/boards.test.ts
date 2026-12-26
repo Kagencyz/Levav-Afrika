@@ -78,6 +78,7 @@ describe('hiring systems', () => {
     for (const said of [null, '2027-03-01']) expect(draft({ application_deadline: '2026-12-01T21:59:00Z' }, said)).toMatchObject({ closed: true, closesAt: null });
     expect(draft({}, '2027-03-01').closesAt).toBe('2027-01-04');
     expect(draft({ application_deadline: null }, '2027-03-01').warnings).toContain('closing_date_unclear');
+    for (const odd of ['31/12/2026', 'soon', 5, '2027-02-30']) expect(draft({ application_deadline: odd }, null).warnings, String(odd)).toContain('closing_date_unclear');
     expect(draft({ company_name: '' }, null)).toMatchObject({ employerName: '', warnings: expect.arrayContaining(['employer_not_found']) });
     expect(draft({ location: { name: 'Toronto' } }, null).warnings).toContain('place_check');
   });
@@ -91,7 +92,7 @@ describe('hiring systems', () => {
   it('knows Zambian places from places that only sound like them', () => {
     const board = boardFor('https://job-boards.greenhouse.io/x')!;
     const kept = (name: string) => boardJobs(board, JSON.stringify({ jobs: [{ id: 1, title: 'Clerk', company_name: 'Acme', location: { name } }] }))!.length === 1;
-    for (const place of ['Lusaka', 'Zambia', 'Lusaka, Zambia', 'Kitwe / Ndola', 'Mansa', 'Lusaka (Hybrid)', 'Kitwe, Copperbelt Province', 'Nairobi, Kenya; Lusaka, Zambia']) expect(kept(place), place).toBe(true);
+    for (const place of ['Lusaka', 'Zambia', 'Lusaka, Zambia', 'Kitwe / Ndola', 'Mansa', 'Lusaka (Hybrid)', 'Kitwe, Copperbelt Province', 'Nairobi, Kenya; Lusaka, Zambia', 'Lusaka Office', 'Greater Lusaka', 'Lusaka, ZM', 'Lusaka-Zambia', 'Anywhere in Zambia']) expect(kept(place), place).toBe(true);
     for (const place of ['Kasama, Ibaraki, Japan', 'Choma, Japan', 'Livingstone, Montana, USA', 'Lusaka Street, Pretoria', 'Remote (not Zambia)', 'Remote', '']) expect(kept(place), place).toBe(false);
   });
 

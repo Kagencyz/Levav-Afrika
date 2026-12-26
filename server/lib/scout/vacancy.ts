@@ -237,6 +237,7 @@ export function toDrafts(
       // The hiring system's own date always wins over the AI's reading.
       closing = parseDate(page.board.deadline);
       warnings.delete('closing_date_unclear');
+      if (!closing) warnings.add('closing_date_unclear');
     } else if (page.board && closing) {
       // The system gives no deadline, so a date the AI found may be something else, such as a start date.
       warnings.add('closing_date_unclear');

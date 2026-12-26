@@ -90,7 +90,9 @@ const joined = (...values: unknown[]) => [...new Set(values.map(str).filter(Bool
 /** A deadline given as a moment, written as the day it falls on in Zambia (UTC+2, no summer time). */
 function zambianDay(value: unknown): string | null {
   const at = new Date(str(value));
-  if (!str(value) || Number.isNaN(at.getTime())) return null;
+  if (value === null || value === undefined || value === '') return null;
+  // There is a deadline, but not one that can be read: say so, so that a person looks.
+  if (Number.isNaN(at.getTime()) || !/^\d{4}-\d{2}-\d{2}/.test(str(value)) || new Date(`${str(value).slice(0, 10)}T00:00:00Z`).toISOString().slice(0, 10) !== str(value).slice(0, 10)) return 'unclear';
   // A date with no time is already a day.
   if (/^\d{4}-\d{2}-\d{2}$/.test(str(value))) return str(value);
   return new Date(at.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -98,15 +100,15 @@ function zambianDay(value: unknown): string | null {
 
 const TOWNS = new Set(('lusaka,kitwe,ndola,kabwe,chingola,mufulira,livingstone,luanshya,kasama,chipata,solwezi,mongu,chililabombwe,choma,mazabuka,kafue,kapiri mposhi,monze,mpika,'
   + 'petauke,kalulushi,mkushi,chongwe,kalumbila,mansa,kaoma,siavonga,chinsali,nakonde,mbala,lundazi,kalomo,sesheke,mumbwa,samfya,mwinilunga,isoka,mungwi,senanga,kabompo,chirundu,chibombo,copperbelt').split(','));
-const NEUTRAL = new Set(['', 'remote', 'hybrid', 'on-site', 'onsite', 'central', 'eastern', 'northern', 'southern', 'western', 'north-western', 'northwestern', 'luapula', 'muchinga']);
+const NEUTRAL = new Set(['', 'remote', 'hybrid', 'on-site', 'onsite', 'central', 'eastern', 'northern', 'southern', 'western', 'north-western', 'northwestern', 'luapula', 'muchinga', 'zm']);
 /**
  * A country given as data decides. Otherwise every part of the place must be Zambian, so "Choma, Japan" and
  * "Lusaka Street, Pretoria" are not. A job with no place counts when the employer's own name says Zambia.
  */
 function isZambian(place: string, country: string, employer: string | null): boolean {
   if (country) return /^(?:zm|zmb|zambia)$/i.test(country);
-  const parts = place.toLowerCase().split(/[,;/|()&]|\s[-–—]\s|\sand\s|\sor\s/).map((part) => part.trim().replace(/\s+province$/, ''));
-  if (parts.includes('zambia')) return true;
+  const parts = place.toLowerCase().split(/[,;/|()&]|\s[-–—]\s|\sand\s|\sor\s/).map((part) => part.trim().replace(/^greater\s+/, '').replace(/\s+(?:province|district|city|office|head office|hq)$/, ''));
+  if (/\bzambia\b/i.test(place) && !/\b(?:not|except|outside|excluding)\b/i.test(place)) return true;
   if (parts.some((part) => TOWNS.has(part))) return parts.every((part) => TOWNS.has(part) || NEUTRAL.has(part));
   return parts.every((part) => NEUTRAL.has(part) || part === 'africa') && /\bzambia\b/i.test(employer ?? '');
 }

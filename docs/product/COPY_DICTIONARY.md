@@ -1687,6 +1687,7 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 | `scout.queue.queuedTitle` | Adverts waiting to be read ({count}) |
 | `scout.queue.loading` | Loading the queue… |
 | `jobs.error.ALREADY_PUBLISHED` | This post from this advert is already live on Levav. |
+| `jobs.error.DRAFT_DECIDED` | Another admin has already decided on this draft. Refresh the page. |
 | `scout.queue.skip` | Skip |
 | `scout.queue.failed` | Levav could not read this advert. Open it to check it yourself. |
 | `scout.queue.failedTitle` | Adverts Levav could not read ({count}) |
