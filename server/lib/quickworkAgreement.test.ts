@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { featuredPlans, freePilot, hireCreditPrice, payeeConfig } from './jobsConfig.js';
-import { AGREEMENT_VERSION, depositFor } from './quickworkAgreement.js';
+import { AGREEMENT_VERSION, DEPOSIT_PERCENT, depositFor, isSignature } from './quickworkAgreement.js';
 
 describe('QuickWork agreement', () => {
   it('works out a down payment in whole kwacha that never passes the price', () => {
@@ -16,7 +16,15 @@ describe('QuickWork agreement', () => {
   it('ties the signed words to the version', () => {
     const terms = readFileSync('docs/product/COPY_DICTIONARY.md', 'utf8').split('\n').filter((line) => line.startsWith('| `agreement.term.'));
     expect(terms).toHaveLength(5);
+    expect(DEPOSIT_PERCENT).toBe(30); // Part of the signed words, so it moves with the version too.
     expect(`${AGREEMENT_VERSION}:${createHash('sha256').update(terms.join('\n')).digest('hex').slice(0, 12)}`).toBe('quickwork.agreement.v1:ad63a8c2a18d');
+  });
+});
+
+describe('signature', () => {
+  it('needs two letters that can be seen, in any script', () => {
+    expect(['Mwila Banda', 'Ng', '李明'].every(isSignature)).toBe(true);
+    expect(['', '  ', '..', '12', '\u200b\u200b', 'A'].some(isSignature)).toBe(false);
   });
 });
 
