@@ -6,7 +6,7 @@ import { PACKS } from './packs.js';
 import { OUTCOMES } from './scenario.js';
 import { weekView, nextDay, type StoredWeek } from './week.js';
 
-const config = { enabled: true, apiKey: 'test', baseUrl: 'https://ai.test/v1', model: 'kimi-k3' };
+const config = { enabled: true, provider: 'kimi' as const, apiKey: 'test', baseUrl: 'https://ai.test/v1', model: 'kimi-k3' };
 
 /** A provider that gives the queued replies in order and records each request. */
 function provider(...replies: unknown[]) {

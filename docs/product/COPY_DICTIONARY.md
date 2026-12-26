@@ -2337,6 +2337,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `letter.polish.undo` | Go back to my version |
 | `letter.polish.done` | Polished. Read it through before you use it. |
 | `letter.polish.note` | It improves the wording. We check that it added no new numbers, names or qualifications, and you should read it too. An AI service called Kimi, run by Moonshot AI outside Zambia, reads the letter after we take out your name and contact details. Check the advert too: some employers do not allow AI. |
+| `letter.polish.note.claude` | It improves the wording. We check that it added no new numbers, names or qualifications, and you should read it too. An AI service called Claude, run by Anthropic outside Zambia, reads the letter after we take out your name and contact details. Check the advert too: some employers do not allow AI. |
 | `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
 | `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
 | `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |

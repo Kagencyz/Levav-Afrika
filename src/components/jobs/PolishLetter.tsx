@@ -22,7 +22,7 @@ export function PolishLetter({ jobId, letter, onChange }: { jobId: string; lette
         </button>
         {before !== null && <button type="button" className={secondaryButton} onClick={() => { onChange(before); setBefore(null); }}><Undo2 size={16} aria-hidden="true" /> {t('letter.polish.undo')}</button>}
       </div>
-      <p id="polish-note" className="mt-2 text-sm text-ink/75">{t('letter.polish.note')}</p>
+      <p id="polish-note" className="mt-2 text-sm text-ink/75">{t(status.data.provider === 'anthropic' ? 'letter.polish.note.claude' : 'letter.polish.note')}</p>
       <p role="status" className="text-sm font-medium text-malachite">{before !== null ? t('letter.polish.done') : ''}</p>
       {isAgeRequired(polish.error) ? <AgeConfirmation onConfirmed={() => polish.reset()} /> : polish.error && <p role="alert" className="mt-1 text-sm font-medium text-[#8A4316]">{t((KNOWN.includes(code) ? `letter.error.${code}` : 'letter.error.LETTER_FAILED') as CopyKey)}</p>}
     </div>

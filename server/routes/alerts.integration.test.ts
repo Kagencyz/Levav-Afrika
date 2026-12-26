@@ -44,7 +44,7 @@ describe.runIf(enabled)('alerts and letters', () => {
     first = await job('Tuner', me.userId);
     banned = await job('Senior Tuner', me.userId, 'The use of generative AI in your application is strictly prohibited.');
   });
-  afterEach(() => { vi.unstubAllGlobals(); delete process.env.KIMI_API_KEY; });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); delete process.env.KIMI_API_KEY; delete process.env.ANTHROPIC_API_KEY; });
   afterAll(async () => { await admin?.end(); });
 
   it('announces each match once, to that member only', async () => {
@@ -97,6 +97,20 @@ describe.runIf(enabled)('alerts and letters', () => {
     expect(String(call.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222/);
     expect(polished.startsWith('Kunda Banda\n0977000222')).toBe(true);
     expect(polished.endsWith('Kunda Banda')).toBe(true);
+  });
+
+  it('uses Claude for letters when its key is set', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test';
+    vi.stubEnv('ANTHROPIC_BASE_URL', '');
+    const same = letter.replaceAll('Kunda Banda', '[NAME2]').replace('0977000222', '[CONTACT1]');
+    const call = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ letter: same }) }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 300 } })));
+    vi.stubGlobal('fetch', call);
+    expect(await letters(me).polishStatus()).toEqual({ available: true, provider: 'anthropic' });
+    expect((await letters(me).polish({ jobId: first, letter })).letter).toBe(letter);
+    expect(String(call.mock.calls[0]![0])).toBe('https://api.anthropic.com/v1/messages');
+    expect(String(call.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222|temperature/);
+    const { rows } = await admin!.query(`select model, cost_micro_usd from public.ai_usage where user_id = $1 and outcome = 'ok' and model like 'claude%'`, [me.userId]);
+    expect(rows).toMatchObject([{ model: 'claude-sonnet-5-6', cost_micro_usd: 4800 }]);
   });
 
   it('refuses invented facts, forbidden employers, and too many tries', async () => {

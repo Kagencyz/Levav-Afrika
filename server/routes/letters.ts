@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { aiUsage, jobs, talents, users } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
-import { AiInvalidOutputError, AiProviderError, AiUnavailableError, aiConfig, chatJson, estimateCostUsd, ratesFor, type Usage } from '../lib/ai/kimi.js';
+import { AiInvalidOutputError, AiProviderError, AiUnavailableError, chatJson, estimateCostUsd, letterAiConfig, ratesFor, type Usage } from '../lib/ai/kimi.js';
 import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor } from '../lib/ai/polishLetter.js';
 import { publiclyVisible } from '../lib/jobsQuery.js';
 import { authedProcedure, router } from '../trpc.js';
@@ -21,26 +21,29 @@ const reserve = (userId: string) => db.transaction(async (tx) => {
     eq(aiUsage.userId, userId), eq(aiUsage.feature, 'cover_letter'), eq(aiUsage.outcome, 'started'), gte(aiUsage.createdAt, new Date(Date.now() - DAY_MS)),
   ));
   if (Number(row?.total ?? 0) >= POLISHES_PER_DAY) return false;
-  await tx.insert(aiUsage).values({ userId, feature: 'cover_letter', outcome: 'started', model: aiConfig().model });
+  await tx.insert(aiUsage).values({ userId, feature: 'cover_letter', outcome: 'started', model: letterAiConfig().model });
   return true;
 });
 
 const log = (userId: string, outcome: 'ok' | 'invalid_output' | 'provider_error', usage: Usage) =>
   db.insert(aiUsage).values({
-    userId, feature: 'cover_letter', outcome, model: aiConfig().model,
+    userId, feature: 'cover_letter', outcome, model: letterAiConfig().model,
     promptTokens: usage.promptTokens, completionTokens: usage.completionTokens,
-    costMicroUsd: Math.round(estimateCostUsd(usage, ratesFor(aiConfig().model)) * 1_000_000),
+    costMicroUsd: Math.round(estimateCostUsd(usage, ratesFor(letterAiConfig().model)) * 1_000_000),
   });
 
 export const lettersRouter = router({
-  polishStatus: authedProcedure.query(() => ({ available: aiConfig().enabled })),
+  polishStatus: authedProcedure.query(() => {
+    const { enabled, provider } = letterAiConfig();
+    return { available: enabled, provider };
+  }),
 
   polish: authedProcedure
     .input(z.object({ jobId: z.string().uuid(), letter: z.string().trim().min(80).max(4000) }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
-      if (!aiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      if (!letterAiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
       const [job] = await db
         .select({ role: jobs.title, employer: jobs.employerName, summary: jobs.description, requirements: jobs.requirements })
         .from(jobs).where(and(eq(jobs.id, input.jobId), publiclyVisible(new Date()))).limit(1);
@@ -53,7 +56,7 @@ export const lettersRouter = router({
 
       const { text, restore } = hideIdentity(input.letter, { names: [person.name, person.account], phone: person.phone, email: person.email });
       try {
-        const { data, usage } = await chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, job), { temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 });
+        const { data, usage } = await chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, job), { config: letterAiConfig(), temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 });
         await log(userId, 'ok', usage);
         return { letter: restore(data.letter).slice(0, 4000) };
       } catch (error) {
