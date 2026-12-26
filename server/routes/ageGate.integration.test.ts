@@ -22,6 +22,7 @@ import { quickworkRouter } from './quickwork.js';
 import { jobsRouter } from './jobs.js';
 import { talentRouter } from './talent.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
+import { AGREEMENT_VERSION } from '../lib/quickworkAgreement.js';
 import { photoRouter } from './photo.js';
 import { randomUUID } from 'node:crypto';
 import { AGE_CONFIRMATION_REQUIRED } from '../lib/ageGate.js';
@@ -145,7 +146,8 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
       province: 'Lusaka' as const,
       remote: false,
       price: 100,
-      priceUnit: 'hour' as const,
+      signedName: 'Young Banda',
+      agreementVersion: AGREEMENT_VERSION,
     };
     expect(await refusal(() => booking(young).create(input))).toBe(AGE_CONFIRMATION_REQUIRED);
   });

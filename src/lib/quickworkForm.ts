@@ -4,6 +4,7 @@
  * before anything is sent. The server still validates everything; these checks
  * only decide what to highlight.
  */
+import { belowMinimum } from '@api/lib/quickworkAgreement';
 import type { CopyKey } from '@/copy';
 
 export type FieldErrors<K extends string> = Partial<Record<K, CopyKey>>;
@@ -84,7 +85,7 @@ export function checkListing(input: {
 export type TaskField = 'title' | 'details' | 'doneMeans' | 'province' | 'startsOn' | 'hours' | 'budget';
 
 export function checkTask(
-  input: { title: string; details: string; doneMeans: string; province: string; remote: boolean; startsOn: string; hours: string; budget: string },
+  input: { title: string; details: string; doneMeans: string; province: string; remote: boolean; startsOn: string; hours: string; budget: string; budgetUnit?: 'hour' | 'day' | 'job' },
   today = lusakaToday(),
 ): FieldErrors<TaskField> {
   const errors: FieldErrors<TaskField> = {};
@@ -101,6 +102,7 @@ export function checkTask(
   if (hours) errors.hours = hours;
   const budget = amountError(input.budget);
   if (budget) errors.budget = budget;
+  else if (input.budgetUnit && !hours && belowMinimum(Number(input.budget), input.budgetUnit, Number(input.hours))) errors.budget = 'quickwork.error.QW_TASK_MIN';
   return errors;
 }
 

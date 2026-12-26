@@ -22,6 +22,8 @@ vi.mock('../../db/connection.js', async () => {
 });
 
 import { jobsRouter } from './jobs.js';
+// The charging rules stay tested for the day the free pilot ends (PDR-0041); one test covers the pilot.
+process.env.LEVAV_FREE_PILOT = 'off';
 import { talentRouter } from './talent.js';
 
 type Access = 'standard' | 'admin';
@@ -323,6 +325,13 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     await as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[1]!, status: 'hired' });
     await expect(as(people.verifiedOwner!).setApplicationStatus({ applicationId: appIds[2]!, status: 'hired' }))
       .rejects.toMatchObject({ code: 'PRECONDITION_FAILED', message: 'HIRE_LIMIT' });
+    process.env.LEVAV_FREE_PILOT = 'on';
+    try {
+      expect(await as(people.verifiedOwner!).employerContext()).toMatchObject({ freePilot: true, plans: [], hireCreditPrice: null });
+      expect((await as(null).meta()).plans).toEqual([]);
+    } finally {
+      process.env.LEVAV_FREE_PILOT = 'off';
+    }
     const ctx = await as(people.verifiedOwner!).employerContext();
     expect(ctx.hires).toMatchObject({ used: 2, allowance: 2, remaining: 0, freeHires: 2 });
 

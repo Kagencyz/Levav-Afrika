@@ -37,6 +37,7 @@ function quickworkError(error: { message?: string; data?: { code?: string } | nu
   if (!error) return null;
   const message = error.message ?? '';
   if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
+  if (message === 'QW_TASK_MIN') return t('quickwork.error.QW_TASK_MIN');
   if (message === 'QW_TOO_MANY_TASKS') return t('quickwork.error.QW_TOO_MANY_TASKS');
   if (['QW_NEEDS_PROFILE', 'QW_NEEDS_VETTING', 'PLEDGE_REQUIRED'].includes(message)) return t(`quickwork.standing.${message}` as CopyKey);
   if (error.data?.code === 'BAD_REQUEST') return t('quickwork.error.invalid');
@@ -584,7 +585,16 @@ export default function QuickWork() {
     <PageShell>
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
-      <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
+      {/* Members with work in hand go straight to it; the explanation is for people choosing. */}
+      {(tab === 'talent' || tab === 'post') && (
+        <>
+          <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
+          <section aria-labelledby="qw-pilot" className="mt-6 max-w-2xl border-l-2 border-[#A8541F] pl-4">
+            <h2 id="qw-pilot" className="font-medium text-ink">{t('quickwork.pilot.title')}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink/80">{t('quickwork.pilot.body')}</p>
+          </section>
+        </>
+      )}
       <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
           <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : t(`quickwork.tab.${value}` as CopyKey)}</Chip>

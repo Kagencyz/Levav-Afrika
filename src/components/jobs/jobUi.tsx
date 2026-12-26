@@ -168,9 +168,9 @@ export function JobCard({ job, featured = false, bare = false }: { job: JobCardD
 
 export function PageShell({ children, narrow = false }: { children: React.ReactNode; narrow?: boolean }) {
   return (
-    <main className="min-h-screen bg-paper pb-24 pt-24 sm:pt-28">
+    <div className="min-h-screen bg-paper pb-24 pt-24 sm:pt-28">
       <div className={cn('mx-auto px-4 sm:px-6', narrow ? 'max-w-3xl' : 'max-w-5xl')}>{children}</div>
-    </main>
+    </div>
   );
 }
 

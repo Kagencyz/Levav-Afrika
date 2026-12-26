@@ -169,6 +169,13 @@
       "when": 1798071247060,
       "tag": "0023_levav28_weeks",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798283604586,
+      "tag": "0024_quickwork_pilot_agreement",
+      "breakpoints": true
     }
   ]
 }
