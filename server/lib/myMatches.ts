@@ -38,7 +38,7 @@ function openCards(now: Date) {
     .limit(CANDIDATE_LIMIT);
 }
 
-export async function findMatches(userId: string, now = new Date()): Promise<MatchesResult> {
+export async function findMatches(userId: string, { now = new Date(), limit = MATCH_LIMIT } = {}): Promise<MatchesResult> {
   const [talent] = await db
     .select({
       id: talents.id,
@@ -111,7 +111,7 @@ export async function findMatches(userId: string, now = new Date()): Promise<Mat
   return {
     state: 'ok',
     total: found.length,
-    matches: found.slice(0, MATCH_LIMIT).map(({ card, match }) => {
+    matches: found.slice(0, limit).map(({ card, match }) => {
       const { roleId: _role, category: _category, ...job } = card;
       return { job, reasons: match.reasons, notes: match.notes };
     }),

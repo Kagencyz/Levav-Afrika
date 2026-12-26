@@ -1,30 +1,35 @@
-// PDR-0046: what is new for a member. New matches are worked out when they look, so an alert is never
-// older than the board; each job is announced once. Other people waiting on them are counted live.
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+// PDR-0046: what is new for a member. The list is always the jobs that fit their profile now, so the
+// bell and the page agree; a row only remembers that a job was announced and when it was seen.
+import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
-import { contactRequests, jobs, jobTracker, matchAlerts, organizations, talents } from '../../db/schema.js';
-import { cardColumns, publiclyVisible } from '../lib/jobsQuery.js';
+import { contactRequests, jobTracker, matchAlerts, talents } from '../../db/schema.js';
 import { findMatches } from '../lib/myMatches.js';
 import { authedProcedure, router } from '../trpc.js';
 
-const LIST_LIMIT = 40;
+const LIST_LIMIT = 100;
 
-/** Records matches the member has not been told about. Two tabs at once cannot announce a job twice. */
-async function syncMatches(userId: string) {
-  const found = await findMatches(userId);
-  if (found.state !== 'ok' || found.matches.length === 0) return found;
+/** Current matches the member is not already tracking, new ones first. Two tabs at once cannot announce a job twice. */
+async function currentAlerts(userId: string) {
+  const found = await findMatches(userId, { limit: LIST_LIMIT });
   const ids = found.matches.map((match) => match.job.id);
-  const known = await db.select({ jobId: matchAlerts.jobId }).from(matchAlerts).where(and(eq(matchAlerts.userId, userId), inArray(matchAlerts.jobId, ids)));
-  const seen = new Set(known.map((row) => row.jobId));
-  const fresh = ids.filter((id) => !seen.has(id));
+  if (found.state !== 'ok' || ids.length === 0) return { state: found.state, alerts: [] };
+  const mine = () => db.select({ id: matchAlerts.id, jobId: matchAlerts.jobId, seenAt: matchAlerts.seenAt }).from(matchAlerts).where(and(eq(matchAlerts.userId, userId), inArray(matchAlerts.jobId, ids)));
+  const [known, tracked] = await Promise.all([
+    mine(),
+    db.select({ jobId: jobTracker.jobId }).from(jobTracker).where(and(eq(jobTracker.userId, userId), inArray(jobTracker.jobId, ids), isNull(jobTracker.archivedAt))),
+  ]);
+  const have = new Set(known.map((row) => row.jobId));
+  const fresh = ids.filter((id) => !have.has(id));
   if (fresh.length > 0) await db.insert(matchAlerts).values(fresh.map((jobId) => ({ userId, jobId }))).onConflictDoNothing();
-  return found;
+  const rows = new Map((fresh.length > 0 ? await mine() : known).map((row) => [row.jobId, row]));
+  const skip = new Set(tracked.map((row) => row.jobId));
+  const alerts = found.matches.flatMap(({ job, reasons }) => {
+    const row = rows.get(job.id);
+    return row && !skip.has(job.id) ? [{ alertId: row.id, seenAt: row.seenAt, job, reason: reasons[0] ?? null }] : [];
+  });
+  return { state: found.state, alerts: [...alerts.filter((alert) => !alert.seenAt), ...alerts.filter((alert) => alert.seenAt)] };
 }
-
-/** Only jobs still open, and not ones the member is already tracking. */
-const openAlerts = (userId: string) => and(eq(matchAlerts.userId, userId), publiclyVisible(new Date()), isNull(jobTracker.id));
-const trackedByMember = (userId: string) => and(eq(jobTracker.jobId, matchAlerts.jobId), eq(jobTracker.userId, userId));
 
 const requestsWaiting = async (userId: string) => {
   const [row] = await db.select({ total: count() }).from(contactRequests)
@@ -36,27 +41,13 @@ const requestsWaiting = async (userId: string) => {
 export const alertsRouter = router({
   /** For the bell. */
   summary: authedProcedure.query(async ({ ctx }) => {
-    const { userId } = ctx.user;
-    await syncMatches(userId);
-    const [[fresh], requests] = await Promise.all([
-      db.select({ total: count() }).from(matchAlerts).innerJoin(jobs, eq(jobs.id, matchAlerts.jobId)).leftJoin(jobTracker, trackedByMember(userId))
-        .where(and(openAlerts(userId), isNull(matchAlerts.seenAt))),
-      requestsWaiting(userId),
-    ]);
-    return { newMatches: Number(fresh?.total ?? 0), requests };
+    const [{ alerts }, requests] = await Promise.all([currentAlerts(ctx.user.userId), requestsWaiting(ctx.user.userId)]);
+    return { newMatches: alerts.filter((alert) => !alert.seenAt).length, requests };
   }),
 
   list: authedProcedure.query(async ({ ctx }) => {
-    const { userId } = ctx.user;
-    const found = await syncMatches(userId);
-    const [rows, requests] = await Promise.all([
-      db.select({ alertId: matchAlerts.id, seenAt: matchAlerts.seenAt, createdAt: matchAlerts.createdAt, job: cardColumns })
-        .from(matchAlerts).innerJoin(jobs, eq(jobs.id, matchAlerts.jobId)).leftJoin(organizations, eq(organizations.id, jobs.organizationId)).leftJoin(jobTracker, trackedByMember(userId))
-        .where(openAlerts(userId)).orderBy(desc(matchAlerts.createdAt), desc(jobs.publishedAt)).limit(LIST_LIMIT),
-      requestsWaiting(userId),
-    ]);
-    const reasons = new Map(found.state === 'ok' ? found.matches.map((match) => [match.job.id, match.reasons[0] ?? null]) : []);
-    return { state: found.state, requests, matches: rows.map((row) => ({ ...row, reason: reasons.get(row.job.id) ?? null })) };
+    const [{ state, alerts }, requests] = await Promise.all([currentAlerts(ctx.user.userId), requestsWaiting(ctx.user.userId)]);
+    return { state, requests, matches: alerts };
   }),
 
   /** Marks what was on the member's screen as seen; only their own rows can change. */

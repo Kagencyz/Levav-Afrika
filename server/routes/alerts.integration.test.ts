@@ -72,9 +72,26 @@ describe.runIf(enabled)('alerts and letters', () => {
     await admin!.query(`update public.jobs set status = 'open' where id = $1`, [first]);
   });
 
+  it('stops announcing a job that no longer fits, brings back one removed from My jobs, and clears more than one screenful', async () => {
+    const many = await member('Bupe');
+    await admin!.query(`insert into public.jobs (title, description, category, employment_type, work_mode, seniority, province, employer_name, source, source_name, source_url, apply_method, apply_url, skills, status, published_at, expires_at, posted_by_user_id)
+      select 'Tuner ' || n, 'Tune.', 'other', 'full_time', 'on_site', 'entry', 'Lusaka', 'Kabwata Hall', 'curated', 'x', 'https://example.com', 'external_url', 'https://example.com', $1, 'open', now(), now() + interval '20 days', $2 from generate_series(1, 50) n`, [JSON.stringify([skill]), many.userId]);
+    const list = await alerts(many).list();
+    expect(list.matches.length).toBeGreaterThan(50);
+    expect((await alerts(many).summary()).newMatches).toBe(list.matches.length);
+    const one = list.matches[0]!;
+    await admin!.query(`insert into public.job_tracker (user_id, job_id, stage, archived_at) values ($1, $2, 'saved', now())`, [many.userId, one.job.id]);
+    expect((await alerts(many).list()).matches.map((match) => match.job.id)).toContain(one.job.id);
+    await alerts(many).markSeen({ alertIds: list.matches.map((match) => match.alertId) });
+    expect((await alerts(many).summary()).newMatches).toBe(0);
+    await admin!.query(`update public.talents set skills = '["Beekeeping"]' where user_id = $1`, [many.userId]);
+    expect((await alerts(many).list()).matches).toEqual([]);
+    await admin!.query(`update public.jobs set status = 'closed' where title like 'Tuner %' and posted_by_user_id = $1`, [many.userId]);
+  });
+
   it('polishes without sending who the member is, and puts it back', async () => {
     process.env.KIMI_API_KEY = 'test';
-    const call = reply('[NAME]\n[PHONE]\n\nDear Kabwata Hall hiring team,\n\nZither tuning is what I do best, and I would like to bring it to the Tuner role. I am ready to start.\n\nYours faithfully,\n[NAME]');
+    const call = reply('[NAME2]\n[CONTACT1]\n\nDear Kabwata Hall hiring team,\n\nZither tuning is what I do best, and I would like to bring it to the Tuner role. I am ready to start.\n\nYours faithfully,\n[NAME2]');
     vi.stubGlobal('fetch', call);
     const { letter: polished } = await letters(me).polish({ jobId: first, letter });
     expect(String(call.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222/);
@@ -84,8 +101,12 @@ describe.runIf(enabled)('alerts and letters', () => {
 
   it('refuses invented facts, forbidden employers, and too many tries', async () => {
     process.env.KIMI_API_KEY = 'test';
-    vi.stubGlobal('fetch', reply('[NAME]\n[PHONE]\n\nDear team,\n\nI tuned 40 zithers for Steinway last year and I would like to do the same for you in this role.\n\nYours faithfully,\n[NAME]'));
+    vi.stubGlobal('fetch', reply('[NAME2]\n[CONTACT1]\n\nDear team,\n\nI tuned 40 zithers for Steinway last year and I would like to do the same for you in this role.\n\nYours faithfully,\n[NAME2]'));
     await expect(letters(me).polish({ jobId: first, letter })).rejects.toMatchObject({ message: 'LETTER_NOT_FAITHFUL' });
+    // Word for word is always faithful, kwacha amounts and all.
+    const paid = letter.replace('and I am ready', 'I managed K5000 a day, and I am ready');
+    vi.stubGlobal('fetch', reply(paid.replaceAll('Kunda Banda', '[NAME2]').replace('0977000222', '[CONTACT1]')));
+    expect((await letters(me).polish({ jobId: first, letter: paid })).letter).toBe(paid);
     const quiet = reply('x'); vi.stubGlobal('fetch', quiet);
     await expect(letters(me).polish({ jobId: banned, letter })).rejects.toMatchObject({ message: 'LETTER_AI_FORBIDDEN' });
     expect(quiet).not.toHaveBeenCalled();

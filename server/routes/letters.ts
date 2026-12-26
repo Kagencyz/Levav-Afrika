@@ -7,7 +7,7 @@ import { db } from '../../db/connection.js';
 import { aiUsage, jobs, talents, users } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
 import { AiInvalidOutputError, AiProviderError, AiUnavailableError, aiConfig, chatJson, estimateCostUsd, ratesFor, type Usage } from '../lib/ai/kimi.js';
-import { employerForbidsAi, hideIdentity, inventedDetails, lostTokens, polishMessages, polishSchema } from '../lib/ai/polishLetter.js';
+import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor } from '../lib/ai/polishLetter.js';
 import { publiclyVisible } from '../lib/jobsQuery.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -51,20 +51,17 @@ export const lettersRouter = router({
       if (!person) throw new TRPCError({ code: 'UNAUTHORIZED' });
       if (!(await reserve(userId))) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LETTER_LIMIT' });
 
-      const { text, restore } = hideIdentity(input.letter, { name: person.name ?? person.account, phone: person.phone, email: person.email });
-      const material = [text, job.role, job.employer, 'I [NAME] [PHONE] [EMAIL] Dear Yours Zambia'].join(' ');
+      const { text, restore } = hideIdentity(input.letter, { names: [person.name, person.account], phone: person.phone, email: person.email });
       try {
-        const { data, usage } = await chatJson(polishSchema, polishMessages(text, job), { temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 });
-        if (lostTokens(data.letter, text) || inventedDetails(data.letter, material).length > 0) {
-          await log(userId, 'invalid_output', usage);
-          throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LETTER_NOT_FAITHFUL' });
-        }
+        const { data, usage } = await chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, job), { temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 });
         await log(userId, 'ok', usage);
         return { letter: restore(data.letter).slice(0, 4000) };
       } catch (error) {
-        if (error instanceof TRPCError) throw error;
-        if (error instanceof AiInvalidOutputError) await log(userId, 'invalid_output', error.usage);
-        else if (error instanceof AiProviderError) await log(userId, 'provider_error', error.usage);
+        if (error instanceof AiInvalidOutputError) {
+          await log(userId, 'invalid_output', error.usage);
+          throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LETTER_NOT_FAITHFUL' });
+        }
+        if (error instanceof AiProviderError) await log(userId, 'provider_error', error.usage);
         else if (!(error instanceof AiUnavailableError)) throw error;
         throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'LETTER_FAILED' });
       }

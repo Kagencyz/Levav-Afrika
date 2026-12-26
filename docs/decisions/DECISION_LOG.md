@@ -918,11 +918,11 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction APPROVED (owner, 26 Dec 2026: "it matches them and then it alerts them", "it polishes their cover letters", "they can send to all the jobs that are related"). Migration 0025 and release await his approval. · **Builds on:** PDR-0031, PDR-0042 · **Requirements:** JOB-001, AI-007, WRI-002
 
 **Decision.**
-1. **Alerts on Levav first.** A bell counts bookings and contact requests waiting for the member, and matching jobs they have not seen. New matches are worked out when the member looks, and each job is announced once. Jobs they already track are left out.
+1. **Alerts on Levav first.** A bell counts bookings and contact requests waiting for the member, and matching jobs they have not seen. New matches are worked out when the member looks, and each job is announced once. Jobs they already track are left out. The list is the closest 100 jobs that fit their profile now, so a job that stops fitting stops being announced.
 2. **Matching stays rule-based.** It explains itself, costs nothing to run and gives the same answer twice. AI is used for wording, not for deciding who fits.
-3. **Letter polish.** One press improves a letter's wording. The member's name, phone and email are replaced before the text leaves Levav. Code refuses a result with a number or a name the member did not give, or a missing signature. The member can go back to their own version, and nothing is sent. 15 a day each.
-4. **Employers that forbid AI.** Where the listing says so, Levav does not polish. KoBold's 2027 internship is one.
+3. **Letter polish.** One press improves a letter's wording. The member's name, phone and email are replaced before the text leaves Levav. Code refuses a result with a number (in digits or words), a name, a web address or a qualification the member did not give, or a missing signature. The model gets one chance to correct itself. The member can go back to their own version, and nothing is sent. 15 a day each.
+4. **Employers that forbid AI.** Where the listing says so, Levav does not polish. The check leans towards refusing, because a banned AI letter can cost someone the job. It reads Levav's version of the advert, so the screen also tells the member to check the original. KoBold's 2027 internship is one.
 
 **Next, not built.** Email alerts and sending several applications from Levav by email need an email service and the owner's domain settings. Applications on employers' own websites cannot be sent for the member: those sites need their own form, files and declarations. Claude as the writer waits for the key and PR #65.
 
-**Known limit.** The check for invented facts sees numbers and names. It does not see an invented claim in ordinary words, which is why the member reads the letter first.
+**Known limit.** The check for invented facts does not see an invented claim in ordinary words, or a name written in lower case, which is why the member reads the letter first.
