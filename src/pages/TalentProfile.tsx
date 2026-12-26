@@ -195,7 +195,7 @@ export default function TalentProfile() {
       <header className="border-b border-rule pb-6">
         <div className="flex flex-wrap items-center gap-3">
           <PersonPhoto name={data.name} photoUrl={data.photoUrl} size="lg" />
-          <h1 className="font-display text-3xl text-ink sm:text-4xl">{data.name}</h1>
+          <h1 className="min-w-0 max-w-full break-words font-display text-3xl text-ink sm:text-4xl">{data.name}</h1>
           {data.vetted && (
             <span className="inline-flex items-center gap-2 font-semibold text-[#0E5A47]">
               <CheckedSeal size={36} /> {t('talent.view.vetted')}

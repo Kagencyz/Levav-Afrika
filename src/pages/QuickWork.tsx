@@ -105,7 +105,7 @@ function TalentCard({ card }: { card: Card }) {
         <div className="flex items-start gap-4">
           <PersonPhoto name={card.name} photoUrl={card.photoUrl} />
           <div className="min-w-0">
-            <h3 className="font-display text-lg leading-tight text-ink">{card.name}</h3>
+            <h3 className="break-words font-display text-lg leading-tight text-ink">{card.name}</h3>
             <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]">
               <CheckedSeal size={22} />
               {t('quickwork.card.verified')}
@@ -176,7 +176,7 @@ function FindTalent() {
       ) : data ? (
         <>
           <p role="status" className="mt-6 text-sm text-ink/65">{data.total === 1 ? t('quickwork.count.one') : t('quickwork.count', { count: data.total })}</p>
-          <ul className="mt-4 grid gap-5 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
             {data.items.map((card) => <li key={card.id}><TalentCard card={card} /></li>)}
           </ul>
           {data.page * data.pageSize < data.total && (

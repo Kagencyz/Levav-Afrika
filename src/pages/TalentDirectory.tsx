@@ -189,14 +189,14 @@ export default function TalentDirectory() {
             {data?.items.length === 0 ? (
               <div className="mt-6"><StateMessage title={t('talent.search.empty.title')} body={t('talent.search.empty.body')} /></div>
             ) : (
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {data?.items.map((person) => (
                   <li key={person.id}>
                     <Link to={`/talent/${person.id}`} className="block h-full rounded-2xl border border-rule bg-ink/[0.02] p-5 transition-colors hover:border-[#A8541F]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 max-w-full items-center gap-3">
                           <PersonPhoto name={person.name} photoUrl={person.photoUrl} />
-                          <p className="font-display text-lg text-ink">{person.name}</p>
+                          <p className="min-w-0 break-words font-display text-lg text-ink">{person.name}</p>
                         </div>
                         <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#0E5A47]">
                           <CheckedSeal size={24} /> {t('talent.view.vetted')}

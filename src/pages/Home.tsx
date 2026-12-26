@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
@@ -14,7 +14,6 @@ import { PeoplePanels } from '@/components/brand/PeoplePanels';
 import { PICTURES } from '@/assets/people';
 import { TALENT_SLIDES } from '@/lib/peopleSlides';
 import { employerLogoUrl } from '@/lib/employerLogos';
-import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { LevavIdCard } from '@/components/profile/LevavIdCard';
 
 /* Home (PDR-0045, PDR-0050). A deep malachite opening where a real person looks at real open jobs, then
@@ -241,17 +240,17 @@ function TryOne() {
   };
   return (
     <div className="rounded-[1.75rem] bg-white p-6 text-ink shadow-[0_36px_70px_-40px_rgba(70,38,6,0.6)] sm:p-8">
-      <h3 className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('story.try.label')}</h3>
+      <h3 id="try-title" className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('story.try.label')}</h3>
       <p className="mt-5 font-semibold">{t('story.try.from')}</p>
-      <p className="mt-1 text-lg leading-relaxed">{t('story.try.stimulus')}</p>
+      <p id="try-situation" className="mt-1 text-lg leading-relaxed">{t('story.try.stimulus')}</p>
       {answer ? (
-        <div ref={result} tabIndex={-1} className="mt-6 focus:outline-none">
-          <p className="rounded-xl bg-paper px-4 py-3 leading-relaxed">{t(`story.try.${answer}` as CopyKey)}</p>
-          <p className="mt-4 text-lg font-medium leading-relaxed text-malachite">{t(`story.try.${answer}.feedback` as CopyKey)}</p>
+        <div ref={result} tabIndex={-1} role="group" aria-labelledby="try-answer try-feedback" className="mt-6 focus:outline-none">
+          <p id="try-answer" className="rounded-xl bg-paper px-4 py-3 leading-relaxed">{t(`story.try.${answer}` as CopyKey)}</p>
+          <p id="try-feedback" className="mt-4 text-lg font-medium leading-relaxed text-malachite">{t(`story.try.${answer}.feedback` as CopyKey)}</p>
           <button type="button" onClick={() => choose(null)} className={`${textLink} mt-3`}>{t('story.try.again')}</button>
         </div>
       ) : (
-        <ul className="mt-6 space-y-2.5">
+        <ul aria-labelledby="try-title" aria-describedby="try-situation" className="mt-6 space-y-2.5">
           {ANSWERS.map((key, index) => (
             <li key={key}>
               <button ref={index === 0 ? first : undefined} type="button" onClick={() => choose(key)} className="w-full rounded-xl border border-ink/30 px-4 py-3.5 text-left leading-relaxed transition-colors hover:border-copper hover:bg-copper/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">{t(`story.try.${key}` as CopyKey)}</button>
@@ -310,7 +309,7 @@ function LevavId() {
             </div>
             <div>
               <h3 className="font-semibold">{t('story.id.levav.title')}</h3>
-              <ul className="mt-3 space-y-3">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-3 font-medium"><CheckedSeal size={24} className="mt-px" />{t(`story.id.levav.${n}` as CopyKey)}</li>)}</ul>
+              <ul className="mt-3 space-y-3">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-3 font-medium"><Check size={20} strokeWidth={2.5} aria-hidden="true" className="mt-1 shrink-0 text-malachite" />{t(`story.id.levav.${n}` as CopyKey)}</li>)}</ul>
             </div>
           </div>
           <Link to="/profile/create" className="btn-copper mt-9">{t('story.id.action')}</Link>

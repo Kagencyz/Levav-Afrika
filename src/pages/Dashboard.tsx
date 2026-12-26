@@ -58,7 +58,7 @@ function Readiness() {
         <span className="block text-sm leading-snug text-paper/80">
           {overall?.band
             ? t('wri.summary', { band: t(`wri.band.${overall.band}` as CopyKey), confidenceLabel: t(`wri.confidence.${overall.confidenceBand}.label` as CopyKey), covered: overall.measured, total: overall.total })
-            : t('id.card.wri.none')}
+            : t(mine.isPending ? 'id.card.wri.loading' : mine.isError ? 'id.card.wri.unavailable' : 'id.card.wri.none')}
         </span>
         <span className="mt-1 flex items-center gap-1.5 text-sm text-paper/80"><Lock size={13} aria-hidden="true" />{t('id.card.wri.private')}</span>
       </span>
@@ -98,6 +98,7 @@ function nextStep(data: Summary, bookingsWaiting: number, toApply: number): Step
   const profile = data.talentProfile;
   if (bookingsWaiting > 0) return { title: 'workspace.now.booking.title', body: 'workspace.now.booking.body', action: 'workspace.now.booking.action', to: '/quickwork?tab=bookings', count: bookingsWaiting };
   if (data.pendingContactRequests > 0) return { title: 'workspace.now.requests.title', body: 'workspace.now.requests.body', action: 'workspace.now.requests.action', to: '/profile/create#requests', count: data.pendingContactRequests };
+  if (!profile && data.organizations.length > 0) return { title: 'workspace.now.org.title', body: 'workspace.now.org.body', action: 'workspace.employer.jobs', to: '/employer/jobs' };
   if (!profile) return { title: 'workspace.now.profile.title', body: 'workspace.now.profile.body', action: 'workspace.profile.create', to: '/profile/create' };
   if (toApply > 0) return { title: toApply === 1 ? 'workspace.now.apply.title.one' : 'workspace.now.apply.title', body: 'workspace.now.apply.body', action: 'applyMany.entry', to: '/matches/apply', count: toApply };
   if (profile.vettingStatus !== 'vetted' && profile.vettingStatus !== 'pending') return { title: 'workspace.now.vetting.title', body: 'workspace.now.vetting.body', action: 'workspace.now.vetting.action', to: '/profile/create' };
@@ -234,7 +235,7 @@ function Practice() {
   const week = current.data?.week;
   const answered = week ? week.days.filter((day) => day.answer !== null).length : 0;
   return (
-    <section aria-labelledby="ws-practice" className="relative isolate flex flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#DFA244] p-6 lg:min-h-[28rem] text-ink sm:p-8">
+    <section aria-labelledby="ws-practice" className={`relative isolate flex flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#DFA244] p-6 text-ink sm:p-8 ${week && !week.finished ? '' : 'xl:min-h-[28rem]'}`}>
       <h2 id="ws-practice" className={cardTitle}>{t('practice.nav')}</h2>
       {week && !week.finished ? (
         <>
@@ -247,7 +248,7 @@ function Practice() {
       ) : (
         <p className="mt-3 max-w-md text-lg leading-relaxed">{t('practice.dashboard.body')} {t('practice.pace')}</p>
       )}
-      <div className="absolute bottom-0 right-0 -z-10 hidden w-72 lg:block"><Photo picture={PICTURES.desk} sizes="288px" className="fade-into-ground" /></div>
+      {!(week && !week.finished) && (<div className="absolute bottom-0 right-0 -z-10 hidden w-72 xl:block"><Photo picture={PICTURES.desk} sizes="288px" className="fade-into-ground" /></div>)}
       <div className="mt-auto pt-6"><Link to="/levav28" className="inline-flex min-h-12 items-center self-start rounded-full bg-ink px-6 font-semibold text-paper hover:bg-[#2B2721] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
         {t(week && !week.finished ? 'workspace.practice.continue' : 'practice.offer.action')}
       </Link></div>
@@ -331,12 +332,14 @@ export default function Dashboard() {
   const { user } = useAuth();
   const summary = trpc.dashboard.summary.useQuery(undefined, { retry: 1 });
   const data = summary.data;
+  /** Here to hire, with no job seeker's profile: their organisation comes first. */
+  const hiringOnly = !data?.talentProfile && (data?.organizations.length ?? 0) > 0;
   const firstName = data?.account?.name?.trim().split(/\s+/)[0] || user?.firstName;
 
   return (
     <div className={`${shell} pb-20 pt-8 sm:pt-12`}>
       <header>
-        <h1 className="font-display text-[clamp(2.75rem,7vw,5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+        <h1 className="break-words font-display text-[clamp(2.25rem,10.5vw,2.75rem)] sm:text-[clamp(2.75rem,7vw,5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
           {firstName ? t('workspace.title', { name: firstName }) : t('workspace.title.anonymous')}
         </h1>
         <p className="mt-3 text-lg text-ink-muted">{t('workspace.subtitle')}</p>
@@ -358,6 +361,7 @@ export default function Dashboard() {
             {data.talentProfile && <IdCard profile={data.talentProfile} />}
             <Now data={data} />
           </div>
+          {hiringOnly && <Organisation organizations={data.organizations} />}
           <MatchesPanel vetted={data.talentProfile?.vettingStatus === 'vetted'} />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
             <ApplicationBoard />
@@ -367,7 +371,7 @@ export default function Dashboard() {
             </div>
           </div>
           <Tools />
-          <Organisation organizations={data.organizations} />
+          {!hiringOnly && <Organisation organizations={data.organizations} />}
           <p className="text-sm text-ink-muted">{t('workspace.signedInAs', { email: data.account.email })}</p>
         </div>
       )}
