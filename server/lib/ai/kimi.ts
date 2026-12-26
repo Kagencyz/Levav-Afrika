@@ -58,6 +58,8 @@ export interface AiConfig {
   apiKey: string | null;
   baseUrl: string;
   model: string;
+  /** Claude only. Thinking counts towards the reply limit, so it is kept light unless turned off. */
+  thinking?: 'light' | 'off';
 }
 
 const KIMI_DEFAULT_BASE_URL = 'https://api.moonshot.ai/v1';
@@ -213,7 +215,7 @@ interface AnthropicResponse {
  * is a top-level field, `max_tokens` is required, and there is no
  * `response_format`: JSON is requested in the prompt and checked by `chatJson`.
  */
-function toAnthropicBody(model: string, body: Record<string, unknown>) {
+function toAnthropicBody({ model, thinking }: AiConfig, body: Record<string, unknown>) {
   const messages = (body.messages as Message[]) ?? [];
   const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
   const turns = messages
@@ -224,6 +226,7 @@ function toAnthropicBody(model: string, body: Record<string, unknown>) {
     model,
     max_tokens: maxTokens,
     ...(system ? { system } : {}),
+    ...(thinking === 'off' ? { thinking: { type: 'disabled' } } : { output_config: { effort: 'low' } }),
     messages: turns,
   };
 }
@@ -263,7 +266,7 @@ async function request(
       'content-type': 'application/json',
       authorization: `Bearer ${config.apiKey}`,
       'anthropic-version': ANTHROPIC_VERSION,
-    }, toAnthropicBody(config.model, body), options);
+    }, toAnthropicBody(config, body), options);
     return fromAnthropicResponse(payload);
   }
   const payload = await post(`${config.baseUrl}/chat/completions`, {
