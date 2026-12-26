@@ -1059,7 +1059,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28', 'cover_letter']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1693,5 +1693,22 @@ export const levav28WeekAnswers = pgTable(
     check('levav28_week_answers_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
     pgPolicy('levav28_week_answers_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
     pgPolicy('levav28_week_answers_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+/** PDR-0046: one row per member and matching job, so a member is told about a job once. */
+export const matchAlerts = pgTable(
+  'match_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id').notNull().references(() => jobs.id, { onDelete: 'cascade' }),
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('match_alerts_user_job_unique').on(table.userId, table.jobId),
+    index('match_alerts_user_idx').on(table.userId, table.createdAt),
+    ...servicePolicies('match_alerts'),
   ],
 ).enableRLS();

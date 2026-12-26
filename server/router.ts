@@ -18,6 +18,8 @@ import { quickworkRouter } from './routes/quickwork.js';
 import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
+import { alertsRouter } from './routes/alerts.js';
+import { lettersRouter } from './routes/letters.js';
 import { levav28Router } from './routes/levav28.js';
 
 export const appRouter = router({
@@ -47,6 +49,9 @@ export const appRouter = router({
   booking: quickworkBookingRouter,
   // Levav 28 practice (PDR-0023): the person confirms their own level.
   levav28: levav28Router,
+  // PDR-0046: new-match alerts and cover letter polish.
+  alerts: alertsRouter,
+  letters: lettersRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -2320,3 +2320,24 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |
 | `landing.doors.employer.title` | Find the right person |
 | `landing.doors.employer.body` | Post a job free, meet your applicants in one place, or book someone for a day. |
+
+## 40. Notifications and letter polish (PDR-0046)
+
+| Key | Approved copy |
+|---|---|
+| `alerts.title` | Notifications |
+| `alerts.bell.count` | Notifications, {count} waiting |
+| `alerts.people` | People waiting for you |
+| `alerts.matches` | Jobs that match you |
+| `alerts.new` | New |
+| `alerts.none.title` | You are up to date |
+| `alerts.none.body` | When a job that fits your profile opens, it appears here. |
+| `letter.polish` | Polish with AI |
+| `letter.polish.working` | Polishing. This can take up to a minute. |
+| `letter.polish.undo` | Go back to my version |
+| `letter.polish.done` | Polished. Read it through before you use it. |
+| `letter.polish.note` | It improves the wording and adds no new facts. An AI service called Kimi, run by Moonshot AI outside Zambia, reads the letter without your name, phone number or email. |
+| `letter.error.LETTER_AI_FORBIDDEN` | This employer does not allow AI in applications, so please write this one yourself. |
+| `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
+| `letter.error.LETTER_NOT_FAITHFUL` | The AI added something you did not say, so we did not use it. Try again, or keep your version. |
+| `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |

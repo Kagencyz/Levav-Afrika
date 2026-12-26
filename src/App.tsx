@@ -22,6 +22,7 @@ import JobApply from '@/pages/JobApply';
 import EmployerJobs from '@/pages/EmployerJobs';
 import MyJobs from '@/pages/MyJobs';
 import Matches from '@/pages/Matches';
+import Notifications from '@/pages/Notifications';
 import ApplyToMatches from '@/pages/ApplyToMatches';
 import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
@@ -102,6 +103,14 @@ function AnimatedRoutes() {
               element={
                 <ProtectedRoute>
                   <Matches />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <Notifications />
                 </ProtectedRoute>
               }
             />

@@ -912,3 +912,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **Only real things.** Jobs, employers and counts come from live queries. "Who is hiring now" lists employers with open jobs and does not call them partners or customers.
 3. **Logos.** An employer's logo appears beside their jobs when their website has been checked and is listed in `src/lib/employerLogos.ts`. Everyone else has initials. Logos load from Brandfetch's logo service, lazily, and initials stay if one does not arrive. A visitor's browser therefore contacts that service.
 4. **Pictures** were supplied by the owner and are illustration, never presented as members.
+
+## PDR-0046 — New-match alerts, and AI that polishes a cover letter
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "it matches them and then it alerts them", "it polishes their cover letters", "they can send to all the jobs that are related"). Migration 0025 and release await his approval. · **Builds on:** PDR-0031, PDR-0042 · **Requirements:** JOB-001, AI-007, WRI-002
+
+**Decision.**
+1. **Alerts on Levav first.** A bell counts bookings and contact requests waiting for the member, and matching jobs they have not seen. New matches are worked out when the member looks, and each job is announced once. Jobs they already track are left out.
+2. **Matching stays rule-based.** It explains itself, costs nothing to run and gives the same answer twice. AI is used for wording, not for deciding who fits.
+3. **Letter polish.** One press improves a letter's wording. The member's name, phone and email are replaced before the text leaves Levav. Code refuses a result with a number or a name the member did not give, or a missing signature. The member can go back to their own version, and nothing is sent. 15 a day each.
+4. **Employers that forbid AI.** Where the listing says so, Levav does not polish. KoBold's 2027 internship is one.
+
+**Next, not built.** Email alerts and sending several applications from Levav by email need an email service and the owner's domain settings. Applications on employers' own websites cannot be sent for the member: those sites need their own form, files and declarations. Claude as the writer waits for the key and PR #65.
+
+**Known limit.** The check for invented facts sees numbers and names. It does not see an invented claim in ordinary words, which is why the member reads the letter first.
