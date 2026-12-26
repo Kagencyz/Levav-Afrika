@@ -1918,12 +1918,12 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | Key | Text |
 |---|---|
 | `photo.heading` | Your photo |
-| `photo.body` | A clear, recent photo of your face helps businesses recognise you. Choose one from your phone or computer. |
+| `photo.body` | A clear, recent photo of your face helps businesses recognise you. Choose one from your phone or computer and it saves straight away. |
 | `photo.rules` | Just you, facing the camera, in good light. No logos, groups or filters. |
 | `photo.privacy` | Only signed-in members who can see your card will see your photo. We remove location and camera details from it. |
 | `photo.choose` | Choose a photo |
 | `photo.chooseAnother` | Choose another |
-| `photo.use` | Use this photo |
+| `photo.notsaved` | This photo is not saved yet. |
 | `photo.uploading` | Saving your photo… |
 | `photo.preview` | This is how your photo will look. |
 | `photo.current` | Your current photo |

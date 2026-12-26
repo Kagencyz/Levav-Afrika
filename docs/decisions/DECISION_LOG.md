@@ -778,7 +778,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **Checked before it is shown.** The photo sits beside the Verified mark, so a new or replaced photo is shown to others only after an admin approves it (the same reasoning that sends a changed name or phone back for vetting). A rejection carries a short note for the person. The owner sees their own pending photo.
 3. **Who sees it.** Signed-in members only, exactly where the person's card is visible to them: a live QuickWork card (any signed-in member) or the talent directory (verified employers). Admins see all. Every refusal is the same 404.
 4. **What is stored.** The server decodes and re-encodes every upload to a 320 px square WebP (about 15–25 KB): location and camera metadata is dropped, and anything that is not a real JPEG, PNG or WebP is refused. Phones resize to 640 px before sending to save data. Stored in Postgres (`talent_photos`, levav_app only); no new storage service or secret. Removing a photo clears the bytes.
-5. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
+5. **Saves when chosen (26 Dec 2026).** The owner chose a photo, pressed "Save profile" and lost it, because the photo had its own button. Choosing a photo now saves it. Review before others see it is unchanged.
+6. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
 
 **Build notes.** Migration 0018 `talent_photos`; `server/lib/talentPhoto.ts` (sharp), `server/lib/talentPhotoServe.ts`, `GET /api/talent-photo/:talentId?v=`; `photo` router (mine, upload, remove, adminQueue, adminReview); `PersonPhoto` on QuickWork, directory and profile; `PhotoUpload` on My availability and the profile page; admin "Photos" tab. Copy §32.
 
