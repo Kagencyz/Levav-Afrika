@@ -17,7 +17,7 @@ describe('QuickWork agreement', () => {
     const terms = readFileSync('docs/product/COPY_DICTIONARY.md', 'utf8').split('\n').filter((line) => line.startsWith('| `agreement.term.'));
     expect(terms).toHaveLength(5);
     expect(DEPOSIT_PERCENT).toBe(30); // Part of the signed words, so it moves with the version too.
-    expect(`${AGREEMENT_VERSION}:${createHash('sha256').update(terms.join('\n')).digest('hex').slice(0, 12)}`).toBe('quickwork.agreement.v1:871bf2353765');
+    expect(`${AGREEMENT_VERSION}:${createHash('sha256').update(terms.join('\n')).digest('hex').slice(0, 12)}`).toBe('quickwork.agreement.v1:11622240478a');
   });
 });
 

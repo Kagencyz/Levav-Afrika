@@ -389,6 +389,23 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect(await booking(client).noShow({ id })).toEqual({ status: 'no_show' });
     expect((await booking(talent).mine()).asTalent.find((item) => item.id === id)).toMatchObject({ disputed: true, depositAfterEnding: 'disputed', otherPhone: '0971112233' });
 
+    // Taken back, the booking carries on and the same report cannot be made again.
+    await expect(booking(talent).withdrawNoShow({ id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await booking(client).withdrawNoShow({ id })).toEqual({ status: 'started' });
+    await expect(booking(client).noShow({ id })).rejects.toMatchObject({ message: 'QW_ALREADY_CONFIRMED' });
+    await booking(talent).done({ id });
+
+    // Work marked done cannot be called a no-show days later.
+    const old = await booking(client).create(request(talent.talentId!));
+    await booking(talent).respond({ id: old.id, accept: true, ...signed });
+    await booking(talent).confirmDeposit({ id: old.id });
+    await setStart(old.id, 0.5);
+    await booking(talent).start({ id: old.id });
+    await booking(talent).done({ id: old.id });
+    await admin!.query(`update public.quickwork_bookings set deposit_received_at = now() - interval '9 days' where id = $1`, [old.id]);
+    await setStart(old.id, -48);
+    await expect(booking(client).noShow({ id: old.id })).rejects.toMatchObject({ message: 'QW_NO_SHOW_TOO_LATE' });
+
     const met = await booking(client).create(request(talent.talentId!));
     await booking(talent).respond({ id: met.id, accept: true, ...signed });
     await booking(talent).confirmDeposit({ id: met.id });

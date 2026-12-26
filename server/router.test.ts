@@ -115,6 +115,7 @@ const ALLOWED_PROCEDURES = [
   'booking.noShow',
   'booking.respond',
   'booking.start',
+  'booking.withdrawNoShow',
   'pledge.status',
   'jobs.search',
   'jobs.setApplicationStatus',

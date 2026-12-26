@@ -2228,7 +2228,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `agreement.term.money` | Levav does not receive, hold or pay out money, charges no fee during the pilot, and cannot refund a payment. |
 | `agreement.term.deposit` | After both people sign, the client pays the talent a {percent}% down payment directly. Work starts once the talent confirms it has arrived. |
 | `agreement.term.balance` | The client pays the balance directly when the work is done as agreed under "Done means". |
-| `agreement.term.cancel` | The talent returns the down payment if the talent cancels or does not come, if the client cancels 24 hours or more before the start, or if the talent has not confirmed it by the start time and the work does not go ahead. If the client cancels less than 24 hours before the start, the talent may keep it. |
+| `agreement.term.cancel` | The talent returns the down payment if the talent cancels or does not come, or if the client cancels 24 hours or more before the start. If the client cancels less than 24 hours before the start, the talent may keep it. If the start time passes before the talent confirms it, the talent returns it unless the work goes ahead. |
 | `agreement.money.total` | Total price |
 | `agreement.money.deposit` | Down payment, before work starts |
 | `agreement.money.balance` | Balance, when the work is done |
@@ -2245,7 +2245,12 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `agreement.phoneUnchecked.talent` | Levav has not checked this number by SMS. Call it before you send money. |
 | `agreement.next.return.client` | {name} needs to return the K{amount} down payment to you if it arrived. Call to agree when. Levav cannot refund it. |
 | `agreement.next.return.talent` | Return the K{amount} down payment to {name} if it reached you. That is what you both signed. |
-| `agreement.next.disputed` | You do not agree about whether the work took place. Levav cannot decide who keeps the K{amount} down payment. Call each other first, then contact Levav if you need help. |
+| `agreement.next.disputed` | You do not agree about whether the work took place. Levav cannot decide who keeps the K{amount} down payment or whether the balance is owed. Call each other first, then contact Levav if you need help. |
+| `bookings.noShow.confirm` | Say that {name} did not come? This ends the booking and goes on the record. |
+| `bookings.noShow.yes` | Yes, they did not come |
+| `bookings.noShow.back` | Go back |
+| `bookings.noShow.withdraw` | They did come: carry on with this booking |
+| `booking.error.QW_NO_SHOW_TOO_LATE` | The time to report this has passed. Contact Levav if something is wrong. |
 | `bookings.status.disputed` | Not agreed |
 | `agreement.next.keep` | The client cancelled less than 24 hours before the start, so the talent may keep the K{amount} down payment if it arrived. |
 | `agreement.next.client.pay` | Next: send the K{amount} down payment directly to {name}. Check the name on the mobile money account before you confirm, then mark it here. |

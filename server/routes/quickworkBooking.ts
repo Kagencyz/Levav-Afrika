@@ -152,6 +152,10 @@ const noShowFrom = (row: typeof quickworkBookings.$inferSelect) =>
 const moneyUnsettled = (row: typeof quickworkBookings.$inferSelect) =>
   (row.status === 'cancelled' || row.status === 'no_show') && Boolean(row.depositPaidAt || row.depositReceivedAt);
 
+/** After a check-in the report must come within a day of the booked time ending, so finished work cannot be undone later. */
+const noShowUntil = (row: typeof quickworkBookings.$inferSelect) =>
+  row.startedAt ? (timeLapsed(row) ? row.startedAt : row.startsAt).getTime() + (row.hours + 24) * HOUR : Infinity;
+
 /**
  * Who should have the down payment on a booking that ended early, exactly as `agreement.term.cancel`
  * says. This is about the money: whether a cancellation counts as late on a record is a separate rule.
@@ -225,8 +229,9 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
       confirmDeposit: row.status === 'accepted' && depositDue && (role === 'talent' || !row.depositPaidAt),
       start: role === 'talent' && !depositDue && row.status === 'accepted' && now >= startsAt - CHECK_IN_EARLY_HOURS * HOUR && now <= lastCheckIn(row),
       confirmArrival: role === 'client' && row.status === 'started' && !row.arrivalConfirmedAt,
-      noShow: role === 'client' && !depositDue && !row.arrivalConfirmedAt && now >= noShowFrom(row)
+      noShow: role === 'client' && !depositDue && !row.arrivalConfirmedAt && now >= noShowFrom(row) && now <= noShowUntil(row)
         && ((row.status === 'accepted' && !timeLapsed(row)) || row.status === 'started' || row.status === 'done'),
+      withdrawNoShow: role === 'client' && row.status === 'no_show' && Boolean(row.startedAt),
       done: role === 'talent' && row.status === 'started',
       complete: role === 'client' && (row.status === 'done' || row.status === 'started'),
       confirmPaid: row.status === 'completed' && (role === 'client' ? !row.clientPaidAt : !row.talentReceivedAt),
@@ -431,7 +436,16 @@ export const quickworkBookingRouter = router({
       // Without the down payment the talent was not due to come, so it can never count against them.
         : depositOutstanding(current) ? 'QW_DEPOSIT_FIRST'
         : current.status === 'accepted' && timeLapsed(current) ? 'QW_TIME_LAPSED'
-        : now.getTime() < noShowFrom(current) ? 'QW_NO_SHOW_TOO_EARLY' : { status: 'no_show', noShowAt: now }, 'no_show', true, (row) => (row.startedAt ? { disputed: true } : {}));
+        : now.getTime() < noShowFrom(current) ? 'QW_NO_SHOW_TOO_EARLY'
+        : now.getTime() > noShowUntil(current) ? 'QW_NO_SHOW_TOO_LATE' : { status: 'no_show', noShowAt: now }, 'no_show', true, (row) => (row.startedAt ? { disputed: true } : {}));
+    return { status: row.status };
+  }),
+
+  /** The client takes back "they did not come" where the talent had checked in: the booking carries on, arrival confirmed. */
+  withdrawNoShow: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
+    const row = await move(ctx.user.userId, input.id, 'client', ['no_show'], (current, now) =>
+      current.startedAt ? { status: current.doneAt ? 'done' : 'started', noShowAt: null, arrivalConfirmedAt: now } : 'QW_NO_SHOW_FINAL', 'no_show_withdrawn');
     return { status: row.status };
   }),
 
