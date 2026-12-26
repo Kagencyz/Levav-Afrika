@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router';
 import {
   ArrowLeft,
@@ -55,9 +56,10 @@ export default function JobDetail() {
   const [actionsPassed, setActionsPassed] = useState(false);
   const loaded = Boolean(job.data);
   useEffect(() => {
-    if (!actions.current) return;
+    const apply = actions.current?.firstElementChild;
+    if (!apply) return;
     const watcher = new IntersectionObserver(([entry]) => setActionsPassed(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
-    watcher.observe(actions.current);
+    watcher.observe(apply);
     return () => watcher.disconnect();
   }, [loaded]);
 
@@ -273,7 +275,7 @@ export default function JobDetail() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-sm text-ink/65">{postedLabel(data.publishedAt)}</p>
+          <p className="mt-3 text-sm text-ink/65">{postedLabel(data.publishedAt)} · {label('jobs.category', data.category)}</p>
 
           <div ref={actions} className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {applyAction}
@@ -362,10 +364,12 @@ export default function JobDetail() {
           </p>
         </aside>
       </article>
-      {actionsPassed && barAction && (
+      {/* In the body, because the page's entrance animation would otherwise pin it to the page, not the screen. */}
+      {actionsPassed && barAction && createPortal(
         <div className="fixed inset-x-0 bottom-[calc(3.875rem+max(1.25rem,0.75rem+env(safe-area-inset-bottom)))] z-40 border-t border-rule bg-paper px-4 py-3 sm:hidden">
           {barAction}
-        </div>
+        </div>,
+        document.body,
       )}
     </PageShell>
   );

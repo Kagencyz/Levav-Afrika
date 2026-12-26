@@ -13,8 +13,20 @@ export interface Board {
   jobId: string | null;
   /** Where the structured data is. */
   dataUrl: string;
+  /** The page host adverts are filed under, so one advert never has two addresses. */
+  host: string;
 }
-export interface BoardJob { url: string; title: string; place: string; employer: string | null; text: string }
+export interface BoardJob {
+  url: string;
+  title: string;
+  place: string;
+  zambian: boolean;
+  /** Only when the data itself names the employer. */
+  employer: string | null;
+  /** The last day to apply, only when the data has a field for it. */
+  deadline: string | null;
+  text: string;
+}
 
 const SLUG = /^[A-Za-z0-9_.-]{1,100}$/;
 
@@ -33,11 +45,11 @@ export function boardFor(raw: string): Board | null {
   switch (url.hostname) {
     case 'job-boards.greenhouse.io':
     case 'boards.greenhouse.io': {
-      const company = slug(first === 'embed' ? url.searchParams.get('for') ?? '' : first);
-      if (!company) return null;
+      const company = slug(first);
+      if (!company || company === 'embed') return null;
       const jobId = second === 'jobs' && /^\d{1,20}$/.test(third) ? third : null;
       const base = `https://boards-api.greenhouse.io/v1/boards/${company}/jobs`;
-      return { system: 'greenhouse', company, jobId, dataUrl: jobId ? `${base}/${jobId}` : base };
+      return { system: 'greenhouse', company, jobId, host: 'job-boards.greenhouse.io', dataUrl: jobId ? `${base}/${jobId}` : base };
     }
     case 'jobs.lever.co':
     case 'jobs.eu.lever.co': {
@@ -45,7 +57,7 @@ export function boardFor(raw: string): Board | null {
       if (!company) return null;
       const jobId = /^[0-9a-f-]{36}$/i.test(second) ? second : null;
       const base = `https://${url.hostname === 'jobs.eu.lever.co' ? 'api.eu.lever.co' : 'api.lever.co'}/v0/postings/${company}`;
-      return { system: 'lever', company, jobId, dataUrl: jobId ? `${base}/${jobId}` : `${base}?mode=json` };
+      return { system: 'lever', company, jobId, host: url.hostname, dataUrl: jobId ? `${base}/${jobId}` : `${base}?mode=json` };
     }
     case 'jobs.smartrecruiters.com':
     case 'careers.smartrecruiters.com': {
@@ -53,15 +65,15 @@ export function boardFor(raw: string): Board | null {
       if (!company) return null;
       const jobId = second.match(/^(\d{6,24})(?:-|$)/)?.[1] ?? null;
       const base = `https://api.smartrecruiters.com/v1/companies/${company}/postings`;
-      return { system: 'smartrecruiters', company, jobId, dataUrl: jobId ? `${base}/${jobId}` : `${base}?country=zm&limit=100` };
+      return { system: 'smartrecruiters', company, jobId, host: 'jobs.smartrecruiters.com', dataUrl: jobId ? `${base}/${jobId}` : `${base}?country=zm&limit=100` };
     }
     case 'apply.workable.com': {
       const company = slug(first);
-      if (!company || company === 'api') return null;
+      if (!company || company === 'api' || company === 'j') return null;
       const jobId = second === 'j' && /^[A-Z0-9]{6,20}$/i.test(third) ? third.toUpperCase() : null;
       // One address serves the whole board; one advert is picked out of it.
       const base = `https://apply.workable.com/api/v1/widget/accounts/${company}`;
-      return { system: 'workable', company, jobId, dataUrl: jobId ? `${base}?details=true` : base };
+      return { system: 'workable', company, jobId, host: url.hostname, dataUrl: jobId ? `${base}?details=true` : base };
     }
     default:
       return null;
@@ -84,11 +96,20 @@ function zambianDay(value: unknown): string | null {
   return new Date(at.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-const TOWNS = 'lusaka|kitwe|ndola|kabwe|chingola|mufulira|livingstone|luanshya|kasama|chipata|solwezi|mongu|chililabombwe|choma|mazabuka|kafue|kapiri mposhi|monze|mpika|petauke|kalulushi|mkushi|chongwe|kalumbila|copperbelt';
-const ZAMBIAN = new RegExp(`\\b(?:zambia|${TOWNS})\\b`, 'i');
-/** A place in Zambia, or no clear place at an employer whose own name says Zambia ("KoBold Metals Zambia", Remote). */
-const inZambia = (job: { place: string; employer: string | null }) =>
-  ZAMBIAN.test(job.place) || (/^(?:remote|hybrid|africa|)$/i.test(job.place) && /\bzambia\b/i.test(job.employer ?? ''));
+const TOWNS = new Set(('lusaka,kitwe,ndola,kabwe,chingola,mufulira,livingstone,luanshya,kasama,chipata,solwezi,mongu,chililabombwe,choma,mazabuka,kafue,kapiri mposhi,monze,mpika,'
+  + 'petauke,kalulushi,mkushi,chongwe,kalumbila,mansa,kaoma,siavonga,chinsali,nakonde,mbala,lundazi,kalomo,sesheke,mumbwa,samfya,mwinilunga,isoka,mungwi,senanga,kabompo,chirundu,chibombo,copperbelt').split(','));
+const NEUTRAL = new Set(['', 'remote', 'hybrid', 'on-site', 'onsite', 'central', 'eastern', 'northern', 'southern', 'western', 'north-western', 'northwestern', 'luapula', 'muchinga']);
+/**
+ * A country given as data decides. Otherwise every part of the place must be Zambian, so "Choma, Japan" and
+ * "Lusaka Street, Pretoria" are not. A job with no place counts when the employer's own name says Zambia.
+ */
+function isZambian(place: string, country: string, employer: string | null): boolean {
+  if (country) return /^(?:zm|zmb|zambia)$/i.test(country);
+  const parts = place.toLowerCase().split(/[,;/|()&]|\s[-–—]\s|\sand\s|\sor\s/).map((part) => part.trim().replace(/\s+province$/, ''));
+  if (parts.includes('zambia')) return true;
+  if (parts.some((part) => TOWNS.has(part))) return parts.every((part) => TOWNS.has(part) || NEUTRAL.has(part));
+  return parts.every((part) => NEUTRAL.has(part) || part === 'africa') && /\bzambia\b/i.test(employer ?? '');
+}
 
 function document(job: { title: string; employer: string | null; place: string; deadline: string | null; type: string }, body: string): string {
   return [
@@ -102,45 +123,56 @@ function document(job: { title: string; employer: string | null; place: string; 
   ].filter((line, index) => line || index === 5).join('\n').slice(0, 40_000);
 }
 
-function readOne(system: System, company: string, job: Json, boardName: string | null): BoardJob | null {
-  let url = '', title = '', place = '', type = '', body = '', deadline: string | null = null;
-  let employer = boardName;
+function readOne(board: Board, job: Json, boardName: string | null): BoardJob | null {
+  const { system, company, host } = board;
+  let id = '', title = '', place = '', country = '', type = '', body = '', deadline: string | null = null, employer: string | null = null;
+  // Addresses are built from the job's number, never taken from the reply.
+  let path = (code: string) => `${company}/${code}`;
   if (system === 'greenhouse') {
-    // Not absolute_url: that can be the employer's own site, where the advert cannot be recognised again.
-    url = /^\d+$/.test(String(job.id)) ? `https://job-boards.greenhouse.io/${company}/jobs/${job.id}` : '';
+    id = String(job.id ?? '');
+    path = (code) => `${company}/jobs/${code}`;
     title = str(job.title);
     place = str(obj(job.location).name);
-    employer = str(job.company_name) || boardName;
+    employer = str(job.company_name) || null;
     deadline = zambianDay(job.application_deadline);
     body = plain(decodeEntities(str(job.content))); // Greenhouse sends its HTML escaped.
   } else if (system === 'lever') {
     const categories = obj(job.categories);
-    url = str(job.hostedUrl);
+    id = str(job.id);
     title = str(job.text);
-    place = joined(categories.location, ...(Array.isArray(categories.allLocations) ? categories.allLocations : []), str(job.country).toUpperCase() === 'ZM' ? 'Zambia' : '');
+    country = str(job.country);
+    place = joined(categories.location, ...(Array.isArray(categories.allLocations) ? categories.allLocations : []));
     type = joined(categories.commitment, job.workplaceType);
     body = [str(job.descriptionPlain) || plain(job.description), ...list(job.lists).map((l) => `${str(l.text)}\n${plain(l.content)}`), str(job.additionalPlain) || plain(job.additional)].join('\n\n');
   } else if (system === 'smartrecruiters') {
     const location = obj(job.location);
-    const id = str(job.id);
-    url = id ? `https://jobs.smartrecruiters.com/${company}/${id}` : '';
+    id = String(job.id ?? '');
     title = str(job.name);
-    place = joined(location.city, location.region, str(location.country).toLowerCase() === 'zm' ? 'Zambia' : location.country);
+    country = str(location.country);
+    place = joined(location.city, location.region, country.toLowerCase() === 'zm' ? 'Zambia' : country);
     type = str(obj(job.typeOfEmployment).label);
-    employer = str(obj(job.company).name) || boardName;
+    employer = str(obj(job.company).name) || null;
     body = Object.values(obj(obj(job.jobAd).sections)).map(obj).map((s) => `${str(s.title)}\n${plain(s.text)}`).join('\n\n');
   } else {
-    const code = str(job.shortcode);
     const places = list(job.locations);
-    url = code ? `https://apply.workable.com/${company}/j/${code}/` : '';
+    id = str(job.shortcode).toUpperCase();
+    path = (code) => `${company}/j/${code}/`;
     title = str(job.title);
+    // A job open in several countries is kept when one of them is Zambia.
+    country = [str(job.country), ...places.map((l) => str(l.country))].find((c) => /^zambia$/i.test(c)) ?? str(job.country);
     place = joined(job.city, job.state, job.country, ...places.flatMap((l) => [l.city, l.region, l.country]));
     type = str(job.employment_type);
+    employer = boardName;
     body = [plain(job.description), plain(job.requirements), plain(job.benefits)].join('\n\n');
   }
+  const url = `https://${host}/${path(id)}`;
   // The address must be one Levav recognises, so the advert can be read and checked again later.
-  if (!title || !boardFor(url)?.jobId) return null;
-  return { url, title: title.slice(0, 300), place, employer: employer || null, text: document({ title, employer: employer || null, place, deadline, type }, body.trim()) };
+  if (!title || boardFor(url)?.jobId !== id) return null;
+  return {
+    url, title: title.slice(0, 300), place, employer, deadline,
+    zambian: isZambian(place, country, employer),
+    text: document({ title, employer, place, deadline, type }, body.trim()),
+  };
 }
 
 function parse(json: string): unknown {
@@ -151,19 +183,34 @@ function parse(json: string): unknown {
   }
 }
 
+const rowsOf = (board: Board, data: unknown) => (board.system === 'lever' ? data : board.system === 'smartrecruiters' ? obj(data).content : obj(data).jobs);
+const nameOf = (board: Board, data: unknown) => (board.system === 'workable' ? str(obj(data).name) || null : null);
+
 /** Every job on the board that is in Zambia. Null when the reply is not the shape this system documents. */
-export function boardJobs(board: Board, json: string, sourceName: string): BoardJob[] | null {
+export function boardJobs(board: Board, json: string): BoardJob[] | null {
   const data = parse(json);
-  const rows = board.system === 'lever' ? data : board.system === 'smartrecruiters' ? obj(data).content : obj(data).jobs;
+  const rows = rowsOf(board, data);
   if (!Array.isArray(rows)) return null;
-  const name = board.system === 'workable' ? str(obj(data).name) || sourceName : sourceName;
-  const jobs = list(rows).map((row) => readOne(board.system, board.company, row, name)).filter((job): job is BoardJob => job !== null && inZambia(job));
+  const jobs = list(rows).map((row) => readOne(board, row, nameOf(board, data))).filter((job): job is BoardJob => job !== null && job.zambian);
   return [...new Map(jobs.map((job) => [job.url, job])).values()];
 }
 
-/** One advert. Null when it is no longer on the board. */
-export function boardJob(board: Board, json: string, sourceName: string | null): BoardJob | null {
+/** The advert asked for, and no other. Null when it is not in the reply. */
+export function boardJob(board: Board, json: string): BoardJob | null {
+  const data = parse(json);
+  const row = board.system === 'workable' ? list(obj(data).jobs).find((job) => str(job.shortcode).toUpperCase() === board.jobId) : obj(data);
+  const job = row ? readOne(board, row, nameOf(board, data)) : null;
+  return job && boardFor(job.url)?.jobId === board.jobId ? job : null;
+}
+
+/**
+ * Whether an advert is still on a board that is served as one list (Workable). It is gone only when the
+ * rest of the list reads normally: a changed format, an error or an empty list is never taken as proof.
+ */
+export function onSharedList(board: Board, json: string): 'there' | 'gone' | 'unclear' {
   const data = obj(parse(json));
-  const row = board.system === 'workable' ? list(data.jobs).find((job) => str(job.shortcode).toUpperCase() === board.jobId) : data;
-  return row ? readOne(board.system, board.company, row, (board.system === 'workable' && str(data.name)) || sourceName) : null;
+  if (!Array.isArray(data.jobs) || data.error) return 'unclear';
+  const codes = list(data.jobs).map((job) => str(job.shortcode).toUpperCase());
+  if (codes.includes(board.jobId ?? '')) return 'there';
+  return codes.length > 0 && codes.every((code) => /^[A-Z0-9]{6,20}$/.test(code)) ? 'gone' : 'unclear';
 }

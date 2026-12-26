@@ -1625,6 +1625,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.warning.apply_email_check` | Several email addresses are on the page. Check this is the one for applications. |
 | `scout.warning.apply_method_unknown` | The advert does not say clearly how to apply. Applicants will be sent to the advert page. |
 | `scout.warning.fields_defaulted` | Some details were not clear and have default values. Check the category, type and level. |
+| `scout.warning.place_check` | Check the place: this job may not be in Zambia. |
 | `scout.error.SCOUT_LIMIT` | You have used today's reads. Try again tomorrow. |
 | `scout.error.SCOUT_FETCH_BAD_URL` | That is not a web page address Levav can read. |
 | `scout.error.SCOUT_FETCH_BLOCKED_HOST` | That address is not a public web page. |
@@ -1639,6 +1640,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.error.SCOUT_SOURCE_PAUSED` | This source is paused. Resume it first. |
 | `scout.error.SCOUT_SOURCE_EXISTS` | That vacancy page is already a source. |
 | `scout.error.AI_PROVIDER_ERROR` | The AI service is not responding. Try again in a few minutes. |
+| `scout.error.DRAFT_DECIDED` | Another admin has already decided on this draft. Refresh the page. |
 | `scout.error.AI_UNAVAILABLE` | The AI service is switched off at the moment. |
 
 ## 27. Listing freshness (PDR-0029)
@@ -1664,7 +1666,8 @@ Admin desk, Find jobs. Every morning Levav checks the sources and reads new adve
 | `scout.queue.body` | Every morning Levav checks your sources and reads new adverts into drafts. Check each one and publish it, or skip it. Nothing goes live on its own. |
 | `scout.ready.title` | {count} jobs are ready to publish |
 | `scout.ready.title.one` | 1 job is ready to publish |
-| `scout.ready.body` | Levav found nothing to check on these: the employer, the closing date and the way to apply were clear on the advert. Look through the list, then publish them together. The rest stay below for you to check one by one. |
+| `scout.ready.body` | Levav found nothing to check on these: the employer and the way to apply were clear. Look through the list, then publish them together. The rest stay below for you to check one by one. |
+| `scout.ready.noDate` | No closing date given |
 | `scout.ready.list` | Jobs ready to publish |
 | `scout.ready.action` | Publish these {count} jobs |
 | `scout.ready.action.one` | Publish this job |

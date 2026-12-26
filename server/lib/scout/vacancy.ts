@@ -100,7 +100,8 @@ export type DraftWarning =
   | 'closing_date_unclear'
   | 'apply_email_check'
   | 'apply_method_unknown'
-  | 'fields_defaulted';
+  | 'fields_defaulted'
+  | 'place_check';
 
 export interface VacancyDraft {
   title: string;
@@ -198,7 +199,7 @@ function parseDate(value: unknown): Date | null {
  */
 export function toDrafts(
   ai: AiVacancies,
-  page: { url: string; text: string; raw: string; sourceName: string; links?: Set<string>; board?: { title: string; employer: string } },
+  page: { url: string; text: string; raw: string; sourceName: string; links?: Set<string>; board?: { title: string; employer: string | null; deadline: string | null; zambian: boolean } },
   now: Date = new Date(),
 ): VacancyDraft[] {
   const text = squash(page.text);
@@ -212,8 +213,9 @@ export function toDrafts(
 
     // The site hosting the advert is never the employer: a job board's own name is treated as no answer.
     const stated = (vacancy.employerName ?? '').trim().slice(0, 255);
-    const employerName = page.board?.employer ?? (stated && squash(stated) !== squash(page.sourceName) ? stated : '');
-    if (!page.board && (!employerName || !text.includes(squash(employerName)))) warnings.add('employer_not_found');
+    const employerName = page.board ? page.board.employer ?? '' : (stated && squash(stated) !== squash(page.sourceName) ? stated : '');
+    if (!employerName || (!page.board && !text.includes(squash(employerName)))) warnings.add('employer_not_found');
+    if (page.board && !page.board.zambian) warnings.add('place_check');
 
     // PDR-0028 §3 (amended): the scout never fills in pay. Reading a salary from free advert text
     // proved unreliable (wrong period, allowances, references), so an admin adds it by hand (COMP-003).
@@ -231,6 +233,14 @@ export function toDrafts(
     let closing = parseDate(vacancy.closingDate);
     if (closing && !dateOnPage(page.text, closing)) closing = null;
     if (vacancy.closingDate && !closing) warnings.add('closing_date_unclear');
+    if (page.board?.deadline) {
+      // The hiring system's own date always wins over the AI's reading.
+      closing = parseDate(page.board.deadline);
+      warnings.delete('closing_date_unclear');
+    } else if (page.board && closing) {
+      // The system gives no deadline, so a date the AI found may be something else, such as a start date.
+      warnings.add('closing_date_unclear');
+    }
     const closed = Boolean(closing && closing.getTime() < today.getTime());
 
     // Application route: a link must appear on the page; otherwise the advert page itself.
@@ -289,7 +299,7 @@ const READY_DAYS = 14;
 
 /** Nothing for an admin to check: no warnings, still open, and read recently (PDR-0040). */
 export function readyToPublish(draft: Pick<VacancyDraft, 'warnings' | 'closed' | 'closesAt'>, readAt: Date, now: Date = new Date()): boolean {
-  if (draft.warnings.length > 0 || draft.closed) return false;
-  if (draft.closesAt && new Date(`${draft.closesAt}T23:59:59+02:00`).getTime() < now.getTime()) return false;
+  if (!Array.isArray(draft.warnings) || draft.warnings.length > 0 || draft.closed) return false;
+  if (draft.closesAt && !(new Date(`${draft.closesAt}T23:59:59+02:00`).getTime() >= now.getTime())) return false;
   return now.getTime() - readAt.getTime() < READY_DAYS * 24 * 60 * 60 * 1000;
 }

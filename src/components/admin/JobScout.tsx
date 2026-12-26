@@ -176,12 +176,12 @@ function QueueRow({ item }: { item: QueueItem }) {
 function PublishReady({ items }: { items: QueueItem[] }) {
   const utils = trpc.useUtils();
   const publish = trpc.jobs.adminPublishReady.useMutation({
-    onSuccess: () => {
+    onSettled: () => {
       void utils.scout.queue.invalidate();
       void utils.jobs.adminQueue.invalidate();
     },
   });
-  const ready = items.flatMap((item) => item.drafts.map((draft, index) => ({ item, draft, index }))).filter(({ draft }) => draft.ready && !draft.published).slice(0, 50);
+  const ready = items.flatMap((item) => item.drafts.map((draft, index) => ({ item, draft, index }))).filter(({ draft }) => draft.ready && !draft.published).slice(0, 25);
   if (ready.length === 0 && !publish.data) return null;
   return (
     <div className="mt-4 rounded-2xl border border-[#A8541F]/30 p-5">
@@ -193,7 +193,7 @@ function PublishReady({ items }: { items: QueueItem[] }) {
             {ready.map(({ item, draft, index }) => (
               <li key={`${item.id}-${index}`} className="py-2.5">
                 <a href={item.pageUrl ?? item.advertUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline-offset-4 hover:underline">{draft.title}</a>
-                <span className="block text-ink/70">{[draft.employerName, draft.city ?? draft.province, draft.closesAt ? t('jobs.card.closes', { date: formatDate(draft.closesAt) }) : null].filter(Boolean).join(' · ')}</span>
+                <span className="block text-ink/70">{[draft.employerName, draft.city ?? draft.province, draft.closesAt ? t('jobs.card.closes', { date: formatDate(draft.closesAt) }) : t('scout.ready.noDate')].filter(Boolean).join(' · ')}</span>
               </li>
             ))}
           </ul>

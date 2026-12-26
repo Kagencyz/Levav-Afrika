@@ -7,7 +7,7 @@
 // lock and records its outcome in ai_usage. Nothing here publishes a job.
 import { and, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../../db/connection.js';
-import { aiUsage, jobDrafts, jobs } from '../../../db/schema.js';
+import { aiUsage, jobDrafts, jobSources, jobs } from '../../../db/schema.js';
 import {
   AiInvalidOutputError,
   AiProviderError,
@@ -20,7 +20,7 @@ import {
   type Usage,
 } from '../ai/kimi.js';
 import { CvTextError, extractCvText } from '../cvImport/extractText.js';
-import { boardFor, boardJob, boardJobs, type BoardJob } from './boards.js';
+import { boardFor, boardJob, boardJobs, type Board, type BoardJob } from './boards.js';
 import { parseFeed } from './feed.js';
 import { FetchRefusedError, checkUrl, fetchPage, type FetchedPage } from './fetchPage.js';
 import { extractLinks, htmlToText, linkTargets, pageTitle } from './html.js';
@@ -200,7 +200,7 @@ export async function discoverAdverts(
 
   let candidates: { url: string; text: string }[];
   if (board) {
-    const jobsOnBoard = boardJobs(board, page.body.toString('utf8'), source.name);
+    const jobsOnBoard = boardJobs(board, page.body.toString('utf8'));
     if (!jobsOnBoard) {
       await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
       throw new ScoutError('SCOUT_FETCH_WRONG_TYPE');
@@ -247,6 +247,15 @@ export async function discoverAdverts(
   return { listingUrl: board ? source.listingUrl : page.url, adverts, alreadyListedCount: known.listed.size };
 }
 
+/** The name of the source that is this company's own board, if there is one. */
+async function boardOwner(board: Board): Promise<string | null> {
+  const sources = await db.select({ name: jobSources.name, listingUrl: jobSources.listingUrl }).from(jobSources);
+  return sources.find((source) => {
+    const own = boardFor(source.listingUrl);
+    return own !== null && own.system === board.system && own.company.toLowerCase() === board.company.toLowerCase();
+  })?.name ?? null;
+}
+
 async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string; links?: Set<string> }> {
   if (page.kind === 'html') {
     const raw = page.body.toString('utf8');
@@ -278,13 +287,16 @@ export async function readAdvert(
   let page = await fetchOrRefuse(actor, feature, advertBoard ? advertBoard.dataUrl : url, robots, timing, advertBoard !== null);
   let posted: BoardJob | null = null;
   if (advertBoard) {
-    posted = boardJob(advertBoard, page.body.toString('utf8'), sourceName);
+    posted = boardJob(advertBoard, page.body.toString('utf8'));
     if (!posted) {
       await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
       throw new ScoutError('SCOUT_FETCH_HTTP_ERROR');
     }
     page = { url: posted.url, kind: 'text', body: Buffer.from(posted.text) };
   }
+
+  // Lever does not name the employer. The name an admin gave to that employer's own board is trusted; any other source's name is not.
+  const employer = posted && advertBoard ? posted.employer ?? (await boardOwner(advertBoard)) : null;
 
   let content: Awaited<ReturnType<typeof pageText>>;
   try {
@@ -299,7 +311,7 @@ export async function readAdvert(
     throw new ScoutError('SCOUT_NO_TEXT');
   }
 
-  const name = sourceName ?? posted?.employer ?? new URL(page.url).hostname.replace(/^www\./, '');
+  const name = sourceName ?? employer ?? new URL(page.url).hostname.replace(/^www\./, '');
   const known = await alreadyKnown([...new Set([url, page.url])]);
   let reply: Awaited<ReturnType<typeof chatJson<typeof aiVacanciesSchema>>>;
   try {
@@ -317,6 +329,6 @@ export async function readAdvert(
     url: page.url,
     sourceName: name,
     alreadyListed: known.listed.size > 0,
-    drafts: toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer: posted.employer ?? name } : undefined }),
+    drafts: toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer, deadline: posted.deadline, zambian: posted.zambian } : undefined }),
   };
 }

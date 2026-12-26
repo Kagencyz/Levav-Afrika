@@ -272,7 +272,7 @@ async function claimMomoReference(tx: Tx, provider: 'mtn_momo' | 'airtel_money',
 // ───────────────────────── Router ─────────────────────────
 
 /** Publishes one checked vacancy that Levav did not host itself, and records who did it. */
-async function publishCurated(actorUserId: string, input: z.output<typeof curatedJobInput>) {
+async function publishCurated(actorUserId: string, input: z.output<typeof curatedJobInput>, together = false) {
   const now = new Date();
   return db.transaction(async (tx) => {
     // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
@@ -282,7 +282,7 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
     if (scoutDraft) {
       // A queued post already published (under any title) is not published twice.
       const [draftRow] = await tx
-        .select({ published: jobDrafts.publishedJobIds })
+        .select({ published: jobDrafts.publishedJobIds, status: jobDrafts.status })
         .from(jobDrafts)
         .where(eq(jobDrafts.id, scoutDraft.id))
         .for('update');
@@ -290,6 +290,8 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
       if ((draftRow.published as Record<string, string>)[String(scoutDraft.index)]) {
         throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
       }
+      // Another admin may have skipped it a moment ago: their decision stands.
+      if (draftRow.status !== 'pending') throw new TRPCError({ code: 'CONFLICT', message: 'DRAFT_DECIDED' });
     }
     const [duplicate] = await tx
       .select({ id: jobs.id })
@@ -318,7 +320,7 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
       action: 'job.curate',
       entityType: 'job',
       entityId: job.id,
-      detail: { sourceUrl: input.sourceUrl },
+      detail: { sourceUrl: input.sourceUrl, ...(together ? { together } : {}) },
     });
     // PDR-0030: record which post this is, then a queued draft is done once every post on
     // it is live — recorded by id, or (for a listing made outside the queue) by title.
@@ -347,7 +349,8 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
   });
 }
 
-const PUBLISH_READY_MAX = 50;
+/** Enough for a morning, and well inside the 60-second limit. */
+const PUBLISH_READY_MAX = 25;
 
 /** A drafted vacancy as the curated form would send it. */
 function fromDraft(row: { id: string; sourceName: string; pageUrl: string | null; advertUrl: string }, draft: VacancyDraft, index: number) {
@@ -1217,16 +1220,12 @@ export const jobsRouter = router({
           result.left += 1;
           continue;
         }
-        const parsed = curatedJobInput.safeParse(fromDraft(row, draft, index));
-        if (!parsed.success) {
-          result.left += 1;
-          continue;
-        }
+        // Each post stands alone: one that cannot be published never hides that others were.
         try {
-          await publishCurated(ctx.user.userId, parsed.data);
+          await publishCurated(ctx.user.userId, curatedJobInput.parse(fromDraft(row, draft, index)), true);
           result.published += 1;
         } catch (error) {
-          if (!(error instanceof TRPCError)) throw error;
+          if (!(error instanceof TRPCError) && !(error instanceof z.ZodError)) console.error('[jobs.adminPublishReady]', id, index, error);
           result.left += 1;
         }
       }

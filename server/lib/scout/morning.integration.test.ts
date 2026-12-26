@@ -366,7 +366,12 @@ describe.runIf(enabled)('morning scout against Postgres as levav_app', () => {
     await admin!.query(`update public.job_drafts set drafts = jsonb_set(drafts, '{0,warnings}', '["salary_check"]') where id = $1`, [item.id]);
     expect(await jobs.adminPublishReady({ posts })).toEqual({ published: 0, left: 1 });
     await admin!.query(`update public.job_drafts set drafts = jsonb_set(drafts, '{0,warnings}', '[]') where id = $1`, [item.id]);
-    expect(await jobs.adminPublishReady({ posts: [...posts, ...posts, { id: crypto.randomUUID(), index: 0 }] })).toEqual({ published: 1, left: 2 });
+    // Another admin's Skip wins, and a broken draft never hides what was published.
+    await admin!.query(`update public.job_drafts set status = 'skipped' where id = $1`, [item.id]);
+    expect(await jobs.adminPublishReady({ posts })).toEqual({ published: 0, left: 1 });
+    await admin!.query(`update public.job_drafts set status = 'pending' where id = $1`, [item.id]);
+    const broken = (await admin!.query<{ id: string }>(`insert into public.job_drafts (source_name, advert_url, advert_title, status, drafts) values ('X', 'https://x.test/broken', 'Broken', 'pending', '[{"title":"No warnings list"}]') returning id`)).rows[0]!.id;
+    expect(await jobs.adminPublishReady({ posts: [{ id: broken, index: 0 }, ...posts, ...posts, { id: crypto.randomUUID(), index: 0 }] })).toEqual({ published: 1, left: 3 });
     const { rows } = await admin!.query(`select j.employer_name, j.apply_url, j.source_name, (select count(*)::int from public.job_audit_log a where a.entity_id = j.id and a.actor_user_id = $2) audits from public.jobs j where j.source_url = $1`, [item.advertUrl, adminUser.userId]);
     expect(rows).toEqual([{ employer_name: 'KoBold Metals Zambia', apply_url: item.advertUrl, source_name: 'KoBold', audits: 1 }]);
     expect((await row(item.id)).status).toBe('published');

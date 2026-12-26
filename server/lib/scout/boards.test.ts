@@ -28,7 +28,7 @@ describe('hiring systems', () => {
       { ...kobold, id: 2, title: 'Data Scientist', location: { name: 'Remote' } },
       { ...kobold, id: 3, title: 'Geologist', location: { name: 'Toronto, Canada' } },
       { ...kobold, id: 4, title: 'Engineer', company_name: 'KoBold Metals', location: { name: 'Remote' } },
-    ] }), 'KoBold')!;
+    ] }))!;
     expect(jobs.map((j) => [j.title, j.url])).toEqual([
       [kobold.title, 'https://job-boards.greenhouse.io/zambold/jobs/4766528005'],
       ['Data Scientist', 'https://job-boards.greenhouse.io/zambold/jobs/2'],
@@ -37,14 +37,14 @@ describe('hiring systems', () => {
 
   it('turns one advert into a draft with the employer’s own title, deadline and apply page', () => {
     const board = boardFor('https://job-boards.greenhouse.io/zambold/jobs/4766528005')!;
-    const job = boardJob(board, JSON.stringify(kobold), 'Any name')!;
+    const job = boardJob(board, JSON.stringify(kobold))!;
     expect(job.text).toContain('Application deadline: 2027-01-04');
     expect(job.text).toContain('A 12-month programme for Zambian graduates.');
     expect(job.text).not.toContain('<');
     const [draft, ...more] = toDrafts({ vacancies: [
       { title: 'Something the AI wrote', employerName: 'Wrong Ltd', summary: 'x'.repeat(100), skills: [], category: 'engineering', employmentType: 'internship', workMode: 'on_site', seniority: 'entry', province: 'Lusaka', closingDate: '2027-01-04', applyBy: 'email', applyUrl: 'https://elsewhere.test/', salaryMentioned: false },
       { title: 'Second', skills: [] },
-    ] } as never, { url: job.url, text: job.text, raw: job.text, sourceName: 'KoBold Metals Zambia', board: { title: job.title, employer: job.employer! } }, new Date('2026-12-26T10:00:00Z'));
+    ] } as never, { url: job.url, text: job.text, raw: job.text, sourceName: 'KoBold Metals Zambia', board: job }, new Date('2026-12-26T10:00:00Z'));
     expect(more).toHaveLength(0);
     expect(draft).toMatchObject({ title: kobold.title, employerName: 'KoBold Metals Zambia', closesAt: '2027-01-04', applyMethod: 'external_url', applyUrl: job.url });
     expect(draft!.warnings).not.toContain('employer_not_found');
@@ -54,24 +54,51 @@ describe('hiring systems', () => {
     const lever = boardJobs(boardFor('https://jobs.lever.co/apolloagriculture')!, JSON.stringify([
       { id: '0b7a7f0e-0000-4000-8000-000000000001', text: 'Manager - Credit', hostedUrl: 'https://jobs.lever.co/apolloagriculture/0b7a7f0e-0000-4000-8000-000000000001', categories: { location: 'Lusaka', commitment: 'Full Time' }, descriptionPlain: 'Lead credit.', lists: [{ text: 'You will', content: '<li>Lead</li>' }] },
       { id: '0b7a7f0e-0000-4000-8000-000000000002', text: 'Nairobi role', hostedUrl: 'https://jobs.lever.co/apolloagriculture/0b7a7f0e-0000-4000-8000-000000000002', categories: { location: 'Nairobi' } },
-    ]), 'Apollo Agriculture')!;
+    ]))!;
     expect(lever).toHaveLength(1);
-    expect(lever[0]).toMatchObject({ employer: 'Apollo Agriculture', title: 'Manager - Credit' });
+    expect(lever[0]).toMatchObject({ employer: null, title: 'Manager - Credit' });
     expect(lever[0]!.text).toContain('Lead');
 
-    const smart = boardJobs(boardFor('https://careers.smartrecruiters.com/RHG')!, JSON.stringify({ content: [{ id: '744000130743435', name: 'Executive Chef', company: { name: 'Radisson Hotel Group' }, location: { city: 'Lusaka', country: 'zm' } }] }), 'Radisson')!;
+    const smart = boardJobs(boardFor('https://careers.smartrecruiters.com/RHG')!, JSON.stringify({ content: [{ id: '744000130743435', name: 'Executive Chef', company: { name: 'Radisson Hotel Group' }, location: { city: 'Lusaka', country: 'zm' } }] }))!;
     expect(smart[0]).toMatchObject({ url: 'https://jobs.smartrecruiters.com/RHG/744000130743435', employer: 'Radisson Hotel Group' });
 
     const widget = JSON.stringify({ name: 'TopFloor', jobs: [{ title: 'Store Manager', shortcode: 'ABCDEF1234', city: 'Lusaka', country: 'Zambia', description: '<p>Run the store.</p>' }, { title: 'Other', shortcode: 'ABCDEF9999', city: 'Harare', country: 'Zimbabwe' }] });
-    const work = boardJobs(boardFor('https://apply.workable.com/topfloor-1/')!, widget, 'x')!;
+    const work = boardJobs(boardFor('https://apply.workable.com/topfloor-1/')!, widget)!;
     expect(work.map((j) => j.url)).toEqual(['https://apply.workable.com/topfloor-1/j/ABCDEF1234/']);
-    expect(boardJob(boardFor(work[0]!.url)!, widget, null)).toMatchObject({ title: 'Store Manager', employer: 'TopFloor' });
+    expect(boardJob(boardFor(work[0]!.url)!, widget)).toMatchObject({ title: 'Store Manager', employer: 'TopFloor' });
+  });
+
+  it('takes the deadline and employer from the data, never from the AI', () => {
+    const board = boardFor('https://job-boards.greenhouse.io/zambold/jobs/4766528005')!;
+    const draft = (over: object, closingDate: string | null) => {
+      const job = boardJob(board, JSON.stringify({ ...kobold, content: 'Starts 2027-03-01', ...over }))!;
+      return toDrafts({ vacancies: [{ title: 'x', employerName: 'Wrong Ltd', summary: 'x'.repeat(100), skills: [], category: 'engineering', employmentType: 'internship', workMode: 'on_site', seniority: 'entry', closingDate, applyBy: 'link', salaryMentioned: false }] } as never,
+        { url: job.url, text: job.text, raw: job.text, sourceName: 'Go Zambia Jobs', board: job }, new Date('2026-12-26T10:00:00Z'))[0]!;
+    };
+    for (const said of [null, '2027-03-01']) expect(draft({ application_deadline: '2026-12-01T21:59:00Z' }, said)).toMatchObject({ closed: true, closesAt: null });
+    expect(draft({}, '2027-03-01').closesAt).toBe('2027-01-04');
+    expect(draft({ application_deadline: null }, '2027-03-01').warnings).toContain('closing_date_unclear');
+    expect(draft({ company_name: '' }, null)).toMatchObject({ employerName: '', warnings: expect.arrayContaining(['employer_not_found']) });
+    expect(draft({ location: { name: 'Toronto' } }, null).warnings).toContain('place_check');
+  });
+
+  it('returns only the advert asked for, at an address it builds itself', () => {
+    expect(boardJob(boardFor('https://job-boards.greenhouse.io/zambold/jobs/9')!, JSON.stringify(kobold))).toBeNull();
+    const id = '0b7a7f0e-0000-4000-8000-000000000001';
+    expect(boardJob(boardFor(`https://jobs.eu.lever.co/acme/${id}`)!, JSON.stringify({ id, text: 'Clerk', country: 'ZM', hostedUrl: 'https://user:pw@jobs.lever.co/other/x' }))?.url).toBe(`https://jobs.eu.lever.co/acme/${id}`);
+  });
+
+  it('knows Zambian places from places that only sound like them', () => {
+    const board = boardFor('https://job-boards.greenhouse.io/x')!;
+    const kept = (name: string) => boardJobs(board, JSON.stringify({ jobs: [{ id: 1, title: 'Clerk', company_name: 'Acme', location: { name } }] }))!.length === 1;
+    for (const place of ['Lusaka', 'Zambia', 'Lusaka, Zambia', 'Kitwe / Ndola', 'Mansa', 'Lusaka (Hybrid)', 'Kitwe, Copperbelt Province', 'Nairobi, Kenya; Lusaka, Zambia']) expect(kept(place), place).toBe(true);
+    for (const place of ['Kasama, Ibaraki, Japan', 'Choma, Japan', 'Livingstone, Montana, USA', 'Lusaka Street, Pretoria', 'Remote (not Zambia)', 'Remote', '']) expect(kept(place), place).toBe(false);
   });
 
   it('says so when a reply is not a job list', () => {
     const board = boardFor('https://job-boards.greenhouse.io/zambold')!;
-    for (const bad of ['', 'null', '[]', '{"error":"x"}', '<html>']) expect(boardJobs(board, bad, 'x')).toBeNull();
-    expect(boardJobs(board, '{"jobs":[null,{"id":"../x","title":"Bad"},{"title":"No id","location":{"name":"Lusaka"}}]}', 'x')).toEqual([]);
+    for (const bad of ['', 'null', '[]', '{"error":"x"}', '<html>']) expect(boardJobs(board, bad)).toBeNull();
+    expect(boardJobs(board, '{"jobs":[null,{"id":"../x","title":"Bad"},{"title":"No id","location":{"name":"Lusaka"}}]}')).toEqual([]);
   });
 
   it('knows when a job has gone, even though its page still answers', async () => {
@@ -81,8 +108,11 @@ describe('hiring systems', () => {
     expect((await checkAdvert('https://job-boards.greenhouse.io/zambold/jobs/1', reply('{}'))).kind).toBe('reachable');
     const workable = 'https://apply.workable.com/topfloor-1/j/ABCDEF1234/';
     expect((await checkAdvert(workable, reply('{"jobs":[{"shortcode":"ABCDEF1234","title":"Store Manager"}]}'))).kind).toBe('reachable');
-    expect((await checkAdvert(workable, reply('{"jobs":[]}'))).kind).toBe('missing');
-    expect((await checkAdvert(workable, reply('oops'))).kind).toBe('unreachable');
+    expect((await checkAdvert(workable, reply('{"jobs":[{"shortcode":"ABCDEF1234","headline":"title field renamed"}]}'))).kind).toBe('reachable');
+    expect((await checkAdvert(workable, reply('{"jobs":[{"shortcode":"ABCDEF9999","title":"Another"}]}'))).kind).toBe('missing');
+    for (const unclear of ['oops', '{"jobs":[]}', '{"error":"maintenance","jobs":[{"shortcode":"ABCDEF9999"}]}', '{"jobs":[{"code":"ABCDEF1234"}]}']) {
+      expect((await checkAdvert(workable, reply(unclear))).kind, unclear).toBe('unreachable');
+    }
   });
 });
 
