@@ -2150,7 +2150,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.finished.again` | Set up another week |
 | `practice.back` | Back to my week |
 | `practice.workplace` | About this workplace |
-| `practice.dashboard.body` | A practice week built from your own work, different every time. |
+| `practice.dashboard.body` | A practice week set in your kind of work. |
 | `practice.profile.label` | From your profile |
 | `practice.profile.body` | Levav 28 will create a workplace for you from these details, then bring you a different situation each day. |
 | `practice.profile.jobs` | Jobs held |
@@ -2390,7 +2390,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `story.try.unsound.feedback` | The report arrived on time. If someone acts on the wrong figures over the weekend, that is harder to put right than a short note today. |
 | `story.try.again` | Try another answer |
 | `story.id.title` | Your Levav ID shows what a CV cannot |
-| `story.id.body` | A CV is a list. It limits you to what fits on the page and what you say about yourself. Your Levav ID is one professional identity that stays with you, checked by Levav, and built to show how you work. |
+| `story.id.body` | A CV is a list. It limits you to what fits on the page and what you say about yourself. Your Levav ID is one professional identity that stays with you. Levav can check it, and it is built to show how you work. |
 | `story.id.cv.title` | A CV can tell people |
 | `story.id.cv.1` | Where you worked |
 | `story.id.cv.2` | What you studied |
