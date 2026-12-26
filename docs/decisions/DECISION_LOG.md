@@ -967,3 +967,18 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Consent.** `levav28.consent.v3` covers both services, so the switch can move without asking again. A week agreed under the earlier wording, which named Kimi alone, stays with Kimi. A page left open from before is refused.
 
 **Also.** On phones the bottom menu steps aside while someone types, because the keyboard lifted it over the form.
+
+---
+
+## PDR-0050 — The home page as a statement, the Levav ID card and the workspace
+
+**State:** Direction APPROVED (owner, 26 Dec 2026: "growing Zambia starts with growing capacity and building capacity and the capacity of how people work … Levav exists to just do that"; premium in the way Greenhouse is; the best dashboard; an extremely premium badge). Release awaits his approval. · **Extends:** PDR-0019, PDR-0045 · **Requirements:** PROF-002, WRI-001, L28-003, AFR-010, invariant 9
+
+**Decision.**
+1. **Home tells the story.** Growing Zambia starts with how we work; live jobs; why Levav exists; Levav 28 with a situation anyone can try; the Levav ID and the Workforce Readiness Index; what happens behind the scenes; QuickWork; the rules. The headline no longer types and erases itself, which also closes the WCAG 2.2.2 finding.
+2. **28 is a true number.** The pool grew from 22 to 28 situations (`levav28.frames.v6`), and a test holds the page and the pool together. A round is five of them. The new ones cover an unclear instruction, criticism, comparing offers, a newcomer, using AI with care, and a meeting with no decision.
+3. **Only what works today is claimed.** Levav 28 is described as practice and never as something that raises the index. Matching is described as a comparison of skills, experience, level and province, because rules do it, not AI. Client reviews are not mentioned, because they are not built. The index is described as new and not measuring anyone yet, because no rated evidence reaches it today. The pledge page keeps its own signed wording.
+4. **Levav ID card and seal.** The member's identity card in malachite, with a struck-copper seal when Levav has checked the profile. The words "Checked by Levav" always go with it. The same seal marks checked people in the directory, on QuickWork cards and on profiles. The card shows the index only as the server words it, with confidence and coverage, and says that only the member can see it.
+5. **Workspace.** Identity and the next step first, then matching jobs as cards, applications by stage, Levav 28 and QuickWork, then tools.
+
+**Open.** He describes Levav 28 as one full journey of 28 simulations. Today a round is five. A 28-situation journey needs a decision on cost: about 36 US cents a person on Sonnet at current sample prices.
