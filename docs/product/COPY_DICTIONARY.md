@@ -1918,12 +1918,12 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | Key | Text |
 |---|---|
 | `photo.heading` | Your photo |
-| `photo.body` | A clear, recent photo of your face helps businesses recognise you. Choose one from your phone or computer. |
+| `photo.body` | A clear, recent photo of your face helps businesses recognise you. Choose one from your phone or computer and it saves straight away. |
 | `photo.rules` | Just you, facing the camera, in good light. No logos, groups or filters. |
 | `photo.privacy` | Only signed-in members who can see your card will see your photo. We remove location and camera details from it. |
 | `photo.choose` | Choose a photo |
 | `photo.chooseAnother` | Choose another |
-| `photo.use` | Use this photo |
+| `photo.notsaved` | This photo is not saved yet. |
 | `photo.uploading` | Saving your photo… |
 | `photo.preview` | This is how your photo will look. |
 | `photo.current` | Your current photo |
@@ -2356,10 +2356,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
 | `ai.removed.title` | What we take out first |
 | `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28 and cover letters we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
-| `ai.who.title` | Who runs the AI |
-| `ai.who.body` | We use two services: Claude, run by Anthropic, and Kimi, run by Moonshot AI. Both are outside Zambia, so the text you agree to send leaves the country. |
+| `ai.who.title` | Where it goes |
+| `ai.who.body` | The AI services we use are outside Zambia, so the text you agree to send leaves the country. |
 | `ai.ask.title` | Questions |
-| `ai.ask.body` | Ask us what we hold about you, or ask us to remove it. |
+| `ai.ask.body` | Ask us which services we use or what we hold about you, or ask us to remove it. |
 
 ## 42. Home page story, Levav ID card and workspace (PDR-0050)
 

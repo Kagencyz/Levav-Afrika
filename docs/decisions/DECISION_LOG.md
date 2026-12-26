@@ -778,7 +778,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **Checked before it is shown.** The photo sits beside the Verified mark, so a new or replaced photo is shown to others only after an admin approves it (the same reasoning that sends a changed name or phone back for vetting). A rejection carries a short note for the person. The owner sees their own pending photo.
 3. **Who sees it.** Signed-in members only, exactly where the person's card is visible to them: a live QuickWork card (any signed-in member) or the talent directory (verified employers). Admins see all. Every refusal is the same 404.
 4. **What is stored.** The server decodes and re-encodes every upload to a 320 px square WebP (about 15–25 KB): location and camera metadata is dropped, and anything that is not a real JPEG, PNG or WebP is refused. Phones resize to 640 px before sending to save data. Stored in Postgres (`talent_photos`, levav_app only); no new storage service or secret. Removing a photo clears the bytes.
-5. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
+5. **Saves when chosen (26 Dec 2026).** The owner chose a photo, pressed "Save profile" and lost it, because the photo had its own button. Choosing a photo now saves it. Review before others see it is unchanged.
+6. **Later, if volume grows:** move the bytes to object storage behind the same address; the API does not change.
 
 **Build notes.** Migration 0018 `talent_photos`; `server/lib/talentPhoto.ts` (sharp), `server/lib/talentPhotoServe.ts`, `GET /api/talent-photo/:talentId?v=`; `photo` router (mine, upload, remove, adminQueue, adminReview); `PersonPhoto` on QuickWork, directory and profile; `PhotoUpload` on My availability and the profile page; admin "Photos" tab. Copy §32.
 
@@ -963,6 +964,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction APPROVED (owner, 26 Dec 2026, on the Levav 28 form: "You can’t add agents on the platform like this"). Release awaits his approval. · **Amends:** PDR-0039 point 5, PDR-0046, PDR-0047, PDR-0048 point 7
 
 **Decision.** Forms no longer carry a long notice naming an AI company. They say in two sentences that AI is used and what is left out, keep the tick box, and link to `/how-we-use-ai`. That page names Claude and Kimi, says both are outside Zambia, and says what each receives, what is taken out and what Levav keeps. It is also in the footer. Naming them somewhere stays necessary: people's words leave the country, and they may ask who receives them.
+
+**Amended (owner, 26 Dec 2026: naming them "is unnecessary to mention").** The page no longer names the companies. It still says the services are outside Zambia and that the text leaves the country, and invites people to ask which ones are used, so the answer must be given when someone asks.
 
 **Consent.** `levav28.consent.v3` covers both services, so the switch can move without asking again. A week agreed under the earlier wording, which named Kimi alone, stays with Kimi. A page left open from before is refused.
 

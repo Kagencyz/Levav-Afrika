@@ -744,7 +744,8 @@ export default function ProfileCreate() {
       </PageShell>
     );
   }
-  if (profile.isLoading || practice.isLoading) return <PageShell narrow><Spinner /></PageShell>;
+  // Only before the first answer: a later refresh must not clear what someone is filling in.
+  if (!profile.isFetched || !practice.isFetched) return <PageShell narrow><Spinner /></PageShell>;
   if (profile.isError) return <PageShell narrow><StateMessage title={errorMessage(profile.error)} /></PageShell>;
 
   const data = profile.data ?? null;

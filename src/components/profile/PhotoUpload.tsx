@@ -63,8 +63,10 @@ function errorText(error: { message?: string } | null | undefined): string | nul
 }
 
 /**
- * The talent's own photo: choose one from the phone or computer (camera or gallery), see the
- * square crop, then save. A new photo waits for Levav to check it before others see it.
+ * The talent's own photo: choose one from the phone or computer (camera or gallery) and it saves
+ * straight away. There is no second button to miss beside the page's own "Save profile". If saving
+ * fails, the photo stays on screen with a way to try again. A new photo waits for Levav to check it
+ * before others see it.
  */
 export function PhotoUpload() {
   const utils = trpc.useUtils();
@@ -92,13 +94,14 @@ export function PhotoUpload() {
   useEffect(() => () => { if (draft) URL.revokeObjectURL(draft.url); }, [draft]);
 
   async function onPick(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const picker = event.target;
+    const file = picker.files?.[0];
     if (!file) return;
     setReadError(false);
     upload.reset();
     remove.reset();
     if (file.size > MAX_PICK_BYTES) {
+      picker.value = '';
       setReadError(true);
       return;
     }
@@ -108,9 +111,12 @@ export function PhotoUpload() {
       clearDraft();
       setDraft({ url: URL.createObjectURL(blob), base64 });
       focusStatus();
+      upload.mutate({ mimeType: 'image/jpeg', base64 });
     } catch {
       setReadError(true);
     } finally {
+      // Cleared only once the file is read, so the same photo can be chosen again.
+      picker.value = '';
       setPreparing(false);
     }
   }
@@ -164,13 +170,13 @@ export function PhotoUpload() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]">{draft ? t('photo.preview') : status}</p>
+          <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A8541F]">{upload.isPending ? t('photo.uploading') : draft ? t('photo.notsaved') : status}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {draft ? (
               <>
                 <button type="button" className={primary} aria-disabled={busy} onClick={() => !busy && upload.mutate({ mimeType: 'image/jpeg', base64: draft.base64 })}>
                   {upload.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  {upload.isPending ? t('photo.uploading') : t('photo.use')}
+                  {upload.isPending ? t('photo.uploading') : t('photo.retry')}
                 </button>
                 <button type="button" className={secondary} disabled={busy} onClick={() => input.current?.click()}>{t('photo.chooseAnother')}</button>
               </>
