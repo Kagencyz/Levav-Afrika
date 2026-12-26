@@ -235,7 +235,7 @@ function Practice() {
   const week = current.data?.week;
   const answered = week ? week.days.filter((day) => day.answer !== null).length : 0;
   return (
-    <section aria-labelledby="ws-practice" className="relative isolate flex flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#DFA244] p-6 lg:min-h-[28rem] text-ink sm:p-8">
+    <section aria-labelledby="ws-practice" className={`relative isolate flex flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-[#DFA244] p-6 text-ink sm:p-8 ${week && !week.finished ? '' : 'xl:min-h-[28rem]'}`}>
       <h2 id="ws-practice" className={cardTitle}>{t('practice.nav')}</h2>
       {week && !week.finished ? (
         <>
@@ -248,7 +248,7 @@ function Practice() {
       ) : (
         <p className="mt-3 max-w-md text-lg leading-relaxed">{t('practice.dashboard.body')} {t('practice.pace')}</p>
       )}
-      <div className="absolute bottom-0 right-0 -z-10 hidden w-72 lg:block"><Photo picture={PICTURES.desk} sizes="288px" className="fade-into-ground" /></div>
+      {!(week && !week.finished) && (<div className="absolute bottom-0 right-0 -z-10 hidden w-72 xl:block"><Photo picture={PICTURES.desk} sizes="288px" className="fade-into-ground" /></div>)}
       <div className="mt-auto pt-6"><Link to="/levav28" className="inline-flex min-h-12 items-center self-start rounded-full bg-ink px-6 font-semibold text-paper hover:bg-[#2B2721] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
         {t(week && !week.finished ? 'workspace.practice.continue' : 'practice.offer.action')}
       </Link></div>
@@ -339,7 +339,7 @@ export default function Dashboard() {
   return (
     <div className={`${shell} pb-20 pt-8 sm:pt-12`}>
       <header>
-        <h1 className="font-display text-[clamp(2.75rem,7vw,5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+        <h1 className="break-words font-display text-[clamp(2.25rem,10.5vw,2.75rem)] sm:text-[clamp(2.75rem,7vw,5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
           {firstName ? t('workspace.title', { name: firstName }) : t('workspace.title.anonymous')}
         </h1>
         <p className="mt-3 text-lg text-ink-muted">{t('workspace.subtitle')}</p>
