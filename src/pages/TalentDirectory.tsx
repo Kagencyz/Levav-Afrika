@@ -2,7 +2,8 @@
 // The server decides who may search; this page explains each state honestly.
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BadgeCheck, Loader2, MapPin, Search } from 'lucide-react';
+import { Loader2, MapPin, Search } from 'lucide-react';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { useAuth } from '@/hooks/useAuth';
@@ -197,8 +198,8 @@ export default function TalentDirectory() {
                           <PersonPhoto name={person.name} photoUrl={person.photoUrl} />
                           <p className="font-display text-lg text-ink">{person.name}</p>
                         </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[#0E5A47]">
-                          <BadgeCheck size={14} aria-hidden="true" /> {t('talent.view.vetted')}
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#0E5A47]">
+                          <CheckedSeal size={24} /> {t('talent.view.vetted')}
                         </span>
                       </div>
                       {person.headline && <p className="mt-1 text-sm text-ink/80">{person.headline}</p>}

@@ -3,10 +3,11 @@
 // clients pay talent directly and both confirm it.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BadgeCheck, Clock, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
+import { Clock, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
@@ -106,7 +107,7 @@ function TalentCard({ card }: { card: Card }) {
           <div className="min-w-0">
             <h3 className="font-display text-lg leading-tight text-ink">{card.name}</h3>
             <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]">
-              <BadgeCheck size={16} aria-hidden="true" />
+              <CheckedSeal size={22} />
               {t('quickwork.card.verified')}
             </p>
             {card.roleName && <p className="text-sm text-ink/65">{card.roleName}</p>}

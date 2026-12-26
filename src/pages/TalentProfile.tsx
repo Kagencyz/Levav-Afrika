@@ -2,7 +2,8 @@
 // Contact details arrive from the server only after the person accepts (PDR-0021).
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, BadgeCheck, ExternalLink, Loader2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, Mail, MapPin, Phone } from 'lucide-react';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { useAuth } from '@/hooks/useAuth';
@@ -196,8 +197,8 @@ export default function TalentProfile() {
           <PersonPhoto name={data.name} photoUrl={data.photoUrl} size="lg" />
           <h1 className="font-display text-3xl text-ink sm:text-4xl">{data.name}</h1>
           {data.vetted && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#0E5A47]/30 px-3 py-1 text-xs text-[#0E5A47]">
-              <BadgeCheck size={14} aria-hidden="true" /> {t('talent.view.vetted')}
+            <span className="inline-flex items-center gap-2 font-semibold text-[#0E5A47]">
+              <CheckedSeal size={36} /> {t('talent.view.vetted')}
             </span>
           )}
           {data.appliedToYou && <span className="rounded-full bg-[#A8541F]/[0.08] px-3 py-1 text-xs text-[#8A4316]">{t('talent.view.appliedToYou')}</span>}

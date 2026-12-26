@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
-import { t } from '@/copy';
+import { t, type CopyKey } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatDate, formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { Photo } from '@/components/brand/Photo';
 import { PICTURES } from '@/assets/people';
 import { employerLogoUrl } from '@/lib/employerLogos';
-import { useReducedMotion } from 'framer-motion';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
+import { LevavIdCard } from '@/components/profile/LevavIdCard';
 
-/* Home (PDR-0045). One bold move: a deep malachite opening where a real person looks at real open
-   jobs. Everything after it is quiet: white job cards, large pictures, plain headings. Every job,
-   employer and number comes from a live query; nothing on this page is a marketing figure. */
+/* Home (PDR-0045, PDR-0050). A deep malachite opening where a real person looks at real open jobs, then
+   the story: why Levav exists, Levav 28 with a situation to try, the Levav ID, and what happens behind
+   the scenes. Colour changes with the subject. Every job, employer and number comes from a live query,
+   and every sentence describes something that works today. */
 
 type SearchData = inferRouterOutputs<AppRouter>['jobs']['search'];
 type Job = SearchData['items'][number];
@@ -31,52 +33,6 @@ const QUICK_SEARCHES = [
   { key: 'landing.quick.entry', to: '/opportunities?level=entry' },
   { key: 'landing.quick.remote', to: '/opportunities?mode=remote' },
 ] as const;
-
-const HERO_WORDS = ['landing.hero.word.1', 'landing.hero.word.2', 'landing.hero.word.3', 'landing.hero.word.4'] as const;
-const TYPE_MS = 70;
-const ERASE_MS = 35;
-const HOLD_MS = 1800;
-
-/** Types each phrase in turn, then erases it. Reduced motion shows the first phrase, still. */
-function TypedPhrase() {
-  const reduceMotion = useReducedMotion();
-  const words = useMemo(() => HERO_WORDS.map((key) => t(key)), []);
-  const [index, setIndex] = useState(0);
-  const [shown, setShown] = useState(words[0] ?? '');
-  const [erasing, setErasing] = useState(false);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    const current = words[index] ?? '';
-    let timer: ReturnType<typeof setTimeout>;
-    if (!erasing && shown.length < current.length) {
-      timer = setTimeout(() => setShown(current.slice(0, shown.length + 1)), TYPE_MS);
-    } else if (!erasing) {
-      timer = setTimeout(() => setErasing(true), HOLD_MS);
-    } else if (shown.length > 0) {
-      timer = setTimeout(() => setShown(shown.slice(0, -1)), ERASE_MS);
-    } else {
-      setErasing(false);
-      setIndex((index + 1) % words.length);
-      return;
-    }
-    return () => clearTimeout(timer);
-  }, [reduceMotion, words, index, shown, erasing]);
-
-  // Every phrase is laid out invisibly in one cell, so the box is always as tall as the
-  // tallest phrase and the text below never moves while the phrase types or erases.
-  return (
-    <span className="inline-grid">
-      {words.map((word) => (
-        <span key={word} aria-hidden="true" className="invisible col-start-1 row-start-1">{word}</span>
-      ))}
-      <span className="col-start-1 row-start-1 justify-self-start">
-        {shown}
-        <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.82em] w-[0.07em] translate-y-[0.06em] bg-copper-light motion-safe:animate-pulse" />
-      </span>
-    </span>
-  );
-}
 
 /** A live job, small enough to sit on a photograph. */
 function MiniJob({ job, className }: { job: Job; className?: string }) {
@@ -111,10 +67,7 @@ function Hero({ data }: { data: SearchData | undefined }) {
     <section aria-labelledby="hero-title" className="bg-malachite text-paper">
       <div className={`${shell} grid grid-cols-1 gap-12 pb-14 pt-12 sm:pt-16 lg:grid-cols-[1.25fr_0.85fr] lg:items-center lg:gap-16 lg:pb-20`}>
         <div>
-          <h1 id="hero-title" className="font-display text-[clamp(2.75rem,6vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
-            <span className="block">{t('landing.hero.lead')}</span>
-            <TypedPhrase />
-          </h1>
+          <h1 id="hero-title" className="text-balance font-display text-[clamp(2.75rem,6.2vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">{t('landing.hero.lead')}</h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-paper/85 sm:text-xl">{t('landing.hero.body')}</p>
 
           <form onSubmit={onSubmit} role="search" className="mt-8 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-copper-light">
@@ -256,26 +209,146 @@ function QuickWork() {
   );
 }
 
-function Grow() {
+/** Why Levav exists, in large plain type beside people at work. */
+function Why() {
   return (
-    <section aria-labelledby="grow-heading" className={`${shell} py-16 sm:py-24`}>
-      <h2 id="grow-heading" className={`${heading} max-w-2xl`}>{t('landing.tools.title')}</h2>
-      <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-12 lg:grid-cols-2">
-        <Panel picture={<Photo picture={PICTURES.desk} sizes="(min-width: 1024px) 700px, 92vw" />} shape="aspect-[10/11] bg-[#DFA244]" title={t('landing.tools.practice.title')} body={t('landing.tools.practice.body')} to="/levav28" action={t('landing.tools.practice.action')} />
-        <Panel picture={<Photo picture={PICTURES.tablet} sizes="(min-width: 1024px) 500px, 92vw" />} shape="aspect-[10/11]" title={t('landing.tools.profile.title')} body={t('landing.tools.profile.body')} to="/profile/create" action={t('landing.tools.profile.action')} />
+    <section aria-labelledby="why-heading" className={`${shell} grid grid-cols-1 gap-10 pb-16 sm:pb-24 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16`}>
+      <div>
+        <h2 id="why-heading" className="text-balance font-display text-[clamp(2.5rem,5.8vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.why.title')}</h2>
+        <p className="mt-7 max-w-xl text-xl leading-relaxed text-ink-muted">{t('story.why.body')}</p>
+      </div>
+      <div className="aspect-square overflow-hidden rounded-[1.75rem]">
+        <Photo picture={PICTURES.meeting} sizes="(min-width: 1024px) 500px, 92vw" />
       </div>
     </section>
   );
 }
 
-function Panel({ picture, shape, title, body, to, action }: { picture: ReactNode; shape: string; title: string; body: string; to: string; action: string }) {
+const ANSWERS = ['partial', 'sound', 'unsound'] as const;
+
+/** One situation to try before signing up. It is an example written for this page, not one from a member's round. */
+function TryOne() {
+  const [answer, setAnswer] = useState<(typeof ANSWERS)[number] | null>(null);
+  const result = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
+  const choose = (next: typeof answer) => {
+    setAnswer(next);
+    // The buttons change, so focus follows what the person now needs to read.
+    requestAnimationFrame(() => (next ? result.current : first.current)?.focus({ preventScroll: true }));
+  };
   return (
-    <article className="flex flex-col">
-      <div className={`overflow-hidden rounded-[1.75rem] ${shape}`}>{picture}</div>
-      <h3 className="mt-6 font-display text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{title}</h3>
-      <p className="mt-2 max-w-lg text-lg leading-relaxed text-ink-muted">{body}</p>
-      <Link to={to} className={`${textLink} mt-2 self-start`}>{action}</Link>
-    </article>
+    <div className="rounded-[1.75rem] bg-white p-6 text-ink shadow-[0_36px_70px_-40px_rgba(70,38,6,0.6)] sm:p-8">
+      <h3 className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('story.try.label')}</h3>
+      <p className="mt-5 font-semibold">{t('story.try.from')}</p>
+      <p className="mt-1 text-lg leading-relaxed">{t('story.try.stimulus')}</p>
+      {answer ? (
+        <div ref={result} tabIndex={-1} className="mt-6 focus:outline-none">
+          <p className="rounded-xl bg-paper px-4 py-3 leading-relaxed">{t(`story.try.${answer}` as CopyKey)}</p>
+          <p className="mt-4 text-lg font-medium leading-relaxed text-malachite">{t(`story.try.${answer}.feedback` as CopyKey)}</p>
+          <button type="button" onClick={() => choose(null)} className={`${textLink} mt-3`}>{t('story.try.again')}</button>
+        </div>
+      ) : (
+        <ul className="mt-6 space-y-2.5">
+          {ANSWERS.map((key, index) => (
+            <li key={key}>
+              <button ref={index === 0 ? first : undefined} type="button" onClick={() => choose(key)} className="w-full rounded-xl border border-ink/30 px-4 py-3.5 text-left leading-relaxed transition-colors hover:border-copper hover:bg-copper/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">{t(`story.try.${key}` as CopyKey)}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Levav 28, on the ochre of the owner's own illustration. */
+function PracticeStory() {
+  return (
+    <section id="levav-28" aria-labelledby="l28-heading" className="scroll-mt-20 bg-[#DFA244] text-ink">
+      <div className={`${shell} py-16 sm:py-24`}>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+          <div>
+            <h2 id="l28-heading" className="text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.28.title')}</h2>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">{t('story.28.body')}</p>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed sm:text-xl">{t('story.28.why')}</p>
+            <Link to="/levav28" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-semibold text-paper transition-colors hover:bg-[#2B2721] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">{t('story.28.action')}</Link>
+          </div>
+          <TryOne />
+        </div>
+        <div className="mt-12 grid grid-cols-1 items-center gap-10 sm:mt-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div className="mx-auto w-full max-w-md lg:max-w-none">
+          <Photo picture={PICTURES.desk} sizes="(min-width: 1024px) 480px, 92vw" className="fade-into-ground" />
+        </div>
+        <ol className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:gap-y-14">
+          {([1, 2, 3, 4] as const).map((n) => (
+            <li key={n}>
+              <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-[1.75rem]">{t(`story.28.step.${n}.title` as CopyKey)}</h3>
+              <p className="mt-2.5 text-lg leading-relaxed">{t(`story.28.step.${n}.body` as CopyKey)}</p>
+            </li>
+          ))}
+        </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The Levav ID beside what a CV can and cannot do. The card is an example with no person's name on it. */
+function LevavId() {
+  return (
+    <section id="levav-id" aria-labelledby="id-heading" className={`${shell} scroll-mt-20 py-16 sm:py-24`}>
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+        <div>
+          <h2 id="id-heading" className="text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.id.title')}</h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('story.id.body')}</p>
+          <div className="mt-9 grid gap-8 sm:grid-cols-2">
+            <div>
+              <h3 className="text-ink-muted">{t('story.id.cv.title')}</h3>
+              <ul className="mt-3 space-y-3 text-ink-muted">{([1, 2, 3] as const).map((n) => <li key={n}>{t(`story.id.cv.${n}` as CopyKey)}</li>)}</ul>
+            </div>
+            <div>
+              <h3 className="font-semibold">{t('story.id.levav.title')}</h3>
+              <ul className="mt-3 space-y-3">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-3 font-medium"><CheckedSeal size={24} className="mt-px" />{t(`story.id.levav.${n}` as CopyKey)}</li>)}</ul>
+            </div>
+          </div>
+          <Link to="/profile/create" className="btn-copper mt-9">{t('story.id.action')}</Link>
+        </div>
+        <figure className="mx-auto w-full max-w-xl">
+          <LevavIdCard name={t('id.card.sample.name')} headline={t('id.card.sample.headline')} place={t('id.card.sample.place')} checked />
+          <figcaption className="mt-3 text-sm text-ink-muted">{t('id.card.sample.note')}</figcaption>
+        </figure>
+      </div>
+      <div className="mt-14 grid grid-cols-1 gap-x-16 gap-y-8 border-t border-rule pt-10 lg:grid-cols-2">
+        <div>
+          <h3 className="font-display text-3xl font-semibold tracking-[-0.03em]">{t('story.id.wri.title')}</h3>
+          <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-muted">{t('story.id.wri.body')}</p>
+        </div>
+        <p className="max-w-xl text-lg leading-relaxed text-ink-muted lg:pt-12">{t('story.id.found')}</p>
+      </div>
+    </section>
+  );
+}
+
+/** What Levav does for a member between one visit and the next. A real sequence, so it is an ordered list. */
+function BehindTheScenes() {
+  return (
+    <section aria-labelledby="behind-heading" className="bg-ink text-paper">
+      <div className={`${shell} grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
+        <div>
+          <h2 id="behind-heading" className={heading}>{t('story.behind.title')}</h2>
+          <div className="mt-8 aspect-[4/5] max-w-sm overflow-hidden rounded-[1.75rem]">
+            <Photo picture={PICTURES.tablet} sizes="(min-width: 1024px) 400px, 92vw" />
+          </div>
+        </div>
+        <ol className="self-center">
+          {([1, 2, 3, 4] as const).map((n) => (
+            <li key={n} className="border-t border-paper/25 py-7 first:border-t-0 first:pt-0 last:pb-0">
+              <h3 className="font-display text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{t(`story.behind.${n}.title` as CopyKey)}</h3>
+              <p className="mt-2.5 max-w-xl text-lg leading-relaxed text-paper/80">{t(`story.behind.${n}.body` as CopyKey)}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -287,7 +360,7 @@ function Rules() {
     { title: t('landing.trust.verified.title'), body: t('landing.trust.verified.body') },
   ];
   return (
-    <section aria-labelledby="rules-heading" className="bg-white">
+    <section aria-labelledby="rules-heading">
       <div className={`${shell} grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
         <h2 id="rules-heading" className={heading}>{t('landing.trust.title')}</h2>
         <dl className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
@@ -333,8 +406,11 @@ export default function Home() {
       <Hero data={search.data} />
       <Employers />
       <LatestJobs data={search.data} loading={search.isLoading} />
+      <Why />
+      <PracticeStory />
+      <LevavId />
+      <BehindTheScenes />
       <QuickWork />
-      <Grow />
       <Rules />
       <Doors />
     </div>

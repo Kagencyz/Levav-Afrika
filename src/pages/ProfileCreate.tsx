@@ -5,6 +5,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
@@ -60,8 +61,8 @@ function VettingPanel({ status, note, openToEmployers }: { status: string; note:
   if (status === 'vetted') {
     return (
       <section className="rounded-2xl border border-[#0E5A47]/30 bg-[#0E5A47]/[0.05] p-5" aria-labelledby="vet-title">
-        <p id="vet-title" className="flex items-center gap-2 font-display text-lg text-[#0E5A47]">
-          <BadgeCheck size={20} aria-hidden="true" /> {t('talent.vetting.vetted.title')}
+        <p id="vet-title" className="flex items-center gap-3 font-display text-xl font-semibold text-[#0E5A47]">
+          <CheckedSeal size={48} /> {t('talent.vetting.vetted.title')}
         </p>
         <p className="mt-1 text-sm text-ink/75">{openToEmployers ? t('talent.vetting.vetted.body') : t('talent.vetting.vetted.hidden')}</p>
       </section>

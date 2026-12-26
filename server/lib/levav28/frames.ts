@@ -12,7 +12,7 @@ import type { WriDimension } from '../wri/dimensions.js';
 import type { Seniority } from './generate.js';
 import type { Outcome } from './scenario.js';
 
-export const FRAMES_VERSION = 'levav28.frames.v5';
+export const FRAMES_VERSION = 'levav28.frames.v6';
 export const WEEK_DAYS = 5;
 
 export interface Frame {
@@ -368,6 +368,97 @@ export const FRAMES: readonly Frame[] = [
       sound: 'They have a whole job to be proud of, and the check-in means that neither of you is surprised.',
       partial: 'That lightens your load a little. People grow on the difficult part.',
       unsound: 'It is quicker today. Next week the same job will be waiting for you again.',
+    },
+  },
+  {
+    kpi: 'clears_up_an_instruction',
+    dimensions: ['communication', 'critical_thinking'],
+    situation: 'They are given an instruction that could mean two different things. The person who gave it is about to leave, and both meanings would take most of the day.',
+    behaviours: {
+      sound: 'Say back what they understood, and ask which of the two is meant before the person leaves.',
+      partial: 'Start on the part that is the same either way, and send a message later to ask about the rest.',
+      unsound: 'Choose the meaning that seems most likely, and get on with the work.',
+    },
+    feedback: {
+      sound: 'One short question, asked before the person left, saved a day of work on the wrong thing.',
+      partial: 'Starting on the shared part used the time well. The answer may now come too late for the rest of the day.',
+      unsound: 'A good guess is still a guess. If it is wrong, the day is gone and so is the person who could have told you.',
+    },
+  },
+  {
+    kpi: 'takes_criticism_well',
+    dimensions: ['adaptability_learning', 'professional_discipline'],
+    situation: 'Someone tells them bluntly, with a colleague listening, that a recent piece of their work was not good enough. Part of the criticism is fair and part is not.',
+    behaviours: {
+      sound: 'Thank the person, ask for one example, and say what they will do differently in the next piece of work.',
+      partial: 'Listen quietly without answering, and think it over alone at the end of the day.',
+      unsound: 'Explain why the work turned out that way, so that the person understands the reasons.',
+    },
+    feedback: {
+      sound: 'Asking for an example turned a blunt remark into something you could use, and showed you had heard it.',
+      partial: 'Staying calm was a strength. The person cannot tell whether you agreed, and you still have no example to learn from.',
+      unsound: 'The reasons may be true. Said straight after criticism, they leave people thinking the point was missed.',
+    },
+  },
+  {
+    kpi: 'compares_before_spending',
+    dimensions: ['critical_thinking', 'professional_discipline'],
+    situation: 'They must choose between two offers for something the work needs. One is cheaper. The other costs more and includes something the first does not. Nobody’s health or safety depends on the choice.',
+    behaviours: {
+      sound: 'Compare what each offer includes with what the work needs, choose one, and write down the reason.',
+      partial: 'Ask a colleague who has bought it before, and choose the one that they used.',
+      unsound: 'Take the cheaper one, since saving money is always easy to explain.',
+    },
+    feedback: {
+      sound: 'Starting from what the work needs made the price easy to judge, and the note lets others follow your reasoning.',
+      partial: 'Experience is worth asking for. What suited them then may not be what this work needs now.',
+      unsound: 'The saving is real today. If the missing part has to be bought later, the cheaper offer may cost more.',
+    },
+  },
+  {
+    kpi: 'helps_a_newcomer',
+    dimensions: ['collaboration_teamwork', 'contribution_service'],
+    situation: 'It is somebody’s first day. Everyone is busy, and the new person has been sitting alone, not sure what to do. Looking after new people is not their job.',
+    behaviours: {
+      sound: 'Introduce themselves, show the new person one thing they can start on today, and agree when to check in.',
+      partial: 'Greet the new person warmly, and tell them who to ask when that person is free.',
+      unsound: 'Leave it to whoever is in charge of new people, since they will have a plan.',
+    },
+    feedback: {
+      sound: 'Ten minutes of your time gave someone a useful first day, and the team one more pair of hands.',
+      partial: 'A warm welcome matters. They are still waiting for something they can do.',
+      unsound: 'There may be a plan. People remember their first day, and who noticed them.',
+    },
+  },
+  {
+    kpi: 'uses_ai_with_care',
+    dimensions: ['adaptability_learning', 'professional_discipline'],
+    situation: 'A message or short document is needed quickly. A colleague suggests using an AI tool to write it, and offers to paste in everything they have, including a customer’s or colleague’s private details.',
+    behaviours: {
+      sound: 'Use the tool for a first draft with the private details left out, and check every fact before sending it.',
+      partial: 'Write it by hand without the tool, and let the person know that it will take longer.',
+      unsound: 'Paste everything in to save time, and send what comes back, since it reads well.',
+    },
+    feedback: {
+      sound: 'You got the speed of the tool, kept private details private, and stayed responsible for what was sent.',
+      partial: 'That was careful, and nobody’s details were at risk. Used well, the tool could have given you the same care in less time.',
+      unsound: 'It reads well, but nobody has checked it, and somebody’s private details have left the workplace.',
+    },
+  },
+  {
+    kpi: 'brings_a_meeting_to_a_decision',
+    only: 'experienced',
+    dimensions: ['leadership_readiness', 'communication'],
+    situation: 'A short meeting has drifted from one subject to another. There are ten minutes left, and the one decision it was called for has not been made.',
+    behaviours: {
+      sound: 'Name the decision that is needed, hear each person briefly, and agree who will do what by when.',
+      partial: 'Suggest meeting again tomorrow, when everyone has had time to think about it.',
+      unsound: 'Let the discussion run on, since people seem to be finding it useful.',
+    },
+    feedback: {
+      sound: 'Naming the decision gave everyone the same target, and people left knowing what happens next.',
+      partial: 'More time can help with a hard question. This one may only have needed someone to ask it.',
+      unsound: 'The talk was not wasted. The work that was waiting for a decision is still waiting.',
     },
   },
 ];
