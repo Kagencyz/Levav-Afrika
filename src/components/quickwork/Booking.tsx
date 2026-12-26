@@ -7,7 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
-import { AGREEMENT_VERSION, DEPOSIT_PERCENT, depositFor } from '@api/lib/quickworkAgreement';
+import { AGREEMENT_VERSION, DEPOSIT_PERCENT, depositFor, isSignature } from '@api/lib/quickworkAgreement';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -105,8 +105,8 @@ export function PhoneCheck({ onVerified }: { onVerified?: () => void }) {
 // ── The agreement (PDR-0041) ─────────────────────────────────────────────────
 
 /** Exactly what both people sign, with the amounts worked out. Used before signing and afterwards. */
-function AgreementTerms({ priceNgwee }: { priceNgwee: number | null }) {
-  const deposit = priceNgwee ? depositFor(priceNgwee) : null;
+function AgreementTerms({ priceNgwee, signedDeposit }: { priceNgwee: number | null; signedDeposit?: number }) {
+  const deposit = signedDeposit ?? (priceNgwee ? depositFor(priceNgwee) : null);
   const rows = priceNgwee && deposit ? ([['total', priceNgwee], ['deposit', deposit], ['balance', priceNgwee - deposit]] as const) : [];
   return (
     <>
@@ -247,8 +247,8 @@ function BookingForm({ card, onClose }: { card: Card; onClose: () => void }) {
         event.preventDefault();
         if (create.isPending) return;
         const signedName = form.signedName.trim();
-        setSignMissing(signedName.length < 2);
-        if (signedName.length < 2) { document.getElementById('bk-sign')?.focus(); return; }
+        setSignMissing(!isSignature(signedName));
+        if (!isSignature(signedName)) { document.getElementById('bk-sign')?.focus(); return; }
         create.mutate({
           talentId: card.talentId,
           taskId: form.taskId || undefined,
@@ -361,8 +361,10 @@ function statusText(booking: Booking) {
 const LIVE_HELP: readonly string[] = ['accepted', 'started', 'done', 'completed', 'cancelled', 'no_show'];
 
 /** Who sends money next, in one sentence. */
-function nextStep({ agreement, role, status, otherName: name }: Booking): string | null {
+function nextStep({ agreement, role, status, otherName: name, depositAfterEnding, startsAt }: Booking): string | null {
   if (!agreement) return null;
+  if (depositAfterEnding) return t(depositAfterEnding === 'keep' ? 'agreement.next.keep' : role === 'client' ? 'agreement.next.return.client' : 'agreement.next.return.talent', { amount: money(agreement.depositNgwee), name });
+  if (status === 'accepted' && agreement.depositReceivedAt && new Date(agreement.depositReceivedAt) > new Date(startsAt)) return t('booking.error.QW_TIME_LAPSED');
   const client = role === 'client';
   if (status === 'accepted' && !agreement.depositReceivedAt) {
     const amount = money(agreement.depositNgwee);
@@ -422,7 +424,7 @@ function BookingCard({ booking }: { booking: Booking }) {
           <a href={`tel:${booking.otherPhone}`} className="underline decoration-rule underline-offset-4 hover:decoration-ink">{t('bookings.phone', { name: booking.otherName, phone: booking.otherPhone })}</a>
         </p>
       )}
-      {booking.otherPhone && booking.otherPhoneUnchecked && <p className="mt-1 text-sm text-ink/80">{t('agreement.phoneUnchecked')}</p>}
+      {booking.otherPhone && booking.otherPhoneUnchecked && <p className="mt-1 text-sm text-ink/80">{t(booking.role === 'client' ? 'agreement.phoneUnchecked.talent' : 'agreement.phoneUnchecked')}</p>}
       {next && <p className="mt-4 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{next}</p>}
       {booking.declineNote && <p className="mt-2 text-sm text-ink/80">{t('bookings.declineNote', { note: booking.declineNote })}</p>}
       <ul className="mt-2 space-y-0.5 text-xs text-ink/65">
@@ -465,8 +467,8 @@ function BookingCard({ booking }: { booking: Booking }) {
           onSubmit={(event) => {
             event.preventDefault();
             const name = signedName.trim();
-            setSignMissing(name.length < 2);
-            if (name.length < 2) { document.getElementById(`bk-sign-${id}`)?.focus(); return; }
+            setSignMissing(!isSignature(name));
+            if (!isSignature(name)) { document.getElementById(`bk-sign-${id}`)?.focus(); return; }
             if (!busy) respond.mutate({ id, accept: true, signedName: name, agreementVersion: AGREEMENT_VERSION }, { onSuccess: () => setSigning(false) });
           }}
         >
@@ -475,7 +477,7 @@ function BookingCard({ booking }: { booking: Booking }) {
             <p className="font-medium text-ink">{t('agreement.details')}</p>
             <p className="mt-1 whitespace-pre-line">{booking.details}</p>
           </div>
-          {agreement && <div><AgreementTerms priceNgwee={booking.priceNgwee} /></div>}
+          {agreement && <div><AgreementTerms priceNgwee={booking.priceNgwee} signedDeposit={agreement.depositNgwee} /></div>}
           <SignatureField id={`bk-sign-${id}`} value={signedName} onChange={(value) => { setSignedName(value); setSignMissing(false); }} missing={signMissing} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={primaryButton} aria-disabled={busy}>{t('agreement.sign.submit')}</button>
@@ -490,7 +492,7 @@ function BookingCard({ booking }: { booking: Booking }) {
           <div className="mt-2 rounded-xl border border-rule p-4">
             <p className="font-medium text-ink">{t('agreement.details')}</p>
             <p className="mb-4 mt-1 whitespace-pre-line">{booking.details}</p>
-            <AgreementTerms priceNgwee={booking.priceNgwee} />
+            <AgreementTerms priceNgwee={booking.priceNgwee} signedDeposit={agreement.depositNgwee} />
             <ul className="mt-4 space-y-1 border-t border-rule pt-4 text-ink">
               {agreement.clientSignedName && agreement.clientSignedAt && <li>{t('agreement.signedBy', { name: agreement.clientSignedName, date: when(agreement.clientSignedAt) })}</li>}
               {agreement.talentSignedName && agreement.talentSignedAt && <li>{t('agreement.signedBy', { name: agreement.talentSignedName, date: when(agreement.talentSignedAt) })}</li>}

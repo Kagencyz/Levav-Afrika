@@ -7,6 +7,7 @@
  */
 import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { ageConfirmations } from '../../db/schema.js';
+import { alias } from 'drizzle-orm/pg-core';
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -17,7 +18,7 @@ import {
 import { ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { normaliseZambianMobile } from '../lib/payments/money.js';
-import { AGREEMENT_VERSION, depositFor } from '../lib/quickworkAgreement.js';
+import { AGREEMENT_VERSION, MIN_PRICE_KWACHA, cleanSignature, depositFor, isSignature } from '../lib/quickworkAgreement.js';
 import { notify, smsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
 import { quickworkCardLive } from '../lib/talentPhoto.js';
@@ -42,6 +43,8 @@ const LIVE: Status[] = ['accepted', 'started', 'done', 'completed', 'paid'];
 type Status = (typeof quickworkBookings.$inferSelect)['status'];
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+const signature = shortText(120).refine(isSignature, 'Not a name').transform(cleanSignature);
+
 const bookingInput = z
   .object({
     talentId: z.string().uuid(),
@@ -59,7 +62,7 @@ const bookingInput = z
     /** The whole price for the job, so the down payment and the balance are never in doubt (PDR-0041). */
     price: kwacha,
     /** The client's full name, typed as their signature on the agreement shown. */
-    signedName: shortText(120),
+    signedName: signature,
     /** The terms on the signer's screen. A page left open across a change of terms cannot sign the new ones. */
     agreementVersion: z.string().max(40),
     /** Used only while SMS checks are off. */
@@ -96,6 +99,7 @@ async function move(
   change: (row: typeof quickworkBookings.$inferSelect, now: Date) => Partial<typeof quickworkBookings.$inferInsert> | string,
   event: string,
   checkCounterpart = true,
+  detail: (row: typeof quickworkBookings.$inferSelect) => Record<string, unknown> = () => ({}),
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(quickworkBookings).where(eq(quickworkBookings.id, id)).for('update').limit(1);
@@ -115,10 +119,18 @@ async function move(
     const set = change(row, now);
     if (typeof set === 'string') throw new TRPCError({ code: 'PRECONDITION_FAILED', message: set });
     const [updated] = await tx.update(quickworkBookings).set({ ...set, updatedAt: now }).where(eq(quickworkBookings.id, id)).returning();
-    await record(tx, id, userId, event, { from: row.status, to: updated!.status });
+    await record(tx, id, userId, event, { from: row.status, to: updated!.status, ...detail(updated!) });
     return updated!;
   });
 }
+
+/** What was signed, copied into the insert-only log so the record does not rest on one editable row. */
+const signedDetail = (row: typeof quickworkBookings.$inferSelect, by: 'client' | 'talent') => ({
+  agreementVersion: row.agreementVersion,
+  signedName: by === 'client' ? row.clientSignedName : row.talentSignedName,
+  priceNgwee: row.priceNgwee,
+  depositNgwee: row.depositNgwee,
+});
 
 /** Agreed, but the talent has not yet said that the down payment arrived. */
 const depositOutstanding = (row: typeof quickworkBookings.$inferSelect) => row.depositNgwee !== null && !row.depositReceivedAt;
@@ -127,10 +139,20 @@ const depositOutstanding = (row: typeof quickworkBookings.$inferSelect) => row.d
 const waitingOnOther = (row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent') =>
   depositOutstanding(row) && (role === 'talent' ? !row.depositPaidAt : Boolean(row.depositPaidAt));
 
-function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent', names: { client: string; talent: string }, phones: { client: string | null; clientChecked: boolean; talent: string | null }) {
+/** The down payment arrived only after the agreed start, so the agreed time no longer binds anyone. */
+const timeLapsed = (row: typeof quickworkBookings.$inferSelect) =>
+  Boolean(row.depositReceivedAt && row.depositReceivedAt.getTime() > row.startsAt.getTime());
+/** Work can be checked in until this many hours after both the start and the down payment. */
+const lastCheckIn = (row: typeof quickworkBookings.$inferSelect) =>
+  Math.max(row.startsAt.getTime(), row.depositReceivedAt?.getTime() ?? 0) + row.hours * HOUR;
+/** Money may have moved on a booking that then ended: both people still need to reach each other. */
+const moneyUnsettled = (row: typeof quickworkBookings.$inferSelect) =>
+  (row.status === 'cancelled' || row.status === 'no_show') && Boolean(row.depositPaidAt || row.depositReceivedAt);
+
+function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent', names: { client: string; talent: string }, phones: { client: string | null; clientChecked: boolean; talent: string | null; talentChecked: boolean }) {
   const now = Date.now();
   const startsAt = row.startsAt.getTime();
-  const live = LIVE.includes(row.status);
+  const live = LIVE.includes(row.status) || moneyUnsettled(row);
   const depositDue = depositOutstanding(row);
   return {
     id: row.id,
@@ -160,8 +182,11 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
       depositPaidAt: row.depositPaidAt,
       depositReceivedAt: row.depositReceivedAt,
     } : null,
-    /** The client typed this number and Levav has not checked it by SMS. */
-    otherPhoneUnchecked: live && role === 'talent' && !phones.clientChecked,
+    /** Levav has not checked the other person's number by SMS. */
+    otherPhoneUnchecked: live && !(role === 'talent' ? phones.clientChecked : phones.talentChecked),
+    /** What the signed terms say about a down payment on a booking that ended early. Levav cannot move it. */
+    depositAfterEnding: !moneyUnsettled(row) ? null
+      : row.status === 'no_show' || row.cancelledByUserId === row.talentUserId || !row.cancelledLate ? 'return' as const : 'keep' as const,
     paymentRoute: row.paymentRoute,
     otherName: role === 'client' ? names.talent : names.client,
     // Numbers are exchanged only once the booking is accepted (PDR-0036 §5).
@@ -179,12 +204,12 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
     /** What the caller can do now; the server checks every one of these again. */
     can: {
       respond: role === 'talent' && row.status === 'requested' && startsAt > now,
-      cancel: ((row.status === 'requested' || row.status === 'accepted') && startsAt > now) || (row.status === 'accepted' && depositDue),
-      cancelIsLate: row.status === 'accepted' && startsAt - now < FREE_CANCEL_HOURS * HOUR && !waitingOnOther(row, role),
+      cancel: ((row.status === 'requested' || row.status === 'accepted') && startsAt > now) || (row.status === 'accepted' && (depositDue || timeLapsed(row))),
+      cancelIsLate: row.status === 'accepted' && startsAt - now < FREE_CANCEL_HOURS * HOUR && !waitingOnOther(row, role) && !timeLapsed(row),
       confirmDeposit: row.status === 'accepted' && depositDue && (role === 'talent' || !row.depositPaidAt),
-      start: role === 'talent' && !depositDue && row.status === 'accepted' && now >= startsAt - CHECK_IN_EARLY_HOURS * HOUR && now <= startsAt + row.hours * HOUR,
+      start: role === 'talent' && !depositDue && row.status === 'accepted' && now >= startsAt - CHECK_IN_EARLY_HOURS * HOUR && now <= lastCheckIn(row),
       confirmArrival: role === 'client' && row.status === 'started' && !row.arrivalConfirmedAt,
-      noShow: role === 'client' && !depositDue && row.status === 'accepted' && now >= startsAt + NO_SHOW_GRACE_HOURS * HOUR,
+      noShow: role === 'client' && !depositDue && !timeLapsed(row) && row.status === 'accepted' && now >= startsAt + NO_SHOW_GRACE_HOURS * HOUR,
       done: role === 'talent' && row.status === 'started',
       complete: role === 'client' && (row.status === 'done' || row.status === 'started'),
       confirmPaid: row.status === 'completed' && (role === 'client' ? !row.clientPaidAt : !row.talentReceivedAt),
@@ -196,6 +221,7 @@ export const quickworkBookingRouter = router({
   create: authedProcedure.input(bookingInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     if (input.agreementVersion !== AGREEMENT_VERSION) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TERMS_CHANGED' });
+    if (input.price < MIN_PRICE_KWACHA) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_PRICE_MIN' });
     const checkedPhone = await verifiedPhone(ctx.user.userId);
     // The pilot does not wait for an SMS provider: until one is connected, a number the client gives is
     // accepted and shown to the talent as unchecked. The check returns by itself once SMS works.
@@ -269,7 +295,7 @@ export const quickworkBookingRouter = router({
           depositNgwee: depositFor(toNgwee(input.price)),
         })
         .returning();
-      await record(tx, row!.id, ctx.user.userId, 'requested');
+      await record(tx, row!.id, ctx.user.userId, 'requested', signedDetail(row!, 'client'));
       return { row: row!, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
     });
     await notify(created.talentPhone, SMS_TEXT.bookingRequested);
@@ -277,6 +303,7 @@ export const quickworkBookingRouter = router({
   }),
 
   mine: authedProcedure.query(async ({ ctx }) => {
+    const talentCheck = alias(phoneVerifications, 'talent_check');
     const rows = await db
       .select({
         booking: quickworkBookings,
@@ -284,11 +311,13 @@ export const quickworkBookingRouter = router({
         talentName: talents.name,
         talentPhone: talents.phone,
         clientPhone: phoneVerifications.phone,
+        talentCheckedPhone: talentCheck.phone,
       })
       .from(quickworkBookings)
       .innerJoin(users, eq(users.id, quickworkBookings.clientUserId))
       .innerJoin(talents, eq(talents.id, quickworkBookings.talentId))
       .leftJoin(phoneVerifications, eq(phoneVerifications.userId, quickworkBookings.clientUserId))
+      .leftJoin(talentCheck, eq(talentCheck.userId, quickworkBookings.talentUserId))
       .where(or(
         and(eq(quickworkBookings.clientUserId, ctx.user.userId), confirmedAdult(talents.userId)),
         and(eq(quickworkBookings.talentUserId, ctx.user.userId), confirmedAdult(quickworkBookings.clientUserId)),
@@ -300,7 +329,7 @@ export const quickworkBookingRouter = router({
         row.booking,
         row.booking.clientUserId === ctx.user.userId ? 'client' : 'talent',
         { client: firstName(row.clientName), talent: row.talentName },
-        { client: row.clientPhone ?? row.booking.clientPhone, clientChecked: Boolean(row.clientPhone), talent: nationalPhone(row.talentPhone) },
+        { client: row.clientPhone ?? row.booking.clientPhone, clientChecked: Boolean(row.clientPhone), talent: nationalPhone(row.talentPhone), talentChecked: Boolean(row.talentCheckedPhone) && row.talentCheckedPhone === nationalPhone(row.talentPhone) },
       ),
     );
     return {
@@ -311,7 +340,7 @@ export const quickworkBookingRouter = router({
   }),
 
   respond: authedProcedure
-    .input(idInput.extend({ accept: z.boolean(), note: text(0, 200).optional(), signedName: shortText(120).optional(), agreementVersion: z.string().max(40).optional() }))
+    .input(idInput.extend({ accept: z.boolean(), note: text(0, 200).optional(), signedName: signature.optional(), agreementVersion: z.string().max(40).optional() }))
     .mutation(async ({ ctx, input }) => {
       await requireAdult(ctx.user.userId);
       const row = await move(ctx.user.userId, input.id, 'talent', ['requested'], (current, now) => {
@@ -324,7 +353,7 @@ export const quickworkBookingRouter = router({
         return input.accept
           ? { status: 'accepted', respondedAt: now, ...(current.agreementVersion ? { talentSignedName: input.signedName, talentSignedAt: now } : {}) }
           : { status: 'declined', respondedAt: now, declineNote: input.note || null };
-      }, input.accept ? 'accepted' : 'declined');
+      }, input.accept ? 'accepted' : 'declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}));
       if (input.accept) {
         const [client] = await db.select({ phone: phoneVerifications.phone }).from(phoneVerifications).where(eq(phoneVerifications.userId, row.clientUserId)).limit(1);
         await notify(client?.phone, SMS_TEXT.bookingAccepted);
@@ -336,14 +365,14 @@ export const quickworkBookingRouter = router({
     const row = await move(ctx.user.userId, input.id, 'either', ['requested', 'accepted'], (current, now) => {
       if (current.status === 'requested' && current.startsAt.getTime() <= now.getTime()) return 'QW_BOOKING_EXPIRED';
       // After the start the outcome is a check-in or a no-show, never a cancellation (PDR-0036 §4).
-      // The one exception: with no down payment, the work never began, so either side can still close it.
-      const unpaid = current.status === 'accepted' && depositOutstanding(current);
-      if (current.startsAt.getTime() <= now.getTime() && !unpaid) return 'QW_CANCEL_TOO_LATE';
+      // The exception is a down payment that never came or came after the start: either side can close it.
+      const loose = current.status === 'accepted' && (depositOutstanding(current) || timeLapsed(current));
+      if (current.startsAt.getTime() <= now.getTime() && !loose) return 'QW_CANCEL_TOO_LATE';
       // Nobody is marked late for leaving while the down payment waits on the other person.
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR
-        && !waitingOnOther(current, current.clientUserId === ctx.user.userId ? 'client' : 'talent');
+        && !timeLapsed(current) && !waitingOnOther(current, current.clientUserId === ctx.user.userId ? 'client' : 'talent');
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
-    }, 'cancelled', false);
+    }, 'cancelled', false, (row) => (row.depositPaidAt && !row.depositReceivedAt ? { depositDisputed: true } : {}));
     return { status: row.status, late: row.cancelledLate };
   }),
 
@@ -365,7 +394,7 @@ export const quickworkBookingRouter = router({
       const startsAt = current.startsAt.getTime();
       if (depositOutstanding(current)) return 'QW_DEPOSIT_FIRST';
       if (now.getTime() < startsAt - CHECK_IN_EARLY_HOURS * HOUR) return 'QW_CHECKIN_TOO_EARLY';
-      if (now.getTime() > startsAt + current.hours * HOUR) return 'QW_CHECKIN_TOO_LATE';
+      if (now.getTime() > lastCheckIn(current)) return 'QW_CHECKIN_TOO_LATE';
       return { status: 'started', startedAt: now };
     }, 'started');
     return { status: row.status };
@@ -383,6 +412,7 @@ export const quickworkBookingRouter = router({
     const row = await move(ctx.user.userId, input.id, 'client', ['accepted'], (current, now) =>
       // Without the down payment the talent was not due to come, so it can never count against them.
       depositOutstanding(current) ? 'QW_DEPOSIT_FIRST'
+        : timeLapsed(current) ? 'QW_TIME_LAPSED'
         : now.getTime() < current.startsAt.getTime() + NO_SHOW_GRACE_HOURS * HOUR ? 'QW_NO_SHOW_TOO_EARLY' : { status: 'no_show', noShowAt: now }, 'no_show');
     return { status: row.status };
   }),
