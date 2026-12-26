@@ -37,6 +37,7 @@ function quickworkError(error: { message?: string; data?: { code?: string } | nu
   if (!error) return null;
   const message = error.message ?? '';
   if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
+  if (message === 'QW_TASK_MIN') return t('quickwork.error.QW_TASK_MIN');
   if (message === 'QW_TOO_MANY_TASKS') return t('quickwork.error.QW_TOO_MANY_TASKS');
   if (['QW_NEEDS_PROFILE', 'QW_NEEDS_VETTING', 'PLEDGE_REQUIRED'].includes(message)) return t(`quickwork.standing.${message}` as CopyKey);
   if (error.data?.code === 'BAD_REQUEST') return t('quickwork.error.invalid');

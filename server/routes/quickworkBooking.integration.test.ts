@@ -2,7 +2,7 @@
  * PDR-0036 against a real, fully migrated Postgres as `levav_app`: the phone check, then a booking
  * from request to paid, with every refusal on the direct API path. SMS goes to a fake sender.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 
 const enabled = Boolean(process.env.JOBS_IT_DATABASE_URL && process.env.JOBS_IT_ADMIN_URL);
@@ -54,8 +54,17 @@ function lusaka(hoursFromNow: number) {
   const at = new Date(Date.now() + hoursFromNow * 3_600_000 + 2 * 3_600_000);
   return { date: at.toISOString().slice(0, 10), time: at.toISOString().slice(11, 16) };
 }
-const setStart = (id: string, hoursFromNow: number) =>
-  admin!.query(`update public.quickwork_bookings set starts_at = now() + make_interval(mins => $2::int) where id = $1`, [id, Math.round(hoursFromNow * 60)]);
+/** Moves the clock, not the agreement: the trigger that protects signed terms is stepped around for this alone. */
+const setStart = async (id: string, hoursFromNow: number) => {
+  const db = await admin!.connect();
+  try {
+    await db.query('set session_replication_role = replica');
+    await db.query(`update public.quickwork_bookings set starts_at = now() + make_interval(mins => $2::int) where id = $1`, [id, Math.round(hoursFromNow * 60)]);
+  } finally {
+    await db.query('set session_replication_role = origin');
+    db.release();
+  }
+};
 
 const listing = {
   offer: `Bookkeeping ${tag}`,
@@ -96,6 +105,10 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     other = await person('other');
     talent = await person('talent', { talent: true, phone: '+260 977 123456' });
     await qw(talent).saveListing(listing);
+  });
+  // Each test starts on a fresh day, so the daily limits only bite in the test about them.
+  beforeEach(async () => {
+    await admin!.query(`update public.quickwork_bookings set created_at = created_at - interval '2 days' where talent_user_id = $1`, [talent.userId]);
   });
   afterAll(async () => {
     setSmsSender(undefined);
@@ -345,6 +358,18 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     await setStart(late, 5);
     await booking(client).cancel({ id: late });
     expect(await seen(late)).toMatchObject({ depositAfterEnding: 'keep', cancelledLate: true });
+    // Cancelled five hours before the start with the talent yet to confirm: no mark, but the signed money rule still holds.
+    const unconfirmed = await make();
+    await booking(client).confirmDeposit({ id: unconfirmed });
+    await setStart(unconfirmed, 5);
+    expect(await booking(client).cancel({ id: unconfirmed })).toMatchObject({ late: false });
+    expect(await seen(unconfirmed)).toMatchObject({ depositAfterEnding: 'keep' });
+    // The talent never confirmed and the start passed: the money goes back.
+    const silent = await make();
+    await booking(client).confirmDeposit({ id: silent });
+    await setStart(silent, -1);
+    await booking(client).cancel({ id: silent });
+    expect(await seen(silent)).toMatchObject({ depositAfterEnding: 'return' });
     const disputed = await make();
     await booking(client).confirmDeposit({ id: disputed });
     await booking(client).cancel({ id: disputed });
@@ -352,12 +377,34 @@ describe.runIf(enabled)('phone check and QuickWork booking against Postgres as l
     expect(rows[0].detail).toMatchObject({ depositDisputed: true });
   });
 
+  it('lets the client say nobody came after a false check-in, and takes neither side at their word', async () => {
+    const { id } = await booking(client).create(request(talent.talentId!));
+    await booking(talent).respond({ id, accept: true, ...signed });
+    await booking(talent).confirmDeposit({ id });
+    await setStart(id, 0.5);
+    await booking(talent).start({ id });
+    await expect(booking(client).noShow({ id })).rejects.toMatchObject({ message: 'QW_NO_SHOW_TOO_EARLY' });
+    await setStart(id, -3);
+    await admin!.query(`update public.quickwork_bookings set deposit_received_at = now() - interval '9 hours' where id = $1`, [id]);
+    expect(await booking(client).noShow({ id })).toEqual({ status: 'no_show' });
+    expect((await booking(talent).mine()).asTalent.find((item) => item.id === id)).toMatchObject({ disputed: true, depositAfterEnding: 'disputed', otherPhone: '0971112233' });
+
+    const met = await booking(client).create(request(talent.talentId!));
+    await booking(talent).respond({ id: met.id, accept: true, ...signed });
+    await booking(talent).confirmDeposit({ id: met.id });
+    await setStart(met.id, 0.5);
+    await booking(talent).start({ id: met.id });
+    await booking(client).confirmArrival({ id: met.id });
+    await expect(booking(client).noShow({ id: met.id })).rejects.toMatchObject({ message: 'QW_ALREADY_CONFIRMED' });
+    await booking(talent).done({ id: met.id });
+  });
+
   it('keeps what was signed as it was signed', async () => {
     await expect(booking(client).create({ ...request(talent.talentId!), price: 999 })).rejects.toMatchObject({ message: 'QW_PRICE_MIN' });
     await expect(booking(client).create({ ...request(talent.talentId!), signedName: '\u200b\u200b' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     const { id } = await booking(client).create(request(talent.talentId!));
     await booking(talent).respond({ id, accept: true, ...signed });
-    for (const change of [`price_ngwee = 500000`, `client_signed_name = 'Someone Else'`, `talent_signed_name = null`, `done_means = 'x'`]) {
+    for (const change of [`price_ngwee = 500000`, `client_signed_name = 'Someone Else'`, `talent_signed_name = null`, `done_means = 'x'`, `starts_at = now()`, `hours = 1`]) {
       await expect(admin!.query(`update public.quickwork_bookings set ${change} where id = $1`, [id])).rejects.toThrow(/signed agreement cannot be changed/);
     }
     const { rows } = await admin!.query(`select event, detail from public.quickwork_booking_events where booking_id = $1 order by at, id`, [id]);

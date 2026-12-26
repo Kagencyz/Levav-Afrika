@@ -7,7 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
-import { AGREEMENT_VERSION, DEPOSIT_PERCENT, depositFor, isSignature } from '@api/lib/quickworkAgreement';
+import { AGREEMENT_VERSION, DEPOSIT_PERCENT, MIN_PRICE_KWACHA, depositFor, isSignature } from '@api/lib/quickworkAgreement';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -317,7 +317,7 @@ function BookingForm({ card, onClose }: { card: Card; onClose: () => void }) {
       </fieldset>
       <div>
         <label className="block text-sm font-medium text-ink">{t('booking.price')}
-          <input type="number" inputMode="decimal" min="1" step="0.01" required className={`${fieldClass} mt-1`} value={form.price} onChange={(event) => { setOwnPrice(true); set({ price: event.target.value }); }} />
+          <input type="number" inputMode="decimal" min={MIN_PRICE_KWACHA} step="0.01" required className={`${fieldClass} mt-1`} value={form.price} onChange={(event) => { setOwnPrice(true); set({ price: event.target.value }); }} />
         </label>
       </div>
       <p className="text-xs text-ink/65">{t('booking.rateNote', { name: first, rate: rateLabel(card.rateNgwee, card.rateUnit as Unit) })}</p>
@@ -353,6 +353,7 @@ function BookingForm({ card, onClose }: { card: Card; onClose: () => void }) {
 
 function statusText(booking: Booking) {
   if (booking.expired) return t('bookings.status.expired');
+  if (booking.disputed) return t('bookings.status.disputed');
   if (booking.status === 'cancelled' && booking.cancelledLate) return t('bookings.status.cancelledLate');
   return t(`bookings.status.${booking.status}` as CopyKey);
 }
@@ -363,6 +364,7 @@ const LIVE_HELP: readonly string[] = ['accepted', 'started', 'done', 'completed'
 /** Who sends money next, in one sentence. */
 function nextStep({ agreement, role, status, otherName: name, depositAfterEnding, startsAt }: Booking): string | null {
   if (!agreement) return null;
+  if (depositAfterEnding === 'disputed') return t('agreement.next.disputed', { amount: money(agreement.depositNgwee) });
   if (depositAfterEnding) return t(depositAfterEnding === 'keep' ? 'agreement.next.keep' : role === 'client' ? 'agreement.next.return.client' : 'agreement.next.return.talent', { amount: money(agreement.depositNgwee), name });
   if (status === 'accepted' && agreement.depositReceivedAt && new Date(agreement.depositReceivedAt) > new Date(startsAt)) return t('booking.error.QW_TIME_LAPSED');
   const client = role === 'client';

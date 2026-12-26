@@ -26,9 +26,11 @@ CREATE FUNCTION public.quickwork_booking_signed_terms() RETURNS trigger
 LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
   IF OLD.client_signed_at IS NOT NULL AND (
-    (NEW.client_signed_name, NEW.client_signed_at, NEW.agreement_version, NEW.price_ngwee, NEW.deposit_ngwee, NEW.title, NEW.details, NEW.done_means)
+    (NEW.client_signed_name, NEW.client_signed_at, NEW.agreement_version, NEW.price_ngwee, NEW.deposit_ngwee, NEW.title, NEW.details, NEW.done_means,
+     NEW.starts_at, NEW.hours, NEW.province, NEW.town, NEW.remote, NEW.price_unit)
     IS DISTINCT FROM
-    (OLD.client_signed_name, OLD.client_signed_at, OLD.agreement_version, OLD.price_ngwee, OLD.deposit_ngwee, OLD.title, OLD.details, OLD.done_means)
+    (OLD.client_signed_name, OLD.client_signed_at, OLD.agreement_version, OLD.price_ngwee, OLD.deposit_ngwee, OLD.title, OLD.details, OLD.done_means,
+     OLD.starts_at, OLD.hours, OLD.province, OLD.town, OLD.remote, OLD.price_unit)
     OR (OLD.talent_signed_at IS NOT NULL AND (NEW.talent_signed_name, NEW.talent_signed_at) IS DISTINCT FROM (OLD.talent_signed_name, OLD.talent_signed_at))
   ) THEN
     RAISE EXCEPTION 'A signed agreement cannot be changed' USING ERRCODE = 'check_violation';

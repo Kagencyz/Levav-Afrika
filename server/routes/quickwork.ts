@@ -2,6 +2,7 @@
 // Only vetted talent who have signed the current pledge can list their time or
 // see open tasks. Any signed-in member can post a task and browse talent cards.
 // Visitors see nothing. Every rule is enforced here, not in the page (SEC-004).
+import { belowMinimum } from '../lib/quickworkAgreement.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, gte, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -250,6 +251,7 @@ export const quickworkRouter = router({
     // Checked before the transaction opens: the gate reads on the pool, and taking a second
     // connection from inside a transaction can exhaust the pool and stall concurrent requests.
     await requireAdult(ctx.user.userId);
+    if (belowMinimum(input.budget, input.budgetUnit, input.hours)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TASK_MIN' });
     return db.transaction(async (tx) => {
       // Serialised per member, so parallel requests cannot pass the cap together.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);

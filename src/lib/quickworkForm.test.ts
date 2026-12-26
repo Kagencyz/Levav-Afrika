@@ -68,4 +68,10 @@ describe('QuickWork form checks', () => {
   it('uses the Lusaka date', () => {
     expect(lusakaToday(new Date('2026-12-18T22:30:00Z'))).toBe('2026-12-19');
   });
+
+  it('refuses a task that could never be booked', () => {
+    expect(checkTask({ ...task, budget: '300', hours: '3', budgetUnit: 'hour' }, '2026-12-18').budget).toBe('quickwork.error.QW_TASK_MIN');
+    expect(checkTask({ ...task, budget: '350', hours: '3', budgetUnit: 'hour' }, '2026-12-18').budget).toBeUndefined();
+    expect(checkTask({ ...task, budget: '300', budgetUnit: 'day' }, '2026-12-18').budget).toBeUndefined();
+  });
 });

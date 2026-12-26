@@ -17,14 +17,14 @@ describe('QuickWork agreement', () => {
     const terms = readFileSync('docs/product/COPY_DICTIONARY.md', 'utf8').split('\n').filter((line) => line.startsWith('| `agreement.term.'));
     expect(terms).toHaveLength(5);
     expect(DEPOSIT_PERCENT).toBe(30); // Part of the signed words, so it moves with the version too.
-    expect(`${AGREEMENT_VERSION}:${createHash('sha256').update(terms.join('\n')).digest('hex').slice(0, 12)}`).toBe('quickwork.agreement.v1:ad63a8c2a18d');
+    expect(`${AGREEMENT_VERSION}:${createHash('sha256').update(terms.join('\n')).digest('hex').slice(0, 12)}`).toBe('quickwork.agreement.v1:871bf2353765');
   });
 });
 
 describe('signature', () => {
   it('needs two letters that can be seen, in any script', () => {
     expect(['Mwila Banda', 'Ng', '李明'].every(isSignature)).toBe(true);
-    expect(['', '  ', '..', '12', '\u200b\u200b', 'A'].some(isSignature)).toBe(false);
+    expect(['', '  ', '..', '12', '\u200b\u200b', '\u3164\u3164', '\u115f\u115f', 'A'].some(isSignature)).toBe(false);
   });
 });
 
