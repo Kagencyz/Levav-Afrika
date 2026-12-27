@@ -47,6 +47,8 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests and chrome-extension URLs
   if (request.method !== 'GET') return;
   if (url.protocol === 'chrome-extension:') return;
+  // Asked for fresh and not to be kept, such as the check for a newer version.
+  if (request.cache === 'no-store') return;
 
   // API calls: network first, no cache
   if (url.pathname.startsWith('/api/')) {

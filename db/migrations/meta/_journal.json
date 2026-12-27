@@ -190,6 +190,13 @@
       "when": 1798343397190,
       "tag": "0026_application_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798349155264,
+      "tag": "0027_cv_improve",
+      "breakpoints": true
     }
   ]
 }

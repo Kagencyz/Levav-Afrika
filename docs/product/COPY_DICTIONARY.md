@@ -1245,7 +1245,7 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `letter.d.greeting` | Dear hiring manager, |
 | `letter.d.open` | I am writing to apply for the {role} role at {employer}. |
 | `letter.d.experience.current` | I currently work as {title} at {organisation}, where I have been since {startYear}. |
-| `letter.d.experience.past` | Most recently, I worked as {title} at {organisation} from {startYear} to {endYear}. |
+| `letter.d.experience.past` | I worked as {title} at {organisation} from {startYear} to {endYear}. |
 | `letter.d.experience.started` | I have worked as {title} at {organisation}, starting in {startYear}. |
 | `letter.d.achievement` | One example of my work there: {line} |
 | `letter.d.skills.matched` | You are looking for {skills}, and these are skills I have. |
@@ -2335,7 +2335,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `letter.polish.done` | Polished. Read it through before you use it. |
 | `letter.polish.note` | An AI service outside Zambia improves the wording. We take out your name and contact details first. Read it through before you use it. Some employers do not allow AI, so check the advert. |
 | `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
-| `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
+| `letter.error.LETTER_LIMIT` | You have used today's AI help with letters. Try again tomorrow, or send your own version. |
 | `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |
 | `letter.error.short` | Write a little more first: two or three sentences are enough. |
 | `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |
@@ -2353,10 +2353,12 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.letter.body` | When you press Polish with AI, it improves the wording of your letter. We check that it added no new numbers, names or qualifications. Levav sends a letter to an employer only when you press send, and keeps a copy of what you sent so you can read it again. |
 | `ai.cv.title` | Reading your CV |
 | `ai.cv.body` | If you upload a CV, AI reads the text so Levav can fill in your profile for you to check. The CV is read with your name and past employers in it. Nothing is added until you save it, and the file is not kept. |
+| `ai.improve.title` | Checking your CV and letters |
+| `ai.improve.body` | When you press Check my CV or Check my letter, AI reads it beside your profile and the job. It is sent your jobs, employers, education and skills. It points out what an employer may doubt, in your own words, and suggests better wording for your CV. We drop suggestions that use facts you did not write, but this check can miss something. Nothing changes until you accept it, so read each one, and your CV and letter, yourself. |
 | `ai.jobs.title` | Job adverts |
 | `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
 | `ai.removed.title` | What we take out first |
-| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28 and cover letters we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
+| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28, cover letters and better CV wording we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
 | `ai.who.title` | Where your words go |
 | `ai.who.body` | Levav uses AI services based outside Zambia, so the text you agree to send leaves the country. To know which services receive it, ask us and we will tell you. |
 | `ai.ask.title` | Questions |
@@ -2419,7 +2421,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `id.card.sample.place` | Your town, your province |
 | `id.card.sample.note` | An example of a Levav ID card |
 | `id.card.checked` | Checked by Levav |
-| `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills and past jobs are self-declared. |
+| `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills, past jobs and qualifications are self-declared. |
 | `id.card.wri` | Workforce Readiness Index |
 | `id.card.wri.none` | No evidence yet |
 | `id.card.wri.loading` | Loading |
@@ -2500,3 +2502,58 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.email.attached` | My CV is attached. |
 | `send.email.footer` | Levav sent this email for {name}, who chose this job and pressed send. Reply to this email to reach them directly. |
 | `send.email.stop` | If you do not want applications sent through Levav, tell us at {link} and we will stop. |
+
+## 44. Better CV wording, and staying up to date (PDR-0053)
+
+| Key | Approved copy |
+|---|---|
+| `version.ready` | A newer Levav is ready. |
+| `version.action` | Update |
+| `version.typed` | You have typed on this page. Save or copy it first, or it may be lost. |
+| `version.anyway` | Update now |
+| `version.close` | Close this message |
+| `improve.title` | Check my CV |
+| `improve.body` | Levav reads your CV the way a careful employer would. It points out anything you may be asked to prove, suggests clearer wording, and asks about what is missing. You decide on every change. |
+| `improve.action` | Check my CV |
+| `improve.again` | Check it again |
+| `improve.working` | Reading your CV |
+| `improve.note` | AI does this, outside Zambia. We take out your name and contact details first. It can make mistakes, so read each suggestion. |
+| `improve.found` | {count} suggestions for you |
+| `improve.found.one` | 1 suggestion for you |
+| `improve.check` | Check that each one is true. You can change the words before you use them. |
+| `improve.finished` | That is everything for now |
+| `improve.nothing` | Nothing to change this time |
+| `improve.blank` | Write the new words first, or press Keep mine. |
+| `improve.now` | Now |
+| `improve.empty` | Nothing yet |
+| `improve.suggested` | Suggested |
+| `improve.use` | Use this |
+| `improve.keep` | Keep mine |
+| `improve.part.headline` | Headline |
+| `improve.part.summary` | Profile |
+| `improve.questions` | An employer may ask |
+| `improve.questions.action` | Answer these in my profile |
+| `improve.error.CV_TOO_THIN` | Write a few words about yourself, or about what you did in one job, first. Then Levav can help with the wording. |
+| `improve.error.CV_LIMIT` | You have used this 5 times in the last day. Try again tomorrow. |
+| `improve.error.CV_FAILED` | This did not work now. Your CV has not changed. Try again in a few minutes. |
+| `improve.error.CV_CHANGED` | You have changed this part since, so your newer words were kept. Check your CV again for a new suggestion. |
+| `improve.error.AI_UNAVAILABLE` | This is not available now. Your CV has not changed. |
+| `improve.points` | Your CV: what to look at |
+| `check.title` | Check before you send |
+| `check.body` | An employer may ask you to prove these. Correct or take out anything you cannot show. |
+| `check.proof` | Levav has not seen a certificate for: {items}. Keep it only if you can show the certificate. |
+| `check.years` | You write “{quote}”. The jobs on your profile cover about {covered} years. Correct the number, or add the missing jobs. |
+| `check.years.one` | You write “{quote}”. The jobs on your profile cover about 1 year. Correct the number, or add the missing jobs. |
+| `check.years.none` | You write “{quote}”. Your profile lists no jobs that show this. Add them, or take it out. |
+| `check.kind.unproven` | Nothing else on your profile shows this. Add what shows it, or take it out. |
+| `check.kind.conflict` | This does not agree with another part of your profile. Correct the one that is wrong. |
+| `check.kind.vague` | This does not tell an employer what you do. Say it plainly. |
+| `check.letter` | Check my letter |
+| `check.letter.working` | Reading your letter |
+| `check.letter.note` | AI reads your letter beside your CV and the job, and points out what an employer may doubt. It changes nothing. |
+| `check.letter.done` | Here is what to look at. |
+| `check.letter.clear` | Nothing stood out. Read it once more yourself before you send it. |
+| `check.letter.failed` | We could not check this letter. Your letter is unchanged. Try again in a moment. |
+| `check.letter.questions` | What the job may ask for |
+| `check.proof.many` | Levav has not seen certificates for these. Keep each one only if you can show the certificate. |
+| `check.letter.changed` | You have changed the letter since it was checked. Check it again when you are ready. |

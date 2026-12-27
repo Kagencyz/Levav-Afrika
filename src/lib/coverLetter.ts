@@ -34,9 +34,34 @@ export function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} ${t('letter.and')} ${items[items.length - 1]}`;
 }
 
-/** The most relevant job: current first, then the most recent start. */
-function leadExperience(experience: CvExperience[]): CvExperience | undefined {
-  return [...experience].sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.startYear - a.startYear)[0];
+/** Words too general to show that two jobs are alike. */
+const GENERAL = new Set('and the for with from into over under officer assistant senior junior lead head manager team work working staff member general other office company limited zambia lusaka new people experience skills'.split(' '));
+const roots = (text: string) => new Set((text.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((word) => !GENERAL.has(word)).map((word) => word.slice(0, 6)));
+
+/** How much a past job has to do with the one applied for: shared words in its title count double. */
+export function relevance(item: CvExperience, job: LetterJob): number {
+  const wanted = roots([job.role, ...(job.skills ?? [])].join(' '));
+  const shared = (text: string) => [...roots(text)].filter((root) => wanted.has(root)).length;
+  return shared(item.title) * 2 + shared(item.description ?? '');
+}
+
+/** The job that fits best, then the current one, then the most recent. */
+function leadExperience(experience: CvExperience[], job: LetterJob): { item: CvExperience; fits: boolean } | undefined {
+  const [item] = [...experience].sort((a, b) => relevance(b, job) - relevance(a, job) || Number(b.isCurrent) - Number(a.isCurrent) || b.startYear - a.startYear);
+  return item && { item, fits: relevance(item, job) > 0 };
+}
+
+/** The achievement that has most to do with the job, or the first one. */
+function bestLine(item: CvExperience, job: LetterJob): string | undefined {
+  const wanted = roots([job.role, ...(job.skills ?? [])].join(' '));
+  const score = (line: string) => [...roots(line)].filter((root) => wanted.has(root)).length;
+  return bullets(item.description).map((line, i) => ({ line, i, n: score(line) })).sort((a, b) => b.n - a.n || a.i - b.i)[0]?.line;
+}
+
+/** "Full stack" says nothing beside "Full stack developer". */
+export function withoutRepeats(skills: string[]): string[] {
+  const plain = skills.map((skill) => ` ${norm(skill)} `);
+  return skills.filter((_, i) => !plain.some((other, j) => i !== j && (other === plain[i] ? j < i : other.includes(plain[i]!))));
 }
 
 function ensureFullStop(line: string) {
@@ -52,24 +77,30 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   const paragraphs: string[] = [];
   paragraphs.push(t('letter.d.open', { role, employer }));
 
-  const lead = leadExperience(profile.experience);
-  if (lead) {
+  const work: string[] = [];
+  const found = leadExperience(profile.experience, job);
+  if (found) {
+    const lead = found.item;
     // Only what the profile says: a job with no end year is not assumed to be current.
     const intro = lead.isCurrent
       ? t('letter.d.experience.current', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear })
       : !lead.endYear
         ? t('letter.d.experience.started', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear })
         : t('letter.d.experience.past', { title: lead.title, organisation: lead.organisationName, startYear: lead.startYear, endYear: lead.endYear });
-    const example = bullets(lead.description)[0];
-    paragraphs.push(example ? `${intro} ${t('letter.d.achievement', { line: ensureFullStop(example) })}` : intro);
+    // An example from unrelated work would take the first paragraph and help nobody.
+    const example = found.fits || !job.role.trim() ? bestLine(lead, job) : undefined;
+    work.push(example ? `${intro} ${t('letter.d.achievement', { line: ensureFullStop(example) })}` : intro);
   }
 
-  const matched = matchedSkills(profile.skills, job.skills);
+  const matched = withoutRepeats(matchedSkills(profile.skills, job.skills));
+  const skills: string[] = [];
   if (matched.length) {
-    paragraphs.push(t('letter.d.skills.matched', { skills: joinList(matched.slice(0, 5)) }));
+    skills.push(t('letter.d.skills.matched', { skills: joinList(matched.slice(0, 5)) }));
   } else if (profile.skills.length) {
-    paragraphs.push(t('letter.d.skills.general', { skills: joinList(profile.skills.slice(0, 5)) }));
+    skills.push(t('letter.d.skills.general', { skills: joinList(withoutRepeats(profile.skills).slice(0, 5)) }));
   }
+  // What fits the job comes first: related work, or else the skills.
+  paragraphs.push(...(found?.fits ? [...work, ...skills] : [...skills, ...work]));
 
   const education = profile.education[0];
   if (education) {

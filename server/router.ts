@@ -4,6 +4,7 @@ import { router } from './trpc.js';
 import { authRouter } from './routes/auth.js';
 import { talentRouter } from './routes/talent.js';
 import { onboardingRouter } from './routes/onboarding.js';
+import { cvRouter } from './routes/cv.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { organizationRouter } from './routes/organization.js';
 import { taxonomyRouter } from './routes/taxonomy.js';
@@ -54,6 +55,8 @@ export const appRouter = router({
   alerts: alertsRouter,
   // PDR-0052: applications emailed to employers when the member presses send.
   applications: applicationsRouter,
+  // PDR-0053: better wording for the member's own CV.
+  cv: cvRouter,
   letters: lettersRouter,
 });
 
