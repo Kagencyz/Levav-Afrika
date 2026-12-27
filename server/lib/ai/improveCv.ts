@@ -37,7 +37,7 @@ Rules:
 ${CONCERN_RULES}
 - Never put a doubtful claim from concerns into the headline, the summary or a job line, except a vague one said plainly.
 - headline: the work this person does, in at most 10 words and no numbers, joined from whole job titles and skills exactly as the CV gives them, for example "Stores Clerk skilled in stock control and Excel". Not a motto. If the headline is a motto or slogan, replace it.
-- summary: 2 or 3 short sentences, at most 50 words, without "I". Say what they do, the strongest facts, and nothing the rest of the CV does not support. Name at most one employer in a sentence, with the whole job title, and put a fact from a job in the sentence that names that employer. For example "Stores Clerk at Kabwata Hardware since 2021, counting stock every Friday. Knows Excel." If the CV gives too little, return null.
+- summary: 2 or 3 short sentences, at most 50 words, without "I". Build it only from whole job titles, employers, years, skills and studies, exactly as the CV gives them. Leave out duties and everything else from the descriptions and the profile text: the job lines show those. Name at most one employer in a sentence. For example "Stores Clerk at Kabwata Hardware since 2021. Previously Shop Assistant at Chilenje Traders. Skilled in stock control and Excel." If the person's own profile text already says more than this and has no doubtful claim, return null.
 - jobs: for each job that has a description, up to ${LINES_PER_JOB} lines, each one achievement or duty, starting with a verb, at most 22 words. Keep every duty, number and name they gave. Never pad. If a description cannot be made better, leave that job out. Never write lines for a job with no description.
 - questions: up to 3 short questions, each at most 25 words, about facts that would make the CV stronger, such as a job with no description or a result with no number. Do not repeat a concern. Ask; never suggest an answer. The most useful first.
 - Plain, confident English with British spelling. No cliches such as "passionate", "results-driven", "team player" or "proven track record".
@@ -100,7 +100,7 @@ export function faithful(reply: Reply, cv: CvText, restore: (value: string) => s
   const newHeadline = usable(reply.headline, cv.headline, 160);
   const headline = newHeadline && namesTheWork(newHeadline, [cv.headline ?? '', ...cv.jobs.map((job) => job.title), ...cv.skills, ...cv.education.map((item) => item.split(', ').slice(0, 2).join(' '))]) ? newHeadline : null;
   const newSummary = usable(reply.summary, cv.summary, 600);
-  const summary = newSummary && summarises(newSummary, cv.jobs, { headline: cv.headline, skills: cv.skills, studies: cv.education, summary: cv.summary }) ? newSummary : null;
+  const summary = newSummary && summarises(newSummary, cv.jobs, { headline: cv.headline, skills: cv.skills, studies: cv.education }) ? newSummary : null;
   return {
     concerns,
     headline: doubted(headline) ? null : headline,
