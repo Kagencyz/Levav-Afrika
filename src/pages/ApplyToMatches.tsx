@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, FileText, Loader2, Ma
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
-import { draftCoverLetter } from '@/lib/coverLetter';
+import { LETTER_MAX, draftCoverLetter } from '@/lib/coverLetter';
 import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, openToMember, stillInQueue, stillToApply } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, locationLabel, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { reasonText, type MatchItem } from '@/components/jobs/matchUi';
@@ -124,8 +124,9 @@ function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSki
       ) : (
         <>
           <label htmlFor="ap-letter" className="mt-6 block font-medium text-ink">{t('applyMany.letter')}</label>
-          <p id="ap-letter-help" className="mt-1 text-sm text-ink/75">{t('applyMany.letter.help')}</p>
+          <p id="ap-letter-help" className="mt-1 text-sm text-ink/75">{t(own.data?.mainLetter ? 'applyMany.letter.help.main' : 'applyMany.letter.help')}</p>
           <textarea id="ap-letter" aria-describedby="ap-letter-help" rows={12} maxLength={4000} className={`${fieldClass} mt-2 leading-relaxed`} value={letter} onChange={(event) => { setEdited(event.target.value); setCopied(false); }} />
+          {letter.trim().length > LETTER_MAX && <p role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t('send.error.long')}</p>}
           <PolishLetter jobId={data.id} letter={letter} onChange={(text) => { setEdited(text); setCopied(false); }} />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={secondaryButton} onClick={copy}><Copy size={16} aria-hidden="true" /> {copied ? t('letter.copied') : t('letter.copy')}</button>
@@ -135,7 +136,7 @@ function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSki
 
           {copyFailed && <p role="alert" className="mt-2 text-sm text-[#8A4316]">{t('applyMany.copyFailed')}</p>}
           {inLevav ? (
-            <form className="mt-8 border-t border-rule pt-6" onSubmit={(event) => { event.preventDefault(); if (!send.isPending) send.mutate({ jobId: data.id, phone: (phone ?? own.data?.phone ?? '').trim(), coverNote: letter.trim() }); }}>
+            <form className="mt-8 border-t border-rule pt-6" onSubmit={(event) => { event.preventDefault(); if (!send.isPending && letter.trim().length <= LETTER_MAX) send.mutate({ jobId: data.id, phone: (phone ?? own.data?.phone ?? '').trim(), coverNote: letter.trim() }); }}>
               <label htmlFor="ap-phone" className="block text-sm font-medium text-ink">{t('jobs.apply.phone')}</label>
               <input id="ap-phone" type="tel" autoComplete="tel" required pattern="\+?[0-9][0-9 ]{7,18}" className={`${fieldClass} mt-1`} value={phone ?? own.data?.phone ?? ''} onChange={(event) => setPhone(event.target.value)} />
               <button type="submit" className={`${primaryButton} mt-4`} aria-disabled={send.isPending}>{send.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t('applyMany.sendLevav', { employer: data.employerName })}</button>
@@ -243,6 +244,11 @@ export default function ApplyToMatches() {
         <>
           {sending.data?.available && !sending.data.checked && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.unchecked')}</p>}
           {sending.data?.available && sending.data.checked && sending.data.left === 0 && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.left.none')}</p>}
+          {!own.data?.mainLetter && (
+            <p className="mt-6 max-w-xl rounded-2xl border border-rule bg-white p-5 text-ink">
+              {t('letter.main.prompt')} <Link to="/cv/cover-letter" className="inline-flex min-h-11 items-center font-semibold text-[#8A4316] underline underline-offset-4">{t('letter.main.prompt.action')}</Link>
+            </p>
+          )}
           <Choose matches={todo} onStart={go} />
         </>
       ) : (

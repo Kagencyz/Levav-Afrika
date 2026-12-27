@@ -40,6 +40,9 @@ import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const EMPLOYER_ROW_MIN = 3;
+const EMPLOYER_ROWS = 3;
+const EMPLOYER_ROW_JOBS = 10;
 
 // ───────────────────────── Input schemas ─────────────────────────
 
@@ -397,6 +400,32 @@ export const jobsRouter = router({
       .orderBy(desc(count()), desc(sql`max(${jobs.publishedAt})`))
       .limit(60);
     return rows.map(({ names, open }) => ({ name: names.find((name) => name !== name.toUpperCase()) ?? names[0]!, open: Number(open) }));
+  }),
+
+  /** PDR-0056: employers with several open jobs, each with its newest ones, for the home page rows. */
+  employerRows: publicProcedure.query(async () => {
+    const key = sql<string>`lower(trim(${jobs.employerName}))`;
+    const visible = publiclyVisible(new Date());
+    const top = await db
+      .select({ key, names: sql<string[]>`array_agg(distinct ${jobs.employerName})`, open: count() })
+      .from(jobs)
+      .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+      .where(visible)
+      .groupBy(key)
+      .having(sql`count(*) >= ${EMPLOYER_ROW_MIN}`)
+      .orderBy(desc(count()), desc(sql`max(${jobs.publishedAt})`))
+      .limit(EMPLOYER_ROWS);
+    return Promise.all(top.map(async (row) => ({
+      name: row.names.find((name) => name !== name.toUpperCase()) ?? row.names[0]!,
+      open: Number(row.open),
+      jobs: await db
+        .select(cardColumns)
+        .from(jobs)
+        .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
+        .where(and(visible, eq(key, row.key)))
+        .orderBy(desc(jobs.publishedAt), asc(jobs.id))
+        .limit(EMPLOYER_ROW_JOBS),
+    })));
   }),
 
   /** PDR-0031: open jobs that fit the signed-in member's own profile, each with its reasons. */

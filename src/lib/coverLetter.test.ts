@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftCoverLetter, joinList, matchedSkills, type LetterProfile } from './coverLetter';
+import { draftCoverLetter, hasOwnGreetingOrEnding, joinList, mainLetterStart, matchedSkills, type LetterProfile } from './coverLetter';
 
 const profile: LetterProfile = {
   name: 'Mwila Banda',
@@ -84,5 +84,43 @@ describe('cover letter draft', () => {
       expect(letter).not.toContain('Most recently');
       expect(letter).not.toContain('Pastor');
     });
+  });
+
+  it('fits a main letter to a job and adds only skills it does not mention', () => {
+    const main = 'I keep mines running, and PLC work is what I do best.\n\nI train apprentices as I go.';
+    const text = draftCoverLetter({ ...profile, mainLetter: main }, job);
+    expect(text).toContain('apply for the Maintenance Electrician role at Lumwana Mining');
+    expect(text).toContain(main);
+    expect(text).toContain('You are looking for Fault finding, and');
+    expect(text).not.toContain('Kansanshi contractor');
+    expect(text.match(/Dear /g)).toHaveLength(1);
+  });
+
+  it('sends every word of the main letter, whatever it looks like', () => {
+    for (const mainLetter of ['Dear Sir I have wired mines for ten years,\nand I lead a crew of six.', 'I build houses.\nThank you\nI also train six apprentices every year', 'I build.\nRegards,\nMwila\n\nI hold a valid heavy vehicle licence']) {
+      expect(draftCoverLetter({ ...profile, mainLetter }, job)).toContain(mainLetter);
+    }
+  });
+
+  it('notices a greeting or an ending, so the page can say that Levav adds them', () => {
+    for (const text of ['Dear Sir,\nI build houses.', 'To whom it may concern\nI build.', 'I build houses.\n\nYours faithfully,\nMwila', 'I build.\nKind regards']) expect(hasOwnGreetingOrEnding(text)).toBe(true);
+    expect(hasOwnGreetingOrEnding(profile.experience[1]!.description!)).toBe(false);
+    expect(hasOwnGreetingOrEnding('I build houses and I regard safety highly.')).toBe(false);
+    expect(hasOwnGreetingOrEnding('')).toBe(false);
+  });
+
+  it('gives up its added sentence before going over the limit', () => {
+    const skills = Array.from({ length: 5 }, (_, i) => `${'skill '.repeat(28)}${i}`);
+    const text = draftCoverLetter({ ...profile, skills, mainLetter: 'a'.repeat(3000) }, { ...job, skills });
+    expect(text.length).toBeLessThanOrEqual(4000);
+    expect(text).toContain('a'.repeat(3000));
+    expect(text).not.toContain('You are looking for');
+  });
+
+  it('starts from the profile and names no employer applied to', () => {
+    const start = mainLetterStart(profile);
+    expect(start).toContain('Kansanshi contractor');
+    expect(start).not.toContain('Dear');
+    expect(start).not.toContain('apply for');
   });
 });

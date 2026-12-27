@@ -13,6 +13,8 @@ export interface LetterProfile {
   availability?: string | null;
   experience: CvExperience[];
   education: CvEducation[];
+  /** Written once by the member (PDR-0056). It replaces the paragraphs drafted from the profile. */
+  mainLetter?: string | null;
 }
 
 export interface LetterJob {
@@ -68,15 +70,9 @@ function ensureFullStop(line: string) {
   return /[.!?]$/.test(line) ? line : `${line}.`;
 }
 
-export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = new Date()): string {
-  const header = [profile.name, profile.location, profile.phone, profile.email].filter(Boolean).join('\n');
-  const dated = new Intl.DateTimeFormat('en-ZM', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-  const employer = job.employer.trim();
-  const role = job.role.trim();
-
+/** The member's work, skills and studies, drafted from their profile, with what fits the job first. */
+function aboutMember(profile: LetterProfile, job: LetterJob): string[] {
   const paragraphs: string[] = [];
-  paragraphs.push(t('letter.d.open', { role, employer }));
-
   const work: string[] = [];
   const found = leadExperience(profile.experience, job);
   if (found) {
@@ -107,6 +103,46 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
     const qualification = education.fieldOfStudy ? `${education.qualification}, ${education.fieldOfStudy}` : education.qualification;
     paragraphs.push(t('letter.d.education', { qualification, institution: education.institution }));
   }
+  return paragraphs;
+}
+
+const GREETING = /^(?:dear|hello|hi|greetings|good (?:day|morning|afternoon)|to whom it may concern)\b/i;
+const ENDING = /^(?:yours\b.{0,20}|(?:(?:kind|best|warm)(?:est)?\s+)?regards|sincerely|respectfully|thank you|thanks)[,.!]?$/i;
+
+/** Whether the member seems to have typed a greeting or an ending. Levav only tells them: it never takes their words out. */
+export function hasOwnGreetingOrEnding(text: string): boolean {
+  const lines = text.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return GREETING.test(lines[0] ?? '') || lines.slice(-6).some((line) => ENDING.test(line));
+}
+
+/** What a member who has not written one yet starts from: their own profile, with no job in it. */
+export function mainLetterStart(profile: LetterProfile): string {
+  return aboutMember(profile, { role: '', employer: '' }).join('\n\n');
+}
+
+/** The longest letter Levav can send. */
+export const LETTER_MAX = 4000;
+
+export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = new Date()): string {
+  const header = [profile.name, profile.location, profile.phone, profile.email].filter(Boolean).join('\n');
+  const dated = new Intl.DateTimeFormat('en-ZM', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  const employer = job.employer.trim();
+  const role = job.role.trim();
+
+  const paragraphs: string[] = [];
+  paragraphs.push(t('letter.d.open', { role, employer }));
+
+  let added = '';
+  const main = (profile.mainLetter ?? '').replace(/\r\n?/g, '\n').trim();
+  if (main) {
+    paragraphs.push(main);
+    // Only the job's skills that the member has and has not already written about.
+    const said = norm(main);
+    const extra = withoutRepeats(matchedSkills(profile.skills, job.skills)).filter((skill) => !said.includes(norm(skill)));
+    if (extra.length) added = t('letter.d.skills.matched', { skills: joinList(extra.slice(0, 5)) });
+  } else {
+    paragraphs.push(...aboutMember(profile, job));
+  }
 
   const closing: string[] = [];
   if (profile.availability === 'now') closing.push(t('letter.d.availability.now'));
@@ -119,7 +155,10 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   if (closing.length) paragraphs.push(closing.join(' '));
 
   const greeting = employer ? t('letter.d.greeting.org', { employer }) : t('letter.d.greeting');
-  return [header, dated, greeting, ...paragraphs, `${t('letter.d.signoff')}\n${profile.name}`]
+  const whole = (extra: string) => [header, dated, greeting, ...paragraphs.slice(0, 2), extra, ...paragraphs.slice(2), `${t('letter.d.signoff')}\n${profile.name}`]
     .filter(Boolean)
     .join('\n\n');
+  // The member's own words come first: the added sentence goes when there is no room for it.
+  const full = whole(added);
+  return added && full.length > LETTER_MAX ? whole('') : full;
 }

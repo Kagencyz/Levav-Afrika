@@ -130,6 +130,10 @@ describe.skipIf(!enabled)('age gate (PDR age confirmation)', () => {
     expect(await refusal(() => talent(young).saveOwnProfile(input))).toBe(AGE_CONFIRMATION_REQUIRED);
   });
 
+  it('refuses saving a main letter from a member who has not confirmed', async () => {
+    expect(await refusal(() => talent(young).saveMainLetter({ text: 'I have wired mine sites for ten years, and I train apprentices as I go along.  Safely.' }))).toBe(AGE_CONFIRMATION_REQUIRED);
+  });
+
   it('refuses submitting a talent profile for vetting from a member who has not confirmed', async () => {
     expect(await refusal(() => talent(young).submitForVetting())).toBe(AGE_CONFIRMATION_REQUIRED);
   });

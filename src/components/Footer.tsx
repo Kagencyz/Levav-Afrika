@@ -73,7 +73,10 @@ export default function Footer() {
           >
             <LevavLogo variant="compact" decorative className="h-7 w-auto sm:h-8" />
           </Link>
-          <p className="label-mono text-paper/65">{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
+          <div className="max-w-md text-sm text-paper/65">
+            <p>{t('landing.footer.rights', { year: new Date().getFullYear() })}</p>
+            <address className="mt-1 not-italic">{t('contact.office.address')}</address>
+          </div>
         </div>
       </div>
     </footer>

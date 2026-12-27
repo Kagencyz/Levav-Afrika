@@ -9,11 +9,12 @@ import { t, type CopyKey } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
 import { formatDate, formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
+import { EmployerRows } from '@/components/jobs/EmployerRows';
 import { Photo } from '@/components/brand/Photo';
 import { PeoplePanels } from '@/components/brand/PeoplePanels';
 import { PICTURES } from '@/assets/people';
 import { TALENT_SLIDES } from '@/lib/peopleSlides';
-import { employerLogoUrl } from '@/lib/employerLogos';
+import { employerKey, employerLogoUrl } from '@/lib/employerLogos';
 import { LevavIdCard } from '@/components/profile/LevavIdCard';
 
 /* Home (PDR-0045, PDR-0050). A deep malachite opening where a real person looks at real open jobs, then
@@ -117,14 +118,21 @@ function Hero({ data }: { data: SearchData | undefined }) {
 /** Who has open jobs now. Employers with a logo come first; none of them is presented as a partner. */
 function Employers() {
   const employers = trpc.jobs.employers.useQuery(undefined, { staleTime: 5 * 60_000 });
+  const rows = trpc.jobs.employerRows.useQuery(undefined, { staleTime: 5 * 60_000 });
   const list = useMemo(() => {
-    const all = employers.data ?? [];
+    const shown = new Set((rows.data ?? []).map((row) => employerKey(row.name)));
+    const all = (employers.data ?? []).filter((e) => !shown.has(employerKey(e.name)));
     return [...all.filter((e) => employerLogoUrl(e.name)), ...all.filter((e) => !employerLogoUrl(e.name))].slice(0, 9);
-  }, [employers.data]);
-  if (list.length < 3) return null;
+  }, [employers.data, rows.data]);
+  // Waits for both, so the page does not jump when the second one arrives.
+  if (employers.isPending || rows.isPending) return null;
+  const several = rows.data ?? [];
+  if (several.length === 0 && list.length < 3) return null;
   return (
     <section aria-labelledby="employers-heading" className={`${shell} pt-16 sm:pt-24`}>
       <h2 id="employers-heading" className={heading}>{t('landing.employers.title')}</h2>
+      {several.length > 0 && <EmployerRows rows={several} />}
+      {several.length > 0 && list.length > 0 && <h3 className="mt-14 font-display text-2xl font-semibold tracking-[-0.02em]">{t('landing.employers.others')}</h3>}
       <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((employer, index) => (
           <li key={employer.name} className={index > 5 ? 'hidden sm:block' : ''}>

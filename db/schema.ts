@@ -173,6 +173,8 @@ export const talents = pgTable(
     cvLink: varchar('cv_link', { length: 1000 }),
     /** Private: released to an employer only when the member accepts a contact request. */
     phone: varchar('phone', { length: 40 }),
+    /** PDR-0056: written once by the member and fitted to each job. Private: only they read it here. */
+    mainLetter: text('main_letter'),
     openToEmployers: boolean('open_to_employers').notNull().default(false),
     vettingStatus: talentVettingEnum('vetting_status').notNull().default('draft'),
     vettingNote: varchar('vetting_note', { length: 500 }),
@@ -188,6 +190,7 @@ export const talents = pgTable(
     // The existence of this row IS the "talent" business capability — see
     // the comment on userAccessLevelEnum above.
     uniqueIndex('talents_user_id_unique').on(table.userId),
+    check('talents_main_letter_length', sql`${table.mainLetter} IS NULL OR char_length(${table.mainLetter}) BETWEEN 1 AND 3000`),
     pgPolicy('talents_select_own', {
       for: 'select',
       to: authenticatedRole,

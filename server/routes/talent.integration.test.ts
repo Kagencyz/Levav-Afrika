@@ -315,4 +315,23 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
     await expect(employer.requestContact({ talentId: lapsedId, message: 'A second message to the same person, which should not be sent at all.' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await employer.sentContactRequests()).map((r) => r.id)).not.toContain(earlier!.id);
   });
+
+  it('keeps one main letter for the member alone', async () => {
+    const letter = 'I have wired crushers and pumps on mine sites for eight years, and I train apprentices as I work.';
+    await expect(as(null).saveMainLetter({ text: letter })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(as(people.stranger!).saveMainLetter({ text: letter })).rejects.toMatchObject({ message: 'PROFILE_REQUIRED' });
+    await expect(as(people.mwila!).saveMainLetter({ text: 'Too short.' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    const { rows: [was] } = await admin!.query(`select vetting_status, updated_at from public.talents where user_id = $1`, [people.mwila!.userId]);
+    expect(await as(people.mwila!).saveMainLetter({ text: `  ${letter}\u0007 ` })).toEqual({ mainLetter: letter });
+    expect((await as(people.mwila!).getOwnProfile())!.mainLetter).toBe(letter);
+    expect((await admin!.query(`select vetting_status, updated_at from public.talents where user_id = $1`, [people.mwila!.userId])).rows[0]).toEqual(was);
+    // Profile edits leave it alone, and no employer view carries it.
+    await as(people.mwila!).saveOwnProfile(profile);
+    expect((await as(people.mwila!).getOwnProfile())!.mainLetter).toBe(letter);
+    await admin!.query(`update public.talents set vetting_status = 'vetted', open_to_employers = true where user_id = $1`, [people.mwila!.userId]);
+    const seen = [await as(people.verifiedEmployer!).search({}), await as(people.verifiedEmployer!).getForEmployer({ id: talentId })];
+    expect(JSON.stringify(seen)).toContain('Mwila Banda');
+    expect(JSON.stringify(seen)).not.toContain('wired crushers');
+    expect(await as(people.mwila!).saveMainLetter({ text: '' })).toEqual({ mainLetter: null });
+  });
 });

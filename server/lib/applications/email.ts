@@ -79,14 +79,15 @@ export function emailPayload(application: Application) {
   const attached = word('send.email.attached');
   const footer = word('send.email.footer', { name });
   const stop = word('send.email.stop', { link: CONTACT_LINK });
+  const company = `${word('contact.office.owner')} ${word('contact.office.address')}`;
   const paragraphs = letter.split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
   return {
     from,
     to: [application.to],
     reply_to: application.replyTo,
     subject: oneLine(application.subject).slice(0, 200),
-    text: `${letter}\n\n${attached}\n\n--\n${footer}\n${stop}\n`,
-    html: `<!doctype html><html lang="en"><body style="margin:0;background:#ffffff"><div style="max-width:640px;margin:0 auto;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#14120F">${paragraphs}<p style="margin:0 0 24px">${escapeHtml(attached)}</p><p style="margin:0;padding-top:16px;border-top:1px solid #D9D2C5;font-size:13px;color:#5B564E">${escapeHtml(footer)}<br>${escapeHtml(stop)}</p></div></body></html>`,
+    text: `${letter}\n\n${attached}\n\n--\n${footer}\n${stop}\n\n${company}\n`,
+    html: `<!doctype html><html lang="en"><body style="margin:0;background:#ffffff"><div style="max-width:640px;margin:0 auto;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#14120F">${paragraphs}<p style="margin:0 0 24px">${escapeHtml(attached)}</p><p style="margin:0;padding-top:16px;border-top:1px solid #D9D2C5;font-size:13px;color:#5B564E">${escapeHtml(footer)}<br>${escapeHtml(stop)}</p><p style="margin:12px 0 0;font-size:13px;color:#5B564E">${escapeHtml(company)}</p></div></body></html>`,
     attachments: [{ filename: application.cv.fileName, content: application.cv.pdf.toString('base64'), content_type: 'application/pdf' }],
   };
 }

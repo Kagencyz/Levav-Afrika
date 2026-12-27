@@ -1,0 +1,2 @@
+ALTER TABLE "talents" ADD COLUMN "main_letter" text;--> statement-breakpoint
+ALTER TABLE "talents" ADD CONSTRAINT "talents_main_letter_length" CHECK ("talents"."main_letter" IS NULL OR char_length("talents"."main_letter") BETWEEN 1 AND 3000);

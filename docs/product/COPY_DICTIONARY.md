@@ -233,6 +233,12 @@ Subject lines are sentence case, under 60 characters, and name the thing that ha
 | Key | Value |
 |---|---|
 | `notify.email.verify.subject` | Confirm your email address for Levav |
+| `notify.email.verify.title` | Confirm your email address |
+| `notify.email.verify.body` | You used this address to create a Levav account. Press the button to confirm it and finish signing up. |
+| `notify.email.verify.action` | Confirm my email address |
+| `notify.email.verify.fallback` | Button not working? |
+| `notify.email.verify.fallback.link` | Use this link instead |
+| `notify.email.verify.notYou` | If you did not create a Levav account, you can ignore this email. |
 | `notify.email.emailchange.subject` | Confirm your new Levav account email address |
 | `notify.quickwork.matched.subject` | You have been matched to an assignment |
 | `notify.quickwork.reviewdue.subject` | {client} is waiting for your closeout review |
@@ -995,7 +1001,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
 | `landing.footer.company` | Company |
-| `landing.footer.rights` | © {year} Levav Talent Afrika. |
+| `landing.footer.rights` | © {year} Levav Talent, a product of Créer Afrika. |
 
 ## 20. Be found — talent profiles, vetting, contact by consent, hires (PDR-0021, WP-0701)
 
@@ -1226,6 +1232,23 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `letter.title` | Cover letter |
 | `letter.subtitle` | A first draft from your profile and the job. Read it, make it yours, then save it. |
 | `letter.entry` | Write a cover letter for this job |
+| `letter.main.title` | Your main letter |
+| `letter.main.body` | Write about yourself once. Levav adds the greeting, the job, the employer, the skills that match and the ending each time you apply. |
+| `letter.main.label` | About you and your work |
+| `letter.main.hint` | Do not name one employer here, because this goes to every job you choose. Between 80 and 3,000 characters. |
+| `letter.main.start` | We started this from your profile. Change it until it sounds like you, then save it. |
+| `letter.main.save` | Save my main letter |
+| `letter.main.saved` | Saved. Every new letter now starts from this. |
+| `letter.main.remove` | Remove my main letter |
+| `letter.main.removed` | Removed. Letters start from your profile again. |
+| `letter.main.greeting` | You seem to have typed a greeting or an ending. Levav adds both, so take yours out, or the employer sees two. |
+| `letter.main.short` | Write at least 80 characters. |
+| `letter.main.example` | How it will look for a job |
+| `letter.main.example.role` | Job title |
+| `letter.main.example.employer` | Employer name |
+| `letter.main.one.title` | A letter for one job |
+| `letter.main.prompt` | Write your main letter once, and Levav fits it to every job you choose. |
+| `letter.main.prompt.action` | Write my main letter |
 | `letter.job.heading` | The job |
 | `letter.job.levav` | {role} at {employer} |
 | `letter.job.employer` | Employer |
@@ -1451,6 +1474,9 @@ Every link, label and claim on these surfaces points at something that works tod
 | `contact.body` | Tell us what you need and we will reply by email. |
 | `contact.email.label` | Email |
 | `contact.email.action` | Write to us |
+| `contact.office.title` | Our office |
+| `contact.office.owner` | Levav Talent is a product of Créer Afrika. |
+| `contact.office.address` | First Floor, Sunshare Tower, Plot No. 15584/1, Katima Mulilo Road, Olympia, Lusaka, Zambia |
 | `contact.seekers.title` | Looking for work |
 | `contact.seekers.body` | Most answers are in My jobs and your profile. Start there. |
 | `contact.employers.title` | Hiring |
@@ -2245,6 +2271,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `applyMany.readJob` | Read the full job |
 | `applyMany.letter` | Your letter |
 | `applyMany.letter.help` | Written from your profile. Read it before you send it, and add why this job matters to you. |
+| `applyMany.letter.help.main` | Your main letter, fitted to this job. Read it before you send it. |
 | `applyMany.cv` | Open my CV |
 | `applyMany.how.url` | The employer takes applications on its own page. We copy your letter when you open it, so you can paste it there. |
 | `applyMany.how.advert` | The advert explains how to apply. We copy your letter when you open it, so you can paste it where it is needed. |
@@ -2314,6 +2341,10 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `landing.employers.title` | Who is hiring now |
 | `landing.employers.count` | {count} open jobs |
 | `landing.employers.one` | 1 open job |
+| `landing.employers.row.all` | See all {count} |
+| `landing.employers.row.next` | More jobs from {employer} |
+| `landing.employers.row.back` | Back through jobs from {employer} |
+| `landing.employers.others` | Also hiring |
 | `landing.doors.label` | Choose where to start |
 | `landing.doors.seeker.title` | Find your next job |
 | `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |
@@ -2450,6 +2481,11 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.letter` | Letter |
 | `send.remove` | Leave this one out |
 | `send.read` | I have read every letter, and I want Levav to send them with my CV. |
+| `send.read.main` | I want these jobs. Send my letters as they are here, with my CV. |
+| `send.read.main.one` | I want this job. Send my letter as it is here, with my CV. |
+| `send.read.main.needed` | Tick the box first. |
+| `send.error.long` | This letter is too long to send. Keep it under 4,000 characters. |
+| `send.intro.main` | Your main letter is fitted to each job. Open a letter to read or change it. |
 | `send.read.one` | I have read the letter, and I want Levav to send it with my CV. |
 | `send.read.needed` | Read the letters and tick the box first. |
 | `send.action` | Send {count} applications |

@@ -19,6 +19,8 @@ export const WORDS = {
   'send.email.attached': 'My CV is attached.',
   'send.email.footer': 'Levav sent this email for {name}, who chose this job and pressed send. Reply to this email to reach them directly.',
   'send.email.stop': 'If you do not want applications sent through Levav, tell us at {link} and we will stop.',
+  'contact.office.owner': 'Levav Talent is a product of Créer Afrika.',
+  'contact.office.address': 'First Floor, Sunshare Tower, Plot No. 15584/1, Katima Mulilo Road, Olympia, Lusaka, Zambia',
 } as const;
 export const word = (key: keyof typeof WORDS, values: Record<string, string> = {}): string =>
   WORDS[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
