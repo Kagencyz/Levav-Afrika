@@ -177,6 +177,9 @@ export default function JobDetail() {
     </div>
   );
 
+  // An admin can manage every advert, but is still a member who may apply. Only the employer's own advert has no one to apply to.
+  const ownAdvert = data.canManage && data.source === 'employer';
+
   const applyAction = (() => {
     if (!data.isOpen) return null;
     if (!isAuthenticated && !data.canManage) {
@@ -225,7 +228,7 @@ export default function JobDetail() {
       if (emailed?.status === 'sent') {
         return <p className="w-full rounded-xl border border-malachite/30 px-4 py-3 text-sm font-medium text-malachite [overflow-wrap:anywhere]">{t('send.mine.sent', { email: emailed.toEmail, date: formatDate(emailed.sentAt ?? emailed.attemptedAt) })}</p>;
       }
-      if (sending.data?.available && sending.data.checked && (sending.data.left > 0 || emailed?.status === 'unknown') && isAuthenticated && !data.canManage && (!data.viewer?.trackerStage || data.viewer.trackerStage === 'saved')) {
+      if (sending.data?.available && sending.data.checked && (sending.data.left > 0 || emailed?.status === 'unknown') && isAuthenticated && data.viewerAdult && !ownAdvert && (!data.viewer?.trackerStage || data.viewer.trackerStage === 'saved')) {
         return <Link to={`/matches/apply?jobs=${data.id}`} className={`${primaryButton} w-full sm:w-auto`}><Mail size={16} aria-hidden="true" /> {t('send.entry')}</Link>;
       }
       return (
@@ -251,7 +254,7 @@ export default function JobDetail() {
   ];
   // The profile-check notice is too long for the bar: it stays in the page.
   const canActNow = !isAuthenticated || (data.applyMethod === 'levav' ? data.viewerVetted : data.viewerAdult);
-  const barAction = data.isOpen && !emails.data?.some((item) => item.jobId === data.id && item.status === 'sent') && !data.canManage && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
+  const barAction = data.isOpen && !emails.data?.some((item) => item.jobId === data.id && item.status === 'sent') && !ownAdvert && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
 
   return (
     <PageShell narrow>
@@ -292,7 +295,7 @@ export default function JobDetail() {
 
           <div ref={actions} className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {applyAction}
-            {ownProfile && data.isOpen && !data.canManage && (
+            {ownProfile && data.isOpen && !ownAdvert && (
               <Link to={`/cv/cover-letter?job=${data.id}`} className={secondaryButton}>{t('letter.entry')}</Link>
             )}
             {isAuthenticated && data.isOpen && (
