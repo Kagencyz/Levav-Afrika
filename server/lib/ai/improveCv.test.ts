@@ -10,7 +10,7 @@ const cv: CvText = {
   ],
   education: ['Bachelor, Development Studies, UNZA'], skills: ['Full stack developer', 'AI'],
 };
-const none: Reply = { headline: null, summary: null, jobs: [], questions: [] };
+const none: Reply = { concerns: [], headline: null, summary: null, jobs: [], questions: [] };
 const run = (reply: Partial<Reply>) => faithful({ ...none, ...reply }, cv, (value) => value);
 
 describe('a suggestion may not say more than the person did', () => {
@@ -32,6 +32,16 @@ describe('what the member is shown', () => {
     expect(run({ headline: 'Full stack developer and stores clerk' }).headline).toBe('Full stack developer and stores clerk');
     expect(run({ headline: 'Award-winning technology founder' }).headline).toBeNull();
     expect(run({ headline: 'Free People, Free People!' }).headline).toBeNull();
+  });
+  it('accepts a true summary in ordinary sentences, and refuses a name slipped in', () => {
+    const summary = "Stores Clerk at Kabwata Hardware since 2021. Holds a Bachelor's degree in Development Studies from UNZA. Previously a cashier at Shoprite.";
+    expect(run({ summary }).summary).toBe(summary);
+    expect(run({ summary: summary.replace('Previously a cashier', 'Zambeef cashier') }).summary).toBeNull();
+  });
+  it('points at a doubtful claim, and never repeats it in new wording', () => {
+    const concern = { quote: 'senior engineer', kind: 'unproven', why: 'No job on your CV is an engineering job.' };
+    expect(run({ concerns: [concern], summary: 'Senior engineer. Stores Clerk at Kabwata Hardware since 2021.' })).toMatchObject({ concerns: [concern], summary: null });
+    expect(run({ concerns: [{ ...concern, quote: 'award-winning nurse' }] }).concerns).toEqual([]);
   });
   it('asks, and does not tell', () => {
     expect(run({ questions: ['Which jobs were your 15 years as an engineer in?', 'Add that you worked at MTN.', 'Did you serve 300 customers a day?'] }).questions).toEqual(['Which jobs were your 15 years as an engineer in?']);

@@ -4,7 +4,8 @@
  * Run where the key already is: LETTER_AI_PROVIDER=anthropic npx tsx scripts/cv-sample.ts
  */
 import { chatJson, estimateCostUsd, letterAiConfig, ratesFor, type ProviderCall } from '../server/lib/ai/kimi.js';
-import { faithful, prepareCv, replySchema, type CvText } from '../server/lib/ai/improveCv.js';
+import { cvLines, faithful, prepareCv, replySchema, type CvText } from '../server/lib/ai/improveCv.js';
+import { groundedConcerns, letterCheckSchema, prepareLetterCheck, soundQuestions } from '../server/lib/ai/concerns.js';
 import { hideIdentity, polishMessages, polishSchemaFor } from '../server/lib/ai/polishLetter.js';
 import { draftCoverLetter, type LetterProfile } from '../src/lib/coverLetter.js';
 
@@ -34,5 +35,18 @@ for (const role of ['Software developer', 'Tech assistant']) {
     const { data } = await chatJson(polishSchemaFor(text, [role, 'Kafue Digital']), polishMessages(text, { role, employer: 'Kafue Digital', summary: '' }), { config, reasoningEffort: 'low', maxTokens: 6000 });
     console.log(`CVS letter ${JSON.stringify({ role, before, after: restore(data.letter) })}`);
   } catch (error) { console.log(`CVS letter ${JSON.stringify({ role, before, error: String(error) })}`); }
+}
+// Letters with claims planted in them, and one honest letter that should pass quietly.
+const planted: [string, string, { role: string; employer: string; summary: string }][] = [
+  ['Moses Tembo', 'Dear Kafue Digital hiring team,\n\nI am a certified cloud architect and I have led software teams at Kafue Digital partners since 2008. I hold a Master in Computer Science from UNZA. I have been Youth Pastor at Grace Chapel since 2012 and I lead 40 volunteers.\n\nYours faithfully,\nMoses Tembo', { role: 'Software developer', employer: 'Kafue Digital', summary: 'Build web applications in TypeScript. At least 3 years of commercial experience. Portfolio required.' }],
+  ['Ruth Mwale', 'Dear Zambeef hiring team,\n\nI am a Stores Clerk at Kabwata Hardware, where I count stock every Friday and check goods against the invoice. I know Excel.\n\nYours faithfully,\nRuth Mwale', { role: 'Stores Clerk', employer: 'Zambeef', summary: 'Receive and issue stock, keep records in Excel. Grade 12 certificate.' }],
+];
+for (const [who, letter, job] of planted) {
+  const person = PEOPLE.find((one) => one.name === who)!;
+  const { messages, restore, known } = prepareLetterCheck(letter, cvLines(person.cv).join('\n'), job, { names: [who] });
+  try {
+    const { data } = await chatJson(letterCheckSchema, messages, { config, temperature: 0.2, reasoningEffort: 'low', maxTokens: 4000 });
+    console.log(`CVS check ${JSON.stringify({ who, kept: groundedConcerns(data.concerns, letter, known, restore), questions: soundQuestions(data.questions, known, restore, 3), raw: data })}`);
+  } catch (error) { console.log(`CVS check ${JSON.stringify({ who, error: String(error) })}`); }
 }
 console.log('CVS done');

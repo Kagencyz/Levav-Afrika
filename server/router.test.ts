@@ -109,6 +109,7 @@ const ALLOWED_PROCEDURES = [
   'applications.review',
   'applications.send',
   'applications.status',
+  'letters.check',
   'letters.polish',
   'letters.polishStatus',
   'levav28.answer',

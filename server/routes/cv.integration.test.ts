@@ -35,10 +35,10 @@ describe.runIf(enabled)('better CV wording', () => {
 
   it('suggests, saves nothing, and sends no private details', async () => {
     process.env.KIMI_API_KEY = 'test';
-    const stub = reply({ headline: 'Stores clerk with stock control', summary: 'Led 40 people at SAP.', jobs: [{ job: 1, lines: ['Count stock every week for the shop'] }], questions: ['What did the weekly counts change?'] });
+    const stub = reply({ concerns: [{ quote: 'Hard work pays', kind: 'vague', why: 'This is a slogan. It does not say what work you do.' }, { quote: 'Award-winning clerk', kind: 'unproven', why: 'Nothing shows this award.' }], headline: 'Stores clerk with stock control', summary: 'Led 40 people at SAP.', jobs: [{ job: 1, lines: ['Count stock every week for the shop'] }], questions: ['What did the weekly counts change?'] });
     const found = await api(me.who).improve();
     expect(String(stub.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222|@example/);
-    expect(found).toEqual({ headline: { before: 'Hard work pays', after: 'Stores clerk with stock control' }, summary: null, jobs: [{ id: mine, title: 'Stores Clerk', organisation: 'Kabwata Hardware', before, after: 'Count stock every week for the shop' }], questions: ['What did the weekly counts change?'] });
+    expect(found).toEqual({ concerns: [{ kind: 'vague', quote: 'Hard work pays', why: 'This is a slogan. It does not say what work you do.' }], headline: { before: 'Hard work pays', after: 'Stores clerk with stock control' }, summary: null, jobs: [{ id: mine, title: 'Stores Clerk', organisation: 'Kabwata Hardware', before, after: 'Count stock every week for the shop' }], questions: ['What did the weekly counts change?'] });
     expect((await admin!.query('select headline from public.talents where id = $1', [me.talentId])).rows[0].headline).toBe('Hard work pays');
   });
 
@@ -75,5 +75,20 @@ describe.runIf(enabled)('better CV wording', () => {
     expect((await letters.polish({ typed: { role: 'Stores Clerk', employer: 'Zambeef' }, letter })).letter).toBe(letter);
     expect(String(stub.mock.calls[0]![1]!.body)).toContain('Employer: Zambeef');
     await expect(letters.polish({ typed: { role: 'x\ny', employer: 'Zambeef' }, letter } as never)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('checks a letter beside the CV, quotes the member and sends no private details', async () => {
+    process.env.KIMI_API_KEY = 'test';
+    const letter = 'Kunda Banda\n0977000222\n\nDear Zambeef hiring team,\n\nI am a certified accountant and I count stock every week for a shop.\n\nYours faithfully,\nKunda Banda';
+    const stub = reply({ concerns: [{ quote: 'certified accountant', kind: 'unproven', why: 'Your CV shows no accounting study or licence.' }, { quote: 'chief accountant', kind: 'conflict', why: 'Not in the letter at all.' }], questions: ['Which accounts have you kept?'] });
+    const letters = lettersRouter.createCaller({ user: me.who, session: {} });
+    const input = { typed: { role: 'Accountant', employer: 'Zambeef' }, letter };
+    expect(await letters.check(input)).toEqual({ concerns: [{ kind: 'unproven', quote: 'certified accountant', why: 'Your CV shows no accounting study or licence.' }], questions: ['Which accounts have you kept?'] });
+    const sent = String(stub.mock.calls[0]![1]!.body);
+    expect(sent).toContain('Kabwata Hardware');
+    expect(sent).not.toMatch(/Kunda|0977000222|@example/);
+    await expect(lettersRouter.createCaller({ user: null, session: {} }).check(input)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    delete process.env.KIMI_API_KEY;
+    await expect(letters.check(input)).rejects.toMatchObject({ message: 'AI_UNAVAILABLE' });
   });
 });

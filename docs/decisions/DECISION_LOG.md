@@ -1024,3 +1024,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 8. **What is kept.** The letter and the CV details as sent, so the member can read them again. Nothing is sent to AI by this feature.
 
 **Off until** `RESEND_API_KEY` is set. **Not built yet:** a Levav ID page to link to, and notice when an employer's address does not accept the email.
+
+---
+
+## PDR-0053 — Clearer CV wording, letters that lead with what fits, and a Levav that updates itself
+
+**State:** Direction APPROVED (owner, 26–27 Dec 2026: asked whether the CV is perfected and for the best cover letter, then sent his own CV and letters as examples). Release awaits his approval. · **Extends:** PDR-0022, PDR-0043, PDR-0049 · **Migration:** 0027 (one new value in `ai_feature`)
+
+**What went wrong.** The owner's letters for software jobs opened with an unrelated job and its details. His CV came from a tab still running an older Levav.
+
+**Decision.**
+1. **Check my CV.** On `/cv` a member can ask AI what an employer would doubt and for clearer wording for the headline, the profile and up to five jobs. They see their words and the suggestion side by side, can edit it, and accept or refuse each one. Nothing changes until they do.
+2. **It may not say more than they did.** The server drops a suggestion that adds a number, name, skill, claim of leadership or result, that moves a fact from one job to another, or that loses a number. What is missing becomes a question for the member, never an answer.
+3. **Private.** Name, contacts and photo are not sent. Suggestions are not stored. Five a day for each member. Accepted words are self-declared, as before, and do not change WRI by themselves.
+4. **Letters lead with what fits.** The job and example closest to the role come first. When no past job fits, the letter opens with skills and leaves out unrelated detail. "Polish with AI" now also works for a job the member typed in.
+5. **Doubtful claims are pointed out** (owner, 27 Dec 2026: he had planted unproven facts, "the Ai should be scanning the CV and cover letter and advise"). Two layers. Plain rules, free and always on, compare years claimed with the jobs listed and name every qualification whose certificate Levav has not seen. AI reads the CV, or a letter beside the CV and the job, and points at claims nothing shows, parts that do not agree and slogans. Each warning must quote the member's own words or it is dropped. It advises, never blocks, and never calls anyone dishonest. New wording may not repeat a claim that was just questioned. The seal's sentence now says that qualifications are self-declared too.
+6. **Levav updates itself.** An open tab notices a newer version when the person returns to it or every 15 minutes. It shows an Update button and reloads by itself only when they move to another page, once for each version.
+
+**Limits.** The checks compare words. They can refuse a true rewording and cannot promise that every accepted sentence is right, so the member is asked to check each one. Levav cannot tell whether a certificate is real, because members cannot add one yet. Proof of qualifications is the next packet.

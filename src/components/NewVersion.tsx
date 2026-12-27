@@ -39,7 +39,7 @@ export default function NewVersion() {
 
   if (!ready) return null;
   return (
-    <div role="status" className="fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#0E5A47] py-2 pl-4 pr-2 text-sm font-medium text-white shadow-lg">
+    <div role="status" className="fixed inset-x-3 top-20 z-[65] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#0E5A47] py-2 pl-4 pr-2 text-sm font-medium text-white shadow-lg">
       <span>{t('version.ready')}</span>
       <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-[#0E5A47] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" /> {t('version.action')}</button>
     </div>

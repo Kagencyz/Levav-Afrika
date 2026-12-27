@@ -9,7 +9,7 @@ export const WORDS = {
   'cv.references': 'References available on request',
   'cv.levavId': 'Levav ID',
   'id.card.checked': 'Checked by Levav',
-  'id.card.checked.help': 'Levav has checked that this profile belongs to a real person. Skills and past jobs are self-declared.',
+  'id.card.checked.help': 'Levav has checked that this profile belongs to a real person. Skills, past jobs and qualifications are self-declared.',
   'send.email.subject': 'Application for {role}: {name}',
   'send.email.from': '{name} via Levav',
   'send.email.attached': 'My CV is attached.',

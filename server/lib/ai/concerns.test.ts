@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { groundedConcerns, prepareLetterCheck, soundQuestions } from './concerns.js';
+
+const same = (value: string) => value;
+const letter = 'Dear team,\nI am a certified AI engineer and I led 40 people at Grace Chapel.';
+const check = (item: object) => groundedConcerns([{ quote: 'certified AI engineer', kind: 'unproven', why: 'No job or study on your CV shows this certificate.', ...item }], letter, letter, same);
+
+describe('concerns', () => {
+  it('keeps a concern that quotes the person', () => {
+    expect(check({})).toEqual([{ kind: 'unproven', quote: 'certified AI engineer', why: 'No job or study on your CV shows this certificate.' }]);
+    expect(check({ quote: '"Certified  AI engineer"' })).toHaveLength(1);
+  });
+  it('drops words the person never wrote, and unknown kinds', () => {
+    expect(check({ quote: 'certified nurse' })).toEqual([]);
+    expect(check({ quote: 'ied AI eng' })).toEqual([]);
+    expect(check({ kind: 'liar' })).toEqual([]);
+    expect(check({ quote: '' })).toEqual([]);
+  });
+  it('keeps the warning but not a reason that accuses or brings a new number', () => {
+    for (const why of ['This looks fake to an employer.', 'You exaggerated this part of your work.', 'You were there for only 7 months.', 'no', null]) expect(check({ why }), String(why)).toEqual([{ kind: 'unproven', quote: 'certified AI engineer', why: null }]);
+  });
+  it('says each thing once', () => {
+    const item = { quote: 'led 40 people', kind: 'unproven', why: 'Your CV does not say how many people you led.' };
+    expect(groundedConcerns([item, { ...item, quote: 'Led 40 people.' }], letter, letter, same)).toHaveLength(1);
+  });
+  it('asks, with numbers from the text only', () => {
+    expect(soundQuestions(['Have you led 40 people?', 'Do you have 12 references?', 'Tell them.', 'Is this fake?'], letter, same, 3)).toEqual(['Have you led 40 people?']);
+  });
+  it('sends no name or contact, and takes contacts out of the advert', () => {
+    const { messages, restore } = prepareLetterCheck('Moses Tembo\n0977555111\nI am Moses.', 'Summary: call Moses Tembo on moses@example.com', { role: 'Clerk', employer: 'Zambeef', summary: 'Send to hr@zambeef.example' }, { names: ['Moses Tembo'], phone: '0977555111', email: 'moses@example.com' });
+    expect(messages[1]!.content).not.toMatch(/Moses|0977555111|@/);
+    const token = messages[1]!.content.match(/\[NAME\d+\]/)![0];
+    expect(restore(token)).toContain('Moses');
+  });
+});

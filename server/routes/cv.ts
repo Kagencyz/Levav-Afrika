@@ -21,6 +21,19 @@ async function ownTalent(userId: string) {
   return row;
 }
 
+/** The CV as text for AI. Names and contacts are taken out by the caller before it is sent. */
+export async function cvText(talent: typeof talents.$inferSelect) {
+  const { experience, education } = await profileRows(talent.id);
+  const cv: CvText = {
+    headline: talent.headline,
+    summary: talent.bio,
+    jobs: experience.slice(0, JOBS_AT_ONCE).map((job) => ({ id: job.id, title: job.title, organisation: job.organisationName, years: `${job.startYear} to ${job.isCurrent ? 'now' : job.endYear ?? 'not given'}`, description: job.description?.slice(0, 2000) ?? null })),
+    education: education.slice(0, 5).map((item) => [item.qualification, item.fieldOfStudy, item.institution].filter(Boolean).join(', ')),
+    skills: talent.skills.slice(0, 30),
+  };
+  return { cv, experience };
+}
+
 const change = (max: number, min = 1) => z.object({ before: z.string().max(5000).nullable(), after: z.string().trim().min(min).max(max) }).strict();
 
 export const cvRouter = router({
@@ -33,14 +46,7 @@ export const cvRouter = router({
     const config = letterAiConfig();
     if (!config.enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
     const { talent, email, account } = await ownTalent(userId);
-    const { experience, education } = await profileRows(talent.id);
-    const cv: CvText = {
-      headline: talent.headline,
-      summary: talent.bio,
-      jobs: experience.slice(0, JOBS_AT_ONCE).map((job) => ({ id: job.id, title: job.title, organisation: job.organisationName, years: `${job.startYear} to ${job.isCurrent ? 'now' : job.endYear ?? 'not given'}`, description: job.description?.slice(0, 2000) ?? null })),
-      education: education.slice(0, 5).map((item) => [item.qualification, item.fieldOfStudy, item.institution].filter(Boolean).join(', ')),
-      skills: talent.skills.slice(0, 30),
-    };
+    const { cv, experience } = await cvText(talent);
     if (!cv.summary?.trim() && !cv.jobs.some((job) => job.description?.trim())) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'CV_TOO_THIN' });
     const { messages, restore } = prepareCv(cv, { names: [talent.name, account], phone: talent.phone, email });
     try {
@@ -48,6 +54,7 @@ export const cvRouter = router({
         chatJson(replySchema, messages, { ...options, temperature: 0.3, reasoningEffort: 'low', maxTokens: 6000 }));
       const found = faithful(data, cv, restore);
       return {
+        concerns: found.concerns,
         headline: found.headline ? { before: cv.headline, after: found.headline } : null,
         summary: found.summary ? { before: cv.summary, after: found.summary } : null,
         jobs: found.jobs.map((item) => {

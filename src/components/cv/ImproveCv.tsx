@@ -6,6 +6,8 @@ import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { AiLink } from '@/components/AiLink';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
+import { Concerns, withoutRepeatsOf } from '@/components/cv/Concerns';
+import type { RuleFinding } from '@/lib/cvCheck';
 import { errorMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Part = { key: string; part: 'headline' | 'summary'; label: string; before: string | null; after: string } | { key: string; part: 'job'; id: string; label: string; before: string | null; after: string };
@@ -39,14 +41,16 @@ function Suggestion({ item, onDone }: { item: Part; onDone: () => void }) {
   );
 }
 
-export function ImproveCv() {
+export function ImproveCv({ rules }: { rules: RuleFinding[] }) {
   const status = trpc.cv.improveStatus.useQuery(undefined, { staleTime: 10 * 60_000, retry: false });
   const [settled, setSettled] = useState<string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const improve = trpc.cv.improve.useMutation({ onMutate: () => setSettled([]) });
   const found = improve.data;
   useEffect(() => { if (found) heading.current?.focus(); }, [found]);
-  if (!status.data?.available) return null;
+  if (!status.data?.available) return rules.length > 0 ? <section aria-label={t('check.title')} className="mt-10"><Concerns rules={rules} /></section> : null;
+  const concerns = withoutRepeatsOf(rules, found?.concerns ?? []);
+  const points = rules.length + concerns.length + (found?.questions.length ?? 0);
 
   const parts: Part[] = found ? [
     ...(found.headline ? [{ key: 'headline', part: 'headline' as const, label: t('improve.part.headline'), ...found.headline }] : []),
@@ -58,9 +62,10 @@ export function ImproveCv() {
   return (
     <section aria-labelledby="improve-title" className="mt-10 rounded-[1.75rem] border border-rule bg-white/60 p-5 sm:p-8">
       <h2 id="improve-title" ref={heading} tabIndex={-1} className="font-display text-2xl font-semibold tracking-[-0.03em] text-ink focus:outline-none sm:text-3xl">
-        {!found ? t('improve.title') : open.length > 0 ? t(open.length === 1 ? 'improve.found.one' : 'improve.found', { count: open.length }) : t(parts.length > 0 ? 'improve.finished' : 'improve.nothing')}
+        {!found ? t('improve.title') : open.length > 0 ? t(open.length === 1 ? 'improve.found.one' : 'improve.found', { count: open.length }) : t(points > 0 ? 'improve.points' : parts.length > 0 ? 'improve.finished' : 'improve.nothing')}
       </h2>
       {!found && <p className="mt-2 max-w-xl leading-relaxed text-ink/80">{t('improve.body')}</p>}
+      <Concerns rules={rules} concerns={concerns} />
       {found && open.length > 0 && <p className="mt-2 max-w-xl leading-relaxed text-ink/80">{t('improve.check')}</p>}
       {found && found.questions.length > 0 && (
         <div className="mt-5 rounded-2xl bg-[#DFA244]/25 p-5">
