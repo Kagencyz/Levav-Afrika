@@ -1712,3 +1712,36 @@ export const matchAlerts = pgTable(
     ...servicePolicies('match_alerts'),
   ],
 ).enableRLS();
+
+export const applicationEmailStatusEnum = pgEnum('application_email_status', ['sending', 'sent', 'failed', 'unknown']);
+
+/**
+ * PDR-0052: an application Levav emailed to an employer because the member pressed send. One row per
+ * member and job, so no employer gets the same application twice. The letter and CV are kept as they
+ * were sent: the member can see them, and a retry repeats exactly the same email.
+ */
+export const applicationEmails = pgTable(
+  'application_emails',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id').notNull().references(() => jobs.id, { onDelete: 'cascade' }),
+    toEmail: varchar('to_email', { length: 320 }).notNull(),
+    replyTo: varchar('reply_to', { length: 320 }).notNull(),
+    subject: varchar('subject', { length: 300 }).notNull(),
+    letter: text('letter').notNull(),
+    cv: jsonb('cv').$type<Record<string, unknown>>().notNull(),
+    status: applicationEmailStatusEnum('status').notNull().default('sending'),
+    attempt: integer('attempt').notNull().default(1),
+    attemptedAt: timestamp('attempted_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    providerId: varchar('provider_id', { length: 120 }),
+    failure: varchar('failure', { length: 120 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('application_emails_user_job_unique').on(table.userId, table.jobId),
+    index('application_emails_attempted_idx').on(table.attemptedAt),
+    ...servicePolicies('application_emails'),
+  ],
+).enableRLS();

@@ -49,3 +49,23 @@ export const letterProfileFrom = (own: OwnProfile, email: string | null | undefi
   experience: own.experience,
   education: own.education,
 });
+
+/** Refusals that will be the same for every other job in the list, so sending stops there. */
+const STOPS_ALL = ['SEND_DAY_LIMIT', 'SEND_BUSY', 'SEND_UNAVAILABLE', 'VETTING_REQUIRED', 'AGE_CONFIRMATION_REQUIRED', 'UNAUTHORIZED'];
+export const stopsAll = (code: string): boolean => STOPS_ALL.includes(code);
+
+/** Letters being edited, kept for this tab only, so a phone that reloads the page loses nothing. Named by member, for shared phones. */
+export interface KeptLetter { subject: string; letter: string }
+const keptKey = (userId: string, jobId: string) => `levav.letter.${userId}.${jobId}`;
+export const keptLetters = {
+  read(userId: string, jobId: string): KeptLetter | null {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(keptKey(userId, jobId)) ?? 'null') as KeptLetter | null;
+      return kept && typeof kept.subject === 'string' && typeof kept.letter === 'string' ? kept : null;
+    } catch { return null; }
+  },
+  write(userId: string, jobId: string, value: KeptLetter) { try { sessionStorage.setItem(keptKey(userId, jobId), JSON.stringify(value)); } catch { /* storage is off: the letter lasts while the page is open */ } },
+  /** On sign-out: the next person on a shared phone must not find them. */
+  clearAll() { try { Object.keys(sessionStorage).filter((key) => key.startsWith('levav.letter.')).forEach((key) => sessionStorage.removeItem(key)); } catch { /* as above */ } },
+  clear(userId: string, jobId: string) { try { sessionStorage.removeItem(keptKey(userId, jobId)); } catch { /* as above */ } },
+};

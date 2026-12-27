@@ -1,7 +1,7 @@
 // WP-0704: the member's CV, generated from their Levav profile (PDR-0022).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Check, Download, FileText, Loader2, PenLine } from 'lucide-react';
+import { Check, Download, FileText, Loader2, PenLine, Printer } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
@@ -82,7 +82,7 @@ export default function CvBuilder() {
   const data: CvData = {
     name: p.name,
     headline: p.headline,
-    location: [p.town, p.province].filter(Boolean).join(', ') || null,
+    location: [...new Set([p.town, p.province].filter(Boolean))].join(', ') || null,
     phone: p.phone,
     email: user?.email ?? null,
     summary: p.bio,
@@ -90,6 +90,7 @@ export default function CvBuilder() {
     languages: (p.languages as string[] | null) ?? [],
     experience: p.experience,
     education: p.education,
+    checked: p.vettingStatus === 'vetted',
   };
   const missing = gaps(data);
 
@@ -120,8 +121,10 @@ export default function CvBuilder() {
           </fieldset>
 
           <div className="space-y-2">
-            <button type="button" className={`${primaryButton} w-full`} onClick={() => printAs(`${data.name} CV`)}>
-              <Download size={16} aria-hidden="true" /> {t('cv.save')}
+            <a href="/api/my-cv?download=1" className={`${primaryButton} w-full`}><Download size={16} aria-hidden="true" /> {t('cv.download')}</a>
+            {!data.checked && <p className="text-xs text-ink/75">{t('cv.levavId.soon')}</p>}
+            <button type="button" className={`${secondaryButton} w-full`} onClick={() => printAs(`${data.name} CV`)}>
+              <Printer size={16} aria-hidden="true" /> {t('cv.save')}
             </button>
             <p className="text-xs text-ink/65">{t('cv.save.hint')}</p>
             <Link to="/cv/cover-letter" className={`${secondaryButton} w-full`}>

@@ -25,6 +25,7 @@ import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
 import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
+import { profileRows } from '../lib/cv/profileRows.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 
 const optionalText = (max: number) =>
@@ -101,39 +102,6 @@ async function requireOwnTalent(userId: string) {
   const talent = await talentForUser(userId);
   if (!talent) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
   return talent;
-}
-
-async function profileRows(talentId: string) {
-  const [experience, education] = await Promise.all([
-    db
-      .select({
-        id: talentExperience.id,
-        title: talentExperience.title,
-        organisationName: talentExperience.organisationName,
-        startYear: talentExperience.startYear,
-        endYear: talentExperience.endYear,
-        isCurrent: talentExperience.isCurrent,
-        description: talentExperience.description,
-        selfDeclared: talentExperience.selfDeclared,
-      })
-      .from(talentExperience)
-      .where(and(eq(talentExperience.talentId, talentId), isNull(talentExperience.archivedAt)))
-      .orderBy(desc(talentExperience.isCurrent), desc(talentExperience.startYear)),
-    db
-      .select({
-        id: talentEducation.id,
-        institution: talentEducation.institution,
-        qualification: talentEducation.qualification,
-        fieldOfStudy: talentEducation.fieldOfStudy,
-        startYear: talentEducation.startYear,
-        endYear: talentEducation.endYear,
-        selfDeclared: talentEducation.selfDeclared,
-      })
-      .from(talentEducation)
-      .where(and(eq(talentEducation.talentId, talentId), isNull(talentEducation.archivedAt)))
-      .orderBy(desc(talentEducation.endYear)),
-  ]);
-  return { experience, education };
 }
 
 /** Fields a verified employer may see. Never phone, email or user id. */

@@ -183,6 +183,13 @@
       "when": 1798295373266,
       "tag": "0025_match_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798341593061,
+      "tag": "0026_application_emails",
+      "breakpoints": true
     }
   ]
 }

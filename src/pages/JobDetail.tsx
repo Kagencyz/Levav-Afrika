@@ -47,6 +47,7 @@ export default function JobDetail() {
   const isUuid = /^[0-9a-f-]{36}$/i.test(id);
 
   const job = trpc.jobs.getById.useQuery({ id }, { enabled: isUuid, retry: false });
+  const sending = trpc.applications.status.useQuery(undefined, { enabled: isAuthenticated && job.data?.applyMethod === 'email', retry: false });
   const recordView = trpc.jobs.recordView.useMutation();
   const recordClick = trpc.jobs.recordApplyClick.useMutation();
   const save = trpc.jobs.trackerSave.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
@@ -218,6 +219,9 @@ export default function JobDetail() {
       );
     }
     if (data.applyMethod === 'email' && data.applyEmail) {
+      if (sending.data?.available && sending.data.checked && isAuthenticated && !data.canManage && (!data.viewer?.trackerStage || data.viewer.trackerStage === 'saved')) {
+        return <Link to={`/matches/apply?jobs=${data.id}`} className={`${primaryButton} w-full sm:w-auto`}><Mail size={16} aria-hidden="true" /> {t('send.entry')}</Link>;
+      }
       return (
         <a
           href={`mailto:${data.applyEmail}?subject=${encodeURIComponent(data.title)}`}

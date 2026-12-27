@@ -1006,3 +1006,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Photo.** On the owner's iPhone a chosen photo never reached the server, and the page showed no error. Choosing a photo now saves it at once, because the second button was easy to miss below "Save profile". The phone reads the photo in a way that needs less memory, keeps the file until it is read, and sends a small photo as it is when it cannot shrink it. If the phone closes the page while someone is choosing, the page says so when it returns. Levav still checks every photo before others see it.
 
 **AI page.** `/how-we-use-ai` still says that AI is used, for what, what is taken out and that the text leaves Zambia. It no longer names the companies. It tells members they can ask which services receive their words, so Levav must answer: Claude by Anthropic for Levav 28 and cover letters, Kimi by Moonshot AI for CV reading and job adverts.
+
+---
+
+## PDR-0052 — One-tap sending, and the CV with Levav ID
+
+**State:** Direction APPROVED (owner, 26–27 Dec 2026: "once they click send, it's pulling from what they have already submitted and sending"; "CV … levav ID"; "Approve and this is the only chat we will be using"). Release awaits his approval. · **Extends:** PDR-0022, PDR-0043, PDR-0046 · **Migration:** 0026
+
+**Decision.**
+1. **One tap, separate emails.** The member picks jobs, reads each letter, ticks a box and presses send once. Each employer gets their own email with the letter and the CV. No employer sees another. Replies go to the member. Levav never applies on its own.
+2. **Only for checked members.** The email carries Levav's name and address. Others still apply from their own email, so no job is closed to anyone.
+3. **Only where a letter and CV are enough.** Adverts that ask for certificates, a reference number or other extras are taken through one by one. Employer websites cannot be done this way.
+4. **Never twice.** One record per member and job. A clear refusal can be tried again as a new email. When no answer came back, only the identical email is repeated, within 23 hours, with the same provider key. After that Levav says it is not certain and does not send.
+5. **Limits.** 15 a member and 60 in total in any 24 hours. The free plan allows 100 a day and sign-up emails share it. `APPLICATION_EMAILS_PER_DAY` raises the total once a paid plan is in place.
+6. **Employers can say stop.** Every email says how. `APPLICATION_EMAIL_STOP` holds those addresses and domains.
+7. **CV with Levav ID.** The server draws the PDF from the member's profile, so nothing else can be attached. Checked members carry the seal and the words "Checked by Levav" with what that means. The word CV stays, because employers ask for one.
+8. **What is kept.** The letter and the CV details as sent, so the member can read them again. Nothing is sent to AI by this feature.
+
+**Off until** `RESEND_API_KEY` is set. **Not built yet:** a Levav ID page to link to, and notice when an employer's address does not accept the email.
