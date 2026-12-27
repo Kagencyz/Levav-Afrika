@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { employerInitials, employerKey, employerLogoUrl } from './employerLogos';
 
@@ -8,7 +9,15 @@ describe('employer logos', () => {
   it('gives a logo only to employers whose website was checked', () => {
     expect(employerLogoUrl('KoBold Metals Zambia')).toContain('/koboldmetals.com/');
     expect(employerLogoUrl('Industrial Development Corporation (IDC)')).toContain('/idc.co.zm/');
+    expect(employerLogoUrl('First Quantum Minerals (FQM)')).toContain('/first-quantum.com/');
+    expect(employerLogoUrl('ZCCM Investments Holdings Plc')).toContain('/zccm-ih.com.zm/');
+    expect(employerLogoUrl('National Milling Corporation Limited')).toContain('/nmc.co.zm/');
     expect(employerLogoUrl('KoBold Kitchen')).toBeNull();
+  });
+  it('uses the file we keep when the logo service has none', () => {
+    const url = employerLogoUrl('Bank of Zambia');
+    expect(url).toBe('/employers/bank-of-zambia.png');
+    expect(existsSync(`public${url}`)).toBe(true);
   });
   it('makes initials that skip joining words', () => {
     expect(employerInitials('University of Kabwe')).toBe('UK');
