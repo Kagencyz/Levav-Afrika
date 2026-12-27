@@ -1,7 +1,7 @@
 // Apply to several matches in one sitting. Levav lines up the jobs and writes a first letter for each
 // from the member's own profile; the member reads it, sends it and says so. Levav never sends on its own.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, FileText, Loader2, Mail } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,7 @@ import { draftCoverLetter } from '@/lib/coverLetter';
 import { APPLY_PRESELECTED, APPLY_SESSION_LIMIT, emailLink, idsFromParam, letterProfileFrom, openToMember, stillInQueue, stillToApply } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, locationLabel, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { reasonText, type MatchItem } from '@/components/jobs/matchUi';
+import { SendTogether } from '@/components/jobs/SendTogether';
 import { PolishLetter } from '@/components/jobs/PolishLetter';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
@@ -37,7 +38,7 @@ function Choose({ matches, onStart }: { matches: MatchItem[]; onStart: (ids: str
               <li key={job.id} className="border-t border-rule">
                 <label className={`flex cursor-pointer gap-4 py-4 ${!on && full ? 'opacity-70' : ''}`}>
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]" checked={on} disabled={!on && full} onChange={() => toggle(job.id)} />
-                  <span className="min-w-0">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="block font-medium text-ink">{job.title}</span>
                     <span className="block text-sm text-ink/75">{job.employerName} · {locationLabel(job)}{job.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(job.closesAt) })}` : ''}</span>
                     {reasons[0] && <span className="mt-1 block text-sm text-[#0E5A47]">{reasonText(reasons[0])}</span>}
@@ -57,7 +58,7 @@ function Choose({ matches, onStart }: { matches: MatchItem[]; onStart: (ids: str
   );
 }
 
-function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string; reasons: MatchItem['reasons']; left: number; onApplied: () => void; onSkip: () => void }) {
+function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSkip }: { jobId: string; reasons: MatchItem['reasons']; unsure: boolean; asksForMore: boolean; left: number; onApplied: () => void; onSkip: () => void }) {
   const { user } = useAuth();
   const utils = trpc.useUtils();
   const job = trpc.jobs.getById.useQuery({ id: jobId }, { retry: false });
@@ -102,6 +103,9 @@ function ApplyStep({ jobId, reasons, left, onApplied, onSkip }: { jobId: string;
         </ul>
       )}
       <Link to={`/jobs/${data.id}`} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')} <ExternalLink size={14} aria-hidden="true" /></Link>
+
+      {unsure && <p role="alert" className="mt-3 rounded-xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] px-4 py-3 text-sm font-medium text-ink">{t('send.warn.unknown')}</p>}
+      {asksForMore && <p className="mt-3 rounded-xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] px-4 py-3 text-sm text-ink">{t('send.asksForMore')}</p>}
 
       {!inLevav && !data.viewerAdult ? (
         <>
@@ -164,7 +168,25 @@ export default function ApplyToMatches() {
   const own = trpc.talent.getOwnProfile.useQuery(undefined, { retry: false });
   const queue = stillInQueue(idsFromParam(params.get('jobs')), tracker.data ?? []);
   const current = queue[0];
-  const go = (ids: string[]) => setParams({ jobs: ids.join(',') }, { replace: true });
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const go = (ids: string[], own = params.has('own')) => setParams({ jobs: ids.join(','), ...(own ? { own: '1' } : {}) }, { replace: true });
+
+  // One-tap sending (PDR-0052): the email jobs go together first, then the rest one by one.
+  const sending = trpc.applications.status.useQuery(undefined, { retry: false, staleTime: 0 });
+  const mayUse = Boolean(sending.data?.available && sending.data.checked);
+  const canSend = mayUse && !params.has('own');
+  const reviewIds = idsFromParam(params.get('jobs'));
+  const review = trpc.applications.review.useQuery({ jobIds: reviewIds }, { enabled: mayUse && reviewIds.length > 0, retry: 1, staleTime: Infinity });
+  const byEmail = (review.data ?? []).filter((job) => job.oneTap === 'yes' && job.status !== 'sent' && queue.includes(job.id));
+  // Repeating an uncertain one does not use up the day's allowance.
+  const fresh = byEmail.filter((job) => !job.repeats).slice(0, sending.data?.left ?? 0);
+  const together = byEmail.filter((job) => job.repeats || fresh.includes(job));
+  // Fixed once sending opens: a phone that reconnects refreshes everything, and must not lose what was just sent.
+  const [session, setSession] = useState<{ jobs: typeof together; queue: string[]; left: number; overLimit: boolean } | null>(null);
+  if (!session && canSend && own.data && user && !tracker.isPending && !tracker.isFetching && !sending.isFetching && !review.isFetching && together.length > 0) {
+    setSession({ jobs: together, queue, left: sending.data!.left, overLimit: byEmail.length > together.length });
+  }
   const found = matches.data?.state === 'ok' ? matches.data.matches : [];
   const vetted = own.data?.vettingStatus === 'vetted';
   const waiting = stillToApply(found, tracker.data ?? []);
@@ -176,13 +198,31 @@ export default function ApplyToMatches() {
       <h1 className={current ? 'text-base font-medium text-ink' : 'font-display text-3xl text-ink sm:text-4xl'}>{t('applyMany.title')}</h1>
       {!started && <p className="mt-2 max-w-xl text-ink/75">{t('applyMany.subtitle')}</p>}
 
-      {tracker.isPending || own.isPending ? (
+      {(!session && (tracker.isPending || own.isPending || sending.isPending)) || (!session && current && mayUse && (review.isPending || (canSend && (sending.isFetching || tracker.isFetching)))) ? (
         <Loading />
+      ) : session && own.data && user ? (
+        <SendTogether
+          key={session.jobs.map((job) => job.id).join()}
+          jobs={session.jobs}
+          userId={String(user.id)}
+          profile={letterProfileFrom(own.data, user.email)}
+          left={session.left}
+          overLimit={session.overLimit}
+          others={session.queue.length - session.jobs.length}
+          onOneByOne={() => { setSession(null); go(session.queue, true); }}
+          onDone={() => {
+            const rest = session.queue.filter((id) => !session.jobs.some((job) => job.id === id));
+            setSession(null);
+            if (rest.length > 0) go(rest); else navigate('/dashboard');
+          }}
+        />
       ) : current ? (
         <ApplyStep
           key={current}
           jobId={current}
           left={queue.length}
+          unsure={review.data?.find((job) => job.id === current)?.status === 'unknown'}
+          asksForMore={review.data?.find((job) => job.id === current)?.oneTap === 'asks_for_more'}
           reasons={found.find((match) => match.job.id === current)?.reasons ?? []}
           onApplied={() => go(queue.slice(1))}
           onSkip={() => go(queue.slice(1))}
@@ -200,7 +240,11 @@ export default function ApplyToMatches() {
       ) : matches.isError || tracker.isError ? (
         <p role="alert" className="mt-8 text-sm text-[#8A4316]">{errorMessage(matches.error ?? tracker.error)}</p>
       ) : todo.length > 0 ? (
-        <Choose matches={todo} onStart={go} />
+        <>
+          {sending.data?.available && !sending.data.checked && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.unchecked')}</p>}
+          {sending.data?.available && sending.data.checked && sending.data.left === 0 && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.left.none')}</p>}
+          <Choose matches={todo} onStart={go} />
+        </>
       ) : (
         <div className="mt-8">
           <StateMessage title={t(waiting.length > 0 ? 'applyMany.held.title' : 'applyMany.none.title')} body={t(waiting.length > 0 ? 'applyMany.held.body' : 'applyMany.none.body')} action={<Link to="/opportunities" className={primaryButton}>{t('matches.empty.action')}</Link>} />

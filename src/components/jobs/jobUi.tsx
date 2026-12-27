@@ -126,7 +126,7 @@ export function JobCard({ job, featured = false, bare = false }: { job: JobCardD
               <Star size={12} aria-hidden="true" /> {t('jobs.search.featured')}
             </span>
           )}
-          <h3 className="font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-ink group-hover:text-[#8A4316]">{job.title}</h3>
+          <h3 className="font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-ink [overflow-wrap:anywhere] group-hover:text-[#8A4316]">{job.title}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/65">
             <span>{job.employerName}</span>
             {job.employerVerified && (

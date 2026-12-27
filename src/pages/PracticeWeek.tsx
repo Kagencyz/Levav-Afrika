@@ -8,7 +8,7 @@ import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
-import { Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
+import { CONSENT_TERMS, Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Seniority } from '@/components/practice/practiceUi';
 import { PageShell, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Week = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['week']>;
@@ -28,7 +28,7 @@ const LEVELS: { value: Level; label: CopyKey }[] = [
   { value: 'general', label: 'practice.ready.general' },
 ];
 /** Starts from the profile. Shows everything that will be sent, so nobody describes their work twice. */
-function FromProfile({ provider, profile, busy, setUp, onOther }: { provider: Provider; profile: Profile; busy: boolean; setUp: SetUpMutation; onOther: () => void }) {
+function FromProfile({ profile, busy, setUp, onOther }: { profile: Profile; busy: boolean; setUp: SetUpMutation; onOther: () => void }) {
   const [seniority, setSeniority] = useState<Seniority | null>(null);
   const [consent, setConsent] = useState(false);
   const [tried, setTried] = useState(false);
@@ -41,7 +41,7 @@ function FromProfile({ provider, profile, busy, setUp, onOther }: { provider: Pr
     setTried(true);
     const firstWrong = !position ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
-    setUp.mutate({ profileVersion: profile.version, seniority: position!, consent: true, provider });
+    setUp.mutate({ profileVersion: profile.version, seniority: position!, consent: true, terms: CONSENT_TERMS });
   }
 
   const details = [
@@ -70,7 +70,7 @@ function FromProfile({ provider, profile, busy, setUp, onOther }: { provider: Pr
         <Link to="/profile/create" className="mt-2 inline-flex min-h-11 items-center font-medium text-[#8A4316] underline underline-offset-4">{t('practice.profile.edit')}</Link>
       </div>
       {!profile.seniority && <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />}
-      <Consent provider={provider} checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
       <div>
         <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.profile.submit')}</button>
         <button type="button" className={`${secondaryButton} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`} disabled={busy} onClick={onOther}>{t('practice.profile.other')}</button>
@@ -81,7 +81,7 @@ function FromProfile({ provider, profile, busy, setUp, onOther }: { provider: Pr
   );
 }
 
-function FromWords({ provider, busy, setUp, onProfile }: { provider: Provider; busy: boolean; setUp: SetUpMutation; onProfile: (() => void) | null }) {
+function FromWords({ busy, setUp, onProfile }: { busy: boolean; setUp: SetUpMutation; onProfile: (() => void) | null }) {
   const [draft] = useState(readDraft);
   const [work, setWork] = useState(draft.work);
   const [goal, setGoal] = useState(draft.goal);
@@ -99,7 +99,7 @@ function FromWords({ provider, busy, setUp, onProfile }: { provider: Provider; b
     // A failed submit takes focus to the first field to fix, so its error is read out.
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
     saveWorkDraft({ work: work.trim(), goal: goal.trim(), seniority });
-    setUp.mutate({ work: work.trim(), goal: goal.trim(), seniority: seniority!, consent: true, provider });
+    setUp.mutate({ work: work.trim(), goal: goal.trim(), seniority: seniority!, consent: true, terms: CONSENT_TERMS });
   }
 
   return (
@@ -123,7 +123,7 @@ function FromWords({ provider, busy, setUp, onProfile }: { provider: Provider; b
         <textarea id="practice-goal" rows={2} maxLength={400} value={goal} onChange={(e) => setGoal(e.target.value)} aria-describedby="practice-goal-help" className={`${fieldClass} mt-2`} />
       </div>
       <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />
-      <Consent provider={provider} checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('practice.error.consent') : null} />
       <div>
         <button type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{t('practice.form.submit')}</button>
         <Waiting show={setUp.isPending}>{t('practice.creating')}</Waiting>
@@ -135,7 +135,7 @@ function FromWords({ provider, busy, setUp, onProfile }: { provider: Provider; b
 
 const summaryClass = 'inline-flex min-h-11 cursor-pointer items-center rounded-md font-medium text-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]';
 
-function SetUp({ aiAvailable, provider, nextPersonalWeek, profile, onWeek, onBack }: { aiAvailable: boolean; provider: Provider; nextPersonalWeek: Date | null; profile: Profile | null; onWeek: (week: Week) => void; onBack: (() => void) | null }) {
+function SetUp({ aiAvailable, nextPersonalWeek, profile, onWeek, onBack }: { aiAvailable: boolean; nextPersonalWeek: Date | null; profile: Profile | null; onWeek: (week: Week) => void; onBack: (() => void) | null }) {
   const [other, setOther] = useState(false);
   const [level, setLevel] = useState<Level | null>(null);
   const [triedLevel, setTriedLevel] = useState(false);
@@ -143,7 +143,7 @@ function SetUp({ aiAvailable, provider, nextPersonalWeek, profile, onWeek, onBac
   const setUp = trpc.levav28.setUp.useMutation({
     onSuccess: (week) => { if (!week.fallback) clearWorkDraft(); onWeek(week); },
     // Show the new details before anything can be sent.
-    onError: (error) => { if (error.message === 'LEVAV28_PROFILE_CHANGED' || error.message === 'LEVAV28_PROVIDER_CHANGED') void utils.levav28.current.invalidate(); },
+    onError: (error) => { if (error.message === 'LEVAV28_PROFILE_CHANGED') void utils.levav28.current.invalidate(); },
   });
   const ready = trpc.levav28.startReadyMade.useMutation({ onSuccess: onWeek });
   const busy = setUp.isPending || ready.isPending;
@@ -175,8 +175,8 @@ function SetUp({ aiAvailable, provider, nextPersonalWeek, profile, onWeek, onBac
       {onBack && <button type="button" className={`${secondaryButton} mt-6`} disabled={busy} onClick={onBack}>{t('practice.back')}</button>}
       {nextPersonalWeek && <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink/85">{t('practice.personal.next', { date: formatDate(nextPersonalWeek) })}</p>}
       {canWrite && (profile && !other
-        ? <FromProfile key={`${profile.version}:${provider}`} provider={provider} profile={profile} busy={busy} setUp={setUp} onOther={() => switchTo(true)} />
-        : <FromWords key={provider} provider={provider} busy={busy} setUp={setUp} onProfile={profile ? () => switchTo(false) : null} />)}
+        ? <FromProfile key={profile.version} profile={profile} busy={busy} setUp={setUp} onOther={() => switchTo(true)} />
+        : <FromWords busy={busy} setUp={setUp} onProfile={profile ? () => switchTo(false) : null} />)}
       {/* A personal week comes first. Ready-made weeks stay for anyone who prefers no AI. */}
       {canWrite ? (
         <details className="mt-10 max-w-xl border-t border-rule pt-2">
@@ -257,20 +257,29 @@ function DayRecord({ day }: { day: Day }) {
   );
 }
 
-function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: Fallback | null; onWeek: (week: Week) => void; onRestart: () => void }) {
+function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fallback: Fallback | null; /** The person has just set this week up, so its first screen must be brought to them. */ arrived: boolean; onWeek: (week: Week) => void; onRestart: () => void }) {
   const open = trpc.levav28.openDay.useMutation({ onSuccess: onWeek });
   const heading = useRef<HTMLHeadingElement>(null);
   const day = week.days.at(-1);
   const answered = Boolean(day?.answer);
   const stage = `${day?.day ?? 0}`;
+  const record = useRef<HTMLDivElement>(null);
+  const wasAnswered = useRef(answered);
+  // The Decide button goes once it is used, so focus moves to what the decision showed.
+  useEffect(() => {
+    if (answered && !wasAnswered.current) record.current?.focus();
+    wasAnswered.current = answered;
+  }, [answered]);
   const first = useRef(true);
 
   // Each new day starts at the top and its heading takes focus, so it is read out.
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    const opening = first.current;
+    first.current = false;
+    if (opening && !arrived) return;
     window.scrollTo({ top: 0 });
-    heading.current?.focus();
-  }, [stage, week.finished]);
+    heading.current?.focus({ preventScroll: true });
+  }, [stage, week.finished, arrived]);
 
   const openNext = (label: string) => (
     <>
@@ -285,9 +294,9 @@ function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: F
     return (
       <section aria-labelledby="practice-check" className="mt-8 max-w-xl border-t border-ink pt-6">
         {fallback
-          ? <p role="status" className="mb-5 border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
+          ? <p id="practice-fallback" className="mb-5 border-l-2 border-[#A8541F] pl-4 text-base leading-relaxed text-ink">{t(`practice.fallback.${fallback}`)}</p>
           : <p className="label-mono text-ink-muted">{t('practice.check.title')}</p>}
-        <h2 id="practice-check" ref={heading} tabIndex={-1} className="mt-2 font-display text-2xl text-ink focus:outline-none">{week.title}</h2>
+        <h2 id="practice-check" ref={heading} tabIndex={-1} aria-describedby={fallback ? 'practice-fallback' : undefined} className="mt-2 font-display text-2xl text-ink focus:outline-none">{week.title}</h2>
         <Workplace week={week} />
         <div className="mt-6">
           {openNext(t('practice.check.start'))}
@@ -326,7 +335,7 @@ function Player({ week, fallback, onWeek, onRestart }: { week: Week; fallback: F
       {day.standIn && <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('practice.standIn')}</p>}
       <p className="mt-4 text-base font-semibold text-ink">{t('practice.from', { name: day.from.name, role: day.from.role })}</p>
       <p className="mt-2 text-lg leading-relaxed text-ink">{day.stimulus}</p>
-      <div aria-live="polite">{answered && <DayRecord day={day} />}</div>
+      <div ref={record} tabIndex={-1} className="focus:outline-none">{answered && <DayRecord day={day} />}</div>
       {answered
         ? <div className="mt-6">{openNext(t('practice.next', { day: day.day + 1 }))}</div>
         : <Decision key={day.day} week={week} day={day} onWeek={onWeek} />}
@@ -345,13 +354,15 @@ export default function PracticeWeek() {
   const utils = trpc.useUtils();
   const current = trpc.levav28.current.useQuery(undefined, { retry: 1, refetchOnWindowFocus: false });
   const [restarting, setRestarting] = useState(false);
+  const [arrivedAt, setArrivedAt] = useState<string | null>(null);
   /** Why the week just started is ready-made. Said once, on its first screen. */
   const [fallback, setFallback] = useState(useLocation().state as { weekId: string; why: Fallback } | null);
   const onWeek = (result: Week & { fallback?: Fallback | null }) => {
     const { fallback: why, ...week } = result;
     if (why) setFallback({ weekId: week.id, why });
-    utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, provider: old?.provider ?? 'kimi', nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
+    utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
     setRestarting(false);
+    if (current.data?.week?.id !== week.id) setArrivedAt(week.id);
   };
   // When the next personal week opens may have changed since the page loaded.
   const restart = () => { setRestarting(true); void utils.levav28.current.invalidate(); };
@@ -370,9 +381,9 @@ export default function PracticeWeek() {
       </div>
     );
   } else if (current.data.week && !restarting) {
-    body = <Player key={current.data.week.id} week={current.data.week} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
+    body = <Player key={current.data.week.id} week={current.data.week} arrived={arrivedAt === current.data.week.id} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
   } else {
-    body = <SetUp aiAvailable={current.data.aiAvailable} provider={current.data.provider} nextPersonalWeek={current.data.nextPersonalWeek} profile={current.data.profile} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
+    body = <SetUp aiAvailable={current.data.aiAvailable} nextPersonalWeek={current.data.nextPersonalWeek} profile={current.data.profile} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
   }
 
   return (

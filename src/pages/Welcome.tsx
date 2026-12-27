@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BriefcaseBusiness, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
 import { AgeCheckbox } from '@/components/AgeConfirmation';
-import { Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Provider, type Seniority } from '@/components/practice/practiceUi';
+import { CONSENT_TERMS, Consent, Failure, Problem, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Seniority } from '@/components/practice/practiceUi';
 import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { t } from '@/copy';
 import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
@@ -26,7 +26,7 @@ import {
  * step 3 — for people here for work, what they do, which starts a Levav 28
  * week made for it (PDR-0039). It can always be skipped: jobs never need it.
  */
-function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void }) {
+function WorkStep({ onSkip }: { onSkip: () => void }) {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
   const [draft] = useState(readDraft);
@@ -41,8 +41,6 @@ function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void
       await utils.levav28.current.invalidate();
       navigate('/levav28', { state: fallback ? { weekId: id, why: fallback } : null });
     },
-    // The note above the tick box now names another service, so the old tick no longer counts.
-    onError: (error) => { if (error.message === 'LEVAV28_PROVIDER_CHANGED') { setConsent(false); void utils.levav28.current.invalidate(); } },
   });
   const workError = tried && work.trim().length < WORK_MIN;
 
@@ -53,7 +51,7 @@ function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void
     const firstWrong = work.trim().length < WORK_MIN ? '#welcome-work' : !seniority ? 'input[name=seniority]' : !consent ? '#practice-consent' : null;
     if (firstWrong) return form.current?.querySelector<HTMLElement>(firstWrong)?.focus();
     saveWorkDraft({ work: work.trim(), goal: '', seniority });
-    setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true, provider });
+    setUp.mutate({ work: work.trim(), seniority: seniority!, consent: true, terms: CONSENT_TERMS });
   }
 
   return (
@@ -70,7 +68,7 @@ function WorkStep({ provider, onSkip }: { provider: Provider; onSkip: () => void
         {workError && <Problem id="welcome-work-error">{t('practice.error.work')}</Problem>}
       </div>
       <SeniorityRadios value={seniority} onChange={setSeniority} missing={tried && !seniority} />
-      <Consent provider={provider} checked={consent} onChange={setConsent} error={tried && !consent ? t('welcome.work.consent.error') : null} />
+      <Consent checked={consent} onChange={setConsent} error={tried && !consent ? t('welcome.work.consent.error') : null} />
       <div>
         <button type="submit" className={`${primaryButton} w-full`} aria-disabled={setUp.isPending}>{t('practice.profile.submit')}</button>
         <button type="button" className={`${secondaryButton} mt-2 w-full`} disabled={setUp.isPending} onClick={onSkip}>{t('welcome.work.skip')}</button>
@@ -90,6 +88,13 @@ export default function Welcome() {
   const [goals, setGoals] = useState<GoalSlug[]>(isGoalSlug(seedGoal) ? [seedGoal] : []);
   const [status, setStatus] = useState<StatusSlug | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const opened = useRef(false);
+  /** Each step after the first view starts at its heading, not wherever the last one was scrolled to. */
+  const bringToStep = useCallback((heading: HTMLHeadingElement | null) => {
+    if (!heading) return;
+    if (opened.current) { window.scrollTo({ top: 0 }); heading.focus({ preventScroll: true }); }
+    opened.current = true;
+  }, []);
 
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const completeMutation = trpc.onboarding.complete.useMutation();
@@ -150,7 +155,7 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
                     <Target size={17} className="text-[#8A4316]" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.goals.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.goals.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 1, total })}</span>
                 </div>
 
@@ -210,10 +215,10 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
                     <BriefcaseBusiness size={17} className="text-[#8A4316]" aria-hidden="true" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.work.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.work.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
                 </div>
-                <WorkStep provider={practice.data?.provider ?? 'kimi'} onSkip={() => navigate(destinationForGoals(goals))} />
+                <WorkStep onSkip={() => navigate(destinationForGoals(goals))} />
               </motion.div>
             ) : (
               <motion.div
@@ -227,7 +232,7 @@ export default function Welcome() {
                   <div className="w-9 h-9 rounded-xl bg-[#0E5A47]/10 border border-[#0E5A47]/25 flex items-center justify-center">
                     <UserRound size={17} className="text-[#0E5A47]" />
                   </div>
-                  <h2 className="text-base font-semibold text-ink font-display">{t('welcome.status.heading')}</h2>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.status.heading')}</h2>
                   <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 2, total })}</span>
                 </div>
 

@@ -13,6 +13,7 @@ import Employers from '@/pages/Employers';
 import Opportunities from '@/pages/Opportunities';
 import JobDetail from '@/pages/JobDetail';
 import About from '@/pages/About';
+import HowWeUseAi from '@/pages/HowWeUseAi';
 import Contact from '@/pages/Contact';
 import Auth from '@/pages/Auth';
 import Dashboard from '@/pages/Dashboard';
@@ -28,6 +29,7 @@ import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
 import PracticeWeek from '@/pages/PracticeWeek';
 import AdminJobs from '@/pages/AdminJobs';
+import NewVersion from '@/components/NewVersion';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { RETIRED_ROUTES } from '@/lib/retiredRoutes';
@@ -61,8 +63,8 @@ function AnimatedRoutes() {
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
             <Route path="/about" element={<About />} />
+            <Route path="/how-we-use-ai" element={<HowWeUseAi />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/auth" element={<Auth />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/profile/create" element={<ProfileCreate />} />
             <Route path="/apply/:jobId" element={<JobApply />} />
@@ -154,6 +156,8 @@ function AnimatedRoutes() {
               <Route key={from} path={from} element={<Navigate to={to} replace />} />
             ))}
           </Route>
+      {/* Sign-in fills the screen: no menus to lead a person away from the form. */}
+      <Route path="/auth" element={<Auth />} />
       {/* Catch-all 404 route */}
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -170,6 +174,7 @@ export default function App() {
   return (
     <TRPCProvider>
       <BrowserRouter>
+        <NewVersion />
         <AnimatedRoutes />
       </BrowserRouter>
     </TRPCProvider>

@@ -5,7 +5,10 @@
  */
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
+import { talents, users } from '../../db/schema.js';
+import { withoutNames } from '../lib/ai/polishLetter.js';
 import { requireAdult } from '../lib/ageGate.js';
 import { AiUnavailableError, levav28AiConfig, type AiConfig, type CallOptions } from '../lib/ai/kimi.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
@@ -23,8 +26,11 @@ import { authedProcedure, router } from '../trpc.js';
 export const LEVAV28_CALLS_PER_DAY = 20;
 /** The longest reply asked of any provider. */
 export const LEVAV28_MAX_OUTPUT_TOKENS = 1500;
-/** Names the service the person agreed to. Changes whenever the consent wording changes meaning. */
-export const LEVAV28_CONSENT_VERSION = { kimi: 'levav28.consent.v2', anthropic: 'levav28.consent.v2.claude' } as const;
+/**
+ * Changes whenever the consent wording changes meaning. v3 covers both AI services, which are named on
+ * /how-we-use-ai (PDR-0049). Earlier versions named Kimi alone.
+ */
+export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v3';
 
 /**
  * Generated weeks have their own switch, separate from the shared AI key, so the key alone never opens
@@ -32,9 +38,9 @@ export const LEVAV28_CONSENT_VERSION = { kimi: 'levav28.consent.v2', anthropic: 
  */
 export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && levav28AiConfig().enabled;
 
-/** Later days go to the service the person agreed to, even if the switch has moved since. */
+/** Someone who agreed to Kimi by name is never sent to another service, even after the switch moves. */
 const configFor = (consentVersion: string | null) =>
-  levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: consentVersion === LEVAV28_CONSENT_VERSION.anthropic ? 'anthropic' : 'kimi' });
+  consentVersion === LEVAV28_CONSENT_VERSION || consentVersion === 'levav28.consent.v2.claude' ? levav28AiConfig() : levav28AiConfig({ ...process.env, LEVAV28_AI_PROVIDER: 'kimi' });
 
 /** Runs one piece of AI writing inside every limit, and logs its cost whatever happens. */
 const withAi = <T>(userId: string, config: AiConfig, write: (options: CallOptions) => Promise<T>): Promise<T> => {
@@ -76,6 +82,12 @@ function readyWeekFor(work: string, seniority: Seniority): NewWeek {
   return { source: 'scripted' as const, packId, seniority: LEVEL_SENIORITY[level], setting: settingFromPack(PACKS[packId], LEVEL_TITLE[level]) };
 }
 
+/** Every name the person has given Levav, so none of them goes to the AI service. */
+async function ownNames(userId: string): Promise<(string | null)[]> {
+  const [row] = await db.select({ account: users.name, talent: talents.name }).from(users).leftJoin(talents, eq(talents.userId, users.id)).where(eq(users.id, userId)).limit(1);
+  return [row?.account ?? null, row?.talent ?? null];
+}
+
 async function currentView(userId: string, weekId?: string) {
   const week = await loadWeek(db, userId, weekId);
   if (!week) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_WEEK_NOT_FOUND' });
@@ -99,7 +111,7 @@ export const levav28Router = router({
     const aiAvailable = generationEnabled();
     const { userId } = ctx.user;
     const [week, profile, opensAt] = await Promise.all([loadWeek(db, userId), aiAvailable ? profileWork(db, userId) : null, aiAvailable ? nextPersonalWeek(db, userId) : null]);
-    return { aiAvailable, provider: levav28AiConfig().provider, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
+    return { aiAvailable, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
   }),
 
   /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
@@ -112,8 +124,8 @@ export const levav28Router = router({
       /** May be left out only when the profile says it. */
       seniority: z.enum(SENIORITIES).optional(),
       consent: z.literal(true),
-      /** The service the consent on the page named. */
-      provider: z.enum(['kimi', 'anthropic']).default('kimi'),
+      /** Which consent wording the page showed. A page left open from before is refused, not assumed. */
+      terms: z.literal(3),
     }).strict())
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
@@ -121,13 +133,13 @@ export const levav28Router = router({
       const profile = input.work ? null : await profileWork(db, userId);
       // Only what the person saw and agreed to may be sent.
       if (profile && input.profileVersion !== profileVersion(profile)) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROFILE_CHANGED' });
-      const work = input.work ?? (profile && describeProfile(profile));
+      const names = await ownNames(userId);
+      const described = input.work ?? (profile && describeProfile(profile));
+      const work = described && withoutNames(described, names);
       const seniority = input.seniority ?? profile?.seniority;
       if (!work || !seniority) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_WORK_REQUIRED' });
       if (!generationEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
       const config = levav28AiConfig();
-      // They agreed to a named service. If the switch moved since, they are asked again.
-      if (input.provider !== config.provider) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_PROVIDER_CHANGED' });
       if (await atWeekCap(db, userId)) throw weekLimit();
       const useReadyMade = async (fallback: Fallback) => {
         if (!(await saveWeek(db, userId, readyWeekFor(work, seniority)))) throw weekLimit();
@@ -137,7 +149,7 @@ export const levav28Router = router({
       const { titles } = await recentPractice(db, userId);
       let written;
       try {
-        written = await withAi(userId, config, (options) => generateSetting({ work, goal: input.goal, seniority, earlierWeeks: titles }, options));
+        written = await withAi(userId, config, (options) => generateSetting({ work, goal: withoutNames(input.goal, names), seniority, earlierWeeks: titles }, options));
       } catch (error) {
         if (error instanceof RoleUnclearError) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_ROLE_UNCLEAR' });
         const fallback = fallbackFor(error);
@@ -145,7 +157,7 @@ export const levav28Router = router({
         return useReadyMade(fallback);
       }
       const saved = await saveWeek(db, userId, {
-        source: 'generated', seniority, setting: { ...written.setting, promptVersion: PROMPT_VERSION }, model: config.model, consentVersion: LEVAV28_CONSENT_VERSION[config.provider],
+        source: 'generated', seniority, setting: { ...written.setting, promptVersion: PROMPT_VERSION }, model: config.model, consentVersion: LEVAV28_CONSENT_VERSION,
       });
       if (!saved) throw weekLimit();
       return { ...(await currentView(userId)), fallback: null };

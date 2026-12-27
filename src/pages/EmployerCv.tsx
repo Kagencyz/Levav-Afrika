@@ -44,7 +44,7 @@ export default function EmployerCv() {
   const data: CvData = {
     name: p.name,
     headline: p.headline,
-    location: [p.town, p.province].filter(Boolean).join(', ') || null,
+    location: [...new Set([p.town, p.province].filter(Boolean))].join(', ') || null,
     phone: p.contact?.phone ?? null,
     email: p.contact?.email ?? null,
     summary: p.bio,

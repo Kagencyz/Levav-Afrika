@@ -261,6 +261,17 @@ html.lenis body {
     outline-offset: 3px;
   }
 
+  /* Dark enough under white words on any picture, with no visible edge where it starts. */
+  .photo-scrim {
+    background-image: linear-gradient(to top, rgb(20 18 15 / 0.92), rgb(20 18 15 / 0.78) 30%, rgb(20 18 15 / 0.42) 60%, rgb(20 18 15 / 0.12) 85%, transparent);
+  }
+
+  /* The bar under a slideshow fills while its picture is showing. */
+  .slide-fill {
+    transform-origin: left;
+    animation: slide-fill var(--slide-ms, 6000ms) linear both;
+  }
+
   .btn-outline-ink {
     display: inline-flex;
     align-items: center;
@@ -540,4 +551,17 @@ html.lenis body {
   .print-portal h2 {
     break-after: avoid;
   }
+}
+
+/* The ochre illustration sits on the same ochre. Fading its edge hides the last trace of the frame. */
+.fade-into-ground {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 14%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 14%);
+  mask-composite: intersect;
+}
+
+@keyframes slide-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

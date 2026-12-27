@@ -47,6 +47,8 @@ export default function JobDetail() {
   const isUuid = /^[0-9a-f-]{36}$/i.test(id);
 
   const job = trpc.jobs.getById.useQuery({ id }, { enabled: isUuid, retry: false });
+  const sending = trpc.applications.status.useQuery(undefined, { enabled: isAuthenticated && job.data?.applyMethod === 'email', retry: false });
+  const emails = trpc.applications.list.useQuery(undefined, { enabled: isAuthenticated && job.data?.applyMethod === 'email', retry: false });
   const recordView = trpc.jobs.recordView.useMutation();
   const recordClick = trpc.jobs.recordApplyClick.useMutation();
   const save = trpc.jobs.trackerSave.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
@@ -62,7 +64,8 @@ export default function JobDetail() {
     const watcher = new IntersectionObserver(([entry]) => setActionsPassed(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
     watcher.observe(apply);
     return () => watcher.disconnect();
-  }, [loaded]);
+    // The button is replaced once we know whether Levav can send for this member.
+  }, [loaded, sending.data, emails.data]);
 
   const viewed = useRef(false);
   useEffect(() => {
@@ -218,6 +221,13 @@ export default function JobDetail() {
       );
     }
     if (data.applyMethod === 'email' && data.applyEmail) {
+      const emailed = emails.data?.find((item) => item.jobId === data.id);
+      if (emailed?.status === 'sent') {
+        return <p className="w-full rounded-xl border border-malachite/30 px-4 py-3 text-sm font-medium text-malachite [overflow-wrap:anywhere]">{t('send.mine.sent', { email: emailed.toEmail, date: formatDate(emailed.sentAt ?? emailed.attemptedAt) })}</p>;
+      }
+      if (sending.data?.available && sending.data.checked && (sending.data.left > 0 || emailed?.status === 'unknown') && isAuthenticated && !data.canManage && (!data.viewer?.trackerStage || data.viewer.trackerStage === 'saved')) {
+        return <Link to={`/matches/apply?jobs=${data.id}`} className={`${primaryButton} w-full sm:w-auto`}><Mail size={16} aria-hidden="true" /> {t('send.entry')}</Link>;
+      }
       return (
         <a
           href={`mailto:${data.applyEmail}?subject=${encodeURIComponent(data.title)}`}
@@ -241,7 +251,7 @@ export default function JobDetail() {
   ];
   // The profile-check notice is too long for the bar: it stays in the page.
   const canActNow = !isAuthenticated || (data.applyMethod === 'levav' ? data.viewerVetted : data.viewerAdult);
-  const barAction = data.isOpen && !data.canManage && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
+  const barAction = data.isOpen && !emails.data?.some((item) => item.jobId === data.id && item.status === 'sent') && !data.canManage && canActNow && !data.viewer?.applicationStatus ? applyAction : null;
 
   return (
     <PageShell narrow>

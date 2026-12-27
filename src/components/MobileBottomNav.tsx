@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Bookmark, Briefcase, Handshake, Home, User, type LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -21,14 +22,38 @@ function isActivePath(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+const TYPES = 'textarea, select, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file])';
+
+/** True while someone is typing. The phone keyboard lifts a fixed bar up over the form, so the bar steps aside. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isTyping = () => document.activeElement?.matches(TYPES) ?? false;
+    let timer = 0;
+    const check = () => {
+      window.clearTimeout(timer);
+      if (isTyping()) setTyping(true);
+      // The bar waits for the tap that ended the typing. Sooner, it slid under the finger and took the tap.
+      else timer = window.setTimeout(() => setTyping(isTyping()), 300);
+    };
+    // focusout runs before the browser has moved focus.
+    const left = () => window.setTimeout(check, 0);
+    document.addEventListener('focusin', check);
+    document.addEventListener('focusout', left);
+    return () => { window.clearTimeout(timer); document.removeEventListener('focusin', check); document.removeEventListener('focusout', left); };
+  }, []);
+  return typing;
+}
+
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
   const reduceMotion = useReducedMotion();
+  const typing = useTyping();
 
   return (
     <nav
       aria-label={t('nav.mobile.label')}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-paper/95 backdrop-blur-md md:hidden"
+      className={`fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-paper/95 backdrop-blur-md md:hidden ${typing ? 'hidden' : ''}`}
     >
       <ul className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5 bottom-nav-safe-pad">
         {navItems.map((item) => {

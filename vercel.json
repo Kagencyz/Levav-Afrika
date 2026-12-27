@@ -71,6 +71,7 @@
   ],
   "functions": {
     "api/index.ts": {
+      "includeFiles": "server/assets/**",
       "maxDuration": 60
     }
   }

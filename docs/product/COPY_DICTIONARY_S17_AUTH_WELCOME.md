@@ -22,6 +22,22 @@ Existing §1 keys (`auth.signup.*`, `auth.login.*`, `auth.verify.title/body/rate
 | `auth.switch.tosignin.action` | Sign in |
 | `auth.switch.tosignup.prompt` | New to Levav? |
 | `auth.switch.tosignup.action` | Create an account |
+| `people.work.title` | See what is open today |
+| `people.work.body` | Search open jobs from across Zambia in one place. |
+| `people.found.title` | Be found for what you can do |
+| `people.found.body` | Build one profile. Once it is checked, verified employers can ask to talk to you. |
+| `people.quick.title` | Earn while you look |
+| `people.quick.body` | Offer the hours you are free on QuickWork, once your profile is checked. |
+| `people.practice.title` | Be ready before day one |
+| `people.practice.body` | Levav 28 gives you real decisions from your own line of work. |
+| `people.hire.title` | Post a job free |
+| `people.hire.body` | Review every applicant in one dashboard. |
+| `people.book.title` | Book someone for a day |
+| `people.book.body` | QuickWork connects you with people whose profiles Levav has checked. |
+| `people.label` | What you can do on Levav |
+| `people.pause` | Pause the pictures |
+| `people.play` | Play the pictures |
+| `people.goto` | Picture {number} of {total}: {title} |
 
 ## 17.2 Auth — fields
 

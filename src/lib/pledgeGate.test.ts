@@ -9,6 +9,7 @@ describe('pledge gate', () => {
     expect(pledgeRequiredFor('/pledge')).toBe(false);
     expect(pledgeRequiredFor('/auth')).toBe(false);
     expect(pledgeRequiredFor('/about')).toBe(false);
+    expect(pledgeRequiredFor('/how-we-use-ai')).toBe(false);
     expect(pledgeRequiredFor('/pledgex')).toBe(true);
     expect(pledgeRequiredFor('/profile/create')).toBe(true);
     expect(pledgeBeforeProfile('/profile/create')).toBe(true);

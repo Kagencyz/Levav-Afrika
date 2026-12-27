@@ -54,7 +54,7 @@ const provider = vi.fn(async (url: string, init: { body: string }) => {
   if (claude) return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 400 } }), { status });
   return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(reply) } }], usage: { prompt_tokens: 100, completion_tokens: 50 } }), { status });
 });
-const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing', consent: true } as const;
+const intake = { work: 'I sew school uniforms and dresses at home', goal: 'Run my own shop', seniority: 'doing', consent: true, terms: 3 } as const;
 type Week = Awaited<ReturnType<ReturnType<typeof as>['openDay']>>;
 /** Puts what the person has already done far enough back for a per-minute or 28-day limit not to apply. */
 const age = async (who: Person, days = 0) => {
@@ -94,7 +94,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
   it('builds a week from the profile without asking again, and sends no name, employer or pay', async () => {
     const me = await person();
     expect((await as(me).current()).profile).toBeNull();
-    expect(await code(as(me).setUp({ consent: true }))).toBe('LEVAV28_WORK_REQUIRED');
+    expect(await code(as(me).setUp({ consent: true, terms: 3 }))).toBe('LEVAV28_WORK_REQUIRED');
     const { rows } = await admin!.query<{ id: string }>(
       `insert into talents (user_id, name, headline, bio, province, seniority, skills, expected_pay_min, phone) values ($1, 'Mutinta Zulu', 'Mutinta Zulu, accountant at Secret Employer, MZULU@SECRET.CO.ZM', 'Private story', 'Copperbelt', 'mid', $2, 7654, '+260977123456') returning id`,
       [me.userId, JSON.stringify(['Payroll'])]);
@@ -102,12 +102,12 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     const { profile } = await as(me).current();
     expect(profile).toEqual({ version: expect.any(String), headline: 'accountant, [email removed]', jobTitles: ['Accounts clerk'], skills: ['Payroll'], province: 'Copperbelt', seniority: 'doing' });
     // Only what the page showed may be sent.
-    expect(await code(as(me).setUp({ consent: true }))).toBe('LEVAV28_PROFILE_CHANGED');
+    expect(await code(as(me).setUp({ consent: true, terms: 3 }))).toBe('LEVAV28_PROFILE_CHANGED');
     await admin!.query(`update talents set skills = '["Payroll","Added later"]' where user_id = $1`, [me.userId]);
-    expect(await code(as(me).setUp({ profileVersion: profile!.version, consent: true }))).toBe('LEVAV28_PROFILE_CHANGED');
+    expect(await code(as(me).setUp({ profileVersion: profile!.version, consent: true, terms: 3 }))).toBe('LEVAV28_PROFILE_CHANGED');
     expect(provider).not.toHaveBeenCalled();
     const { version } = (await as(me).current()).profile!;
-    expect(await as(me).setUp({ profileVersion: version, consent: true })).toMatchObject({ source: 'generated', days: [] });
+    expect(await as(me).setUp({ profileVersion: version, consent: true, terms: 3 })).toMatchObject({ source: 'generated', days: [] });
     const sent = provider.mock.calls[0]![1].body;
     expect(sent).toContain('Accounts clerk');
     expect(sent).not.toMatch(/Mutinta|Zulu|Secret Employer|Private story|7654|977123456|MZULU/);
@@ -137,12 +137,21 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     expect(rows[0]).toEqual({ e: 0, d: 0 });
   });
 
+  it('takes the person’s own name out of what they type', async () => {
+    const me = await person();
+    await admin!.query(`update public.users set name = 'Mwila Banda' where id = $1`, [me.userId]);
+    await as(me).setUp({ ...intake, work: 'I am Mwila Banda and I sew uniforms', goal: 'Mwila Banda Tailoring, my own shop' });
+    const sent = provider.mock.calls.map(([, init]) => init.body).join(' ');
+    expect(sent).toContain('sew uniforms');
+    expect(sent).not.toMatch(/Mwila|Banda/);
+  });
+
   it('stores no copy of the typed text', async () => {
     const me = await person();
     await as(me).setUp({ ...intake, work: 'I repair purple umbrellas near the bus station' });
     const { rows } = await admin!.query('select setting::text s, consent_version from levav28_weeks where user_id = $1', [me.userId]);
     expect(rows[0].s).not.toContain('purple');
-    expect(rows[0].consent_version).toBe('levav28.consent.v2');
+    expect(rows[0].consent_version).toBe('levav28.consent.v3');
   });
 
   it('runs a ready-made week with no AI configured', async () => {
@@ -295,26 +304,29 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
     it('writes with Haiku, records the agreement to Claude, and logs user, model, tokens and cost', async () => {
       const me = await person();
       const lines = vi.spyOn(console, 'log').mockImplementation(() => {});
-      expect(await code(as(me).setUp(intake))).toBe('LEVAV28_PROVIDER_CHANGED');
+      // A page left open from before this wording is refused, not assumed to have agreed.
+      expect(await code(as(me).setUp({ work: intake.work, seniority: 'doing', consent: true } as never))).not.toBeNull();
       expect(provider).not.toHaveBeenCalled();
-      const week = await as(me).setUp({ ...intake, provider: 'anthropic' });
+      const week = await as(me).setUp(intake);
       expect(week.fallback).toBeNull();
       expect(provider.mock.calls[0]![0]).toBe('https://api.anthropic.com/v1/messages');
       expect(JSON.parse(provider.mock.calls[0]![1].body)).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: 1500 });
       const { rows } = await admin!.query(`select u.outcome, u.model, u.prompt_tokens, u.completion_tokens, u.cost_micro_usd, w.consent_version from ai_usage u join levav28_weeks w on w.user_id = u.user_id where u.user_id = $1 and u.outcome = 'ok'`, [me.userId]);
-      expect(rows).toEqual([{ outcome: 'ok', model: 'claude-haiku-5-5', prompt_tokens: 1000, completion_tokens: 400, cost_micro_usd: 300, consent_version: 'levav28.consent.v2.claude' }]);
+      expect(rows).toEqual([{ outcome: 'ok', model: 'claude-haiku-5-5', prompt_tokens: 1000, completion_tokens: 400, cost_micro_usd: 300, consent_version: 'levav28.consent.v3' }]);
       const logged = lines.mock.calls.map(([line]) => JSON.parse(line as string)).filter((line) => line.msg === 'ai.call');
       expect(logged).toEqual([expect.objectContaining({ userId: me.userId, feature: 'levav28', model: 'claude-haiku-5-5', promptTokens: 1000, completionTokens: 400, costUsd: 0.0003 })]);
       lines.mockRestore();
     });
 
-    it('sends later days only to the service the person agreed to', async () => {
+    it('keeps a week agreed for Kimi by name with Kimi', async () => {
       const me = await person();
-      const week = await as(me).setUp({ ...intake, provider: 'anthropic' });
       vi.stubEnv('LEVAV28_AI_PROVIDER', 'kimi');
+      const week = await as(me).setUp(intake);
+      await admin!.query(`set session_replication_role = replica; update levav28_weeks set consent_version = 'levav28.consent.v2' where user_id = '${me.userId}'; set session_replication_role = default`);
+      vi.stubEnv('LEVAV28_AI_PROVIDER', 'anthropic');
       provider.mockClear();
       expect((await as(me).openDay({ weekId: week.id })).days[0]!.standIn).toBe(false);
-      expect(provider.mock.calls.every(([url]) => url.includes('anthropic'))).toBe(true);
+      expect(provider.mock.calls.some(([url]) => url.includes('anthropic'))).toBe(false);
     });
 
     it('never commits more than the day’s budget, across everyone and all at once', async () => {
@@ -326,7 +338,7 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
       const silent = async () => { await gate; throw new TypeError('network'); };
       provider.mockImplementationOnce(silent).mockImplementationOnce(silent).mockImplementationOnce(silent);
       const people = await Promise.all(Array.from({ length: 8 }, () => person()));
-      const running = Promise.all(people.map((p) => as(p).setUp({ ...intake, provider: 'anthropic' })));
+      const running = Promise.all(people.map((p) => as(p).setUp(intake)));
       await vi.waitFor(async () => expect((await admin!.query(`select 1 from levav28_weeks where user_id = any($1)`, [people.map((p) => p.userId)])).rowCount).toBe(5));
       release();
       const weeks = await running;
@@ -343,8 +355,8 @@ describe.runIf(enabled)('Levav 28 practice weeks (database)', () => {
       const ceiling = pieceCeilingUsd('claude-haiku-5-5');
       await admin!.query(`insert into ai_usage (user_id, feature, outcome, model, cost_micro_usd) values ($1, 'cover_letter', 'started', 'claude-haiku-5-5', 0), ($1, 'cover_letter', 'ok', 'claude-haiku-5-5', $2)`, [other.userId, Math.round((CLAUDE_USD_PER_DAY - 1.5 * ceiling) * 1e6)]);
       status = 500;
-      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
-      expect((await as(await person()).setUp({ ...intake, provider: 'anthropic' })).fallback).toBe('failed');
+      expect((await as(await person()).setUp(intake)).fallback).toBe('failed');
+      expect((await as(await person()).setUp(intake)).fallback).toBe('failed');
       status = 200;
       // Kimi is not held back by Claude's budget.
       vi.stubEnv('LEVAV28_AI_PROVIDER', '');
