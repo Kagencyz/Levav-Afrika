@@ -235,5 +235,9 @@ describe.runIf(enabled)('one-tap sending', () => {
     expect(body).toMatchObject({ to: [me.email], reply_to: me.email });
     expect(body.attachments).toHaveLength(1);
     expect(await row(me, id)).toBeUndefined();
+    answer(500, {});
+    await expect(boss.adminTest()).rejects.toMatchObject({ message: 'SEND_NO_ANSWER' });
+    answer(403, { name: 'invalid_from_address' });
+    await expect(boss.adminTest()).rejects.toMatchObject({ message: 'SEND_FAILED' });
   });
 });

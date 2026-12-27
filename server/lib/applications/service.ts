@@ -164,6 +164,6 @@ export async function sendTestEmail(userId: string): Promise<{ to: string }> {
     cv: { fileName: cvFileName(cv.name), pdf: await cvPdf(cv, new Date()) },
   });
   console.log(JSON.stringify({ msg: 'application.email.test', status: outcome.status, reason: 'reason' in outcome ? outcome.reason : null }));
-  if (outcome.status !== 'sent') throw refuse('SERVICE_UNAVAILABLE', 'SEND_FAILED');
+  if (outcome.status !== 'sent') throw refuse('SERVICE_UNAVAILABLE', outcome.status === 'unknown' ? 'SEND_NO_ANSWER' : 'SEND_FAILED');
   return { to: cv.email };
 }

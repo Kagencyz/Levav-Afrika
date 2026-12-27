@@ -1531,7 +1531,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 |---|---|
 | `admin.tab.scout` | Find jobs |
 | `scout.title` | Find real vacancies |
-| `scout.body` | Levav reads vacancy pages from the sources below and drafts each advert for you. Nothing goes live until you check it and publish it. Each listing links to the original advert. |
+| `scout.body` | Levav reads vacancy pages from the sources below and drafts each advert for you. Nothing goes live until you check it and publish it. Only admins see where an advert was found. |
 | `scout.remaining` | Left today: {checks} checks, {reads} reads |
 | `scout.loading` | Loading the job scout |
 | `scout.loadError` | The job scout could not load. Refresh the page in a moment. |
@@ -2247,6 +2247,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `applyMany.letter.help` | Written from your profile. Read it before you send it, and add why this job matters to you. |
 | `applyMany.cv` | Open my CV |
 | `applyMany.how.url` | The employer takes applications on its own page. We copy your letter when you open it, so you can paste it there. |
+| `applyMany.how.advert` | The advert explains how to apply. We copy your letter when you open it, so you can paste it where it is needed. |
 | `applyMany.how.email` | The employer takes applications by email. Your email app opens with the letter written. Attach your CV, then send it. |
 | `applyMany.open.url` | Open the application page |
 | `applyMany.open.email` | Open my email |
@@ -2490,6 +2491,8 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.admin.test` | Send me a test email |
 | `send.admin.sent` | Sent to {email}. Open the CV attached, then reply to check that replies arrive. |
 | `send.admin.failed` | The test did not go. Tell the developer, and leave sending closed. |
+| `send.admin.unsure` | We could not confirm that the test went. Check your inbox and spam folder before you send another. |
+| `send.admin.error` | We could not check whether sending works. Reload the page to try again. |
 | `send.admin.noProfile` | Set up your own talent profile first. The test uses your CV. |
 | `send.error.SEND_ALREADY_SENT` | You have already sent this one. |
 | `send.error.SEND_ALREADY_APPLIED` | You have marked this job as applied. |

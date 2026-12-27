@@ -1069,7 +1069,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Decision.**
 1. Job cards, job pages and the API give members no source name and no source link. Admins still see both, to check and close adverts.
 2. The page still says that Levav found the vacancy and that the employer did not post it here. Without that, members would think the employer is on Levav.
-3. Where the only way to apply is on another jobs site, the button says "See how to apply", not "Apply on the employer's site". The address is visible once someone presses it, and that cannot be hidden honestly.
+3. Where the only way to apply is on another jobs site, the button says "See how to apply", not "Apply on the employer's site". A signed-in adult can see that address on the button and in the page's data, and it cannot be hidden from someone who needs it to apply.
 
 **What this does not solve.** On 27 Dec 2026, 110 of 111 open jobs came from one jobs site, and 53 can be applied for only there. The answer is more adverts read from employers' own hiring pages.
 
