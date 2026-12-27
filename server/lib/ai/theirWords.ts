@@ -15,8 +15,8 @@ const RELATING = new Set('as by to with for from of'.split(' '));
 const NUMBER = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 /** Forms of one word. Nothing here is a bigger claim than its partner. */
 const FORMS: Record<string, string> = { sold: 'sell', taught: 'teach', led: 'lead', built: 'build', kept: 'keep', ran: 'run', made: 'make', drove: 'drive', driv: 'drive', bought: 'buy', wrote: 'write', written: 'write', grew: 'grow', won: 'win', guy: 'person', people: 'person', staff: 'person', kid: 'child', children: 'child' };
-/** Plans, wishes and things in the past or the balance. A tidy sentence could make them sound done, so that text is left as it is. */
-const UNSURE = /\b(?:not|never|no|nor|none|without|unable|unfinished|incomplete|pending|fail\w*|cannot|refus\w*|declin\w*|hop(?:e|es|ed|ing)|want\w*|wish\w*|plan(?:s|ned|ning)?|aim\w*|aspir\w*|intend\w*|appl(?:y|ied|ying)|will|would|could|should|may|might|almost|nearly|hardly|rarely|barely|little|target\w*|goal\w*|used to|supposed|expected|except|instead)\b|n['’]t\b/iu;
+/** Plans, wishes, things in the past or the balance, and what others did to the writer ("me"). A tidy sentence could make them sound done, so that text is left as it is. */
+const UNSURE = /\b(?:not|never|no|nor|none|without|unable|unfinished|incomplete|pending|fail\w*|cannot|refus\w*|declin\w*|hop(?:e|es|ed|ing)|want\w*|wish\w*|plan(?:s|ned|ning)?|aim\w*|aspir\w*|intend\w*|appl(?:y|ied|ying)|will|would|could|should|may|might|almost|nearly|hardly|rarely|barely|little|target\w*|goal\w*|used to|supposed|expected|except|instead|me|us)\b|n['’]t\b/iu;
 
 /** Endings go the same way for every form, so sell, selling and sold meet. */
 export function stem(word: string): string {
@@ -43,7 +43,7 @@ function ties(raw: string[]): string {
   return raw.flatMap((word, at) => {
     if (!RELATING.has(word) && !isNumber(word)) return [];
     const next = raw.slice(at + 1).find((other) => !JOINING.has(other));
-    return !isNumber(word) && (!next || /ing$/.test(next)) ? [] : [`${word} ${next ? stem(next) : ''}`];
+    return !isNumber(word) && (!next || (word === 'with' && /ing$/.test(next))) ? [] : [`${word} ${next ? stem(next) : ''}`];
   }).sort().join('|');
 }
 /** The same words, each at most one place from where it stood, tied to the same things, with the numbers in the same order. */
@@ -69,16 +69,31 @@ function stretch(raw: string[], start: number, count: number): string[] {
 
 export const isUnsure = (text: string): boolean => UNSURE.test(text);
 
+/** One statement each. "and I" starts a new one; a bare "and" or a comma does not, because "report to the owner and director" names no director here. */
+const statements = (text: string): string[] => text.split(/[\n;]|\.(?:\s|$)|(?:,|\band\b)\s*(?:then\s+)?(?=i\s)/iu).map((part) => part.trim()).filter(Boolean);
+/** After one of these, the rest of the statement hangs on it. */
+const GOVERNS = /^(?:help\w*|assist\w*|support\w*|learn\w*|train\w*|watch\w*|shadow\w*|observ\w*|saw|see|under|against|like|than|between|among|alongside)$/u;
+
 /** New wording for one job: every line is a tidied stretch of the description, and together they cover all of it. */
 export function rewordsJob(lines: string[], description: string): boolean {
   if (isUnsure(description) || lines.some(isUnsure)) return false;
-  const own = tokens(description);
+  const own: string[] = [];
+  /** A line may start here: at a new statement, or later in one where nothing before it governs the rest. */
+  const open: boolean[] = [];
+  for (const statement of statements(description)) {
+    let free = true;
+    for (const word of tokens(statement)) {
+      own.push(word);
+      open.push(free);
+      if (RELATING.has(word) || GOVERNS.test(word)) free = false;
+    }
+  }
   const used = own.map((word) => JOINING.has(word));
   for (const line of lines) {
     const now = tokens(line);
     const size = now.filter((word) => !JOINING.has(word)).length;
     // Each try starts just after a meaningful word, so a leading "with" or "to" is never lost from view.
-    const starts = own.flatMap((_, at) => (at === 0 || !JOINING.has(own[at - 1]!) ? [at] : []));
+    const starts = own.flatMap((_, at) => (open[at] && (at === 0 || !JOINING.has(own[at - 1]!)) ? [at] : []));
     const at = size === 0 ? undefined : starts.find((start) => {
       const part = stretch(own, start, size);
       return part.every((word, i) => JOINING.has(word) || !used[start + i]) && tidied(now, part);
@@ -96,6 +111,7 @@ const phrase = (text: string): Unit => {
   const own = tokens(text).map(plural);
   return (raw, start) => (own.length > 0 && own.every((word, i) => raw[start + i] !== undefined && plural(raw[start + i]!) === word) ? own.length : 0);
 };
+const role = (title: string): Unit[] => ['', 'as ', 'as a ', 'as an ', 'as the '].map((lead) => phrase(`${lead}${title}`));
 /** "Bachelor in Development Studies from UNZA": the parts in order, joined by small words. */
 const study = (text: string): Unit => {
   const own = tokens(text).filter((word) => !JOINING.has(word)).map(plural);
@@ -116,7 +132,8 @@ function madeOf(raw: string[], units: Unit[]): boolean {
   const reached = [true, ...raw.map(() => false)];
   raw.forEach((word, start) => {
     if (!reached[start]) return;
-    if (JOINING.has(word) || INTRODUCING.has(word)) reached[start + 1] = true;
+    // "Works as a doctor": only a whole title may follow "as", and then the title itself takes it up.
+    if (word !== 'as' && (JOINING.has(word) || INTRODUCING.has(word))) reached[start + 1] = true;
     for (const unit of units) { const size = unit(raw, start); if (size > 0) reached[start + size] = true; }
   });
   return reached[raw.length]! && raw.some((word) => !JOINING.has(word) && !INTRODUCING.has(word));
@@ -127,11 +144,8 @@ export function namesTheWork(headline: string, sources: string[]): boolean {
   return !/\d/.test(headline) && !isUnsure(headline) && madeOf(tokens(headline), sources.filter((source) => !isUnsure(source)).map(phrase));
 }
 
-const clauses = (text: string | null): string[] => (text ?? '').split(/[\n;]|\.(?:\s|$)/u).flatMap((sentence) => {
-  const whole = sentence.trim();
-  if (!whole || isUnsure(whole)) return [];
-  return [whole, ...whole.split(/,|\band\b/iu).map((part) => part.trim())].filter(Boolean);
-});
+/** Whole statements only. A piece of one can lose the word that governed it. */
+const facts = (text: string | null): Unit[] => statements(text ?? '').filter((one) => !isUnsure(one)).map(fact);
 /** "Bachelor, Development Studies, UNZA" may be given whole, or without its last parts. */
 const studyUnits = (item: string): Unit[] => (isUnsure(item) ? [] : item.split(', ').map((_, i, parts) => study(parts.slice(0, i + 1).join(' '))));
 
@@ -139,13 +153,13 @@ export interface SummaryJob { title: string; organisation: string; /** "2021 to 
 /** A sentence of a summary may name one employer, with that job's whole title and its facts. Other sentences rest on titles, skills and studies. */
 export function summarises(summary: string, jobs: SummaryJob[], known: { headline: string | null; skills: string[]; studies: string[]; summary: string | null }): boolean {
   if (isUnsure(summary)) return false;
-  const general = [...[known.headline ?? '', ...known.skills].filter((text) => !isUnsure(text)).map(phrase), ...known.studies.flatMap(studyUnits), ...clauses(known.summary).map(fact)];
+  const general = [...[known.headline ?? '', ...known.skills].filter((text) => !isUnsure(text)).map(phrase), ...known.studies.flatMap(studyUnits), ...facts(known.summary)];
   return summary.split(/(?<=[.!?])\s+/).filter((part) => part.trim()).every((sentence) => {
     const said = ` ${tokens(sentence).join(' ')} `;
     const named = jobs.filter((job) => job.organisation.trim() && said.includes(` ${tokens(job.organisation).join(' ')} `));
     if (named.length > 1) return false;
     const job = named[0];
-    if (!job) return madeOf(tokens(sentence), [...general, ...jobs.map((one) => phrase(one.title))]);
+    if (!job) return madeOf(tokens(sentence), [...general, ...jobs.flatMap((one) => role(one.title))]);
     const current = /\bnow\b/.test(job.years);
     const years = (text: string) => tokens(text).filter((word) => /^(?:19|20)\d{2}$/.test(word));
     const [start] = years(job.years);
@@ -156,6 +170,6 @@ export function summarises(summary: string, jobs: SummaryJob[], known: { headlin
     if (given.length > 0 && given.join(' ') !== years(job.years).join(' ') && given.join(' ') !== start) return false;
     if (given.length === 1 && !new RegExp(`\\b(?:since|from) ${start}\\b`, 'iu').test(sentence)) return false;
     const undated = tokens(sentence).filter((word) => !given.includes(word));
-    return madeOf(undated, [phrase(job.title), phrase(job.organisation), ...clauses(job.description).map(fact), ...general]);
+    return madeOf(undated, [...role(job.title), phrase(job.organisation), ...facts(job.description), ...general]);
   });
 }

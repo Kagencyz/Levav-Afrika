@@ -8,6 +8,7 @@ describe('a job in better words', () => {
     ['i do stock count every friday. i receive goods from suppliers and check with the invoice. trained 2 new guys', 'Count stock every Friday\nReceive goods from suppliers and check them with the invoice\nTrained 2 new people'],
     ['i do stock count every friday. trained 2 new guys', 'Trained 2 new staff\nDo a stock count every Friday'],
     ['I lead a team of 12 volunteers', 'Lead a team of 12 volunteers'],
+    ['count stock and drive the truck', 'Count stock\nDrive the truck'], ['i help count stock and i train staff', 'Help count stock\nTrain staff'],
     ['Teach grade 5, class of 60 pupils\nhead of sports\npass rate moved from 61% to 78% in 2024', 'Teach a Grade 5 class of 60 pupils\nHead of sports\nPass rate moved from 61% to 78% in 2024'],
     ['I lead a team of 20 prayer warriors and I raised 5000 kwacha', 'Lead a team of 20 prayer warriors\nRaised 5,000 kwacha'],
   ])('accepts: %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(true));
@@ -24,7 +25,9 @@ describe('a job in better words', () => {
     ['sold over 100 cars', 'Sold 100 cars'], ['the manager who trained me counts stock', 'Trained the manager, count stock'], ['worked as acting manager', 'Worked as manager'],
     ['I worked with a nurse at the clinic', 'Work as a nurse at the clinic'], ['I worked with a nurse at the clinic', 'Nurse at the clinic'], ['work with the head accountant filing invoices', 'Work as head accountant, filing invoices'], ['I worked for the manager, count stock', 'Worked as manager\nCount stock'],
     ['I saw surgery performed and clean wards', 'Performed surgery\nClean wards'], ['I was trained by the manager to count stock', 'Trained the manager by counting stock'], ['Reported to the finance manager and filed invoices', 'Finance manager, reported and filed invoices'],
-    ['5 staff and 20 shops', '5 shops and 20 staff'], ['sold cars for 5 years', 'Sold 5 cars for years'], ['assistant to the head teacher', 'Assistant head teacher'], ['I know a nurse', 'Nurse'], ['trained the nurse who performed surgery', 'Trained the nurse, performed surgery'],
+    ['5 staff and 20 shops', '5 shops and 20 staff'],
+    ['report to the owner and director. count stock', 'Report to the owner\nDirector\nCount stock'], ['i help count stock and train staff', 'Help count stock\nTrain staff'], ['helped the accountant do payroll and manage cash', 'Helped the accountant do payroll\nManage cash'],
+    ['nurse assisted me', 'Assisted nurse me'], ['worked as nursing aide', 'Work nursing aide'], ['sold cars for 5 years', 'Sold 5 cars for years'], ['assistant to the head teacher', 'Assistant head teacher'], ['I know a nurse', 'Nurse'], ['trained the nurse who performed surgery', 'Trained the nurse, performed surgery'],
   ])('refuses: %s / %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(false));
 });
 
@@ -51,4 +54,13 @@ describe('a summary', () => {
 it('compares forms of a word, not only its first letters', () => {
   expect(new Set(['sold', 'sell', 'selling', 'sells'].map(stem)).size).toBe(1);
   expect(stem('manage')).not.toBe(stem('manager'));
+});
+
+it.each([
+  ['I report to the owner and director', 'Director at Kabwata Hardware since 2021.'], ['I report to the owner and director', 'Stores Clerk and director at Kabwata Hardware since 2021.'],
+  ['I assist nurses, doctors and drivers', 'Doctor at Kabwata Hardware.'], ['I worked with a nurse and doctor', 'Works as a doctor.'], ['I was trained by a pilot and engineer, count stock', 'Engineer with Excel.'],
+])('keeps the people a member worked with out of their summary: %s / %s', (said, summary) => {
+  const job = { title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now' };
+  for (const [description, own] of [[said, null], [null, said]]) expect(summarises(summary!, [{ ...job, description: description! }], { headline: null, skills: ['Excel'], studies: [], summary: own! })).toBe(false);
+  expect(summarises('Works as a Stores Clerk at Kabwata Hardware since 2021.', [{ ...job, description: said }], { headline: null, skills: [], studies: [], summary: null })).toBe(true);
 });
