@@ -10,7 +10,7 @@ it('counts the years that the listed jobs show, once each', () => {
   expect(yearsCovered([], 2026)).toBe(0);
 });
 it('reads claims about the person\'s own work, and leaves every other year alone', () => {
-  for (const said of ['senior engineer with 15 years of experience', '15+ years experience', 'I have worked for over 15 years', 'I have worked in banking for fifteen years', '15 years’ experience', 'experience of 15 years', '15 years software engineering experience', '15 yrs exp']) expect(yearsClaims(said).map((c) => c.claimed), said).toEqual([15]);
+  for (const said of ['senior engineer with 15 years of experience', '15+ years experience', 'I have worked for over 15 years', 'I have worked in banking for fifteen years', '15 years’ experience', 'experience of 15 years', '15 years software engineering experience', '15 yrs exp', 'fifteen (15) years of experience']) expect(yearsClaims(said).map((c) => c.claimed), said).toEqual([15]);
   expect(yearsClaims('Twenty-five years of experience')[0]?.claimed).toBe(25);
   for (const said of ['I am 25 years old', 'a 2 year course', 'a 3 years contract', 'since 2015', '4 years of study at UNZA', 'grade 5 class of 60']) expect(yearsClaims(said), said).toEqual([]);
   for (const said of ['Your bank has served Zambia for 50 years and I admire it.', 'You ask for 10 years of experience.', 'I want to join a company with 60 years of experience in farming', 'I have lived in Lusaka for 30 years.', 'I studied for 7 years at UNZA', 'I do not have 10 years of experience yet', 'Zambeef has fed Zambia for 30 years.', 'Zambeef has 30 years of experience in farming.', 'I admire how Zambeef has fed Zambia for 30 years.']) expect(yearsClaims(said, true), said).toEqual([]);

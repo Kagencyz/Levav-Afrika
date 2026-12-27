@@ -18,3 +18,6 @@ export async function newerVersion(running: string | null, fetchPage: typeof fet
     return null;
   }
 }
+
+/** Sent when Levav changes text the member has not saved, such as a polished letter, so an update asks first. */
+export const EDITED = 'levav:edited';

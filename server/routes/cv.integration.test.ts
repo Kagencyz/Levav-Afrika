@@ -35,10 +35,10 @@ describe.runIf(enabled)('better CV wording', () => {
 
   it('suggests, saves nothing, and sends no private details', async () => {
     process.env.KIMI_API_KEY = 'test';
-    const stub = reply({ concerns: [{ quote: 'Hard work pays', kind: 'vague', why: 'This is a slogan. It does not say what work you do.' }, { quote: 'Award-winning clerk', kind: 'unproven', why: 'Nothing shows this award.' }], headline: 'Stores clerk with stock control', summary: 'Led 40 people at SAP.', jobs: [{ job: 1, lines: ['Count stock every week for the shop'] }], questions: ['What did the weekly counts change?'] });
+    const stub = reply({ concerns: [{ quote: 'Hard work pays', kind: 'vague', why: 'This is a slogan. It does not say what work you do.' }, { quote: 'Award-winning clerk', kind: 'unproven', why: 'Nothing shows this award.' }], headline: 'Stores clerk with stock control', summary: 'Led 40 people at SAP.', jobs: [{ job: 1, lines: ['Count stock for [NAME1] shop every week'] }], questions: ['What did the weekly counts change?'] });
     const found = await api(me.who).improve();
     expect(String(stub.mock.calls[0]![1]!.body)).not.toMatch(/Kunda|0977000222|@example/);
-    expect(found).toEqual({ concerns: [{ kind: 'vague', quote: 'Hard work pays', why: 'This is a slogan. It does not say what work you do.' }], headline: { before: 'Hard work pays', after: 'Stores clerk with stock control' }, summary: null, jobs: [{ id: mine, title: 'Stores Clerk', organisation: 'Kabwata Hardware', before, after: 'Count stock every week for the shop' }], questions: ['What did the weekly counts change?'] });
+    expect(found).toEqual({ concerns: [{ kind: 'vague', quote: 'Hard work pays', why: 'This is a slogan. It does not say what work you do.' }], headline: { before: 'Hard work pays', after: 'Stores clerk with stock control' }, summary: null, jobs: [{ id: mine, title: 'Stores Clerk', organisation: 'Kabwata Hardware', before, after: 'Count stock for Kunda Banda shop every week' }], questions: ['What did the weekly counts change?'] });
     expect((await admin!.query('select headline from public.talents where id = $1', [me.talentId])).rows[0].headline).toBe('Hard work pays');
   });
 

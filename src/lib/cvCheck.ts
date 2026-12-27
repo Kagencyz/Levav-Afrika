@@ -8,7 +8,7 @@ export type RuleFinding =
 
 const UNITS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = 'twenty thirty forty fifty'.split(' ');
-const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|(?:${TENS.join('|')})(?:[- ](?:${UNITS.slice(0, 9).join('|')}))?|${UNITS.join('|')})\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
+const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|(?:${TENS.join('|')})(?:[- ](?:${UNITS.slice(0, 9).join('|')}))?|${UNITS.join('|')})\\)?\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
 function count(said: string): number {
   if (/\d/.test(said)) return Number(said);
   return said.toLowerCase().split(/[- ]/).reduce((sum, word) => sum + (TENS.includes(word) ? (TENS.indexOf(word) + 2) * 10 : UNITS.indexOf(word) + 1), 0);
