@@ -51,7 +51,8 @@ describe('the email', () => {
 describe('settings', () => {
   it('is off without a key, and can be switched off', () => {
     vi.stubEnv('RESEND_API_KEY', ''); expect(sendingEnabled()).toBe(false);
-    vi.stubEnv('RESEND_API_KEY', 're_x'); expect(sendingEnabled()).toBe(true);
+    vi.stubEnv('RESEND_API_KEY', 're_x'); expect(sendingEnabled()).toBe(false);
+    vi.stubEnv('APPLICATION_SENDING', 'on'); expect(sendingEnabled()).toBe(true);
     vi.stubEnv('APPLICATION_SENDING', 'off'); expect(sendingEnabled()).toBe(false);
   });
   it('keeps a safe daily total and respects employers who said stop', () => {

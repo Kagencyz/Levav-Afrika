@@ -1072,3 +1072,5 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 3. Where the only way to apply is on another jobs site, the button says "See how to apply", not "Apply on the employer's site". The address is visible once someone presses it, and that cannot be hidden honestly.
 
 **What this does not solve.** On 27 Dec 2026, 110 of 111 open jobs came from one jobs site, and 53 can be applied for only there. The answer is more adverts read from employers' own hiring pages.
+
+**Also in this release (amends PDR-0052).** Having the email key no longer opens sending. It opens only when `APPLICATION_SENDING` is `on`. Until then an admin can send a test, with their own CV, to their own address, so the first email Levav sends never goes to an employer.

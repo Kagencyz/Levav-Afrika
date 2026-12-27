@@ -1,9 +1,10 @@
 /**
- * Emailing one application through Resend (PDR-0052). Plain fetch, no SDK. Off until RESEND_API_KEY is set.
+ * Emailing one application through Resend (PDR-0052). Plain fetch, no SDK. Off until RESEND_API_KEY is set and APPLICATION_SENDING is "on".
  *
  * Configuration (server environment only):
  *   RESEND_API_KEY              sending access for levavtalent.com. Unset: one-tap sending is hidden.
- *   APPLICATION_SENDING         "off" switches it off without removing the key.
+ *   APPLICATION_SENDING         "on" opens sending to members. Anything else keeps it closed: an admin can then
+ *                               still send a test to their own address, so the first real email is never the first email.
  *   APPLICATION_EMAILS_PER_DAY  all members together, default 60. The free plan allows 100 a day and
  *                               sign-up emails use the same allowance, so some must stay free.
  *   APPLICATION_EMAIL_STOP      comma-separated addresses or domains that asked not to receive any.
@@ -14,7 +15,8 @@ export const SEND_FROM = 'applications@levavtalent.com';
 export const CONTACT_LINK = 'https://www.levavtalent.com/contact';
 const TIMEOUT_MS = 20_000;
 
-export const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY) && process.env.APPLICATION_SENDING !== 'off';
+export const emailReady = () => Boolean(process.env.RESEND_API_KEY);
+export const sendingEnabled = () => emailReady() && process.env.APPLICATION_SENDING === 'on';
 
 export function emailsPerDay(): number {
   const value = Number(process.env.APPLICATION_EMAILS_PER_DAY);

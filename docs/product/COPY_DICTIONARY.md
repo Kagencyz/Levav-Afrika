@@ -2480,6 +2480,17 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.unchecked` | When Levav has checked your profile, you can send your email applications together from here. Until then, send each one from your own email. |
 | `send.asksForMore` | This employer asks for more than a CV and a letter. Read the full job, and attach what it asks for. |
 | `send.entry` | Apply with Levav |
+| `send.test.role` | Test |
+| `send.test.first` | This is a test from the Levav admin desk. No employer received it. |
+| `send.test.second` | If you can read this and open the CV attached, sending works. Reply to this email to check that replies reach you. |
+| `send.admin.title` | Sending applications by email |
+| `send.admin.noKey` | Not set up yet. The email key is missing. |
+| `send.admin.ready` | Ready to test. Members cannot send yet. |
+| `send.admin.open` | Open. Checked members can send applications through Levav. |
+| `send.admin.test` | Send me a test email |
+| `send.admin.sent` | Sent to {email}. Open the CV attached, then reply to check that replies arrive. |
+| `send.admin.failed` | The test did not go. Tell the developer, and leave sending closed. |
+| `send.admin.noProfile` | Set up your own talent profile first. The test uses your CV. |
 | `send.error.SEND_ALREADY_SENT` | You have already sent this one. |
 | `send.error.SEND_ALREADY_APPLIED` | You have marked this job as applied. |
 | `send.error.SEND_SAME_ADVERT` | Levav has already sent, or tried to send, your application to this employer for this role. |
