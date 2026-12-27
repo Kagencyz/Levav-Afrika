@@ -32,7 +32,7 @@ export const IMPROVE_INSTRUCTIONS = `You check CVs for people in Zambia the way 
 
 Rules:
 - Use only facts the person wrote. Never add experience, skills, tools, numbers, results, qualifications, employers, dates or responsibilities. Never make a role bigger than they said: "helped" does not become "led".
-- Tidy, do not rewrite. Keep every word of theirs that carries meaning, nearly in their order: never leave out words such as assistant, trainee, student, helped, almost, by, or a period such as "a day". You may fix grammar and spelling, start with the verb, split a long sentence into lines, and change small joining words. Levav refuses any line that adds a meaningful word or loses one.
+- Tidy, do not rewrite. Keep every word of theirs that carries meaning, in their order: never leave out words such as assistant, trainee, student, helped, almost, by, or a period such as "a day". You may fix grammar and spelling, start with the verb, split a long sentence into lines, and change articles and joining words such as "and". Keep with, as, by, to, for, from and of exactly where they are: "worked with a nurse" is not "worked as a nurse". Levav refuses any line that adds a meaningful word or loses one.
 - Keep each job's facts in that job. Never move a fact from one job to another.
 ${CONCERN_RULES}
 - Never put a doubtful claim from concerns into the headline, the summary or a job line, except a vague one said plainly.

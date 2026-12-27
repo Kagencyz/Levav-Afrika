@@ -18,8 +18,9 @@ const AFTER = /^['’]?\s*(?:of\s+)?(?:(?!in\b|at\b|with\b)[\p{L}-]+\s+){0,3}(?:
 /** "I have worked for over 15 years", "experience of 15 years". */
 const BEFORE = /(?:\b(?:worked|working|taught|served)\b(?:\s+(?!with\b|under\b)[\p{L}-]+){0,6}\s+for|\bexperience(?:\s+of|\s*:))\s+(?:(?:over|about|almost|nearly|more than|at least|the (?:last|past))\s+)?$/iu;
 /** Not about the member's own work. When in doubt it says nothing: a wrong warning would ask someone to change a true sentence. */
-const ELSEWHERE = /\b(?:you|your|yours|company|companies|firm|bank|organi[sz]ation|business|employer|team|manager|director|colleagues?|father|mother|lived|living|married|studied|study|hop\w*|want\w*|wish\w*|not|never|without|require\w*|combined|he|she|his|her|their|they|who)\b|n['’]t\b/iu;
-const ME = /\b(?:i|my|me)\b/iu;
+const ELSEWHERE = /\b(?:you|your|yours|company|companies|firm|bank|organi[sz]ation|business|employer|team|manager|director|colleagues?|father|mother|lived|living|married|studied|study|hop\w*|want\w*|wish\w*|not|never|without|require\w*|combined|he|she|his|her|their|they|who|which|experts?|mentors?|advert\w*|needs?|role|taught by|trained by|led by)\b|n['’]t\b/iu;
+/** In a letter, straight before the number: "I have", "I bring", or "With" at the start. */
+const MINE = /(?:\bi(?:['’]ve|\s+(?:have|bring|offer|hold|gained))(?:\s+(?:got|gained|built|worked|been working|taught|served)\b.{0,40})?|^with|\bmy)\s+(?:(?:over|about|almost|nearly|more than|at least|for|the (?:last|past))\s+)*$/iu;
 
 /** Whole years in which the listed jobs show work. Overlaps count once, and a job with no end is given the benefit of the doubt. */
 export function yearsCovered(jobs: Pick<CvExperience, 'startYear' | 'endYear' | 'isCurrent'>[], thisYear: number): number {
@@ -28,16 +29,16 @@ export function yearsCovered(jobs: Pick<CvExperience, 'startYear' | 'endYear' | 
   return worked.size;
 }
 
-/** `letter`: a letter also speaks about the employer, so there the sentence must say "I" or "my". */
+/** `letter`: a letter also speaks about the employer, so there it must be said as the writer's own. */
 export function yearsClaims(text: string, letter = false): { quote: string; claimed: number }[] {
-  return text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => !ELSEWHERE.test(sentence) && (!letter || ME.test(sentence))).flatMap((sentence) => [...sentence.matchAll(YEARS)].flatMap((match) => {
+  return text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => !ELSEWHERE.test(sentence)).flatMap((sentence) => [...sentence.matchAll(YEARS)].flatMap((match) => {
     const after = sentence.slice(match.index + match[0].length, match.index + match[0].length + 60);
     const before = sentence.slice(Math.max(0, match.index - 80), match.index);
-    return AFTER.test(after) || BEFORE.test(before) ? [{ quote: match[0].trim(), claimed: count(match[1]!) }] : [];
+    return (AFTER.test(after) || BEFORE.test(before)) && (!letter || MINE.test(before)) ? [{ quote: match[0].trim(), claimed: count(match[1]!) }] : [];
   }));
 }
 
-const STUDY = /\b(?:degree|diploma|certificate|bachelor|master|masters|doctorate|phd|bsc|ba|msc|mba|qualif\w*|graduat\w*|studied|stud(?:y|ies)|grade)\b/iu;
+const STUDY = /\b(?:degree|diploma|certificate|bachelor|master|masters|doctorate|phd|bsc|ba|msc|mba|qualif\w*|graduat\w*|studied|grade)\b/iu;
 const plain = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const named = (item: CvEducation) => `${[item.qualification, item.fieldOfStudy].filter(Boolean).join(', ')} (${item.institution})`;
 
@@ -50,7 +51,7 @@ export function checkRules(profile: { headline?: string | null; summary?: string
   if (claim) findings.push({ rule: 'years', ...claim, covered });
   // A school can also be the employer, so its name alone is not a claim.
   const sentences = letter?.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => STUDY.test(sentence)).map((sentence) => ` ${plain(sentence)} `);
-  const items = profile.education.filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || said.includes(` ${plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' '))} `))).map(named);
+  const items = profile.education.filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' ')).split(' ').every((word) => said.includes(` ${word} `)))).map(named);
   if (items.length > 0) findings.push({ rule: 'proof', items });
   return findings;
 }
