@@ -233,6 +233,12 @@ Subject lines are sentence case, under 60 characters, and name the thing that ha
 | Key | Value |
 |---|---|
 | `notify.email.verify.subject` | Confirm your email address for Levav |
+| `notify.email.verify.title` | Confirm your email address |
+| `notify.email.verify.body` | You used this address to create a Levav account. Press the button to confirm it and finish signing up. |
+| `notify.email.verify.action` | Confirm my email address |
+| `notify.email.verify.fallback` | Button not working? |
+| `notify.email.verify.fallback.link` | Use this link instead |
+| `notify.email.verify.notYou` | If you did not create a Levav account, you can ignore this email. |
 | `notify.email.emailchange.subject` | Confirm your new Levav account email address |
 | `notify.quickwork.matched.subject` | You have been matched to an assignment |
 | `notify.quickwork.reviewdue.subject` | {client} is waiting for your closeout review |
