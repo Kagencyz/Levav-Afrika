@@ -42,6 +42,7 @@ export function CheckLetter({ jobId, typed, letter }: { jobId?: string; typed?: 
           <p id="letter-check-note" className="mt-2 text-sm text-ink/75">{t('check.letter.note')} <AiLink /></p>
         </>
       )}
+      <p role="status" className="sr-only">{check.isPending ? t('check.letter.working') : ''}</p>
       {tooShort && short && <p role="alert" className="mt-1 text-sm font-medium text-[#8A4316]">{t('letter.error.short')}</p>}
       {isAgeRequired(check.error) ? <AgeConfirmation onConfirmed={() => check.reset()} /> : check.error && <p role="alert" className="mt-1 text-sm font-medium text-[#8A4316]">{t(KNOWN.includes(code) && code !== 'CHECK_FAILED' ? `letter.error.${code}` as CopyKey : 'check.letter.failed')}</p>}
       {current && <p ref={result} tabIndex={-1} className="mt-3 font-semibold text-ink focus:outline-none">{t(quoted.length + current.questions.length + rules.length > 0 ? 'check.letter.done' : 'check.letter.clear')}</p>}

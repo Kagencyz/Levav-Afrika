@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { t } from '@/copy';
 import { newerVersion, runningEntry } from '@/lib/newVersion';
 
@@ -17,6 +17,7 @@ export default function NewVersion() {
   const { pathname } = useLocation();
   const [ready, setReady] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  const [closed, setClosed] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   /** Something was typed on this page, so a reload could lose it. */
   const typed = useRef(false);
@@ -54,12 +55,15 @@ export default function NewVersion() {
     if (ready && tried.read() !== ready && tried.write(ready)) window.location.reload();
   }, [pathname, ready]);
 
-  if (!ready || typing) return null;
+  if (!ready || typing || closed === ready) return null;
   const update = () => { if (typed.current && !asking) setAsking(true); else window.location.reload(); };
   return (
-    <div role="status" className="fixed inset-x-3 top-20 z-[65] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#0E5A47] py-2 pl-4 pr-2 text-sm font-medium text-white shadow-lg">
+    <div role="status" className="fixed inset-x-3 top-20 z-[65] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#0E5A47] py-2 pl-4 pr-1 text-sm font-medium text-white shadow-lg">
       <span>{t(asking ? 'version.typed' : 'version.ready')}</span>
-      <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-[#0E5A47] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={update}><RefreshCw size={16} aria-hidden="true" /> {t(asking ? 'version.anyway' : 'version.action')}</button>
+      <span className="flex shrink-0 items-center gap-1">
+        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-[#0E5A47] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={update}><RefreshCw size={16} aria-hidden="true" /> {t(asking ? 'version.anyway' : 'version.action')}</button>
+        <button type="button" aria-label={t('version.close')} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white" onClick={() => setClosed(ready)}><X size={18} aria-hidden="true" /></button>
+      </span>
     </div>
   );
 }

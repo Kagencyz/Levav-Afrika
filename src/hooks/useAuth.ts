@@ -36,6 +36,7 @@ export function useAuth() {
     // What someone typed about their work must not greet the next person on a shared phone.
     clearWorkDraft();
     keptLetters.clearAll();
+    try { for (const key of Object.keys(sessionStorage)) if (key.startsWith('levav.cv-check.')) sessionStorage.removeItem(key); } catch { /* storage unavailable: nothing was kept */ }
     // Clears the httpOnly auth cookie server-side — it can't be read or
     // cleared from JS. Feature-local prototype state (onboarding drafts,
     // profile forms) is still browser-local cleanup, not auth state.

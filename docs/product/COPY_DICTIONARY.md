@@ -2511,6 +2511,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `version.action` | Update |
 | `version.typed` | You have typed on this page. Save or copy it first, or it may be lost. |
 | `version.anyway` | Update now |
+| `version.close` | Close this message |
 | `improve.title` | Check my CV |
 | `improve.body` | Levav reads your CV the way a careful employer would. It points out anything you may be asked to prove, suggests clearer wording, and asks about what is missing. You decide on every change. |
 | `improve.action` | Check my CV |
@@ -2522,6 +2523,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `improve.check` | Check that each one is true. You can change the words before you use them. |
 | `improve.finished` | That is everything for now |
 | `improve.nothing` | Nothing to change this time |
+| `improve.blank` | Write the new words first, or press Keep mine. |
 | `improve.now` | Now |
 | `improve.empty` | Nothing yet |
 | `improve.suggested` | Suggested |
@@ -2534,7 +2536,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `improve.error.CV_TOO_THIN` | Write a few words about yourself, or about what you did in one job, first. Then Levav can help with the wording. |
 | `improve.error.CV_LIMIT` | You have used this 5 times in the last day. Try again tomorrow. |
 | `improve.error.CV_FAILED` | This did not work now. Your CV has not changed. Try again in a few minutes. |
-| `improve.error.CV_CHANGED` | You have changed this part since. Look at your CV again to get a new suggestion. |
+| `improve.error.CV_CHANGED` | You have changed this part since, so your newer words were kept. Check your CV again for a new suggestion. |
 | `improve.error.AI_UNAVAILABLE` | This is not available now. Your CV has not changed. |
 | `improve.points` | Your CV: what to look at |
 | `check.title` | Check before you send |

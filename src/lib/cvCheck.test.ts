@@ -9,9 +9,12 @@ it('counts the years that the listed jobs show, once each', () => {
   expect(yearsCovered([job(2010, 2012), job(2020, 2021)], 2026)).toBe(5);
   expect(yearsCovered([], 2026)).toBe(0);
 });
-it('reads claims about work, and leaves other years alone', () => {
-  for (const said of ['senior engineer with 15 years of experience', '15+ years experience', 'I have worked for over 15 years', 'fifteen years in banking', '15 years’ experience', 'experience of 15 years', '15 years software engineering experience']) expect(yearsClaims(said).map((c) => c.claimed), said).toEqual([15]);
+it('reads claims about the person\'s own work, and leaves every other year alone', () => {
+  for (const said of ['senior engineer with 15 years of experience', '15+ years experience', 'I have worked for over 15 years', 'I have worked in banking for fifteen years', '15 years’ experience', 'experience of 15 years', '15 years software engineering experience', '15 yrs exp']) expect(yearsClaims(said).map((c) => c.claimed), said).toEqual([15]);
+  expect(yearsClaims('Twenty-five years of experience')[0]?.claimed).toBe(25);
   for (const said of ['I am 25 years old', 'a 2 year course', 'a 3 years contract', 'since 2015', '4 years of study at UNZA', 'grade 5 class of 60']) expect(yearsClaims(said), said).toEqual([]);
+  for (const said of ['Your bank has served Zambia for 50 years and I admire it.', 'You ask for 10 years of experience.', 'I want to join a company with 60 years of experience in farming', 'I have lived in Lusaka for 30 years.', 'I studied for 7 years at UNZA', 'I do not have 10 years of experience yet', 'Zambeef has fed Zambia for 30 years.', 'Zambeef has 30 years of experience in farming.', 'I admire how Zambeef has fed Zambia for 30 years.']) expect(yearsClaims(said, true), said).toEqual([]);
+  expect(yearsClaims('Dear team,\nI have 15 years of experience in sales.', true)).toHaveLength(1);
 });
 it('points out years that no job shows, and qualifications Levav has not seen', () => {
   const profile = { headline: null, summary: 'Senior engineer with 15 years of experience', experience: [job(2016, null, true)], education: [degree] };
@@ -21,5 +24,6 @@ it('points out years that no job shows, and qualifications Levav has not seen', 
 it('checks a letter only for what the letter says', () => {
   const profile = { summary: '15 years of experience', experience: [job(2016, null, true)], education: [degree] };
   expect(checkRules(profile, 'I keep stock and I am ready to start.', 2026)).toEqual([]);
+  expect(checkRules(profile, 'I would love to work at UNZA.', 2026)).toEqual([]);
   expect(checkRules(profile, 'I hold a Bachelor in Development Studies from UNZA.', 2026)).toEqual([{ rule: 'proof', items: ['Bachelor, Development Studies (UNZA)'] }]);
 });
