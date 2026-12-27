@@ -327,6 +327,26 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     await as(people.verifiedOwner!).close({ id: shout!.id });
   });
 
+  it('gives a row to an employer with three open jobs, without their address, and never a closed job', async () => {
+    const ids: string[] = [];
+    for (const [title, employer, extra] of [
+      ['Clerk One', 'Rowtest Bank', ''], ['Clerk Two', 'ROWTEST BANK', ''], ['Clerk Three', 'Rowtest Bank', ''],
+      ['Clerk Gone', 'Rowtest Bank', `, closes_at = now() - interval '3 days'`],
+    ] as const) {
+      const job = await as(people.verifiedOwner!).create({ ...baseJob, title });
+      ids.push(job!.id);
+      await admin!.query(`update public.jobs set employer_name = $2, apply_method = 'email', apply_email = 'hr@rowtest.example', status = 'open' ${extra} where id = $1`, [job!.id, employer]);
+    }
+    const find = async () => (await as(null).employerRows()).find((row) => row.name.toLowerCase() === 'rowtest bank');
+    const row = await find();
+    expect(row).toMatchObject({ name: 'Rowtest Bank', open: 3 });
+    expect(row!.jobs.map((job) => job.title).sort()).toEqual(['Clerk One', 'Clerk Three', 'Clerk Two']);
+    expect(JSON.stringify(row)).not.toContain('hr@rowtest.example');
+    await admin!.query(`update public.jobs set status = 'closed' where id = $1`, [ids[0]]);
+    expect(await find()).toBeUndefined();
+    await admin!.query(`update public.jobs set status = 'closed' where id = any($1)`, [ids]);
+  });
+
   it('allows two free hires, then requires confirmed hire credit', async () => {
     const job = await as(people.verifiedOwner!).create({ ...baseJob, title: 'Driver' });
     const hirees = ['hireA', 'hireB', 'hireC'];

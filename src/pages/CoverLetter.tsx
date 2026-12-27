@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { PrintPortal, printAs } from '@/components/cv/CvDocument';
 import { draftCoverLetter, joinList, matchedSkills } from '@/lib/coverLetter';
+import { MainLetter } from '@/components/cv/MainLetter';
 import { CheckLetter } from '@/components/jobs/CheckLetter';
 import { PolishLetter } from '@/components/jobs/PolishLetter';
 import { letterProfileFrom } from '@/lib/applyQueue';
@@ -101,6 +102,9 @@ export default function CoverLetter() {
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('letter.title')}</h1>
       <p className="mt-2 text-ink/75">{t('letter.subtitle')}</p>
 
+      {!jobId && letterProfile && <MainLetter key={p.id} profile={letterProfile} />}
+
+      {!jobId && <h2 className="mt-14 font-display text-2xl text-ink">{t('letter.main.one.title')}</h2>}
       <form onSubmit={draft} className="mt-8 space-y-4 rounded-2xl border border-rule p-5" aria-labelledby="lt-job">
         <h2 id="lt-job" className="font-display text-xl text-ink">{t('letter.job.heading')}</h2>
         {job.data ? (

@@ -183,6 +183,16 @@ export const talentRouter = router({
     });
   }),
 
+  /** PDR-0056: the member's main letter. Empty text removes it. */
+  saveMainLetter: authedProcedure
+    .input(z.object({ text: z.string().max(3000).transform((text) => text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim()).pipe(z.string().refine((text) => text.length === 0 || text.length >= 80, 'LETTER_TOO_SHORT')) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      await requireAdult(ctx.user.userId);
+      const [row] = await db.update(talents).set({ mainLetter: input.text || null }).where(eq(talents.userId, ctx.user.userId)).returning({ mainLetter: talents.mainLetter });
+      if (!row) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
+      return row;
+    }),
+
   saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     const talent = await requireOwnTalent(ctx.user.userId);

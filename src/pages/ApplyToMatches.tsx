@@ -124,7 +124,7 @@ function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSki
       ) : (
         <>
           <label htmlFor="ap-letter" className="mt-6 block font-medium text-ink">{t('applyMany.letter')}</label>
-          <p id="ap-letter-help" className="mt-1 text-sm text-ink/75">{t('applyMany.letter.help')}</p>
+          <p id="ap-letter-help" className="mt-1 text-sm text-ink/75">{t(own.data?.mainLetter ? 'applyMany.letter.help.main' : 'applyMany.letter.help')}</p>
           <textarea id="ap-letter" aria-describedby="ap-letter-help" rows={12} maxLength={4000} className={`${fieldClass} mt-2 leading-relaxed`} value={letter} onChange={(event) => { setEdited(event.target.value); setCopied(false); }} />
           <PolishLetter jobId={data.id} letter={letter} onChange={(text) => { setEdited(text); setCopied(false); }} />
           <div className="mt-3 flex flex-wrap gap-2">
@@ -243,6 +243,11 @@ export default function ApplyToMatches() {
         <>
           {sending.data?.available && !sending.data.checked && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.unchecked')}</p>}
           {sending.data?.available && sending.data.checked && sending.data.left === 0 && <p className="mt-4 max-w-xl text-sm text-ink/75">{t('send.left.none')}</p>}
+          {!own.data?.mainLetter && (
+            <p className="mt-6 max-w-xl rounded-2xl border border-rule bg-white p-5 text-ink">
+              {t('letter.main.prompt')} <Link to="/cv/cover-letter" className="inline-flex min-h-11 items-center font-semibold text-[#8A4316] underline underline-offset-4">{t('letter.main.prompt.action')}</Link>
+            </p>
+          )}
           <Choose matches={todo} onStart={go} />
         </>
       ) : (

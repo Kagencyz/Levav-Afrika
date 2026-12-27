@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftCoverLetter, joinList, matchedSkills, type LetterProfile } from './coverLetter';
+import { draftCoverLetter, joinList, mainLetterBody, mainLetterStart, matchedSkills, type LetterProfile } from './coverLetter';
 
 const profile: LetterProfile = {
   name: 'Mwila Banda',
@@ -84,5 +84,27 @@ describe('cover letter draft', () => {
       expect(letter).not.toContain('Most recently');
       expect(letter).not.toContain('Pastor');
     });
+  });
+
+  it('fits a main letter to a job and adds only skills it does not mention', () => {
+    const main = 'I keep mines running, and PLC work is what I do best.\n\nI train apprentices as I go.';
+    const text = draftCoverLetter({ ...profile, mainLetter: main }, job);
+    expect(text).toContain('apply for the Maintenance Electrician role at Lumwana Mining');
+    expect(text).toContain(main);
+    expect(text).toContain('You are looking for Fault finding, and');
+    expect(text).not.toContain('Kansanshi contractor');
+    expect(text.match(/Dear /g)).toHaveLength(1);
+  });
+
+  it('leaves out a greeting and an ending the member typed', () => {
+    expect(mainLetterBody('Dear Sir/Madam,\n\nI build houses.\n\nYours faithfully,\nMwila Banda')).toBe('I build houses.');
+    expect(mainLetterBody('I build houses.\nMy regards for safety are known.')).toBe('I build houses.\nMy regards for safety are known.');
+  });
+
+  it('starts from the profile and names no employer applied to', () => {
+    const start = mainLetterStart(profile);
+    expect(start).toContain('Kansanshi contractor');
+    expect(start).not.toContain('Dear');
+    expect(start).not.toContain('apply for');
   });
 });

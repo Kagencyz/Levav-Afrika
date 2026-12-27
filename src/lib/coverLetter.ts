@@ -13,6 +13,8 @@ export interface LetterProfile {
   availability?: string | null;
   experience: CvExperience[];
   education: CvEducation[];
+  /** Written once by the member (PDR-0056). It replaces the paragraphs drafted from the profile. */
+  mainLetter?: string | null;
 }
 
 export interface LetterJob {
@@ -68,15 +70,9 @@ function ensureFullStop(line: string) {
   return /[.!?]$/.test(line) ? line : `${line}.`;
 }
 
-export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = new Date()): string {
-  const header = [profile.name, profile.location, profile.phone, profile.email].filter(Boolean).join('\n');
-  const dated = new Intl.DateTimeFormat('en-ZM', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-  const employer = job.employer.trim();
-  const role = job.role.trim();
-
+/** The member's work, skills and studies, drafted from their profile, with what fits the job first. */
+function aboutMember(profile: LetterProfile, job: LetterJob): string[] {
   const paragraphs: string[] = [];
-  paragraphs.push(t('letter.d.open', { role, employer }));
-
   const work: string[] = [];
   const found = leadExperience(profile.experience, job);
   if (found) {
@@ -106,6 +102,41 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   if (education) {
     const qualification = education.fieldOfStudy ? `${education.qualification}, ${education.fieldOfStudy}` : education.qualification;
     paragraphs.push(t('letter.d.education', { qualification, institution: education.institution }));
+  }
+  return paragraphs;
+}
+
+/** Only the part about the member: Levav writes the greeting and the ending for each job. */
+export function mainLetterBody(text: string): string {
+  const lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
+  if (/^dear\b.{0,80}$/i.test(lines[0]!.trim())) lines.shift();
+  const end = lines.findIndex((line, i) => i >= lines.length - 4 && /^(yours (faithfully|sincerely|truly)|(kind|best|warm) regards|sincerely)\b.{0,20}$/i.test(line.trim()));
+  return (end >= 0 ? lines.slice(0, end) : lines).join('\n').trim();
+}
+
+/** What a member who has not written one yet starts from: their own profile, with no job in it. */
+export function mainLetterStart(profile: LetterProfile): string {
+  return aboutMember(profile, { role: '', employer: '' }).join('\n\n');
+}
+
+export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = new Date()): string {
+  const header = [profile.name, profile.location, profile.phone, profile.email].filter(Boolean).join('\n');
+  const dated = new Intl.DateTimeFormat('en-ZM', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  const employer = job.employer.trim();
+  const role = job.role.trim();
+
+  const paragraphs: string[] = [];
+  paragraphs.push(t('letter.d.open', { role, employer }));
+
+  const main = profile.mainLetter ? mainLetterBody(profile.mainLetter) : '';
+  if (main) {
+    paragraphs.push(main);
+    // Only the job's skills that the member has and has not already written about.
+    const said = norm(main);
+    const extra = withoutRepeats(matchedSkills(profile.skills, job.skills)).filter((skill) => !said.includes(norm(skill)));
+    if (extra.length) paragraphs.push(t('letter.d.skills.matched', { skills: joinList(extra.slice(0, 5)) }));
+  } else {
+    paragraphs.push(...aboutMember(profile, job));
   }
 
   const closing: string[] = [];

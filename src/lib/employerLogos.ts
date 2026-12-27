@@ -15,6 +15,7 @@ const DOMAINS: Record<string, string> = {
   'one acre fund': 'oneacrefund.org',
   'one acre fund zambia': 'oneacrefund.org',
   'access bank': 'accessbankplc.com',
+  'access bank zambia': 'accessbankplc.com',
   ide: 'ideglobal.org',
   'radisson hotel group': 'radissonhotels.com',
   'unicef zambia': 'unicef.org',

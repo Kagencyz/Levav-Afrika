@@ -37,6 +37,7 @@ interface OwnProfile extends Pick<LetterProfile, 'name' | 'experience' | 'educat
   province?: string | null;
   skills?: string[] | null;
   availability?: string | null;
+  mainLetter?: string | null;
 }
 
 export const letterProfileFrom = (own: OwnProfile, email: string | null | undefined): LetterProfile => ({
@@ -46,6 +47,7 @@ export const letterProfileFrom = (own: OwnProfile, email: string | null | undefi
   location: [...new Set([own.town, own.province].filter(Boolean))].join(', ') || null,
   skills: own.skills ?? [],
   availability: own.availability,
+  mainLetter: own.mainLetter ?? null,
   experience: own.experience,
   education: own.education,
 });

@@ -67,7 +67,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
       state: 'ready' as State, error: null,
     }];
   })));
-  const [open, setOpen] = useState<string | null>(offered[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(profile.mainLetter ? null : offered[0]?.id ?? null);
   const [read, setRead] = useState(false);
   const [asked, setAsked] = useState(false);
   const [progress, setProgress] = useState<{ number: number; count: number } | null>(null);
@@ -163,6 +163,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
       ) : (
         <>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80 [overflow-wrap:anywhere]">{t('send.intro', { email: profile.email ?? '' })}</p>
+          {profile.mainLetter && <p className="mt-2 max-w-xl text-ink/80">{t('send.intro.main')}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <a href="/api/my-cv" target="_blank" rel="noreferrer" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('send.cv')}</a>
             {left > 0 && <p className="text-sm text-ink/75">{t('send.left', { count: left })}</p>}
@@ -224,7 +225,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
         <div className="mt-6">
           <label className="flex cursor-pointer items-start gap-3 text-ink">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]" checked={read} aria-describedby={asked && !read ? 'send-read-needed' : undefined} onChange={(event) => setRead(event.target.checked)} />
-            <span>{t(toSend.length === 1 ? 'send.read.one' : 'send.read')}</span>
+            <span>{t(toSend.length === 1 ? 'send.read.one' : profile.mainLetter ? 'send.read.main' : 'send.read')}</span>
           </label>
           {asked && !read && <p id="send-read-needed" role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t('send.read.needed')}</p>}
           {!finished && <><button type="button" className={`${primaryButton} mt-5 w-full !py-4 !text-base sm:w-auto sm:!px-8`} onClick={() => void sendAll(toSend)}>
