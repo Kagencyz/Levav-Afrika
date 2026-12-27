@@ -8,7 +8,7 @@ import { jobs, talents, users } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
 import { AiInvalidOutputError, chatJson, letterAiConfig } from '../lib/ai/kimi.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
-import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor } from '../lib/ai/polishLetter.js';
+import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor, withoutNames } from '../lib/ai/polishLetter.js';
 import { groundedConcerns, letterCheckSchema, prepareLetterCheck, soundQuestions } from '../lib/ai/concerns.js';
 import { cvLines } from '../lib/ai/improveCv.js';
 import { cvText } from './cv.js';
@@ -50,10 +50,13 @@ export const lettersRouter = router({
         .from(users).leftJoin(talents, eq(talents.userId, users.id)).where(eq(users.id, userId)).limit(1);
       if (!person) throw new TRPCError({ code: 'UNAUTHORIZED' });
 
-      const { text, restore } = hideIdentity(input.letter, { names: [person.name, person.account], phone: person.phone, email: person.email });
+      const identity = { names: [person.name, person.account], phone: person.phone, email: person.email };
+      const { text, restore } = hideIdentity(input.letter, identity);
+      // A typed-in job is the member's own text, so their name could be in it.
+      const shown = 'typed' in input ? { ...job, role: withoutNames(job.role, identity.names), employer: withoutNames(job.employer, identity.names) } : job;
       try {
         const { data } = await withAiGuard({ userId, feature: 'cover_letter', config: letterAiConfig(), perDay: POLISHES_PER_DAY }, (options) =>
-          chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, job), { ...options, temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 }));
+          chatJson(polishSchemaFor(text, [job.role, job.employer]), polishMessages(text, shown), { ...options, temperature: 0.4, reasoningEffort: 'low', maxTokens: 6000 }));
         return { letter: restore(data.letter).slice(0, 4000) };
       } catch (error) {
         if (error instanceof AiLimitError && error.limit === 'day') throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LETTER_LIMIT' });
@@ -75,7 +78,9 @@ export const lettersRouter = router({
       const [row] = await db.select({ account: users.name, email: users.email, talent: talents }).from(talents).innerJoin(users, eq(users.id, talents.userId)).where(eq(talents.userId, userId)).limit(1);
       if (!row) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
       const { cv } = await cvText(row.talent);
-      const { messages, restore, known } = prepareLetterCheck(input.letter, cvLines(cv).join('\n'), job, { names: [row.talent.name, row.account], phone: row.talent.phone, email: row.email });
+      const names = [row.talent.name, row.account];
+      const shown = 'typed' in input ? { ...job, role: withoutNames(job.role, names), employer: withoutNames(job.employer, names) } : job;
+      const { messages, restore, known } = prepareLetterCheck(input.letter, cvLines(cv).join('\n'), shown, { names, phone: row.talent.phone, email: row.email });
       try {
         const { data } = await withAiGuard({ userId, feature: 'cover_letter', config, perDay: POLISHES_PER_DAY }, (options) =>
           chatJson(letterCheckSchema, messages, { ...options, temperature: 0.2, reasoningEffort: 'low', maxTokens: 4000 }));

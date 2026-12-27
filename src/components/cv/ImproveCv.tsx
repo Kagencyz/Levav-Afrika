@@ -29,7 +29,7 @@ function Suggestion({ item, onDone }: { item: Part; onDone: () => void }) {
       <p className="mt-3 text-sm font-medium text-ink/75">{t('improve.now')}</p>
       <p className="mt-1 whitespace-pre-line break-words leading-relaxed text-ink/75">{item.before || t('improve.empty')}</p>
       <label htmlFor={id} className="mt-4 block text-sm font-semibold text-malachite">{t('improve.suggested')}</label>
-      <textarea id={id} rows={item.part === 'headline' ? 2 : Math.min(12, Math.max(4, Math.ceil(text.length / 60) + 1))} maxLength={item.part === 'headline' ? 160 : 4000} className={`${fieldClass} mt-1 leading-relaxed`} value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea id={id} rows={item.part === 'headline' ? 2 : Math.min(12, Math.max(4, Math.ceil(text.length / 60) + 1))} maxLength={item.part === 'headline' ? 160 : item.part === 'job' ? 2000 : 4000} className={`${fieldClass} mt-1 leading-relaxed`} value={text} onChange={(event) => setText(item.part === 'headline' ? event.target.value.replace(/\s*\n\s*/g, ' ') : event.target.value)} />
       {isAgeRequired(accept.error) ? <AgeConfirmation onConfirmed={() => accept.reset()} /> : accept.error && <p role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{say(accept.error)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={primaryButton} aria-disabled={accept.isPending || !text.trim()} onClick={save}>

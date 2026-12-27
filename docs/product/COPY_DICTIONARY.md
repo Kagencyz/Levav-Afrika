@@ -2354,7 +2354,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.cv.title` | Reading your CV |
 | `ai.cv.body` | If you upload a CV, AI reads the text so Levav can fill in your profile for you to check. The CV is read with your name and past employers in it. Nothing is added until you save it, and the file is not kept. |
 | `ai.improve.title` | Checking your CV and letters |
-| `ai.improve.body` | When you press Check my CV or Check my letter, AI reads it beside your profile and the job. It is sent your jobs, employers, education and skills. It points out what an employer may doubt, in your own words, and suggests better wording for your CV. We drop any suggestion that adds a number, name or claim you did not write. Nothing changes until you accept it. AI can miss things, so read your CV and letter yourself. |
+| `ai.improve.body` | When you press Check my CV or Check my letter, AI reads it beside your profile and the job. It is sent your jobs, employers, education and skills. It points out what an employer may doubt, in your own words, and suggests better wording for your CV. We drop suggestions that use facts you did not write, but this check can miss something. Nothing changes until you accept it, so read each one, and your CV and letter, yourself. |
 | `ai.jobs.title` | Job adverts |
 | `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
 | `ai.removed.title` | What we take out first |
@@ -2509,12 +2509,14 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 |---|---|
 | `version.ready` | A newer Levav is ready. |
 | `version.action` | Update |
+| `version.typed` | You have typed on this page. Save or copy it first, or it may be lost. |
+| `version.anyway` | Update now |
 | `improve.title` | Check my CV |
 | `improve.body` | Levav reads your CV the way a careful employer would. It points out anything you may be asked to prove, suggests clearer wording, and asks about what is missing. You decide on every change. |
 | `improve.action` | Check my CV |
 | `improve.again` | Check it again |
 | `improve.working` | Reading your CV |
-| `improve.note` | AI does this, outside Zambia. We take out your name and contact details first. It works only with what you have written. |
+| `improve.note` | AI does this, outside Zambia. We take out your name and contact details first. It can make mistakes, so read each suggestion. |
 | `improve.found` | {count} suggestions for you |
 | `improve.found.one` | 1 suggestion for you |
 | `improve.check` | Check that each one is true. You can change the words before you use them. |
