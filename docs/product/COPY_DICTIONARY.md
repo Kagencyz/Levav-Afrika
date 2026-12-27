@@ -818,6 +818,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.detail.employer` | About the employer |
 | `jobs.detail.apply.levav` | Apply now |
 | `jobs.detail.apply.external` | Apply on the employer's site |
+| `jobs.detail.apply.advert` | See how to apply |
 | `jobs.detail.apply.email` | Apply by email |
 | `jobs.detail.apply.signin` | Sign in to apply |
 | `jobs.detail.applied` | You applied · {status} |
@@ -830,7 +831,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.detail.notfound.title` | Job not found |
 | `jobs.detail.notfound.body` | It may have been removed, or the link is incomplete. |
 | `jobs.detail.source` | Source: {source} |
-| `jobs.detail.source.note` | Levav lists this vacancy from a public source. Apply through the employer's own route. |
+| `jobs.detail.source.note` | Levav found this vacancy and lists it free. The employer did not post it here, so check the details with them. Never pay anyone for a job. |
 | `jobs.detail.safety` | Never pay to apply for a job. If an employer asks you for money, report the listing. |
 | `jobs.detail.report` | Report this job |
 | `jobs.detail.manage` | Manage this job |
@@ -2408,7 +2409,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `story.id.action` | Create my Levav ID |
 | `story.behind.title` | What happens behind the scenes |
 | `story.behind.1.title` | We go looking for jobs |
-| `story.behind.1.body` | Every morning Levav reads employers’ own career pages and public job boards, looking for work across Zambia. |
+| `story.behind.1.body` | Every morning Levav reads employers’ own career pages and public vacancy notices, looking for work across Zambia. |
 | `story.behind.2.title` | We check each one |
 | `story.behind.2.body` | Who is hiring, how to apply and when it closes. Once the closing date passes, the job comes down. |
 | `story.behind.3.title` | We match it to you |

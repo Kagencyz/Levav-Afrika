@@ -216,7 +216,7 @@ export default function JobDetail() {
           }}
           className={`${primaryButton} w-full sm:w-auto`}
         >
-          {t('jobs.detail.apply.external')} <ExternalLink size={16} aria-hidden="true" />
+          {t(data.applyOnBoard ? 'jobs.detail.apply.advert' : 'jobs.detail.apply.external')} <ExternalLink size={16} aria-hidden="true" />
         </a>
       );
     }
@@ -328,14 +328,14 @@ export default function JobDetail() {
           )}
         </header>
 
-        {data.source === 'curated' && data.sourceUrl && (
+        {data.source === 'curated' && (
           <div className="mt-6 rounded-xl border border-rule bg-ink/[0.02] p-4 text-sm text-ink/65">
-            <p>
+            {data.sourceUrl && <p className="mb-1">
               <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-ink underline underline-offset-4 hover:text-[#8A4316]">
                 {t('jobs.detail.source', { source: data.sourceName ?? data.sourceUrl })}
               </a>
-            </p>
-            <p className="mt-1">{t('jobs.detail.source.note')}</p>
+            </p>}
+            <p>{t('jobs.detail.source.note')}</p>
           </div>
         )}
 

@@ -1060,3 +1060,15 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Later.** PDF certificates, professional licences, and confirmation with the school or the Zambia Qualifications Authority.
 
+---
+
+## PDR-0055 — Members are not told where an advert was found
+
+**State:** Direction APPROVED (owner, 27 Dec 2026: "I don't want us to be mentioning anything to do with the Go Zambia job or anywhere where we got these jobs"). Release awaits his approval. · Extends the 26 Dec choice of no source on home page cards. · **Migration:** none
+
+**Decision.**
+1. Job cards, job pages and the API give members no source name and no source link. Admins still see both, to check and close adverts.
+2. The page still says that Levav found the vacancy and that the employer did not post it here. Without that, members would think the employer is on Levav.
+3. Where the only way to apply is on another jobs site, the button says "See how to apply", not "Apply on the employer's site". The address is visible once someone presses it, and that cannot be hidden honestly.
+
+**What this does not solve.** On 27 Dec 2026, 110 of 111 open jobs came from one jobs site, and 53 can be applied for only there. The answer is more adverts read from employers' own hiring pages.

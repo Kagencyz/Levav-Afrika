@@ -12,13 +12,21 @@ export function publiclyVisible(now: Date): SQL {
   ) as SQL;
 }
 
-/** Columns for a job card; select from jobs left-joined to organizations. */
+/** Sites that repeat other people's adverts. Applying there is not applying on the employer's own site, so the button must not say so. */
+const JOB_BOARDS = ['gozambiajobs.com', 'jobsearchzm.com', 'jobzambia.com', 'jobwebzambia.com', 'greatzambiajobs.com', 'zambiajob.com', 'unjobs.org'];
+export function onJobBoard(url: string | null): boolean {
+  try {
+    const host = new URL(url ?? '').hostname.toLowerCase();
+    return JOB_BOARDS.some((board) => host === board || host.endsWith(`.${board}`));
+  } catch { return false; }
+}
+
+/** Columns for a job card, never where Levav found it (PDR-0055); select from jobs left-joined to organizations. */
 export const cardColumns = {
   id: jobs.id,
   title: jobs.title,
   employerName: jobs.employerName,
   source: jobs.source,
-  sourceName: jobs.sourceName,
   category: jobs.category,
   employmentType: jobs.employmentType,
   workMode: jobs.workMode,

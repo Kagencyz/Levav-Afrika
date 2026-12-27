@@ -288,7 +288,7 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     }
   });
 
-  it('publishes curated vacancies with their source and an outbound route only', async () => {
+  it('publishes curated vacancies with an outbound route, and shows the source to admins only', async () => {
     const curated = await as(people.admin!).adminCreateCurated({
       ...baseJob,
       title: 'Agronomist',
@@ -300,7 +300,11 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
       applyUrl: 'https://example.com/careers/agronomist/apply',
     });
     const detail = await as(null).getById({ id: curated.id });
-    expect(detail).toMatchObject({ source: 'curated', sourceName: 'Example Farms careers page', canManage: false, stats: null });
+    expect(detail).toMatchObject({ source: 'curated', sourceName: null, sourceUrl: null, applyOnBoard: false, canManage: false, stats: null });
+    expect(JSON.stringify([detail, await as(null).search({ q: 'Agronomist' })])).not.toContain('careers page');
+    expect(await as(people.admin!).getById({ id: curated.id })).toMatchObject({ sourceName: 'Example Farms careers page', sourceUrl: 'https://example.com/careers/agronomist' });
+    const board = await as(people.admin!).adminCreateCurated({ ...baseJob, title: 'Milker', category: 'agriculture', employerName: 'Example Farms Zambia', sourceName: 'A board', sourceUrl: 'https://www.gozambiajobs.com/job/milker', applyMethod: 'external_url', applyUrl: 'https://www.gozambiajobs.com/job/milker' });
+    expect(await as(null).getById({ id: board.id })).toMatchObject({ applyOnBoard: true, sourceName: null, applyUrl: null });
 
     await expect(as(people.admin!).adminCreateCurated({
       ...baseJob,

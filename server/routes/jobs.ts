@@ -18,7 +18,7 @@ import {
   ageConfirmations,
 } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
-import { cardColumns, publiclyVisible } from '../lib/jobsQuery.js';
+import { cardColumns, onJobBoard, publiclyVisible } from '../lib/jobsQuery.js';
 import { findMatches } from '../lib/myMatches.js';
 import {
   EMPLOYER_SETTABLE_STATUSES,
@@ -477,6 +477,7 @@ export const jobsRouter = router({
         requirements: jobs.requirements,
         applyUrl: jobs.applyUrl,
         applyEmail: jobs.applyEmail,
+        sourceName: jobs.sourceName,
         sourceUrl: jobs.sourceUrl,
         status: jobs.status,
         expiresAt: jobs.expiresAt,
@@ -536,11 +537,15 @@ export const jobsRouter = router({
     const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
     const viewerAdult = ctx.user ? await isConfirmedAdult(ctx.user.userId) : false;
     const showApplyRoutes = canManage || viewerAdult;
-    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, ...publicJob } = job;
+    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, sourceName, sourceUrl, ...publicJob } = job;
     return {
       ...publicJob,
       applyUrl: showApplyRoutes ? applyUrl : null,
       applyEmail: showApplyRoutes ? applyEmail : null,
+      applyOnBoard: onJobBoard(applyUrl),
+      // Where Levav found the advert is for the people who look after it, not for members (PDR-0055).
+      sourceName: canManage ? sourceName : null,
+      sourceUrl: canManage ? sourceUrl : null,
       viewerVetted,
       viewerAdult,
       isOpen: isPublic,
