@@ -56,7 +56,7 @@ export const asksForMore = (...parts: (string | null)[]): boolean => parts.some(
 
 /** One plain line for a header: no line breaks, and no invisible marks that could disguise what it says. */
 export const oneLine = (text: string) => text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim();
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const defaultSubject = (role: string, name: string) => oneLine(word('send.email.subject', { role, name })).slice(0, 200);
 
@@ -101,14 +101,18 @@ export type SendOutcome =
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function sendApplicationEmail(application: Application): Promise<SendOutcome> {
-  const body = JSON.stringify(emailPayload(application));
+export const sendApplicationEmail = (application: Application): Promise<SendOutcome> =>
+  postEmail(emailPayload(application), `application/${application.id}/${application.attempt}`);
+
+/** One email to Resend. The key makes a repeat of the same request safe for 24 hours. */
+export async function postEmail(payload: Record<string, unknown>, idempotencyKey: string): Promise<SendOutcome> {
+  const body = JSON.stringify(payload);
   for (let tryNumber = 1; ; tryNumber += 1) {
     let response: Response;
     try {
       response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `application/${application.id}/${application.attempt}` },
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

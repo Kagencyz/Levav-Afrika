@@ -1108,3 +1108,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** APPROVED (owner, 27 Dec 2026: "please avoids jobs like bars, casinos, betting etc they go against my values", with an instruction not to carry National Breweries). · **Migration:** none
 
 **Decision.** The job finder leaves out breweries, bars, clubs, casinos, betting and lotteries: by link title when a source is read, and by employer, title and business when an advert is read (`server/lib/scout/values.ts`). A hotel, lodge or restaurant that has a bar is kept unless the job itself is bar work. The same rule guides jobs added by hand. Adverts that employers post themselves are not blocked by this rule; that needs its own decision.
+
+## PDR-0059 — Job alerts by email
+
+**State:** Direction APPROVED (owner, 27 Dec 2026, with a screenshot of GIZ's job subscription: "We should have this feature"). Migration 0030 and release await his approval. · **Builds on:** PDR-0046, PDR-0052 · **Migration:** 0030
+
+**Decision.**
+1. Anyone can ask for new jobs by email, with no account: one field, one job type, one province (each may be "all"), and daily, weekly or monthly. Up to three alerts for each address.
+2. An address gets jobs only after its owner opens the first email and presses Start. A signed-in member using their own address skips that step. A stranger is told the same thing whether or not an address is known, and can neither read nor change its alerts.
+3. An email goes out only when there are new matching jobs: up to ten, then a link to the rest. The first one looks back seven days.
+4. Every email has a link to change or stop the alert, and works with the mail app's own unsubscribe button. An alert ends after 12 months. Stopping, ending, or not starting within seven days erases the address.
+5. Alerts have their own daily allowance (`JOB_ALERT_EMAILS_PER_DAY`, 25, of which 10 are kept for people starting one), so they never use up what applications and sign-up emails need. The free email plan allows 100 a day for everything. `JOB_ALERTS=off` stops sending; stopping an alert always works.
+6. The run is once a day, between 08:15 and 09:15 Lusaka time.
+
+**Not built.** Alerts from a member's own profile matches, several fields in one alert, and WhatsApp.

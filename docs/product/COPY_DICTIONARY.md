@@ -2650,3 +2650,61 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `cert.admin.notePlaceholder` | For example: the name on the certificate is different. |
 | `cert.admin.CERT_CHANGED` | This entry or photo changed while you were looking. Look at it again. |
 | `cert.admin.CERT_OWN` | This is your own certificate. Another admin must check it. |
+
+## 46. Job alerts by email (PDR-0059)
+
+| Key | Copy |
+|---|---|
+| `jobAlerts.title` | New jobs in your email |
+| `jobAlerts.body` | Choose what you are looking for. We email you when new jobs are posted, and only then. |
+| `jobAlerts.field.all` | All fields |
+| `jobAlerts.type.all` | All job types |
+| `jobAlerts.province.all` | All of Zambia |
+| `jobAlerts.email` | Email address |
+| `jobAlerts.frequency` | How often? |
+| `jobAlerts.frequency.daily` | Daily |
+| `jobAlerts.frequency.weekly` | Weekly |
+| `jobAlerts.frequency.monthly` | Monthly |
+| `jobAlerts.submit` | Create job alert |
+| `jobAlerts.submitting` | Creating your alert… |
+| `jobAlerts.note` | Free, and no account needed. Stop any time from the link in each email. An alert ends by itself after 12 months. |
+| `jobAlerts.check.title` | Check your email |
+| `jobAlerts.check.body` | Open the message from Levav and press the link to start your alert. If it is not there in a few minutes, look in spam. If you already have this alert, or three others, no new message comes. |
+| `jobAlerts.on.title` | Your job alert is on |
+| `jobAlerts.on.body` | We will email you when new jobs match. |
+| `jobAlerts.another` | Create another alert |
+| `jobAlerts.browse` | See open jobs |
+| `jobAlerts.entry` | Get new jobs by email |
+| `jobAlerts.nav` | Job alerts |
+| `jobAlerts.manage.title` | Your job alert |
+| `jobAlerts.manage.start.title` | Start your job alert? |
+| `jobAlerts.manage.start` | Yes, start it |
+| `jobAlerts.manage.for` | Sent to {email} |
+| `jobAlerts.manage.ends` | Ends on {date} |
+| `jobAlerts.manage.save` | Save |
+| `jobAlerts.manage.saved` | Saved. |
+| `jobAlerts.manage.stop` | Stop this alert |
+| `jobAlerts.manage.ignore` | You did not ask for this? Close this page. Nothing will be sent, and we delete your address within 8 days. |
+| `jobAlerts.stopped.title` | This alert has stopped |
+| `jobAlerts.stopped.body` | We have deleted your email address from it. You can create a new one at any time. |
+| `jobAlerts.gone.title` | This link no longer works |
+| `jobAlerts.gone.body` | Open the newest email from Levav, or create a new alert. |
+| `jobAlerts.error.ALERT_BUSY` | Levav has sent all the alert emails it can today. Try again tomorrow. |
+| `jobAlerts.error.ALERT_FAILED` | We could not send the email. Check the address and try again. |
+| `jobAlerts.error.ALERT_TOO_MANY` | You already have three job alerts. Stop one first. |
+| `jobAlerts.error.ALERT_TOO_FAST` | Too many tries from your connection. Wait an hour, then try again. |
+| `jobAlerts.error.ALERT_UNAVAILABLE` | Job alerts are switched off at the moment. |
+| `jobAlerts.error.email` | Enter an email address, for example name@example.com. |
+| `jobAlerts.error.generic` | That did not work. Check your connection and try again. |
+| `jobAlerts.mail.from` | Levav Talent |
+| `jobAlerts.mail.confirm.subject` | Start your Levav job alert |
+| `jobAlerts.mail.confirm.body` | Someone, we hope you, asked Levav to email new jobs to this address: {what}. |
+| `jobAlerts.mail.confirm.action` | Start my job alert |
+| `jobAlerts.mail.confirm.ignore` | If this was not you, ignore this email. Nothing more will be sent. |
+| `jobAlerts.mail.subject.one` | 1 new job: {what} |
+| `jobAlerts.mail.subject` | {count} new jobs: {what} |
+| `jobAlerts.mail.closes` | Closes {date} |
+| `jobAlerts.mail.all` | See all {count} on Levav |
+| `jobAlerts.mail.pay` | Never pay to apply for a job. |
+| `jobAlerts.mail.why` | You get this because you created a job alert on Levav. It ends on {date}. |
+| `jobAlerts.mail.manage` | Change or stop this alert |

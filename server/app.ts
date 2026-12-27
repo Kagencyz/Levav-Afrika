@@ -13,6 +13,7 @@ import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
 import { cvFor } from './lib/cv/cvData.js';
 import { cvFileName, cvPdf } from './lib/cv/pdf.js';
+import { runJobAlerts, stopAlert } from './lib/jobAlerts/service.js';
 import { certificateFor } from './lib/certificateImage.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
 
@@ -164,6 +165,27 @@ app.get('/api/internal/morning-scout', async (c) => {
   const result = await runMorningSlot();
   console.log(JSON.stringify({ msg: 'scout.morning.cron', ...result }));
   return c.json(result);
+});
+
+// PDR-0059: the morning's job alert emails.
+app.get('/api/internal/job-alerts', async (c) => {
+  const refused = cronRefusal(c.req.header('authorization'));
+  if (refused) return c.json({ error: refused.error }, refused.status);
+  const result = await runJobAlerts();
+  console.log(JSON.stringify({ msg: 'job_alerts.cron', ...result }));
+  return c.json(result);
+});
+
+// The unsubscribe button mail apps show themselves (RFC 8058) posts here. Opening the address in a
+// browser only leads to the page with the Stop button, so a mail scanner cannot stop an alert.
+app.post('/api/job-alerts/stop/:token', async (c) => {
+  const token = c.req.param('token');
+  if (/^[A-Za-z0-9_-]{43}$/.test(token)) await stopAlert(token);
+  return c.body(null, 200, { 'Cache-Control': 'no-store' });
+});
+app.get('/api/job-alerts/stop/:token', (c) => {
+  const token = c.req.param('token');
+  return c.redirect(`/job-alerts/manage${/^[A-Za-z0-9_-]{43}$/.test(token) ? `#${token}` : ''}`, 302);
 });
 
 // SPA fallback — serve dist/index.html for non-API routes when this app is

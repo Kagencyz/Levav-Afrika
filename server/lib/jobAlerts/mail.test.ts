@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { confirmMail, digestMail } from './mail.js';
+
+const token = 'a'.repeat(43);
+const alert = { category: 'ict', employmentType: null, province: 'Lusaka', expiresAt: new Date('2027-12-28T00:00:00Z') };
+const job = { id: '11111111-1111-4111-8111-111111111111', title: 'IT Officer <b>\nBcc: x@y.z', employerName: 'A & B Ltd', city: null, province: 'Lusaka', closesAt: new Date('2027-01-06T21:59:59Z') };
+
+describe('job alert emails', () => {
+  it('asks the owner of the address first', () => {
+    const mail = confirmMail('mutinta@example.com', token, alert);
+    expect(mail.to).toEqual(['mutinta@example.com']);
+    expect(mail.from).toBe('"Levav Talent" <applications@levavtalent.com>');
+    expect(mail.text).toContain('ICT, Lusaka');
+    expect(mail.text).toContain(`https://www.levavtalent.com/job-alerts/manage#${token}`);
+  });
+  it('lists the jobs, says how to stop, and escapes what employers wrote', () => {
+    const mail = digestMail('mutinta@example.com', token, alert, [job], 1);
+    expect(mail.subject).toBe('1 new job: ICT, Lusaka');
+    expect(mail.html).toContain('IT Officer &lt;b&gt; Bcc: x@y.z');
+    expect(mail.html).toContain('A &amp; B Ltd, Lusaka');
+    expect(mail.text).toContain('Closes 6 January 2027');
+    expect(mail.html).toContain('/opportunities?field=ict&amp;province=Lusaka');
+    expect(mail.headers['List-Unsubscribe']).toBe(`<https://www.levavtalent.com/api/job-alerts/stop/${token}>`);
+    for (const body of [mail.html, mail.text]) expect(body).toContain('Change or stop this alert');
+  });
+  it('counts every job when only some are listed', () => {
+    const mail = digestMail('mutinta@example.com', token, { ...alert, category: null, province: null }, [job], 14);
+    expect(mail.subject).toBe('14 new jobs: All fields, All of Zambia');
+    expect(mail.text).toContain('See all 14 on Levav: https://www.levavtalent.com/opportunities\n');
+  });
+});

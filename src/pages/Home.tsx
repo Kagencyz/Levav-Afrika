@@ -99,7 +99,10 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
     <section className={`${shell} py-16 sm:py-24`} aria-labelledby="latest-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <h2 id="latest-heading" className={heading}>{t('landing.latest.title')}</h2>
-        <Link to="/opportunities" className={textLink}>{t('landing.latest.all')}</Link>
+        <span className="flex flex-wrap gap-x-6">
+          <Link to="/job-alerts" className={textLink}>{t('jobAlerts.entry')}</Link>
+          <Link to="/opportunities" className={textLink}>{t('landing.latest.all')}</Link>
+        </span>
       </div>
       {loading && (
         <ul className="mt-8 grid gap-4 md:grid-cols-2" aria-hidden="true">
