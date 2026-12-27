@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { PrintPortal, printAs } from '@/components/cv/CvDocument';
 import { draftCoverLetter, joinList, matchedSkills } from '@/lib/coverLetter';
+import { CheckLetter } from '@/components/jobs/CheckLetter';
 import { PolishLetter } from '@/components/jobs/PolishLetter';
 import { letterProfileFrom } from '@/lib/applyQueue';
 import { PageShell, StateMessage, errorMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -143,7 +144,8 @@ export default function CoverLetter() {
             onChange={(e) => { setBody(e.target.value); setCopied(false); }}
           />
           {(job.data || ready) && <PolishLetter jobId={job.data?.id} typed={{ role: role.trim(), employer: employer.trim() }} letter={body} onChange={(text) => { setBody(text); setCopied(false); }} />}
-          <div className="mt-4 flex flex-wrap gap-2">
+          {(job.data || ready) && <CheckLetter jobId={job.data?.id} typed={{ role: role.trim(), employer: employer.trim() }} letter={body} />}
+          <div className="mt-6 flex flex-wrap gap-2">
             <button type="button" className={primaryButton} onClick={() => printAs(`${p.name} cover letter`)}>
               <Download size={16} aria-hidden="true" /> {t('letter.save')}
             </button>

@@ -6,6 +6,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { CvDocument, PrintPortal, bullets, printAs, type CvData, type CvTemplate } from '@/components/cv/CvDocument';
+import { checkRules } from '@/lib/cvCheck';
 import { ImproveCv } from '@/components/cv/ImproveCv';
 import { PageShell, StateMessage, errorMessage, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
@@ -156,7 +157,7 @@ export default function CvBuilder() {
           <div className="overflow-hidden rounded-2xl border border-rule bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,18,15,0.04)] sm:p-10">
             <CvDocument data={data} template={template} />
           </div>
-          <ImproveCv />
+          <ImproveCv rules={checkRules(data)} />
         </section>
       </div>
 

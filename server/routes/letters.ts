@@ -9,6 +9,9 @@ import { requireAdult } from '../lib/ageGate.js';
 import { AiInvalidOutputError, chatJson, letterAiConfig } from '../lib/ai/kimi.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
 import { employerForbidsAi, hideIdentity, polishMessages, polishSchemaFor } from '../lib/ai/polishLetter.js';
+import { groundedConcerns, letterCheckSchema, prepareLetterCheck, soundQuestions } from '../lib/ai/concerns.js';
+import { cvLines } from '../lib/ai/improveCv.js';
+import { cvText } from './cv.js';
 import { publiclyVisible } from '../lib/jobsQuery.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -17,6 +20,12 @@ export const POLISHES_PER_DAY = 15;
 
 const letter = z.string().trim().min(80).max(4000);
 const line = z.string().trim().min(2).max(200).regex(/^[^\u0000-\u001f\u007f]*$/);
+
+// A job on Levav, or one the member found elsewhere and typed in.
+const letterForJob = z.union([
+  z.object({ jobId: z.string().uuid(), letter }).strict(),
+  z.object({ typed: z.object({ role: line, employer: line }).strict(), letter }).strict(),
+]);
 
 async function openJob(id: string) {
   const [job] = await db
@@ -31,11 +40,7 @@ export const lettersRouter = router({
   polishStatus: authedProcedure.query(() => ({ available: letterAiConfig().enabled })),
 
   polish: authedProcedure
-    // A job on Levav, or one the member found elsewhere and typed in.
-    .input(z.union([
-      z.object({ jobId: z.string().uuid(), letter }).strict(),
-      z.object({ typed: z.object({ role: line, employer: line }).strict(), letter }).strict(),
-    ]))
+    .input(letterForJob)
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
@@ -54,6 +59,30 @@ export const lettersRouter = router({
         if (error instanceof AiLimitError && error.limit === 'day') throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LETTER_LIMIT' });
         if (error instanceof AiInvalidOutputError) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LETTER_NOT_FAITHFUL' });
         if (error instanceof AiLimitError || isAiFailure(error)) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'LETTER_FAILED' });
+        throw error;
+      }
+    }),
+
+  /** Reads the letter beside the member's own CV and the job, and says what an employer would doubt. Changes nothing, stores nothing. */
+  check: authedProcedure
+    .input(letterForJob)
+    .mutation(async ({ ctx, input }) => {
+      const { userId } = ctx.user;
+      await requireAdult(userId);
+      const config = letterAiConfig();
+      if (!config.enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      const job = 'jobId' in input ? await openJob(input.jobId) : { ...input.typed, summary: '', requirements: null };
+      const [row] = await db.select({ account: users.name, email: users.email, talent: talents }).from(talents).innerJoin(users, eq(users.id, talents.userId)).where(eq(talents.userId, userId)).limit(1);
+      if (!row) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'PROFILE_REQUIRED' });
+      const { cv } = await cvText(row.talent);
+      const { messages, restore, known } = prepareLetterCheck(input.letter, cvLines(cv).join('\n'), job, { names: [row.talent.name, row.account], phone: row.talent.phone, email: row.email });
+      try {
+        const { data } = await withAiGuard({ userId, feature: 'cover_letter', config, perDay: POLISHES_PER_DAY }, (options) =>
+          chatJson(letterCheckSchema, messages, { ...options, temperature: 0.2, reasoningEffort: 'low', maxTokens: 4000 }));
+        return { concerns: groundedConcerns(data.concerns, input.letter, known, restore), questions: soundQuestions(data.questions, known, restore, 3) };
+      } catch (error) {
+        if (error instanceof AiLimitError && error.limit === 'day') throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'LETTER_LIMIT' });
+        if (error instanceof AiLimitError || error instanceof AiInvalidOutputError || isAiFailure(error)) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'CHECK_FAILED' });
         throw error;
       }
     }),
