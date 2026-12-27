@@ -1725,7 +1725,10 @@ export const applicationEmails = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    jobId: uuid('job_id').notNull().references(() => jobs.id, { onDelete: 'cascade' }),
+    /** Empty once the job itself is deleted: the member's record of what was sent stays. */
+    jobId: uuid('job_id').references(() => jobs.id, { onDelete: 'set null' }),
+    jobTitle: varchar('job_title', { length: 300 }).notNull(),
+    employerName: varchar('employer_name', { length: 300 }).notNull(),
     toEmail: varchar('to_email', { length: 320 }).notNull(),
     replyTo: varchar('reply_to', { length: 320 }).notNull(),
     subject: varchar('subject', { length: 300 }).notNull(),

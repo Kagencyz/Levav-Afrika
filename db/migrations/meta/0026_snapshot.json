@@ -1,5 +1,5 @@
 {
-  "id": "0f481001-f965-456a-a76e-cb2cb6dd0f96",
+  "id": "d1a74f2d-62b3-4aef-8ddf-232d409aef23",
   "prevId": "e338de4b-efce-46e4-a5ad-ab4f4fbe3af4",
   "version": "7",
   "dialect": "postgresql",
@@ -340,6 +340,18 @@
           "name": "job_id",
           "type": "uuid",
           "primaryKey": false,
+          "notNull": false
+        },
+        "job_title": {
+          "name": "job_title",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employer_name": {
+          "name": "employer_name",
+          "type": "varchar(300)",
+          "primaryKey": false,
           "notNull": true
         },
         "to_email": {
@@ -482,7 +494,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

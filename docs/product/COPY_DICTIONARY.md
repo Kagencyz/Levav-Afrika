@@ -2461,11 +2461,16 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.done.title` | {count} applications sent |
 | `send.done.title.one` | 1 application sent |
 | `send.done.none` | Nothing was sent |
+| `send.done.unsure` | We are not certain it went |
+| `send.done.unsure.body` | No answer came back. Try again below: it repeats the same email, so the employer cannot get it twice. |
+| `send.repeats` | Levav tried to send this and got no answer. Sending again repeats exactly this email, so the employer cannot get it twice. |
+| `send.warn.unknown` | Levav tried to email this employer and could not confirm that it went. If you also send it yourself, they may get it twice. |
 | `send.done.body` | You can read what you sent under My jobs. Watch your email for replies, and check the spam folder too. |
 | `send.more` | Continue with the other {count} |
 | `send.more.one` | Continue with the other job |
 | `send.others` | {count} of your jobs cannot go this way: the employer uses its own page, or asks for more than a CV and a letter. We take you through those next. |
 | `send.others.one` | One of your jobs cannot go this way: the employer uses its own page, or asks for more than a CV and a letter. We take you through it next. |
+| `send.overLimit` | You chose more email jobs than you can send now. The rest come next, for you to send from your own email. |
 | `send.oneByOne` | I would rather send them myself, one by one |
 | `send.left` | You can send {count} more in the next 24 hours. |
 | `send.left.none` | You have sent 15 in the last 24 hours. You can still apply from your own email. |
@@ -2474,6 +2479,8 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.entry` | Apply with Levav |
 | `send.error.SEND_ALREADY_SENT` | You have already sent this one. |
 | `send.error.SEND_ALREADY_APPLIED` | You have marked this job as applied. |
+| `send.error.SEND_SAME_ADVERT` | You have already sent an application to this employer for this role. |
+| `send.error.SEND_TOO_MANY_TRIES` | This one keeps being refused. Send it from your own email. |
 | `send.error.SEND_IN_PROGRESS` | This one is still going. Wait two minutes, then try again. |
 | `send.error.SEND_NO_ANSWER` | We cannot tell yet if this one went. Try again: the employer will not get it twice. |
 | `send.error.SEND_UNCERTAIN` | We could not confirm if this one went. Ask the employer, or send it from your own email. |

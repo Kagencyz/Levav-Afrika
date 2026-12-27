@@ -12,6 +12,13 @@ describe('adverts that need more than a CV and a letter', () => {
     'Attach certified copies of qualifications',
     'Send a CV quoting the reference number FM/12',
     'Please include your expected salary',
+    'CV, cover letter and academic transcripts to hr@x.com',
+    'Send:\n- CV\n- Certificates\n- NRC copy',
+    'Attach your driving licence',
+    'Quote reference HR/01/26 in the subject line',
+    'Applications must be hand delivered',
+    'Complete the attached application form',
+    'Bring your documents to our office',
   ])('%s', (text) => expect(asksForMore(text)).toBe(true));
   it.each([
     'Full Grade 12 certificate\nDiploma in Accounting',
@@ -19,6 +26,8 @@ describe('adverts that need more than a CV and a letter', () => {
     'Delivering products to shops and sending weekly reports',
     'ZICA member with a valid practising certificate',
     'Checks references from previous employers',
+    'Email clients and update the portfolio',
+    'Include photos in social media posts',
   ])('fine: %s', (text) => expect(asksForMore(text)).toBe(false));
 });
 
@@ -34,6 +43,7 @@ describe('the email', () => {
     const mail = emailPayload({ ...base, name: 'Eve" <ceo@bank.com>,\r\nBcc: all@x.com', subject: 'Hello\r\nBcc: all@x.com' });
     expect(mail.from).toBe('"Eve ceobank.com Bcc allx.com via Levav" <applications@levavtalent.com>');
     expect(mail.subject).toBe('Hello Bcc: all@x.com');
+    expect(emailPayload({ ...base, name: 'A\u202eB\u200b', subject: 'Pay\u202e\u0085now' })).toMatchObject({ from: '"AB via Levav" <applications@levavtalent.com>', subject: 'Pay now' });
     expect(defaultSubject('Clerk\n', 'A')).toBe('Application for Clerk : A');
   });
 });
@@ -55,12 +65,18 @@ describe('what the answer means', () => {
   const answer = (status: number, body: unknown) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
   it.each([
     [200, { id: 'em_1' }, { status: 'sent', providerId: 'em_1' }],
-    [409, { name: 'invalid_idempotent_request' }, { status: 'sent', providerId: null }],
+    [409, { name: 'invalid_idempotent_request' }, { status: 'unknown', reason: 'invalid_idempotent_request' }],
     [409, { name: 'concurrent_idempotent_requests' }, { status: 'unknown', reason: 'concurrent_idempotent_requests' }],
     [500, { name: 'api_error' }, { status: 'unknown', reason: 'api_error' }],
     [429, { name: 'daily_quota_exceeded' }, { status: 'failed', reason: 'daily_quota_exceeded', busy: true }],
     [422, { name: 'validation_error' }, { status: 'failed', reason: 'validation_error', busy: false }],
   ])('%i', async (status, body, outcome) => { answer(status, body); expect(await sendApplicationEmail(base)).toEqual(outcome); });
+  it('waits out a one-second limit, with the same key', async () => {
+    const stub = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ name: 'rate_limit_exceeded' }), { status: 429 })).mockResolvedValueOnce(new Response(JSON.stringify({ id: 'em_2' }), { status: 200 }));
+    vi.stubGlobal('fetch', stub);
+    expect(await sendApplicationEmail(base)).toEqual({ status: 'sent', providerId: 'em_2' });
+    expect(stub.mock.calls[0]).toEqual(stub.mock.calls[1]!.map((part, i) => (i ? { ...(part as object), signal: expect.anything() } : part)));
+  });
   it('is not certain when nothing comes back', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
     expect(await sendApplicationEmail(base)).toEqual({ status: 'unknown', reason: 'TypeError' });

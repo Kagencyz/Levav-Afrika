@@ -38,7 +38,16 @@ function seal(doc: PDFKit.PDFDocument, x: number, y: number, size: number) {
   doc.restore();
 }
 
-export async function cvPdf(cv: CvDetails, madeAt: Date): Promise<Buffer> {
+/** The CV font has no emoji; they would print as empty boxes. */
+const printable = <T,>(value: T): T => {
+  if (typeof value === 'string') return value.replace(/[\p{Emoji_Presentation}\p{Cf}\uFE0F]/gu, '').replace(/[ \t]{2,}/g, ' ') as T;
+  if (Array.isArray(value)) return value.map(printable) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, printable(item)])) as T;
+  return value;
+};
+
+export async function cvPdf(details: CvDetails, madeAt: Date): Promise<Buffer> {
+  const cv = printable(details);
   // Loaded on first use, so a fault in the PDF library can never take down the rest of the API.
   const { default: PDFDocument } = await import('pdfkit');
   const doc = new PDFDocument({
@@ -93,7 +102,10 @@ export async function cvPdf(cv: CvDetails, madeAt: Date): Promise<Buffer> {
       room(48);
       entry(job.title, job.organisationName, years(job.startYear, job.endYear, job.isCurrent));
       for (const line of lines(job.description)) {
-        room(16);
+        doc.font('regular').fontSize(10);
+        // A line stays whole on one page unless it is longer than a page.
+        const height = doc.heightOfString(line, { width: width - 16, lineGap: 2 }) + 4;
+        room(height < 400 ? height : 16);
         const top = doc.y + 1.5;
         doc.font('regular').fontSize(10).fillColor(INK).text('•', MARGIN + 4, top, { width: 10 });
         doc.text(line, MARGIN + 16, top, { width: width - 16, lineGap: 2 });
@@ -117,4 +129,4 @@ export async function cvPdf(cv: CvDetails, madeAt: Date): Promise<Buffer> {
 }
 
 /** "Mutinta-Phiri-CV.pdf": letters, digits and dashes only, so it is safe in a header and on any phone. */
-export const cvFileName = (name: string) => `${name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Levav'}-CV.pdf`;
+export const cvFileName = (name: string) => `${name.replace(/[łŁøØđĐ]/g, (letter) => ({ ł: 'l', Ł: 'L', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D' })[letter]!).normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Levav'}-CV.pdf`;

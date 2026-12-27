@@ -79,7 +79,7 @@ export function CvDocument({ data, template, footer }: { data: CvData; template:
   const s = tone[template];
   const contact = [data.location, data.phone, data.email].filter(Boolean);
   return (
-    <article className={`cv-document ${s.root} bg-[#FFFFFF] text-[13px] leading-relaxed`} lang="en-ZM">
+    <article className={`cv-document [overflow-wrap:anywhere] ${s.root} bg-[#FFFFFF] text-[13px] leading-relaxed`} lang="en-ZM">
       <header>
         <h1 className={s.name}>{data.name}</h1>
         {data.headline && <p className={s.headline}>{data.headline}</p>}

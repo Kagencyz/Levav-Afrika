@@ -24,6 +24,7 @@ describe('the CV', () => {
   });
   it('names the file safely', () => {
     expect(cvFileName('Chanda "X"\r\nBwalya/é')).toBe('Chanda-X-Bwalya-e-CV.pdf');
+    expect(cvFileName('Łukasz Müller')).toBe('Lukasz-Muller-CV.pdf');
     expect(cvFileName('李')).toBe('Levav-CV.pdf');
   });
 });

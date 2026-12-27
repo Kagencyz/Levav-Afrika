@@ -28,12 +28,19 @@ const TYPES = 'textarea, select, [contenteditable="true"], input:not([type=check
 function useTyping() {
   const [typing, setTyping] = useState(false);
   useEffect(() => {
-    const check = () => setTyping(document.activeElement?.matches(TYPES) ?? false);
-    // After the browser has moved focus, so going from one field to the next does not flash the bar.
-    const later = () => window.setTimeout(check, 50);
+    const isTyping = () => document.activeElement?.matches(TYPES) ?? false;
+    let timer = 0;
+    const check = () => {
+      window.clearTimeout(timer);
+      if (isTyping()) setTyping(true);
+      // The bar waits for the tap that ended the typing. Sooner, it slid under the finger and took the tap.
+      else timer = window.setTimeout(() => setTyping(isTyping()), 300);
+    };
+    // focusout runs before the browser has moved focus.
+    const left = () => window.setTimeout(check, 0);
     document.addEventListener('focusin', check);
-    document.addEventListener('focusout', later);
-    return () => { document.removeEventListener('focusin', check); document.removeEventListener('focusout', later); };
+    document.addEventListener('focusout', left);
+    return () => { window.clearTimeout(timer); document.removeEventListener('focusin', check); document.removeEventListener('focusout', left); };
   }, []);
   return typing;
 }

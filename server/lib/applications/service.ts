@@ -1,17 +1,19 @@
 /** One-tap sending (PDR-0052): who may send, to which jobs, how often, and never the same application twice. */
 import { TRPCError } from '@trpc/server';
-import { and, count, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../../../db/connection.js';
 import { applicationEmails, jobTracker, jobs } from '../../../db/schema.js';
 import { requireAdult } from '../ageGate.js';
 import { isVettedTalent } from '../access.js';
 import { publiclyVisible } from '../jobsQuery.js';
-import { cvFor, cvSchema } from '../cv/cvData.js';
+import { cvFor, cvSchema, type CvDetails } from '../cv/cvData.js';
 import { cvFileName, cvPdf } from '../cv/pdf.js';
-import { asksForMore, emailsPerDay, employerStopped, sendApplicationEmail, sendingEnabled } from './email.js';
+import { asksForMore, emailsPerDay, employerStopped, oneLine, sendApplicationEmail, sendingEnabled } from './email.js';
 
 /** Enough for a serious day of applying, few enough that each letter is read. */
 export const SENDS_PER_DAY = 15;
+/** A job that keeps being refused is not worth more tries, and each one reaches the provider. */
+const TRIES_PER_JOB = 5;
 const DAY_MS = 24 * 60 * 60_000;
 /** An attempt with no answer after this is no longer running. */
 const STALE_MS = 2 * 60_000;
@@ -25,23 +27,31 @@ const refuse = (code: 'PRECONDITION_FAILED' | 'FORBIDDEN' | 'CONFLICT' | 'TOO_MA
 export const shownStatus = (row: Pick<Row, 'status' | 'attemptedAt'>, now = Date.now()): Row['status'] =>
   (row.status === 'sending' && now - row.attemptedAt.getTime() > STALE_MS ? 'unknown' : row.status);
 
-export const advertText = (job: { description: string; requirements: string | null }) => `${job.description}\n${job.requirements ?? ''}`;
-
 /** Can this job go by one tap, and if not, why not? */
 export function sendable(job: { applyMethod: string; applyEmail: string | null; description: string; requirements: string | null }): 'yes' | 'not_email' | 'asks_for_more' | 'stopped' {
   if (job.applyMethod !== 'email' || !job.applyEmail) return 'not_email';
   if (employerStopped(job.applyEmail)) return 'stopped';
-  return asksForMore(advertText(job)) ? 'asks_for_more' : 'yes';
+  return asksForMore(job.description, job.requirements) ? 'asks_for_more' : 'yes';
+}
+
+/** Sending through Levav is for members who are 18 and whose profile Levav has checked. */
+export async function requireSender(userId: string): Promise<void> {
+  if (!sendingEnabled()) throw refuse('PRECONDITION_FAILED', 'SEND_UNAVAILABLE');
+  await requireAdult(userId);
+  // The email carries Levav's name, so it is only for people Levav has checked.
+  if (!(await isVettedTalent(userId))) throw refuse('FORBIDDEN', 'VETTING_REQUIRED');
 }
 
 type Reserved = { row: Row; repeat: boolean };
 
-async function reserve(userId: string, job: { id: string; applyEmail: string }, content: { subject: string; letter: string }, cv: NonNullable<Awaited<ReturnType<typeof cvFor>>>): Promise<Reserved> {
+interface Target { id: string; title: string; employerName: string; applyEmail: string }
+
+async function reserve(userId: string, jobId: string, job: Target | null, content: { subject: string; letter: string }, cv: CvDetails): Promise<Reserved> {
   return db.transaction(async (tx) => {
     // One at a time across all servers, so two taps cannot both pass the checks and the day's limits hold.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('application-emails'))`);
     const now = new Date();
-    const [existing] = await tx.select().from(applicationEmails).where(and(eq(applicationEmails.userId, userId), eq(applicationEmails.jobId, job.id))).limit(1);
+    const [existing] = await tx.select().from(applicationEmails).where(and(eq(applicationEmails.userId, userId), eq(applicationEmails.jobId, jobId))).limit(1);
     const state = existing ? shownStatus(existing, now.getTime()) : null;
     if (state === 'sent') throw refuse('CONFLICT', 'SEND_ALREADY_SENT');
     if (state === 'sending') throw refuse('CONFLICT', 'SEND_IN_PROGRESS');
@@ -50,8 +60,17 @@ async function reserve(userId: string, job: { id: string; applyEmail: string }, 
       // Repeats exactly what was tried before, whatever the box says now. The time stays that of the first try.
       return { row: existing, repeat: true };
     }
+    if (!job) throw refuse('NOT_FOUND', 'This job is no longer open.');
+    if (existing && existing.attempt >= TRIES_PER_JOB) throw refuse('CONFLICT', 'SEND_TOO_MANY_TRIES');
     const [tracked] = await tx.select({ stage: jobTracker.stage }).from(jobTracker).where(and(eq(jobTracker.userId, userId), eq(jobTracker.jobId, job.id))).limit(1);
     if (tracked && tracked.stage !== 'saved') throw refuse('CONFLICT', 'SEND_ALREADY_APPLIED');
+
+    // The same advert can be listed twice. The employer still gets one application for it.
+    const [twin] = await tx.select({ id: applicationEmails.id }).from(applicationEmails).where(and(
+      eq(applicationEmails.userId, userId), inArray(applicationEmails.status, ['sent', 'sending', 'unknown']),
+      sql`lower(${applicationEmails.toEmail}) = lower(${job.applyEmail})`, sql`lower(${applicationEmails.jobTitle}) = lower(${job.title})`,
+    )).limit(1);
+    if (twin) throw refuse('CONFLICT', 'SEND_SAME_ADVERT');
 
     const recent = and(gt(applicationEmails.attemptedAt, new Date(now.getTime() - DAY_MS)), ne(applicationEmails.status, 'failed'));
     const [mine] = await tx.select({ n: count() }).from(applicationEmails).where(and(recent, eq(applicationEmails.userId, userId)));
@@ -59,7 +78,7 @@ async function reserve(userId: string, job: { id: string; applyEmail: string }, 
     const [everyone] = await tx.select({ n: count() }).from(applicationEmails).where(recent);
     if ((everyone?.n ?? 0) >= emailsPerDay()) throw refuse('TOO_MANY_REQUESTS', 'SEND_BUSY');
 
-    const values = { toEmail: job.applyEmail, replyTo: cv.email, subject: content.subject, letter: content.letter, cv, status: 'sending' as const, attemptedAt: now, failure: null };
+    const values = { jobTitle: job.title, employerName: job.employerName, toEmail: job.applyEmail, replyTo: cv.email, subject: content.subject, letter: content.letter, cv, status: 'sending' as const, attemptedAt: now, failure: null };
     const [row] = existing
       ? await tx.update(applicationEmails).set({ ...values, attempt: existing.attempt + 1 }).where(eq(applicationEmails.id, existing.id)).returning()
       : await tx.insert(applicationEmails).values({ userId, jobId: job.id, ...values }).returning();
@@ -68,18 +87,24 @@ async function reserve(userId: string, job: { id: string; applyEmail: string }, 
 }
 
 export async function sendApplication(userId: string, input: { jobId: string; subject: string; letter: string }): Promise<{ status: 'sent' }> {
-  if (!sendingEnabled()) throw refuse('PRECONDITION_FAILED', 'SEND_UNAVAILABLE');
-  await requireAdult(userId);
-  // The email carries Levav's name, so it is only for people Levav has checked.
-  if (!(await isVettedTalent(userId))) throw refuse('FORBIDDEN', 'VETTING_REQUIRED');
-  const [job] = await db.select({ id: jobs.id, applyMethod: jobs.applyMethod, applyEmail: jobs.applyEmail, description: jobs.description, requirements: jobs.requirements })
-    .from(jobs).where(and(eq(jobs.id, input.jobId), publiclyVisible(new Date()))).limit(1);
-  if (!job) throw refuse('NOT_FOUND', 'This job is no longer open.');
-  if (sendable(job) !== 'yes') throw refuse('BAD_REQUEST', 'SEND_NOT_FOR_THIS_JOB');
+  await requireSender(userId);
+  const [[job], [earlier]] = await Promise.all([
+    db.select({ id: jobs.id, title: jobs.title, employerName: jobs.employerName, applyMethod: jobs.applyMethod, applyEmail: jobs.applyEmail, description: jobs.description, requirements: jobs.requirements })
+      .from(jobs).where(and(eq(jobs.id, input.jobId), publiclyVisible(new Date()))).limit(1),
+    db.select({ status: applicationEmails.status, attemptedAt: applicationEmails.attemptedAt }).from(applicationEmails)
+      .where(and(eq(applicationEmails.userId, userId), eq(applicationEmails.jobId, input.jobId))).limit(1),
+  ]);
+  // An uncertain send can still be settled after the job has closed or its advert has changed.
+  const settling = Boolean(earlier && shownStatus(earlier) === 'unknown');
+  if (!settling) {
+    if (!job) throw refuse('NOT_FOUND', 'This job is no longer open.');
+    if (sendable(job) !== 'yes') throw refuse('BAD_REQUEST', 'SEND_NOT_FOR_THIS_JOB');
+  }
   const cv = await cvFor(userId);
   if (!cv) throw refuse('FORBIDDEN', 'VETTING_REQUIRED');
 
-  const { row, repeat } = await reserve(userId, { id: job.id, applyEmail: job.applyEmail! }, input, cv);
+  const target = job && sendable(job) === 'yes' ? { id: job.id, title: job.title, employerName: job.employerName, applyEmail: job.applyEmail! } : null;
+  const { row, repeat } = await reserve(userId, input.jobId, target, { subject: oneLine(input.subject).slice(0, 200), letter: input.letter }, cv);
   const sentCv = cvSchema.parse(row.cv);
   let outcome: Awaited<ReturnType<typeof sendApplicationEmail>>;
   try {
@@ -100,8 +125,12 @@ export async function sendApplication(userId: string, input: { jobId: string; su
       ? { status: 'sent', sentAt: now, failure: null, ...(outcome.providerId ? { providerId: outcome.providerId } : {}) }
       : { status: outcome.status, failure: outcome.reason.slice(0, 120) })
       .where(and(eq(applicationEmails.id, row.id), eq(applicationEmails.attempt, row.attempt), ne(applicationEmails.status, 'sent')));
+    if (outcome.status === 'unknown') {
+      // Kept under My jobs, where the member sees that we could not confirm it.
+      await tx.insert(jobTracker).values({ userId, jobId: input.jobId, stage: 'saved' }).onConflictDoUpdate({ target: [jobTracker.userId, jobTracker.jobId], set: { archivedAt: null, updatedAt: now } });
+    }
     if (outcome.status !== 'sent') return;
-    await tx.insert(jobTracker).values({ userId, jobId: job.id, stage: 'applied' }).onConflictDoUpdate({
+    await tx.insert(jobTracker).values({ userId, jobId: input.jobId, stage: 'applied' }).onConflictDoUpdate({
       target: [jobTracker.userId, jobTracker.jobId],
       set: { stage: 'applied', archivedAt: null, updatedAt: now },
       setWhere: eq(jobTracker.stage, 'saved'),

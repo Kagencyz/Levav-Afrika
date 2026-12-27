@@ -27,12 +27,12 @@ async function member(key: string, vetting = 'vetted'): Promise<Who> {
   await admin!.query(`insert into public.talents (user_id, name, phone, skills, vetting_status) values ($1, $2, '0977000222', '["Stock control"]', $3)`, [rows[0].id, `${key} Banda`, vetting]);
   return { userId: rows[0].id, email, accessLevel: 'standard' };
 }
-async function job(by: string, over: { method?: string; requirements?: string; open?: boolean } = {}) {
+async function job(by: string, over: { title?: string; method?: string; requirements?: string; open?: boolean } = {}) {
   const url = over.method === 'external_url';
   const { rows } = await admin!.query(
     `insert into public.jobs (title, description, requirements, category, employment_type, work_mode, seniority, province, employer_name, source, source_name, source_url, apply_method, apply_url, apply_email, skills, status, published_at, expires_at, posted_by_user_id)
-     values ('Stores Clerk', 'Keep the stock records.', $2, 'other', 'full_time', 'on_site', 'entry', 'Lusaka', 'Kabwata Hardware', 'curated', 'x', 'https://example.com', $3, $4, $5, '[]', $6, now(), now() + interval '20 days', $1) returning id`,
-    [by, over.requirements ?? null, over.method ?? 'email', url ? 'https://example.com' : null, url ? null : 'jobs@employer.example', over.open === false ? 'closed' : 'open']);
+     values ($7, 'Keep the stock records.', $2, 'other', 'full_time', 'on_site', 'entry', 'Lusaka', 'Kabwata Hardware', 'curated', 'x', 'https://example.com', $3, $4, $5, '[]', $6, now(), now() + interval '20 days', $1) returning id`,
+    [by, over.requirements ?? null, over.method ?? 'email', url ? 'https://example.com' : null, url ? null : 'jobs@employer.example', over.open === false ? 'closed' : 'open', over.title ?? `Stores Clerk ${crypto.randomUUID().slice(0, 8)}`]);
   return rows[0].id as string;
 }
 const letter = 'Dear Kabwata Hardware hiring team,\n\nI am writing to apply for the Stores Clerk role. I have kept stock records for three years.\n\nYours faithfully,\nKunda Banda';
@@ -131,7 +131,7 @@ describe.runIf(enabled)('one-tap sending', () => {
 
   it('a send that stopped half way can be repeated only once it is no longer running', async () => {
     const id = await job(me.userId); const stub = answer();
-    await admin!.query(`insert into public.application_emails (user_id, job_id, to_email, reply_to, subject, letter, cv) select $1, $2, 'jobs@employer.example', $3, $4, $5, cv from (values ($6::jsonb)) as v(cv)`,
+    await admin!.query(`insert into public.application_emails (user_id, job_id, job_title, employer_name, to_email, reply_to, subject, letter, cv) select $1, $2, 'Stores Clerk', 'Kabwata Hardware', 'jobs@employer.example', $3, $4, $5, cv from (values ($6::jsonb)) as v(cv)`,
       [me.userId, id, me.email, subject, letter, JSON.stringify({ name: 'Kunda Banda', headline: null, location: null, phone: null, email: me.email, summary: null, skills: [], languages: [], experience: [], education: [], checked: true })]);
     await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_IN_PROGRESS' });
     await admin!.query(`update public.application_emails set attempted_at = now() - interval '5 minutes'`);
@@ -158,6 +158,46 @@ describe.runIf(enabled)('one-tap sending', () => {
     expect(reply.status).toBe(200);
     expect(Object.fromEntries(reply.headers)).toMatchObject({ 'content-type': 'application/pdf', 'cache-control': 'no-store', 'content-disposition': 'attachment; filename="Kunda-Banda-CV.pdf"' });
     expect(Buffer.from(await reply.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('shows employers’ addresses only to members who may send', async () => {
+    const id = await job(me.userId);
+    expect((await api(me).review({ jobIds: [id] }))[0]).toMatchObject({ applyEmail: 'jobs@employer.example', repeats: null });
+    await expect(api(unchecked).review({ jobIds: [id] })).rejects.toMatchObject({ message: 'VETTING_REQUIRED' });
+    await admin!.query('delete from public.age_confirmations where user_id = $1', [other.userId]);
+    await expect(api(other).review({ jobIds: [id] })).rejects.toMatchObject({ message: 'AGE_CONFIRMATION_REQUIRED' });
+    await admin!.query('insert into public.age_confirmations (user_id) values ($1)', [other.userId]);
+    vi.stubEnv('APPLICATION_SENDING', 'off');
+    await expect(api(me).review({ jobIds: [id] })).rejects.toMatchObject({ message: 'SEND_UNAVAILABLE' });
+  });
+
+  it('an uncertain send stays in view, shows what would be repeated, and can be settled after the job closes', async () => {
+    const id = await job(me.userId);
+    answer(500, {}); await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_NO_ANSWER' });
+    expect(await stage(me, id)).toBe('saved');
+    expect((await api(me).review({ jobIds: [id] }))[0]).toMatchObject({ status: 'unknown', repeats: { subject, letter } });
+    await admin!.query(`update public.jobs set status = 'closed' where id = $1`, [id]);
+    answer(); await api(me).send({ jobId: id, subject, letter });
+    expect(await stage(me, id)).toBe('applied');
+  });
+
+  it('sends one application when the same advert is listed twice, and stops after five refusals', async () => {
+    const [first, twin] = [await job(me.userId, { title: 'Till Operator' }), await job(me.userId, { title: 'till operator' })];
+    const stub = answer(); await api(me).send({ jobId: first, subject, letter });
+    await expect(api(me).send({ jobId: twin, subject, letter })).rejects.toMatchObject({ message: 'SEND_SAME_ADVERT' });
+    expect(stub).toHaveBeenCalledTimes(1);
+    const id = await job(me.userId); const refused = answer(422, { name: 'validation_error' });
+    for (let i = 0; i < 5; i += 1) await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_FAILED' });
+    await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_TOO_MANY_TRIES' });
+    expect(refused).toHaveBeenCalledTimes(5);
+  });
+
+  it('keeps the member’s record when a job is deleted, and drops characters that are not text', async () => {
+    const id = await job(me.userId); answer();
+    await api(me).send({ jobId: id, subject: 'Clerk\u202e role', letter: `${letter}\u0000` });
+    await admin!.query('delete from public.job_tracker where job_id = $1', [id]);
+    await admin!.query('delete from public.jobs where id = $1', [id]);
+    expect((await api(me).list())[0]).toMatchObject({ jobId: null, employerName: 'Kabwata Hardware', subject: 'Clerk role', letter });
   });
 
   it('the table is closed to everyone but the server', async () => {

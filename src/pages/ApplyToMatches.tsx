@@ -38,7 +38,7 @@ function Choose({ matches, onStart }: { matches: MatchItem[]; onStart: (ids: str
               <li key={job.id} className="border-t border-rule">
                 <label className={`flex cursor-pointer gap-4 py-4 ${!on && full ? 'opacity-70' : ''}`}>
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]" checked={on} disabled={!on && full} onChange={() => toggle(job.id)} />
-                  <span className="min-w-0">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="block font-medium text-ink">{job.title}</span>
                     <span className="block text-sm text-ink/75">{job.employerName} · {locationLabel(job)}{job.closesAt ? ` · ${t('jobs.card.closes', { date: formatDate(job.closesAt) })}` : ''}</span>
                     {reasons[0] && <span className="mt-1 block text-sm text-[#0E5A47]">{reasonText(reasons[0])}</span>}
@@ -58,7 +58,7 @@ function Choose({ matches, onStart }: { matches: MatchItem[]; onStart: (ids: str
   );
 }
 
-function ApplyStep({ jobId, reasons, asksForMore, left, onApplied, onSkip }: { jobId: string; reasons: MatchItem['reasons']; asksForMore: boolean; left: number; onApplied: () => void; onSkip: () => void }) {
+function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSkip }: { jobId: string; reasons: MatchItem['reasons']; unsure: boolean; asksForMore: boolean; left: number; onApplied: () => void; onSkip: () => void }) {
   const { user } = useAuth();
   const utils = trpc.useUtils();
   const job = trpc.jobs.getById.useQuery({ id: jobId }, { retry: false });
@@ -104,6 +104,7 @@ function ApplyStep({ jobId, reasons, asksForMore, left, onApplied, onSkip }: { j
       )}
       <Link to={`/jobs/${data.id}`} target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')} <ExternalLink size={14} aria-hidden="true" /></Link>
 
+      {unsure && <p role="alert" className="mt-3 rounded-xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] px-4 py-3 text-sm font-medium text-ink">{t('send.warn.unknown')}</p>}
       {asksForMore && <p className="mt-3 rounded-xl border border-[#A8541F]/30 bg-[#A8541F]/[0.04] px-4 py-3 text-sm text-ink">{t('send.asksForMore')}</p>}
 
       {!inLevav && !data.viewerAdult ? (
@@ -173,10 +174,17 @@ export default function ApplyToMatches() {
 
   // One-tap sending (PDR-0052): the email jobs go together first, then the rest one by one.
   const sending = trpc.applications.status.useQuery(undefined, { retry: false, staleTime: 0 });
-  const canSend = Boolean(sending.data?.available && sending.data.checked && sending.data.left > 0) && !params.has('own');
+  const mayUse = Boolean(sending.data?.available && sending.data.checked);
+  const canSend = mayUse && (sending.data?.left ?? 0) > 0 && !params.has('own');
   const reviewIds = idsFromParam(params.get('jobs'));
-  const review = trpc.applications.review.useQuery({ jobIds: reviewIds }, { enabled: canSend && reviewIds.length > 0, retry: 1, staleTime: Infinity });
-  const together = (review.data ?? []).filter((job) => job.oneTap === 'yes' && job.status !== 'sent' && queue.includes(job.id)).slice(0, sending.data?.left ?? 0);
+  const review = trpc.applications.review.useQuery({ jobIds: reviewIds }, { enabled: mayUse && reviewIds.length > 0, retry: 1, staleTime: Infinity });
+  const byEmail = (review.data ?? []).filter((job) => job.oneTap === 'yes' && job.status !== 'sent' && queue.includes(job.id));
+  const together = byEmail.slice(0, sending.data?.left ?? 0);
+  // Fixed once sending opens: a phone that reconnects refreshes everything, and must not lose what was just sent.
+  const [session, setSession] = useState<{ jobs: typeof together; queue: string[]; left: number; overLimit: boolean } | null>(null);
+  if (!session && canSend && own.data && user && !tracker.isPending && !tracker.isFetching && !sending.isFetching && !review.isFetching && together.length > 0) {
+    setSession({ jobs: together, queue, left: sending.data!.left, overLimit: byEmail.length > together.length });
+  }
   const found = matches.data?.state === 'ok' ? matches.data.matches : [];
   const vetted = own.data?.vettingStatus === 'vetted';
   const waiting = stillToApply(found, tracker.data ?? []);
@@ -188,18 +196,21 @@ export default function ApplyToMatches() {
       <h1 className={current ? 'text-base font-medium text-ink' : 'font-display text-3xl text-ink sm:text-4xl'}>{t('applyMany.title')}</h1>
       {!started && <p className="mt-2 max-w-xl text-ink/75">{t('applyMany.subtitle')}</p>}
 
-      {tracker.isPending || own.isPending || sending.isPending || (current && canSend && review.isPending) ? (
+      {(!session && (tracker.isPending || own.isPending || sending.isPending)) || (!session && current && mayUse && (review.isPending || (canSend && (sending.isFetching || tracker.isFetching)))) ? (
         <Loading />
-      ) : current && canSend && own.data && user && together.length > 0 ? (
+      ) : session && own.data && user ? (
         <SendTogether
-          jobs={together}
+          key={session.jobs.map((job) => job.id).join()}
+          jobs={session.jobs}
           userId={String(user.id)}
           profile={letterProfileFrom(own.data, user.email)}
-          left={sending.data!.left}
-          others={queue.length - together.length}
-          onOneByOne={() => go(queue, true)}
+          left={session.left}
+          overLimit={session.overLimit}
+          others={session.queue.length - session.jobs.length}
+          onOneByOne={() => { setSession(null); go(session.queue, true); }}
           onDone={() => {
-            const rest = queue.filter((id) => !together.some((job) => job.id === id));
+            const rest = session.queue.filter((id) => !session.jobs.some((job) => job.id === id));
+            setSession(null);
             if (rest.length > 0) go(rest); else navigate('/dashboard');
           }}
         />
@@ -208,6 +219,7 @@ export default function ApplyToMatches() {
           key={current}
           jobId={current}
           left={queue.length}
+          unsure={review.data?.find((job) => job.id === current)?.status === 'unknown'}
           asksForMore={review.data?.find((job) => job.id === current)?.oneTap === 'asks_for_more'}
           reasons={found.find((match) => match.job.id === current)?.reasons ?? []}
           onApplied={() => go(queue.slice(1))}

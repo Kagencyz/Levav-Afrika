@@ -28,17 +28,32 @@ export function employerStopped(address: string): boolean {
     .some((item) => (item.includes('@') ? to === item : to.endsWith(`@${item}`)));
 }
 
-/**
- * The advert wants something a letter and CV do not cover, such as certificates or a reference number.
- * Those stay out of one-tap sending: an incomplete application helps nobody.
- */
-export function asksForMore(advert: string): boolean {
-  const extras = '(?:certificates?|transcripts?|nrc|passport|copy of (?:your|their|the)|copies of|portfolio|testimonials?|references? letters?|letters? of reference|photo(?:graph)?s?|application form|expected salary|salary expectations?)';
-  return new RegExp(`\\b(?:submit|send|attach|enclose|include|provide|email|along with|together with|accompanied by)\\b[^.\\n]{0,120}\\b${extras}\\b`, 'i').test(advert)
-    || /\b(?:quot(?:e|ing)|indicat(?:e|ing)|stat(?:e|ing))\b[^.\n]{0,40}\b(?:reference|ref|vacancy|job) (?:number|no|code)\b/i.test(advert);
-}
+/** Papers and details that a CV and a letter do not cover. */
+const PAPERS = String.raw`(?:certificates?|qualifications?|transcripts?|testimonials?|diplomas?|degrees?|licen[cs]es?|nrc|national registration|passport|portfolio|photo(?:graph)?s?|id cop(?:y|ies)|copies|references?|referees|documents?|work samples?|(?:expected|current) salary|salary (?:expectations?|history)|police clearance|medical report)`;
+const CV = String.raw`(?:cv|c\.v|cvs|r[ée]sum[ée]s?|curriculum vitae|cover(?:ing)? letter|application letter|letter of application)`;
+const ASKS = [
+  // Wanted wherever they are mentioned.
+  /\b(?:transcripts?|certified (?:true )?copies|certified cop(?:y|ies)|copies of (?:your|their|the|all|relevant|academic|professional)|academic (?:certificates?|documents?|papers|credentials|results)|(?:professional|educational) certificates|application forms?|police clearance|reference letters?|letters? of reference|proof of)\b/i,
+  // Not by email, or not only by email.
+  /\bhand[- ]?deliver|\b(?:deliver|submit|drop|bring)\w*\b[^.\n]{0,60}\b(?:in person|physically|hard cop(?:y|ies)|sealed envelope|at (?:our|the) (?:office|reception|premises|shop|lodge|school))\b|\bbring\b[^.\n]{0,40}\b(?:documents|certificates|cv)\b|\bwalk[- ]?in (?:interviews?|applicants?)\b|\bfill (?:in|out)\b[^.\n]{0,40}\bform\b/i,
+  // "CV, cover letter and ..." in either order, also as a list over several lines.
+  new RegExp(String.raw`\b${CV}\b[\s\S]{0,160}?\b${PAPERS}\b|\b${PAPERS}\b[\s\S]{0,60}?\b(?:and|with|plus|,)\s+(?:your |a |an |updated |detailed )*${CV}\b`, 'i'),
+  new RegExp(String.raw`\b(?:attach|enclos|upload|accompanied by|along with|together with|supported by)\w*\b[^.\n]{0,100}\b${PAPERS}\b`, 'i'),
+  new RegExp(String.raw`\b(?:submit|send|forward|provide|include)\s+(?:us\s+|in\s+)?(?:your|their|a copy|scanned|relevant|all)\b[^.\n]{0,80}\b${PAPERS}\b`, 'i'),
+  // A reference or code to quote.
+  /\b(?:quot(?:e|ing)|indicat(?:e|ing)|stat(?:e|ing)|mention(?:ing)?|subject(?: line)?|use|using)\b[^.\n]{0,50}\b(?:ref(?:erence)?(?! (?:from|check))|vacancy (?:number|no|code|ref)|(?:job|position|post) (?:code|number|no|id))\b/i,
+  /\bref(?:erence)?(?: ?(?:no|number|code))?\.? ?[:#] ?[A-Z0-9/-]*\d/i,
+];
 
-const oneLine = (text: string) => text.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
+/**
+ * The advert wants something a letter and CV do not cover. Those jobs stay out of one-tap sending: an
+ * incomplete application helps nobody. When unsure it says yes, because the member then simply applies
+ * one by one. The two parts of an advert are read apart, so a duty never runs into a requirement.
+ */
+export const asksForMore = (...parts: (string | null)[]): boolean => parts.some((part) => part !== null && ASKS.some((pattern) => pattern.test(part)));
+
+/** One plain line for a header: no line breaks, and no invisible marks that could disguise what it says. */
+export const oneLine = (text: string) => text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim();
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const defaultSubject = (role: string, name: string) => oneLine(word('send.email.subject', { role, name })).slice(0, 200);
@@ -81,23 +96,32 @@ export type SendOutcome =
   /** We never heard back. The same request may be repeated, never a new one. */
   | { status: 'unknown'; reason: string };
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function sendApplicationEmail(application: Application): Promise<SendOutcome> {
-  let response: Response;
-  try {
-    response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `application/${application.id}/${application.attempt}` },
-      body: JSON.stringify(emailPayload(application)),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (error) {
-    return { status: 'unknown', reason: error instanceof Error ? error.name : 'network' };
+  const body = JSON.stringify(emailPayload(application));
+  for (let tryNumber = 1; ; tryNumber += 1) {
+    let response: Response;
+    try {
+      response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `application/${application.id}/${application.attempt}` },
+        body,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (error) {
+      return { status: 'unknown', reason: error instanceof Error ? error.name : 'network' };
+    }
+    const reply = (await response.json().catch(() => ({}))) as { id?: unknown; name?: unknown };
+    const name = typeof reply.name === 'string' ? reply.name.slice(0, 80) : `http_${response.status}`;
+    if (response.ok) return { status: 'sent', providerId: typeof reply.id === 'string' ? reply.id.slice(0, 120) : null };
+    // Too many in one second: it clears in a moment. The day's or month's allowance does not.
+    if (response.status === 429 && !/quota/i.test(name)) {
+      if (tryNumber < 3) { await pause(tryNumber * 1100); continue; }
+      return { status: 'failed', reason: name, busy: false };
+    }
+    // 409: this key is in use, or was used for a different body. Either way an earlier try may have arrived.
+    if (response.status === 409 || response.status >= 500) return { status: 'unknown', reason: name };
+    return { status: 'failed', reason: name, busy: response.status === 429 };
   }
-  const reply = (await response.json().catch(() => ({}))) as { id?: unknown; name?: unknown };
-  const name = typeof reply.name === 'string' ? reply.name.slice(0, 80) : `http_${response.status}`;
-  if (response.ok) return { status: 'sent', providerId: typeof reply.id === 'string' ? reply.id.slice(0, 120) : null };
-  // This key was already used for this application, so the employer has it.
-  if (response.status === 409 && name === 'invalid_idempotent_request') return { status: 'sent', providerId: null };
-  if (response.status === 409 || response.status >= 500) return { status: 'unknown', reason: name };
-  return { status: 'failed', reason: name, busy: response.status === 429 };
 }

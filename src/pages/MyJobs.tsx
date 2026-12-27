@@ -88,7 +88,7 @@ export default function MyJobs() {
             return (
               <li key={row.jobId} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <Link to={`/jobs/${row.jobId}`} className="font-display text-lg text-ink hover:text-[#8A4316]">{row.title}</Link>
                     <p className="text-sm text-ink/65">
                       {row.employerName}

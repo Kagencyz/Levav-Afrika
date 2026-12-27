@@ -1,6 +1,7 @@
 // PDR-0052: read every letter, press once, and Levav emails each employer separately with the CV.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, CircleHelp, FileText, Loader2, Send, X } from 'lucide-react';
+import { Link } from 'react-router';
+import { Check, ChevronDown, CircleHelp, ExternalLink, FileText, Loader2, Send, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { draftCoverLetter, type LetterProfile } from '@/lib/coverLetter';
@@ -16,13 +17,15 @@ export interface SendableJob {
   applyEmail: string | null;
   skills: string[];
   closesAt: string | Date | null;
+  /** Tried before with no answer: only this exact email can be sent again. */
+  repeats: { subject: string; letter: string } | null;
 }
 type State = 'ready' | 'waiting' | 'sending' | 'sent' | 'notSent' | 'unknown';
 interface Item { subject: string; letter: string; state: State; error: string | null }
 
 const LETTER_MIN = 80;
 const SUBJECT_MIN = 5;
-const KNOWN = ['SEND_ALREADY_SENT', 'SEND_ALREADY_APPLIED', 'SEND_IN_PROGRESS', 'SEND_NO_ANSWER', 'SEND_UNCERTAIN', 'SEND_DAY_LIMIT', 'SEND_BUSY', 'SEND_FAILED', 'SEND_UNAVAILABLE', 'SEND_NOT_FOR_THIS_JOB'];
+const KNOWN = ['SEND_ALREADY_SENT', 'SEND_ALREADY_APPLIED', 'SEND_IN_PROGRESS', 'SEND_NO_ANSWER', 'SEND_UNCERTAIN', 'SEND_DAY_LIMIT', 'SEND_BUSY', 'SEND_FAILED', 'SEND_UNAVAILABLE', 'SEND_NOT_FOR_THIS_JOB', 'SEND_SAME_ADVERT', 'SEND_TOO_MANY_TRIES'];
 const say = (code: string) => (KNOWN.includes(code) ? t(`send.error.${code}` as CopyKey) : errorMessage({ message: code }));
 
 function StateMark({ state }: { state: State }) {
@@ -37,12 +40,14 @@ function StateMark({ state }: { state: State }) {
   return <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold ${look.tone}`}>{look.icon}{t(`send.state.${state}` as CopyKey)}</span>;
 }
 
-export function SendTogether({ jobs: offered, profile, userId, left, others, onDone, onOneByOne }: {
+export function SendTogether({ jobs: offered, profile, userId, left, others, overLimit, onDone, onOneByOne }: {
   jobs: SendableJob[];
   profile: LetterProfile;
   userId: string;
   left: number;
+  /** Jobs that need the member's own steps, and email jobs beyond today's allowance. */
   others: number;
+  overLimit: boolean;
   onDone: () => void;
   onOneByOne: () => void;
 }) {
@@ -51,6 +56,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
   // The list is fixed when the page opens: a refresh in the background must not move jobs mid-send.
   const [jobs, setJobs] = useState(offered);
   const [items, setItems] = useState<Record<string, Item>>(() => Object.fromEntries(offered.map((job) => {
+    if (job.repeats) return [job.id, { ...job.repeats, state: 'unknown' as State, error: null }];
     const kept = keptLetters.read(userId, job.id);
     return [job.id, {
       subject: kept?.subject ?? t('send.email.subject', { role: job.title, name: profile.name }).slice(0, 200),
@@ -64,10 +70,20 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
   const [progress, setProgress] = useState<{ number: number; count: number } | null>(null);
   const [halted, setHalted] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const busy = progress !== null;
+  /** Nothing more can go now, so the send button would only repeat the refusal. */
+  const blocked = halted !== null && halted !== 'AGE_CONFIRMATION_REQUIRED';
   const heading = useRef<HTMLHeadingElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; heading.current?.focus({ preventScroll: true }); return () => { alive.current = false; }; }, []);
-  useEffect(() => { if (finished) { window.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }); } }, [finished]);
+  // Closing the page mid-way would leave the rest unsent.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy]);
+  useEffect(() => { if (finished || halted) { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: 'center' }); } }, [finished, halted]);
 
   const patch = (id: string, change: Partial<Item>) => setItems((now) => ({ ...now, [id]: { ...now[id]!, ...change } }));
   const edit = (id: string, change: Partial<Pick<Item, 'subject' | 'letter'>>) => {
@@ -79,7 +95,6 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
   };
   const toSend = jobs.filter((job) => items[job.id]!.state !== 'sent');
   const sentCount = jobs.length - toSend.length;
-  const busy = progress !== null;
   const problem = (item: Item) => (item.subject.trim().length < SUBJECT_MIN ? t('send.error.subject') : item.letter.trim().length < LETTER_MIN ? t('send.error.short') : null);
 
   async function sendAll(list: SendableJob[]) {
@@ -87,10 +102,11 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
     setAsked(true);
     if (!read) return;
     const broken = list.find((job) => problem(items[job.id]!));
-    if (broken) { patch(broken.id, { error: problem(items[broken.id]!) }); setOpen(broken.id); return; }
+    if (broken && items[broken.id]!.state !== 'unknown') { patch(broken.id, { error: problem(items[broken.id]!) }); setOpen(broken.id); const field = `${items[broken.id]!.subject.trim().length < SUBJECT_MIN ? 'subject' : 'letter'}-${broken.id}`; requestAnimationFrame(() => document.getElementById(field)?.focus()); return; }
     setHalted(null);
     setOpen(null);
     // The open letter folds away; without this the page would jump past the list.
+    heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: 'center' });
     list.forEach((job) => patch(job.id, { state: 'waiting', error: null }));
     for (const [index, job] of list.entries()) {
@@ -108,7 +124,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
         const code = data ? message : 'SEND_NO_ANSWER';
         if (code === 'SEND_ALREADY_SENT') { patch(job.id, { state: 'sent' }); keptLetters.clear(userId, job.id); continue; }
         if (stopsAll(code)) {
-          list.slice(index).forEach((rest) => patch(rest.id, { state: 'ready' }));
+          list.slice(index).forEach((rest) => patch(rest.id, { state: items[rest.id]!.state === 'unknown' ? 'unknown' : 'ready' }));
           setHalted(code);
           setProgress(null);
           return;
@@ -127,15 +143,20 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
     void utils.applications.invalidate();
   };
   const title = finished
-    ? sentCount === 0 ? t('send.done.none') : sentCount === 1 ? t('send.done.title.one') : t('send.done.title', { count: sentCount })
+    ? sentCount === 0 ? t(jobs.some((job) => items[job.id]!.state === 'unknown') ? 'send.done.unsure' : 'send.done.none') : sentCount === 1 ? t('send.done.title.one') : t('send.done.title', { count: sentCount })
     : jobs.length === 1 ? t('send.title.one') : t('send.title');
   const status = useMemo(() => (progress ? t('send.working', progress) : ''), [progress]);
 
   return (
     <section aria-labelledby="send-title" className="mt-8">
       <h2 id="send-title" ref={heading} tabIndex={-1} className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] text-ink focus:outline-none sm:text-4xl">{title}</h2>
-      {finished ? (
-        sentCount > 0 && <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80">{t('send.done.body')}</p>
+      <p role="status" className={busy ? 'mt-4 text-lg font-semibold text-ink' : 'sr-only'}>{status}</p>
+      {busy && <p className="mt-1 text-ink/80">{t('send.keepOpen')}</p>}
+      {halted && (halted === 'AGE_CONFIRMATION_REQUIRED'
+        ? <div className="mt-5"><AgeConfirmation onConfirmed={() => setHalted(null)} /></div>
+        : <p role="alert" className="mt-4 max-w-xl text-lg font-semibold text-[#8A4316]">{say(halted)}</p>)}
+      {busy || blocked ? null : finished ? (
+        <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80">{sentCount > 0 ? t('send.done.body') : jobs.some((job) => items[job.id]!.state === 'unknown') ? t('send.done.unsure.body') : ''}</p>
       ) : (
         <>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80 [overflow-wrap:anywhere]">{t('send.intro', { email: profile.email ?? '' })}</p>
@@ -164,13 +185,19 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
               {item.error && <p role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{item.error}</p>}
               {item.state !== 'sent' && !busy && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-5">
-                  {!locked && (
-                    <button type="button" aria-expanded={expanded} aria-controls={`send-${job.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#8A4316] underline-offset-4 hover:underline" onClick={() => setOpen(expanded ? null : job.id)}>
+                  <button type="button" aria-expanded={expanded} aria-controls={`send-${job.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#8A4316] underline-offset-4 hover:underline" onClick={() => setOpen(expanded ? null : job.id)}>
                       <ChevronDown size={16} aria-hidden="true" className={expanded ? 'rotate-180' : ''} /> {t('send.letter')}<span className="sr-only">: {job.title}</span>
-                    </button>
-                  )}
-                  {(item.state === 'notSent' || item.state === 'unknown') && <button type="button" className="min-h-11 text-sm font-semibold text-[#8A4316] underline underline-offset-4" onClick={() => void sendAll([job])}>{t('send.retry')}<span className="sr-only">: {job.title}</span></button>}
+                  </button>
+                  <Link to={`/jobs/${job.id}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')}<ExternalLink size={14} aria-hidden="true" /><span className="sr-only">: {job.title}</span></Link>
+                  {finished && (item.state === 'notSent' || item.state === 'unknown') && <button type="button" className="min-h-11 text-sm font-semibold text-[#8A4316] underline underline-offset-4" onClick={() => void sendAll([job])}>{t('send.retry')}<span className="sr-only">: {job.title}</span></button>}
                   {!finished && jobs.length > 1 && <button type="button" className="min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={() => { setJobs((now) => now.filter((other) => other.id !== job.id)); heading.current?.focus(); }}>{t('send.remove')}<span className="sr-only">: {job.title}</span></button>}
+                </div>
+              )}
+              {expanded && locked && (
+                <div id={`send-${job.id}`} className="mt-3 max-w-2xl">
+                  <p className="text-sm text-ink/80">{t('send.repeats')}</p>
+                  <p className="mt-3 break-words font-medium text-ink">{item.subject}</p>
+                  <p className="mt-2 whitespace-pre-line break-words leading-relaxed text-ink/85">{item.letter}</p>
                 </div>
               )}
               {expanded && !locked && (
@@ -187,13 +214,9 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
         })}
       </ul>
 
-      <p role="status" className={busy ? 'mt-6 font-medium text-ink' : 'sr-only'}>{status}</p>
-      {busy && <p className="mt-1 text-sm text-ink/75">{t('send.keepOpen')}</p>}
-      {halted && (halted === 'AGE_CONFIRMATION_REQUIRED'
-        ? <div className="mt-6"><AgeConfirmation onConfirmed={() => setHalted(null)} /></div>
-        : <p role="alert" className="mt-6 font-medium text-[#8A4316]">{say(halted)}</p>)}
 
-      {!busy && toSend.length > 0 && (!finished || !read) && (
+      {blocked && !busy && !finished && <button type="button" className={`${secondaryButton} mt-6`} onClick={() => { refresh(); onOneByOne(); }}>{t('send.oneByOne')}</button>}
+      {!busy && !blocked && toSend.length > 0 && (!finished || !read) && (
         <div className="mt-6">
           <label className="flex cursor-pointer items-start gap-3 text-ink">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]" checked={read} aria-describedby={asked && !read ? 'send-read-needed' : undefined} onChange={(event) => setRead(event.target.checked)} />
@@ -203,7 +226,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, onD
           {!finished && <><button type="button" className={`${primaryButton} mt-5 w-full !py-4 !text-base sm:w-auto sm:!px-8`} onClick={() => void sendAll(toSend)}>
             <Send size={18} aria-hidden="true" /> {toSend.length === 1 ? t('send.action.one') : t('send.action', { count: toSend.length })}
           </button>
-          {others > 0 && <p className="mt-5 max-w-xl text-sm text-ink/75">{others === 1 ? t('send.others.one') : t('send.others', { count: others })}</p>}
+          {overLimit ? <p className="mt-5 max-w-xl text-sm text-ink/75">{t('send.overLimit')}</p> : others > 0 && <p className="mt-5 max-w-xl text-sm text-ink/75">{others === 1 ? t('send.others.one') : t('send.others', { count: others })}</p>}
           <button type="button" className="mt-2 min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={() => { refresh(); onOneByOne(); }}>{t('send.oneByOne')}</button></>}
         </div>
       )}
