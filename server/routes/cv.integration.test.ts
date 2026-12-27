@@ -46,6 +46,7 @@ describe.runIf(enabled)('better CV wording', () => {
     await expect(api(null).accept({ part: 'headline', before: 'Hard work pays', after: 'Stores clerk' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(api(other.who).accept({ part: 'job', id: mine, before, after: 'Taken over' })).rejects.toMatchObject({ message: 'CV_CHANGED' });
     await expect(api(me.who).accept({ part: 'job', id: mine, before: 'something older', after: 'New' })).rejects.toMatchObject({ message: 'CV_CHANGED' });
+    for (const input of [{ part: 'headline', before: null, after: 'Stores\nclerk' }, { part: 'summary', before: null, after: 'a\u0000b' }, { part: 'job', id: mine, before, after: 'x'.repeat(2001) }] as const) await expect(api(me.who).accept(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await api(me.who).accept({ part: 'job', id: mine, before, after: 'Count stock every week' });
     await api(me.who).accept({ part: 'headline', before: 'Hard work pays', after: 'Stores clerk' });
     await api(me.who).accept({ part: 'summary', before: 'I keep stock.', after: 'Keeps stock.' });
@@ -82,7 +83,7 @@ describe.runIf(enabled)('better CV wording', () => {
     const letter = 'Kunda Banda\n0977000222\n\nDear Zambeef hiring team,\n\nI am a certified accountant and I count stock every week for a shop.\n\nYours faithfully,\nKunda Banda';
     const stub = reply({ concerns: [{ quote: 'certified accountant', kind: 'unproven', why: 'Your CV shows no accounting study or licence.' }, { quote: 'chief accountant', kind: 'conflict', why: 'Not in the letter at all.' }], questions: ['Which accounts have you kept?'] });
     const letters = lettersRouter.createCaller({ user: me.who, session: {} });
-    const input = { typed: { role: 'Accountant', employer: 'Zambeef' }, letter };
+    const input = { typed: { role: 'Accountant Kunda Banda', employer: 'Zambeef' }, letter };
     expect(await letters.check(input)).toEqual({ concerns: [{ kind: 'unproven', quote: 'certified accountant', why: 'Your CV shows no accounting study or licence.' }], questions: ['Which accounts have you kept?'] });
     const sent = String(stub.mock.calls[0]![1]!.body);
     expect(sent).toContain('Kabwata Hardware');

@@ -34,7 +34,10 @@ export async function cvText(talent: typeof talents.$inferSelect) {
   return { cv, experience };
 }
 
-const change = (max: number, min = 1) => z.object({ before: z.string().max(5000).nullable(), after: z.string().trim().min(min).max(max) }).strict();
+/** The same limits as the profile page, so what is accepted here can still be saved there. No control characters: Postgres refuses NUL. */
+const change = (max: number, min: number, allowed: RegExp) => z.object({ before: z.string().max(5000).regex(/^[^\u0000]*$/).nullable(), after: z.string().trim().min(min).max(max).regex(allowed) }).strict();
+const ONE_LINE = /^[^\u0000-\u001f\u007f]*$/;
+const LINES = /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/;
 
 export const cvRouter = router({
   improveStatus: authedProcedure.query(() => ({ available: letterAiConfig().enabled })),
@@ -73,9 +76,9 @@ export const cvRouter = router({
   /** Saves one accepted change. `before` is what the member saw, so an edit made elsewhere is never overwritten. */
   accept: authedProcedure
     .input(z.discriminatedUnion('part', [
-      change(160, 3).extend({ part: z.literal('headline') }).strict(),
-      change(4000).extend({ part: z.literal('summary') }).strict(),
-      change(4000).extend({ part: z.literal('job'), id: z.string().uuid() }).strict(),
+      change(160, 3, ONE_LINE).extend({ part: z.literal('headline') }).strict(),
+      change(4000, 1, LINES).extend({ part: z.literal('summary') }).strict(),
+      change(2000, 1, LINES).extend({ part: z.literal('job'), id: z.string().uuid() }).strict(),
     ]))
     .mutation(async ({ ctx, input }) => {
       await requireAdult(ctx.user.userId);

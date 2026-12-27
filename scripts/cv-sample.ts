@@ -24,7 +24,8 @@ for (const person of PEOPLE) for (const turn of [1, 2]) {
   try {
     const { data } = await chatJson(replySchema, messages, { config, temperature: 0.3, reasoningEffort: 'low', maxTokens: 6000, onCall: (call) => calls.push(call) });
     const kept = faithful(data, person.cv, restore);
-    console.log(`CVS result ${JSON.stringify({ who: person.name, turn, usd: cost(calls), out: Math.max(...calls.map((c) => c.usage?.completionTokens ?? 0)), seconds: calls.reduce((s, c) => s + c.ms, 0) / 1000, kept, raw: data })}`);
+    console.log(`CVS result ${JSON.stringify({ who: person.name, turn, usd: cost(calls), out: Math.max(...calls.map((c) => c.usage?.completionTokens ?? 0)), seconds: calls.reduce((s, c) => s + c.ms, 0) / 1000, kept })}`);
+    console.log(`CVS raw ${JSON.stringify({ who: person.name, turn, raw: { ...data, concerns: [], questions: [] } })}`);
   } catch (error) { console.log(`CVS result ${JSON.stringify({ who: person.name, turn, error: String(error) })}`); }
 }
 const letterFor: LetterProfile = { name: 'Moses Tembo', phone: '0977 555 111', email: 'moses@example.com', location: 'Lusaka', availability: 'now', skills: ['Full stack', 'Full stack developer', 'AI', 'Software development'], experience: [{ id: 'a', title: 'Youth Pastor', organisationName: 'Grace Chapel', startYear: 2016, endYear: null, isCurrent: true, description: 'I lead a team of 12 volunteers' }], education: [{ id: 'e', institution: 'UNZA', qualification: 'Bachelor', fieldOfStudy: 'Development Studies', startYear: 2009, endYear: 2013 }] };
@@ -46,7 +47,7 @@ for (const [who, letter, job] of planted) {
   const { messages, restore, known } = prepareLetterCheck(letter, cvLines(person.cv).join('\n'), job, { names: [who] });
   try {
     const { data } = await chatJson(letterCheckSchema, messages, { config, temperature: 0.2, reasoningEffort: 'low', maxTokens: 4000 });
-    console.log(`CVS check ${JSON.stringify({ who, kept: groundedConcerns(data.concerns, letter, known, restore), questions: soundQuestions(data.questions, known, restore, 3), raw: data })}`);
+    console.log(`CVS check ${JSON.stringify({ who, kept: groundedConcerns(data.concerns, letter, known, restore), questions: soundQuestions(data.questions, known, restore, 3) })}`);
   } catch (error) { console.log(`CVS check ${JSON.stringify({ who, error: String(error) })}`); }
 }
 console.log('CVS done');

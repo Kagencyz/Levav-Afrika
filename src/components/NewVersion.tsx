@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react';
 import { t } from '@/copy';
 import { newerVersion, runningEntry } from '@/lib/newVersion';
 
+const TYPES = 'textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range])';
 const EVERY_MS = 15 * 60_000;
 const TRIED = 'levav.version.tried';
 const tried = { read: () => { try { return sessionStorage.getItem(TRIED); } catch { return null; } }, write: (value: string) => { try { sessionStorage.setItem(TRIED, value); return true; } catch { return false; } } };
@@ -15,6 +16,10 @@ const tried = { read: () => { try { return sessionStorage.getItem(TRIED); } catc
 export default function NewVersion() {
   const { pathname } = useLocation();
   const [ready, setReady] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [asking, setAsking] = useState(false);
+  /** Something was typed on this page, so a reload could lose it. */
+  const typed = useRef(false);
   const page = useRef(pathname);
   const checked = useRef(0);
 
@@ -32,16 +37,29 @@ export default function NewVersion() {
   }, []);
 
   useEffect(() => {
+    const write = (event: Event) => { if (event.target instanceof Element && event.target.matches(TYPES)) typed.current = true; };
+    // The bar steps aside while someone types: it would cover the top of what they are writing.
+    const look = () => window.setTimeout(() => setTyping(document.activeElement?.matches(TYPES) ?? false), 0);
+    document.addEventListener('input', write);
+    document.addEventListener('focusin', look);
+    document.addEventListener('focusout', look);
+    return () => { document.removeEventListener('input', write); document.removeEventListener('focusin', look); document.removeEventListener('focusout', look); };
+  }, []);
+
+  useEffect(() => {
     if (page.current === pathname) return;
     page.current = pathname;
+    typed.current = false;
+    setAsking(false);
     if (ready && tried.read() !== ready && tried.write(ready)) window.location.reload();
   }, [pathname, ready]);
 
-  if (!ready) return null;
+  if (!ready || typing) return null;
+  const update = () => { if (typed.current && !asking) setAsking(true); else window.location.reload(); };
   return (
     <div role="status" className="fixed inset-x-3 top-20 z-[65] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#0E5A47] py-2 pl-4 pr-2 text-sm font-medium text-white shadow-lg">
-      <span>{t('version.ready')}</span>
-      <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-[#0E5A47] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" /> {t('version.action')}</button>
+      <span>{t(asking ? 'version.typed' : 'version.ready')}</span>
+      <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-[#0E5A47] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={update}><RefreshCw size={16} aria-hidden="true" /> {t(asking ? 'version.anyway' : 'version.action')}</button>
     </div>
   );
 }

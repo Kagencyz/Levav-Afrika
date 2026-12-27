@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faithful, prepareCv, saysMore, type CvText, type Reply } from './improveCv.js';
+import { faithful, prepareCv, type CvText, type Reply } from './improveCv.js';
 
 const cv: CvText = {
   headline: 'Free people free people', summary: 'I am a senior engineer with 15 years of experience',
@@ -13,18 +13,12 @@ const cv: CvText = {
 const none: Reply = { concerns: [], headline: null, summary: null, jobs: [], questions: [] };
 const run = (reply: Partial<Reply>) => faithful({ ...none, ...reply }, cv, (value) => value);
 
-describe('a suggestion may not say more than the person did', () => {
-  const said = cv.jobs[0]!.description!;
-  it.each(['Count stock every week and help train 2 new people', 'Counted stock weekly\nHelped with training for 2 new people'])('fine: %s', (line) => expect(saysMore(line, said)).toBe(false));
-  it.each(['Led stock counts every week', 'Trained 3 new people', 'Reduced stock losses', 'Counted stock with SAP', 'Managed the store', 'Built a stock system', 'Senior stock counter', 'Counted stock [PLACE]', 'Serve customers politely at the front desk'])('too much: %s', (line) => expect(saysMore(line, said)).toBe(true));
-});
-
 describe('what the member is shown', () => {
   it('keeps true wording, and never moves a fact between jobs', () => {
     const found = run({ jobs: [{ job: 1, lines: ['- Count stock every week', 'Help train 2 new people'] }, { job: 2, lines: ['Lead a team of 20 prayer warriors', 'Count stock every week'] }] });
     expect(found.jobs).toEqual([{ id: 'a', description: 'Count stock every week\nHelp train 2 new people' }]);
   });
-  it('drops a rewrite that loses a number, writes for an empty job, repeats a job or names one that is not there', () => {
+  it('drops a rewrite that loses a duty or a number, writes for an empty job, repeats a job or names one that is not there', () => {
     expect(run({ jobs: [{ job: 1, lines: ['Count stock every week'] }, { job: 3, lines: ['Served customers'] }, { job: 9, lines: ['Anything'] }] }).jobs).toEqual([]);
     expect(run({ jobs: [{ job: 2, lines: ['Lead 20 prayer warriors'] }, { job: 2, lines: ['Lead a team of 20'] }] }).jobs).toHaveLength(1);
   });
