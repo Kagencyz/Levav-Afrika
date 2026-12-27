@@ -140,7 +140,7 @@ export function CvDocument({ data, template, footer }: { data: CvData; template:
                 <p>
                   <span className="font-semibold">{item.qualification}{item.fieldOfStudy ? `, ${item.fieldOfStudy}` : ''}</span>
                   {' · '}{item.institution}
-                  {item.certificateSeenAt && <span className="block text-[11px] text-[#0E5A47]">{t('cert.seen')}</span>}
+                  {item.certificateSeenAt && <span className="block text-[11px] text-[#0E5A47]">{t('cert.seen.cv')}</span>}
                 </p>
                 <p className="text-[12px] text-[#14120F]/75">{years(item.startYear, item.endYear)}</p>
               </li>

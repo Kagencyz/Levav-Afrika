@@ -34,7 +34,7 @@ export function AdminCertificates() {
         <ul className="mt-6 grid gap-4 lg:grid-cols-2">
           {queue.data.map((row) => {
             const id = row.educationId;
-            const url = `/api/certificate/${id}?v=${row.version?.slice(0, 16)}`;
+            const url = `/api/certificate/${id}?v=${row.version}`;
             const note = notes[id] ?? '';
             return (
               <li key={`${id}-${row.version}`} className="rounded-2xl border border-rule p-5 [overflow-wrap:anywhere]">
@@ -46,6 +46,7 @@ export function AdminCertificates() {
                   <dt className="text-ink/75">{t('cert.admin.name')}</dt><dd className="font-semibold text-ink">{row.claim.name}</dd>
                   <dt className="text-ink/75">{t('talent.edu.qualification')}</dt><dd className="font-semibold text-ink">{[row.claim.qualification, row.claim.fieldOfStudy].filter(Boolean).join(', ')}</dd>
                   <dt className="text-ink/75">{t('talent.edu.institution')}</dt><dd className="font-semibold text-ink">{row.claim.institution}</dd>
+                  {row.claim.startYear && <><dt className="text-ink/75">{t('talent.exp.start')}</dt><dd className="font-semibold text-ink">{row.claim.startYear}</dd></>}
                   <dt className="text-ink/75">{t('talent.exp.end')}</dt><dd className="font-semibold text-ink">{row.claim.endYear ?? t('cert.admin.noYear')}</dd>
                 </dl>
                 <p className="mt-2 text-xs text-ink/75">{row.email} · {formatDate(row.submittedAt)}</p>
@@ -58,10 +59,10 @@ export function AdminCertificates() {
                       </div>
                     )}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" className={primaryButton} aria-disabled={review.isPending} onClick={() => !review.isPending && review.mutate({ educationId: id, version: row.version!, decision: 'seen' })}>{t('cert.admin.seen')}</button>
+                      <button type="button" className={primaryButton} aria-disabled={review.isPending} onClick={() => !review.isPending && review.mutate({ educationId: id, version: row.version, decision: 'seen' })}>{t('cert.admin.seen')}</button>
                       <button type="button" className={secondaryButton} aria-disabled={review.isPending || (rejecting === id && !note.trim())} onClick={() => {
                         if (rejecting !== id) setRejecting(id);
-                        else if (!review.isPending && note.trim()) review.mutate({ educationId: id, version: row.version!, decision: 'reject', note: note.trim() });
+                        else if (!review.isPending && note.trim()) review.mutate({ educationId: id, version: row.version, decision: 'reject', note: note.trim() });
                       }}>{t('cert.admin.reject')}</button>
                     </div>
                   </>

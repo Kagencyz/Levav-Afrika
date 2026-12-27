@@ -4,13 +4,14 @@
  * that the school has confirmed it, and it does not change WRI.
  * The picture is served by GET /api/certificate/:educationId and cleared once an admin has decided.
  */
+import { randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { educationProofs, talentEducation, talents, users } from '../../db/schema.js';
 import { requireAdult } from '../lib/ageGate.js';
-import { CertificateError, processCertificate, sameClaim } from '../lib/certificateImage.js';
+import { CertificateError, lockCertificates, processCertificate, sameClaim } from '../lib/certificateImage.js';
 import { PHOTO_MAX_UPLOAD_BYTES, PHOTO_MIME_TYPES } from '../lib/talentPhoto.js';
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 
@@ -35,26 +36,30 @@ export const certificatesRouter = router({
       const { userId } = ctx.user;
       await requireAdult(userId);
       const claimFor = (runner: Pick<typeof db, 'select'>) => runner
-        .select({ name: talents.name, institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, endYear: talentEducation.endYear })
+        .select({ name: talents.name, institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, startYear: talentEducation.startYear, endYear: talentEducation.endYear })
         .from(talentEducation)
         .innerJoin(talents, eq(talents.id, talentEducation.talentId))
         .where(and(eq(talentEducation.id, input.educationId), eq(talents.userId, userId), isNull(talentEducation.archivedAt)))
         .limit(1);
       // Before any decoding, so a refused upload costs little.
       if (!(await claimFor(db))[0]) throw new TRPCError({ code: 'NOT_FOUND', message: 'CERT_ENTRY_GONE' });
-      const [latest] = await db.select({ at: sql<string | null>`max(${educationProofs.updatedAt})` }).from(educationProofs).where(eq(educationProofs.userId, userId));
-      if (latest?.at && Date.now() - new Date(latest.at).getTime() < SECONDS_BETWEEN * 1000) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'CERT_TOO_SOON' });
+      const refuseTooSoon = async (runner: Pick<typeof db, 'select'>) => {
+        const [latest] = await runner.select({ at: sql<string | null>`max(${educationProofs.updatedAt})` }).from(educationProofs).where(and(eq(educationProofs.userId, userId), eq(educationProofs.status, 'pending')));
+        if (latest?.at && Date.now() - new Date(latest.at).getTime() < SECONDS_BETWEEN * 1000) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'CERT_TOO_SOON' });
+      };
+      await refuseTooSoon(db);
       const made = await processCertificate(new Uint8Array(Buffer.from(input.base64, 'base64'))).catch((error: unknown) => {
         if (error instanceof CertificateError) throw new TRPCError({ code: 'BAD_REQUEST', message: error.code });
         throw error;
       });
       return db.transaction(async (tx) => {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`certificate:${userId}`}))`);
+        await lockCertificates(tx, userId);
+        await refuseTooSoon(tx);
         const [claim] = await claimFor(tx);
         if (!claim) throw new TRPCError({ code: 'NOT_FOUND', message: 'CERT_ENTRY_GONE' });
         const [waiting] = await tx.select({ n: count() }).from(educationProofs).where(and(eq(educationProofs.userId, userId), eq(educationProofs.status, 'pending'), sql`${educationProofs.educationId} <> ${input.educationId}::uuid`));
         if ((waiting?.n ?? 0) >= MAX_WAITING) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'CERT_TOO_MANY' });
-        const values = { image: made.image, sha256: made.sha256, claim, status: 'pending' as const, reviewNote: null, reviewedAt: null, reviewedBy: null, updatedAt: new Date() };
+        const values = { image: made.image, sha256: made.sha256, version: randomUUID(), claim, status: 'pending' as const, reviewNote: null, reviewedAt: null, reviewedBy: null, updatedAt: new Date() };
         await tx.insert(educationProofs).values({ educationId: input.educationId, userId, ...values }).onConflictDoUpdate({ target: educationProofs.educationId, set: values });
         return { status: 'pending' as const };
       });
@@ -72,7 +77,7 @@ export const certificatesRouter = router({
   adminQueue: adminProcedure.query(({ ctx }) =>
     db
       .select({
-        educationId: educationProofs.educationId, version: educationProofs.sha256, claim: educationProofs.claim, submittedAt: educationProofs.updatedAt,
+        educationId: educationProofs.educationId, version: educationProofs.version, claim: educationProofs.claim, submittedAt: educationProofs.updatedAt,
         name: talents.name, email: users.email, own: sql<boolean>`${educationProofs.userId} = ${ctx.user.userId}::uuid`,
       })
       .from(educationProofs)
@@ -87,8 +92,8 @@ export const certificatesRouter = router({
   adminReview: adminProcedure
     .input(z.object({
       educationId: z.string().uuid(),
-      /** The picture the admin looked at, so a newer one is never marked by mistake. */
-      version: z.string().regex(/^[0-9a-f]{64}$/),
+      /** What the admin looked at. Sending the same picture again for other words gives a new version. */
+      version: z.string().uuid(),
       decision: z.enum(['seen', 'reject']),
       note: z.string().trim().max(200).regex(/^[^\u0000]*$/).optional(),
     }).strict())
@@ -101,7 +106,7 @@ export const certificatesRouter = router({
         .update(educationProofs)
         .set({ status: input.decision === 'seen' ? 'seen' : 'rejected', image: null, reviewNote: input.decision === 'reject' ? input.note! : null, reviewedAt: new Date(), reviewedBy: ctx.user.userId })
         .where(and(
-          eq(educationProofs.educationId, input.educationId), eq(educationProofs.status, 'pending'), eq(educationProofs.sha256, input.version),
+          eq(educationProofs.educationId, input.educationId), eq(educationProofs.status, 'pending'), eq(educationProofs.version, input.version),
           sql`exists (select 1 from ${talentEducation} where ${talentEducation.id} = ${educationProofs.educationId} and ${talentEducation.archivedAt} is null and ${sameClaim})`,
         ))
         .returning({ status: educationProofs.status });

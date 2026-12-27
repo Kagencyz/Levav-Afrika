@@ -5,7 +5,7 @@ export const WORDS = {
   'cv.section.education': 'Education and training',
   'cv.section.skills': 'Skills',
   'cv.section.languages': 'Languages',
-  'cert.seen': 'Certificate seen by Levav',
+  'cert.seen.cv': 'Certificate seen by Levav, not confirmed with the school',
   'cv.present': 'Present',
   'cv.references': 'References available on request',
   'cv.levavId': 'Levav ID',

@@ -62,10 +62,10 @@ describe.runIf(enabled)('certificates', () => {
     const input = { educationId: me.education, version: version!, decision: 'seen' as const };
     for (const who of [me.who, other.who]) await expect(api(who).adminReview(input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(api(other.who).adminQueue()).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    await expect(api(boss.who).adminReview({ ...input, version: 'a'.repeat(64) })).rejects.toMatchObject({ message: 'CERT_CHANGED' });
+    await expect(api(boss.who).adminReview({ ...input, version: crypto.randomUUID() })).rejects.toMatchObject({ message: 'CERT_CHANGED' });
     await expect(api(boss.who).adminReview({ ...input, decision: 'reject' })).rejects.toMatchObject({ message: 'CERT_NOTE_REQUIRED' });
     expect(await api(boss.who).adminReview(input)).toEqual({ status: 'seen' });
-    expect(await row(me.education)).toMatchObject({ status: 'seen', cleared: true, reviewed_by: boss.who.userId, claim: { name: 'Person me', institution: 'UNZA', qualification: 'Diploma', fieldOfStudy: 'Accounting', endYear: 2015 } });
+    expect(await row(me.education)).toMatchObject({ status: 'seen', cleared: true, reviewed_by: boss.who.userId, claim: { name: 'Person me', institution: 'UNZA', qualification: 'Diploma', fieldOfStudy: 'Accounting', startYear: null, endYear: 2015 } });
     expect(await certificateFor(me.education, boss.who)).toBeNull();
     expect(await seen()).toBe(true);
     await admin!.query(`update public.talents set name = 'Someone Else' where user_id = $1`, [me.who.userId]);
@@ -88,6 +88,7 @@ describe.runIf(enabled)('certificates', () => {
     const { version } = (await waiting(me.education))!;
     await edit('Doctorate');
     expect(await waiting(me.education)).toBeUndefined();
+    expect(await row(me.education)).toMatchObject({ status: 'removed', cleared: true });
     await expect(api(boss.who).adminReview({ educationId: me.education, version: version!, decision: 'seen' })).rejects.toMatchObject({ message: 'CERT_CHANGED' });
   });
 
@@ -111,5 +112,28 @@ describe.runIf(enabled)('certificates', () => {
 
   it('is closed to the public database roles', async () => {
     for (const role of ['anon', 'authenticated']) expect((await admin!.query(`select has_table_privilege($1, 'public.education_proofs', 'select') as open`, [role])).rows[0].open).toBe(false);
+  });
+
+  it('never puts the mark on words the admin did not see, even with the same picture', async () => {
+    const sly = await person('sly'); const same = await picture(77);
+    const talent = talentRouter.createCaller({ user: sly.who, session: {} });
+    await api(sly.who).upload({ educationId: sly.education, ...same });
+    const onScreen = (await waiting(sly.education))!.version;
+    await talent.saveEducation({ id: sly.education, institution: 'Oxford University', qualification: 'PhD', fieldOfStudy: 'Medicine', endYear: 2020 });
+    await later(sly.who);
+    await api(sly.who).upload({ educationId: sly.education, ...same });
+    await expect(api(boss.who).adminReview({ educationId: sly.education, version: onScreen, decision: 'seen' })).rejects.toMatchObject({ message: 'CERT_CHANGED' });
+    expect((await cvFor(sly.who.userId))!.education[0]!.certificateSeen).toBe(false);
+  });
+
+  it('keeps no picture on a removed entry, and takes one upload at a time', async () => {
+    const busy = await person('busy'); const image = await picture(33);
+    const results = await Promise.allSettled(Array.from({ length: 6 }, () => api(busy.who).upload({ educationId: busy.education, ...image })));
+    expect(results.filter((one) => one.status === 'fulfilled')).toHaveLength(1);
+    for (let round = 0; round < 8; round += 1) {
+      const racer = await person(`race${round}`);
+      await Promise.allSettled([api(racer.who).upload({ educationId: racer.education, ...image }), talentRouter.createCaller({ user: racer.who, session: {} }).archiveEducation({ id: racer.education })]);
+      expect((await admin!.query('select count(*)::int as n from public.education_proofs where education_id = $1 and image is not null', [racer.education])).rows[0].n).toBe(0);
+    }
   });
 });

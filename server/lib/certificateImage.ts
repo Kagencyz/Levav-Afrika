@@ -33,9 +33,19 @@ export async function processCertificate(input: Uint8Array): Promise<{ image: Bu
 }
 
 /** The member's name and the words on the entry are still the ones that were compared with the certificate. */
-export const sameClaim = sql<boolean>`(${educationProofs.claim} = jsonb_build_object('name', (select ${talents.name} from ${talents} where ${talents.id} = ${talentEducation.talentId}), 'institution', ${talentEducation.institution}, 'qualification', ${talentEducation.qualification}, 'fieldOfStudy', ${talentEducation.fieldOfStudy}, 'endYear', ${talentEducation.endYear}))`;
+export const sameClaim = sql<boolean>`(${educationProofs.claim} = jsonb_build_object('name', (select ${talents.name} from ${talents} where ${talents.id} = ${talentEducation.talentId}), 'institution', ${talentEducation.institution}, 'qualification', ${talentEducation.qualification}, 'fieldOfStudy', ${talentEducation.fieldOfStudy}, 'startYear', ${talentEducation.startYear}, 'endYear', ${talentEducation.endYear}))`;
 /** When an admin saw the certificate for this entry, or null. An edit to the entry or the name makes it null again. */
 export const certificateSeenAt = sql<string | null>`case when ${educationProofs.status} = 'seen' and ${sameClaim} then ${educationProofs.reviewedAt} end`;
+
+type Runner = Pick<typeof db, 'execute'>;
+/** One change at a time to a member's certificates and the entries they belong to. Take it before reading either. */
+export const lockCertificates = (tx: Runner, userId: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`certificate:${userId}`}))`);
+/** After an edit to an entry or the name, a waiting picture no longer has anything to be compared with, so it is deleted. */
+export const clearLapsedCertificates = (tx: Runner, userId: string) => tx.execute(sql`
+  update ${educationProofs} set image = null, sha256 = null, status = 'removed', updated_at = now()
+  from ${talentEducation}
+  where ${talentEducation.id} = ${educationProofs.educationId} and ${educationProofs.userId} = ${userId}::uuid and ${educationProofs.status} = 'pending'
+    and (${talentEducation.archivedAt} is not null or not ${sameClaim})`);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The waiting picture, for the member who sent it and for admins. Never for employers or other members. */

@@ -258,6 +258,7 @@ export default function TalentProfile() {
                       {item.certificateSeenAt ? <CertificateSeen /> : item.selfDeclared && <SelfDeclared />}
                     </div>
                     <p className="text-sm text-ink/75">{item.institution}{item.endYear ? ` · ${item.endYear}` : ''}</p>
+                    {item.certificateSeenAt && <p className="mt-1 text-sm text-ink/75">{t('cert.seen.hint')}</p>}
                   </li>
                 ))}
               </ul>

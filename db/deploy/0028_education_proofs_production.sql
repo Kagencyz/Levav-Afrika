@@ -15,6 +15,7 @@ CREATE TABLE "education_proofs" (
 	"user_id" uuid NOT NULL,
 	"image" "bytea",
 	"sha256" varchar(64),
+	"version" uuid NOT NULL,
 	"claim" jsonb NOT NULL,
 	"status" "education_proof_status" DEFAULT 'pending' NOT NULL,
 	"review_note" varchar(200),

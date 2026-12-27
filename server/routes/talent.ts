@@ -26,6 +26,7 @@ import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
 import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
+import { clearLapsedCertificates, lockCertificates } from '../lib/certificateImage.js';
 import { profileRows } from '../lib/cv/profileRows.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 
@@ -170,12 +171,16 @@ export const talentRouter = router({
     const identityChanged = existing?.vettingStatus === 'vetted'
       && (existing.name !== values.name || (existing.phone ?? null) !== values.phone);
     const set = identityChanged ? { ...values, vettingStatus: 'pending' as const, submittedAt: new Date(), vettedAt: null } : values;
-    const [row] = await db
-      .insert(talents)
-      .values({ userId: ctx.user.userId, ...values })
-      .onConflictDoUpdate({ target: talents.userId, set })
-      .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
-    return row;
+    return db.transaction(async (tx) => {
+      await lockCertificates(tx, ctx.user.userId);
+      const [row] = await tx
+        .insert(talents)
+        .values({ userId: ctx.user.userId, ...values })
+        .onConflictDoUpdate({ target: talents.userId, set })
+        .returning({ id: talents.id, vettingStatus: talents.vettingStatus });
+      if (existing && existing.name !== values.name) await clearLapsedCertificates(tx, ctx.user.userId);
+      return row;
+    });
   }),
 
   saveExperience: authedProcedure.input(experienceInput).mutation(async ({ ctx, input }) => {
@@ -255,6 +260,7 @@ export const talentRouter = router({
       updatedAt: now,
     };
     const row = await db.transaction(async (tx) => {
+      await lockCertificates(tx, ctx.user.userId);
       let saved: { id: string } | undefined;
       if (input.id) {
         [saved] = await tx
@@ -263,6 +269,7 @@ export const talentRouter = router({
           .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id), isNull(talentEducation.archivedAt)))
           .returning({ id: talentEducation.id });
         if (!saved) throw new TRPCError({ code: 'NOT_FOUND' });
+        await clearLapsedCertificates(tx, ctx.user.userId);
       } else {
         [saved] = await tx.insert(talentEducation).values({ talentId: talent.id, ...values }).returning({ id: talentEducation.id });
       }
@@ -286,6 +293,7 @@ export const talentRouter = router({
   archiveEducation: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     const talent = await requireOwnTalent(ctx.user.userId);
     const row = await db.transaction(async (tx) => {
+      await lockCertificates(tx, ctx.user.userId);
       const [archived] = await tx
         .update(talentEducation)
         .set({ archivedAt: new Date(), updatedAt: new Date() })
