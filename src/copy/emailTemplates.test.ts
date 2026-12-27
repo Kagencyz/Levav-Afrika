@@ -11,6 +11,9 @@ describe('confirm sign-up email', () => {
     expect(html).toContain(`<title>${words('subject')}</title>`);
     for (const key of ['title', 'body', 'action', 'fallback', 'fallback.link', 'notYou']) expect(html).toContain(words(key));
   });
+  it('says who is behind Levav and where they are', () => {
+    for (const key of ['owner', 'address']) expect(html).toContain(dictionary.match(new RegExp(`contact\\.office\\.${key}\` \\| (.+) \\|`))?.[1] ?? `missing ${key}`);
+  });
   it('sends both links to the confirmation address Supabase fills in', () => {
     expect(html.match(/href="\{\{ \.ConfirmationURL \}\}"/g)).toHaveLength(2);
   });

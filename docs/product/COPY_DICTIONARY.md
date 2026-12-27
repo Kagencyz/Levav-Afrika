@@ -1001,7 +1001,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
 | `landing.footer.company` | Company |
-| `landing.footer.rights` | © {year} Levav Talent Afrika. |
+| `landing.footer.rights` | © {year} Levav Talent, a product of Créer Afrika. |
 
 ## 20. Be found — talent profiles, vetting, contact by consent, hires (PDR-0021, WP-0701)
 
@@ -1457,6 +1457,9 @@ Every link, label and claim on these surfaces points at something that works tod
 | `contact.body` | Tell us what you need and we will reply by email. |
 | `contact.email.label` | Email |
 | `contact.email.action` | Write to us |
+| `contact.office.title` | Our office |
+| `contact.office.owner` | Levav Talent is a product of Créer Afrika. |
+| `contact.office.address` | First Floor, Sunshare Tower, Plot No. 15584/1, Katima Mulilo Road, Olympia, Lusaka, Zambia |
 | `contact.seekers.title` | Looking for work |
 | `contact.seekers.body` | Most answers are in My jobs and your profile. Start there. |
 | `contact.employers.title` | Hiring |

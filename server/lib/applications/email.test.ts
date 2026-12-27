@@ -38,6 +38,7 @@ describe('the email', () => {
     expect(mail.attachments).toEqual([{ filename: 'Mutinta-Phiri-CV.pdf', content: Buffer.from('%PDF-1').toString('base64'), content_type: 'application/pdf' }]);
     expect(mail.html).toContain('stock &amp; &lt;b&gt;people&lt;/b&gt;.<br>Thank you.');
     expect(mail.text).toContain('who chose this job and pressed send');
+    for (const part of [mail.text, mail.html]) expect(part).toContain('Levav Talent is a product of Créer Afrika. First Floor, Sunshare Tower');
   });
   it('cannot be turned into another sender or a second header', () => {
     const mail = emailPayload({ ...base, name: 'Eve" <ceo@bank.com>,\r\nBcc: all@x.com', subject: 'Hello\r\nBcc: all@x.com' });
