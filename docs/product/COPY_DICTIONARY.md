@@ -837,7 +837,6 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.detail.notfound.title` | Job not found |
 | `jobs.detail.notfound.body` | It may have been removed, or the link is incomplete. |
 | `jobs.detail.source` | Source: {source} |
-| `jobs.detail.source.note` | Levav found this vacancy and lists it free. The employer did not post it here, so check the details with them. Never pay anyone for a job. |
 | `jobs.detail.safety` | Never pay to apply for a job. If an employer asks you for money, report the listing. |
 | `jobs.detail.report` | Report this job |
 | `jobs.detail.manage` | Manage this job |
@@ -2342,9 +2341,12 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `landing.employers.count` | {count} open jobs |
 | `landing.employers.one` | 1 open job |
 | `landing.employers.row.all` | See all {count} |
-| `landing.employers.row.next` | More jobs from {employer} |
-| `landing.employers.row.back` | Back through jobs from {employer} |
-| `landing.employers.others` | Also hiring |
+| `landing.employers.row.next` | Next job from {employer} |
+| `landing.jobs.view` | View job |
+| `landing.jobs.next` | Next employer |
+| `landing.jobs.back` | Previous employer |
+| `landing.jobs.pause` | Stop the jobs from moving |
+| `landing.jobs.play` | Let the jobs move |
 | `landing.doors.label` | Choose where to start |
 | `landing.doors.seeker.title` | Find your next job |
 | `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |

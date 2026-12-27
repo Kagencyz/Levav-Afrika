@@ -7,6 +7,7 @@ describe('employer logos', () => {
   });
   it('gives a logo only to employers whose website was checked', () => {
     expect(employerLogoUrl('KoBold Metals Zambia')).toContain('/koboldmetals.com/');
+    expect(employerLogoUrl('Industrial Development Corporation (IDC)')).toContain('/idc.co.zm/');
     expect(employerLogoUrl('KoBold Kitchen')).toBeNull();
   });
   it('makes initials that skip joining words', () => {

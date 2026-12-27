@@ -40,9 +40,10 @@ import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const EMPLOYER_ROW_MIN = 3;
-const EMPLOYER_ROWS = 3;
-const EMPLOYER_ROW_JOBS = 10;
+/** Read once for each visit to the front page, newest first. */
+const EMPLOYER_ROW_SCAN = 500;
+const EMPLOYER_ROWS = 40;
+const EMPLOYER_ROW_JOBS = 5;
 
 // ───────────────────────── Input schemas ─────────────────────────
 
@@ -402,30 +403,27 @@ export const jobsRouter = router({
     return rows.map(({ names, open }) => ({ name: names.find((name) => name !== name.toUpperCase()) ?? names[0]!, open: Number(open) }));
   }),
 
-  /** PDR-0056: employers with several open jobs, each with its newest ones, for the home page rows. */
+  /** PDR-0057: who is hiring, for the front page: paid adverts first, then the newest, each employer with its own newest jobs. */
   employerRows: publicProcedure.query(async () => {
-    const key = sql<string>`lower(trim(${jobs.employerName}))`;
-    const visible = publiclyVisible(new Date());
-    const top = await db
-      .select({ key, names: sql<string[]>`array_agg(distinct ${jobs.employerName})`, open: count() })
+    const now = new Date();
+    const open = await db
+      .select(cardColumns)
       .from(jobs)
       .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
-      .where(visible)
-      .groupBy(key)
-      .having(sql`count(*) >= ${EMPLOYER_ROW_MIN}`)
-      .orderBy(desc(count()), desc(sql`max(${jobs.publishedAt})`))
-      .limit(EMPLOYER_ROWS);
-    return Promise.all(top.map(async (row) => ({
-      name: row.names.find((name) => name !== name.toUpperCase()) ?? row.names[0]!,
-      open: Number(row.open),
-      jobs: await db
-        .select(cardColumns)
-        .from(jobs)
-        .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
-        .where(and(visible, eq(key, row.key)))
-        .orderBy(desc(jobs.publishedAt), asc(jobs.id))
-        .limit(EMPLOYER_ROW_JOBS),
-    })));
+      .where(publiclyVisible(now))
+      .orderBy(sql`(${jobs.featuredUntil} > ${now.toISOString()}::timestamptz) desc nulls last`, desc(jobs.publishedAt), asc(jobs.id))
+      .limit(EMPLOYER_ROW_SCAN);
+    const employers = new Map<string, { name: string; open: number; jobs: typeof open }>();
+    for (const job of open) {
+      const key = job.employerName.trim().toLowerCase();
+      const row = employers.get(key) ?? { name: job.employerName, open: 0, jobs: [] };
+      // One spelling in capitals does not decide how the employer is shown.
+      if (row.name === row.name.toUpperCase() && job.employerName !== job.employerName.toUpperCase()) row.name = job.employerName;
+      row.open += 1;
+      if (row.jobs.length < EMPLOYER_ROW_JOBS) row.jobs.push(job);
+      employers.set(key, row);
+    }
+    return [...employers.values()].slice(0, EMPLOYER_ROWS);
   }),
 
   /** PDR-0031: open jobs that fit the signed-in member's own profile, each with its reasons. */

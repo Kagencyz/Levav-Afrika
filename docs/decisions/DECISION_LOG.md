@@ -1089,3 +1089,16 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. A closed job is never shown, whoever supplies the advert.
 
 **Later.** Asking for the CV and the main letter at sign-up, with "do this later".
+
+---
+
+## PDR-0057 — Front page job cards that move, and job pages that say less
+
+**State:** Direction APPROVED (owner, 27 Dec 2026, with five reference designs: "the ones that advertise on the front page to really stand out… let it scroll neatly, but it pauses, slows"; and "it is explaining too many things… we don't have to overwrite stuff like that"). · **Replaces:** the employer rows of PDR-0056 item 4. **Amends:** PDR-0055 item 2 · **Migration:** none
+
+**Decision.**
+1. Below the opening, one row of large cards on dark green: the employer's logo, one of their jobs, two tags, the place or pay, and one button. One card for each employer. Someone hiring for several jobs has an arrow and dots on their card, to go through up to five, and a link to all of them.
+2. Paid adverts come first, then employers whose logo we have checked, then the newest. Paid adverts keep first place whether or not there is a logo.
+3. The row glides one card, rests for four and a half seconds, and goes round. It stops for a mouse, the keyboard, a finger or a wheel, when it is off the screen and in a hidden tab. There is a stop button, and it never moves by itself for people who ask for less motion.
+4. The job page no longer explains that Levav found the vacancy. Facts the employer did not give are left out instead of listed as missing. One line stays: never pay to apply. An employer on Levav is still marked "Verified employer"; others are not.
+5. A logo is shown only when the website was checked against the employer's own application address or official page. Everyone else gets initials.

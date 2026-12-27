@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Check, Search } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
@@ -7,14 +7,13 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { LISTING_LIFETIME_DAYS } from '@api/lib/jobsCatalog';
-import { formatDate, formatSalary, locationLabel, postedLabel } from '@/components/jobs/jobUi';
+import { formatDate, formatSalary, label, locationLabel, postedLabel } from '@/components/jobs/jobUi';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
-import { EmployerRows } from '@/components/jobs/EmployerRows';
+import { HiringCarousel } from '@/components/jobs/HiringCarousel';
 import { Photo } from '@/components/brand/Photo';
 import { PeoplePanels } from '@/components/brand/PeoplePanels';
 import { PICTURES } from '@/assets/people';
 import { TALENT_SLIDES } from '@/lib/peopleSlides';
-import { employerKey, employerLogoUrl } from '@/lib/employerLogos';
 import { LevavIdCard } from '@/components/profile/LevavIdCard';
 
 /* Home (PDR-0045, PDR-0050). A deep malachite opening where a real person looks at real open jobs, then
@@ -36,33 +35,14 @@ const QUICK_SEARCHES = [
   { key: 'landing.quick.remote', to: '/opportunities?mode=remote' },
 ] as const;
 
-/** A live job in one line. */
-function MiniJob({ job, className }: { job: Job; className?: string }) {
-  return (
-    <Link
-      to={`/jobs/${job.id}`}
-      className={`flex items-center gap-3 rounded-2xl bg-white p-3 pr-5 text-ink transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper-light ${className ?? ''}`}
-    >
-      <EmployerLogo name={job.employerName} />
-      <span className="min-w-0">
-        <span className="block truncate font-medium">{job.title}</span>
-        <span className="block truncate text-sm text-ink-muted">{job.employerName}</span>
-      </span>
-    </Link>
-  );
-}
-
-function Hero({ data }: { data: SearchData | undefined }) {
+function Hero() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const total = data?.total;
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const q = query.trim();
     navigate(q ? `/opportunities?q=${encodeURIComponent(q)}` : '/opportunities');
   };
-  // One job per employer, so the row shows range rather than one company three times.
-  const live = (data?.items ?? []).filter((job, i, all) => all.findIndex((other) => other.employerName === job.employerName) === i).slice(0, 3);
 
   return (
     <section aria-labelledby="hero-title" className="overflow-hidden bg-malachite text-paper">
@@ -100,58 +80,21 @@ function Hero({ data }: { data: SearchData | undefined }) {
           </ul>
         </div>
       </div>
-
-      {live.length > 0 && total !== undefined && (
-        <div className="bg-[#0A4738]">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:gap-8">
-            <p className="shrink-0 font-display text-xl font-semibold tracking-[-0.02em]" aria-live="polite">{total === 1 ? t('landing.hero.count.one') : t('landing.hero.count', { count: total.toLocaleString('en-ZM') })}</p>
-            <ul className="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
-              {live.map((job, i) => <li key={job.id} className={`min-w-0 ${i > 1 ? 'hidden sm:block' : ''}`}><MiniJob job={job} /></li>)}
-            </ul>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
 
-/** Who has open jobs now. Employers with a logo come first; none of them is presented as a partner. */
-function Employers() {
-  const employers = trpc.jobs.employers.useQuery(undefined, { staleTime: 5 * 60_000 });
+/** Who has open jobs now. None of them is presented as a partner. */
+function Hiring({ total }: { total: number | undefined }) {
   const rows = trpc.jobs.employerRows.useQuery(undefined, { staleTime: 5 * 60_000 });
-  const list = useMemo(() => {
-    const shown = new Set((rows.data ?? []).map((row) => employerKey(row.name)));
-    const all = (employers.data ?? []).filter((e) => !shown.has(employerKey(e.name)));
-    return [...all.filter((e) => employerLogoUrl(e.name)), ...all.filter((e) => !employerLogoUrl(e.name))].slice(0, 9);
-  }, [employers.data, rows.data]);
-  // Waits for both, so the page does not jump when the second one arrives.
-  if (employers.isPending || rows.isPending) return null;
-  const several = rows.data ?? [];
-  if (several.length === 0 && list.length < 3) return null;
-  return (
-    <section aria-labelledby="employers-heading" className={`${shell} pt-16 sm:pt-24`}>
-      <h2 id="employers-heading" className={heading}>{t('landing.employers.title')}</h2>
-      {several.length > 0 && <EmployerRows rows={several} />}
-      {several.length > 0 && list.length > 0 && <h3 className="mt-14 font-display text-2xl font-semibold tracking-[-0.02em]">{t('landing.employers.others')}</h3>}
-      <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((employer, index) => (
-          <li key={employer.name} className={index > 5 ? 'hidden sm:block' : ''}>
-            <Link to={`/opportunities?q=${encodeURIComponent(employer.name)}`} className="group flex items-center gap-4 border-b border-rule py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper">
-              <EmployerLogo name={employer.name} className="h-14 w-14" />
-              <span className="min-w-0">
-                <span className="block truncate font-medium group-hover:underline group-hover:underline-offset-4">{employer.name}</span>
-                <span className="block text-sm text-ink-muted">{employer.open === 1 ? t('landing.employers.one') : t('landing.employers.count', { count: employer.open })}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  // Holds its place while it loads, so the page below does not jump.
+  if (rows.isPending) return <div aria-hidden="true" className="h-[35rem] bg-[#0A4738] sm:h-[39rem]" />;
+  return rows.data ? <HiringCarousel employers={rows.data} total={total} /> : null;
 }
 
 function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: boolean }) {
-  const jobs = data?.items.slice(0, 6) ?? [];
+  // One job for each employer, so the newest six show range rather than one company again and again.
+  const jobs = (data?.items ?? []).filter((job, i, all) => all.findIndex((other) => other.employerName.trim().toLowerCase() === job.employerName.trim().toLowerCase()) === i).slice(0, 6);
   return (
     <section className={`${shell} py-16 sm:py-24`} aria-labelledby="latest-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
@@ -165,17 +108,28 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
       )}
       {!loading && jobs.length === 0 && <p className="mt-8 max-w-xl text-lg text-ink-muted">{t('landing.latest.empty')}</p>}
       {jobs.length > 0 && (
-        <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {jobs.map((job) => (
             <li key={job.id}>
-              <Link to={`/jobs/${job.id}`} className="group flex h-full gap-4 rounded-2xl bg-white p-5 transition-shadow duration-300 hover:shadow-[0_16px_36px_-22px_rgba(20,18,15,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper sm:p-6">
-                <EmployerLogo name={job.employerName} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-display text-xl font-semibold leading-snug [overflow-wrap:anywhere] tracking-[-0.02em] group-hover:text-copper-deep">{job.title}</span>
-                  <span className="mt-1 text-ink-muted">{job.employerName}</span>
-                  <span className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
-                    <span>{locationLabel(job)}{formatSalary(job) ? `, ${formatSalary(job)}` : ''}</span>
-                    <span className="text-ink-muted">{job.closesAt ? t('jobs.card.closes', { date: formatDate(job.closesAt) }) : postedLabel(job.publishedAt)}</span>
+              <Link to={`/jobs/${job.id}`} className="group flex h-full flex-col rounded-[1.5rem] bg-white p-6 transition-shadow duration-300 hover:shadow-[0_18px_40px_-24px_rgba(20,18,15,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
+                <span className="flex items-center gap-4">
+                  <EmployerLogo name={job.employerName} className="h-14 w-14 rounded-2xl" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{job.employerName}</span>
+                    <span className="block text-sm text-ink-muted">{postedLabel(job.publishedAt)}</span>
+                  </span>
+                </span>
+                <span className="mt-5 font-display text-2xl font-semibold leading-[1.15] tracking-[-0.025em] [overflow-wrap:anywhere]">{job.title}</span>
+                <span className="mt-4 flex flex-wrap gap-2 text-sm">
+                  {[label('jobs.type', job.employmentType), label('jobs.seniority', job.seniority)].map((tag) => <span key={tag} className="rounded-lg bg-paper px-3 py-1.5">{tag}</span>)}
+                </span>
+                <span className="mt-auto pt-6">
+                  <span className="flex items-center justify-between gap-4 border-t border-rule pt-4">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{formatSalary(job) ?? locationLabel(job)}</span>
+                      {(formatSalary(job) || job.closesAt) && <span className="block truncate text-sm text-ink-muted">{[formatSalary(job) ? locationLabel(job) : '', job.closesAt ? t('jobs.card.closes', { date: formatDate(job.closesAt) }) : ''].filter(Boolean).join(', ')}</span>}
+                    </span>
+                    <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors group-hover:bg-copper">{t('landing.jobs.view')}</span>
                   </span>
                 </span>
               </Link>
@@ -413,8 +367,8 @@ export default function Home() {
   const search = trpc.jobs.search.useQuery({}, { staleTime: 60_000 });
   return (
     <div className="bg-paper text-ink">
-      <Hero data={search.data} />
-      <Employers />
+      <Hero />
+      <Hiring total={search.data?.total} />
       <LatestJobs data={search.data} loading={search.isLoading} />
       <Why />
       <PracticeStory />
