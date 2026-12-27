@@ -157,7 +157,7 @@ export default function CvBuilder() {
           <div className="overflow-hidden rounded-2xl border border-rule bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,18,15,0.04)] sm:p-10">
             <CvDocument data={data} template={template} />
           </div>
-          <ImproveCv rules={checkRules(data)} />
+          {user && <ImproveCv rules={checkRules(data)} data={data} userId={String(user.id)} />}
         </section>
       </div>
 

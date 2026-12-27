@@ -22,7 +22,7 @@ export function stem(word: string): string {
   if (base.length > 3) base = base.replace(/(?<=[^su])s$/, '');
   if (Object.hasOwn(FORMS, base)) base = FORMS[base]!;
   else {
-    if (base.length > 5) base = base.replace(/ing$|ed$/, '');
+    base = base.length > 5 ? base.replace(/ing$|ed$/, '') : base.length > 4 ? base.replace(/ed$/, '') : base;
     if (base.length > 4) base = base.replace(/ly$/, '');
     if (Object.hasOwn(FORMS, base)) base = FORMS[base]!;
   }
