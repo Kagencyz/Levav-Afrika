@@ -5,10 +5,10 @@ const helper = 'i help the manager count stock every week and i help with traini
 describe('a job in better words', () => {
   it.each([
     [helper, 'Help the manager count stock every week\nHelp train 2 new people'],
-    ['i do stock count every friday. i receive goods from suppliers and check with the invoice. trained 2 new guys', 'Count stock every Friday\nReceive goods from suppliers and check them against the invoice\nTrained 2 new people'],
+    ['i do stock count every friday. i receive goods from suppliers and check with the invoice. trained 2 new guys', 'Count stock every Friday\nReceive goods from suppliers and check them with the invoice\nTrained 2 new people'],
     ['i do stock count every friday. trained 2 new guys', 'Trained 2 new staff\nDo a stock count every Friday'],
     ['I lead a team of 12 volunteers', 'Lead a team of 12 volunteers'],
-    ['Teach grade 5, class of 60 pupils\nhead of sports\npass rate moved from 61% to 78% in 2024', 'Teach a Grade 5 class of 60 pupils\nServe as head of sports\nSaw the pass rate move from 61% to 78% in 2024'],
+    ['Teach grade 5, class of 60 pupils\nhead of sports\npass rate moved from 61% to 78% in 2024', 'Teach a Grade 5 class of 60 pupils\nHead of sports\nPass rate moved from 61% to 78% in 2024'],
     ['I lead a team of 20 prayer warriors and I raised 5000 kwacha', 'Lead a team of 20 prayer warriors\nRaised 5,000 kwacha'],
   ])('accepts: %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(true));
 
@@ -22,17 +22,20 @@ describe('a job in better words', () => {
     ['moved pass rate from 61% to 78%', 'Moved pass rate from 78% to 61%'], ['I lead a team of 20 warriors and raised 5000 kwacha', 'Lead a team of 5000 warriors\nRaised 20 kwacha'],
     ['i count stock every week. i drive the truck to Ndola.', 'Count stock every week'], ['up to 5 staff report to me', 'Report to 5 staff'], ['managed the shop until 2019', 'Managed the shop since 2019'], ['i used to lead the choir', 'Lead the choir'],
     ['sold over 100 cars', 'Sold 100 cars'], ['the manager who trained me counts stock', 'Trained the manager, count stock'], ['worked as acting manager', 'Worked as manager'],
+    ['I worked with a nurse at the clinic', 'Work as a nurse at the clinic'], ['I worked with a nurse at the clinic', 'Nurse at the clinic'], ['work with the head accountant filing invoices', 'Work as head accountant, filing invoices'], ['I worked for the manager, count stock', 'Worked as manager\nCount stock'],
+    ['I saw surgery performed and clean wards', 'Performed surgery\nClean wards'], ['I was trained by the manager to count stock', 'Trained the manager by counting stock'], ['Reported to the finance manager and filed invoices', 'Finance manager, reported and filed invoices'],
+    ['5 staff and 20 shops', '5 shops and 20 staff'], ['sold cars for 5 years', 'Sold 5 cars for years'], ['assistant to the head teacher', 'Assistant head teacher'], ['I know a nurse', 'Nurse'], ['trained the nurse who performed surgery', 'Trained the nurse, performed surgery'],
   ])('refuses: %s / %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(false));
 });
 
 describe('a headline', () => {
-  const known = ['Stores Clerk', 'Lead Pastor', 'Student Nurse', 'Assistant Accountant', 'PA to Manager', 'Monitoring and Evaluation Officer', 'Stock control', 'Nursing', 'Accounting', 'Full stack developer', 'AI', 'Hoping to be a pilot'];
+  const known = ['Stores Clerk', 'Lead Pastor', 'Student Nurse', 'Assistant Accountant', 'PA to Manager', 'Monitoring and Evaluation Officer', 'Stock control', 'Nursing', 'Accounting', 'Full stack developer', 'AI', 'Hoping to be a pilot', 'Assistant to the Director'];
   it.each(['Stores Clerk skilled in stock control', 'Full stack developer and stores clerk', 'Lead Pastor skilled in accounting and AI', 'Monitoring and Evaluation Officer', 'Student Nurse', 'PA to Manager'])('accepts: %s', (text) => expect(namesTheWork(text, known)).toBe(true));
-  it.each(['Nurse', 'Accountant', 'Manager', 'Evaluation Officer', 'Manager and accountant', 'Stores manager', 'Lead accountant, Zanaco', 'Lead stores clerk', 'Lead developer', 'Stores clerk with 20 years of stock control', 'Senior stores clerk', 'Experienced stores clerk', 'Pilot', ''])('refuses: %s', (text) => expect(namesTheWork(text, known)).toBe(false));
+  it.each(['Nurse', 'Accountant', 'Manager', 'Evaluation Officer', 'Manager and accountant', 'Stores manager', 'Lead accountant, Zanaco', 'Lead stores clerk', 'Lead developer', 'Stores clerk with 20 years of stock control', 'Senior stores clerk', 'Experienced stores clerk', 'Pilot', 'Assistant Director', 'Director', ''])('refuses: %s', (text) => expect(namesTheWork(text, known)).toBe(false));
 });
 
 describe('a summary', () => {
-  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now', description: 'I count stock every Friday. I helped the accountant with payroll' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019', description: 'Filed 300 invoices' }, { title: 'Assistant Manager', organisation: 'Chilenje Traders', years: '2015 to 2018', description: null }];
+  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now', description: 'I count stock every Friday. I helped the accountant with payroll' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019', description: 'Filed 300 invoices' }, { title: 'Assistant Manager', organisation: 'Chilenje Traders', years: '2015 to 2018', description: null }, { title: 'Assistant to the Manager', organisation: 'Zambeef', years: '2014 to 2015', description: 'Worked with a nurse' }];
   const ok = (text: string, studies = ['Certificate, Accounting, Evelyn Hone College']) => summarises(text, jobs, { headline: null, skills: ['Excel'], studies, summary: 'i know stores' });
   it.each([
     'Stores Clerk at Kabwata Hardware since 2021, counting stock every Friday. Previously an Accounting Intern at Zanaco. Knows Excel.', 'Stores Clerk at Kabwata Hardware, helped the accountant with payroll.',
@@ -40,7 +43,7 @@ describe('a summary', () => {
   ])('accepts: %s', (text) => expect(ok(text)).toBe(true));
   it.each([
     'Accountant at Zanaco.', 'Manager at Chilenje Traders since 2015.', 'Manager at Chilenje Traders.', 'Stores Clerk at Zanaco since 2021.', 'Stores Clerk at Kabwata Hardware with payroll experience.', 'Stores Clerk at Kabwata Hardware, filing 300 invoices.',
-    'Stores Clerk at Kabwata Hardware and Accounting Intern at Zanaco.', 'Filed 300 invoices.', 'Accounting Intern at Zanaco since 2018.', 'Previously a Stores Clerk at Kabwata Hardware.', 'Stores Clerk at Kabwata Hardware since 2018.', 'Accounting Intern.  Accountant.',
+    'Stores Clerk at Kabwata Hardware and Accounting Intern at Zanaco.', 'Filed 300 invoices.', 'Accounting Intern at Zanaco since 2018.', 'Previously a Stores Clerk at Kabwata Hardware.', 'Stores Clerk at Kabwata Hardware since 2018.', 'Accounting Intern.  Accountant.', 'Assistant Manager at Zambeef.', 'Assistant to the Manager at Zambeef, as a nurse.',
   ])('refuses: %s', (text) => expect(ok(text)).toBe(false));
   it('leaves an unfinished study out', () => expect(ok('Holds a Certificate in Accounting from Evelyn Hone College.', ['Certificate, Accounting, Evelyn Hone College (not finished)'])).toBe(false));
 });

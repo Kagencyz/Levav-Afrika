@@ -22,9 +22,9 @@ export const concernsSchema = z.array(z.object({
 const plain = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const numbers = (value: string): string[] => value.match(/\d+/g) ?? [];
 /** Levav's advice never insults a member. */
-const ACCUSES = /\b(?:lie|lies|lied|lying|liar|fak\w*|false\w*|fraud\w*|dishonest\w*|honest\w*|untrue|true|truth\w*|genuine\w*|fabricat\w*|invent\w*|forg(?:e|ed|ery|ing)|bogus|thie\w*|steal\w*|stole\w*|deceiv\w*|deceit\w*|deception|decept\w*|inflat\w*|made[- ]up|mak\w* up|mislead\w*|exaggerat\w*|cheat\w*|pretend\w*|suspicious|crimin\w*|illegal|stupid|incompetent|unqualified|lazy)\b|\byou(?: are|['’]re| were)\b/i;
+const ACCUSES = /\b(?:lie|lies|lied|lying|liar|fak\w*|false\w*|fraud\w*|dishonest\w*|honest\w*|untrue|true|truth\w*|genuine\w*|fabricat\w*|invent\w*|forg(?:e|ed|ery|ing)|bogus|thie\w*|steal\w*|stole\w*|deceiv\w*|deceit\w*|deception|decept\w*|inflat\w*|made[- ]up|mak\w* up|mislead\w*|exaggerat\w*|cheat\w*|pretend\w*|suspicious|crimin\w*|illegal|stupid|incompetent|unqualified|lazy|scam\w*|laugh\w*|never|expired?|wrong\w*|we|our|us)\b|\byou(?: are|['’]re| were)\b/i;
 /** Text from an advert must never come back as Levav telling a member to pay, send papers or go somewhere, or as Levav's own check. */
-const DIRECTS = /https?:|www\.|\b[\w-]+\.(?:com|org|net|zm|co|info|biz|io|me|link|site|online|example)\b|@|\(at\)|\bat\b.{1,30}\bdot\b|\b(?:e-?mail|send|sent|submit|upload|whats\s?app|telegram|sms|call|phone|text (?:us|me|him|her|them|the)|contact|click|visit|link|pay\w*|fees?|deposit|transfer|mobile money|kwacha|bank|account number|pin|password|nrc|passport|id number|levav)\b/i;
+const DIRECTS = /https?:|www\.|\b[\w-]+\.(?:com|org|net|zm|co|info|biz|io|me|link|site|online|example)\b|@|\(at\)|\bat\b.{1,30}\bdot\b|\b(?:e-?mail|send|sent|submit|upload|whats\s?app|telegram|sms|reply to|call (?:us|me|him|her|them|the|this|on|\+?\d)|phone number|text (?:us|me|him|her|them|the)|contact|click|visit|link|pay\w*|fees?|deposit|transfer|mobile money|bank (?:details|account)|account number|pin|password|nrc|passport|id number|identity|maiden|date of birth|levav)\b/i;
 
 /** Names in the AI's own sentence must be names the text has. */
 function newName(value: string, known: string): boolean {
