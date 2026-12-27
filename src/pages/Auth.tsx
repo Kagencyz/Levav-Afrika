@@ -153,6 +153,9 @@ export default function Auth() {
     return Object.keys(newErrors).length === 0;
   };
 
+  /** Takes the person to the first field that needs changing. */
+  const focusFirstError = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus());
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -169,6 +172,7 @@ export default function Auth() {
     }
 
     if (!validateForm()) {
+      focusFirstError();
       return;
     }
 
@@ -240,6 +244,7 @@ export default function Auth() {
       }
     } finally {
       setIsLoading(false);
+      focusFirstError();
     }
   };
 
@@ -362,7 +367,7 @@ export default function Auth() {
  className={fieldClass(!!errors.firstName)}
                     />
                     {errors.firstName && (
-                      <p id="auth-firstname-error" className="mt-1.5 text-sm text-red-800">{errors.firstName}</p>
+                      <p id="auth-firstname-error" role="alert" className="mt-1.5 text-sm text-red-800">{errors.firstName}</p>
                     )}
                   </div>
                   <div>
@@ -384,7 +389,7 @@ export default function Auth() {
  className={fieldClass(!!errors.lastName)}
                     />
                     {errors.lastName && (
-                      <p id="auth-lastname-error" className="mt-1.5 text-sm text-red-800">{errors.lastName}</p>
+                      <p id="auth-lastname-error" role="alert" className="mt-1.5 text-sm text-red-800">{errors.lastName}</p>
                     )}
                   </div>
                 </div>
@@ -410,7 +415,7 @@ export default function Auth() {
  className={fieldClass(!!errors.email)}
                 />
                 {errors.email && (
-                  <p id="auth-email-error" className="mt-1.5 text-sm text-red-800">{errors.email}</p>
+                  <p id="auth-email-error" role="alert" className="mt-1.5 text-sm text-red-800">{errors.email}</p>
                 )}
               </div>
 
@@ -446,7 +451,7 @@ export default function Auth() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p id="auth-password-error" className="mt-1.5 text-sm text-red-800">{errors.password}</p>
+                  <p id="auth-password-error" role="alert" className="mt-1.5 text-sm text-red-800">{errors.password}</p>
                 )}
               </div>
 
@@ -483,7 +488,7 @@ export default function Auth() {
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p id="auth-confirmpassword-error" className="mt-1.5 text-sm text-red-800">{errors.confirmPassword}</p>
+                    <p id="auth-confirmpassword-error" role="alert" className="mt-1.5 text-sm text-red-800">{errors.confirmPassword}</p>
                   )}
                 </div>
               )}
@@ -507,7 +512,7 @@ export default function Auth() {
                 disabled={isLoading || isRateLimited}
               >
                 {isLoading ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="sr-only">{t('global.state.loading')}</span></>
                 ) : isRateLimited ? (
                   t('auth.throttle.action', { seconds: rateLimitCountdown })
                 ) : mode === 'login' ? (
@@ -515,7 +520,7 @@ export default function Auth() {
                 ) : (
                   t('auth.signup.action')
                 )}
-                <ArrowRight size={16} />
+                {!isLoading && !isRateLimited && <ArrowRight size={16} aria-hidden="true" />}
               </button>
             </motion.form>
           </AnimatePresence>

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { clearWorkDraft } from '@/lib/workDraft';
+import { keptLetters } from '@/lib/applyQueue';
 import { trpc } from '@/providers/trpc';
 
 export interface User {
@@ -34,6 +35,7 @@ export function useAuth() {
   const logout = useCallback(() => {
     // What someone typed about their work must not greet the next person on a shared phone.
     clearWorkDraft();
+    keptLetters.clearAll();
     // Clears the httpOnly auth cookie server-side — it can't be read or
     // cleared from JS. Feature-local prototype state (onboarding drafts,
     // profile forms) is still browser-local cleanup, not auth state.

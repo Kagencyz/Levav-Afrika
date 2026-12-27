@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import { TRACKER_STAGES } from '@api/lib/jobsCatalog';
-import { PageShell, StateMessage, errorMessage, fieldClass, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+import { PageShell, StateMessage, errorMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Stage = (typeof TRACKER_STAGES)[number];
 
@@ -43,6 +43,7 @@ function NoteEditor({ jobId, initial }: { jobId: string; initial: string | null 
 export default function MyJobs() {
   const utils = trpc.useUtils();
   const tracker = trpc.jobs.trackerList.useQuery();
+  const emails = trpc.applications.list.useQuery(undefined, { retry: false });
   const setStage = trpc.jobs.trackerSave.useMutation({ onSuccess: () => utils.jobs.trackerList.invalidate() });
   const remove = trpc.jobs.trackerRemove.useMutation({ onSuccess: () => utils.jobs.trackerList.invalidate() });
   const withdraw = trpc.jobs.withdrawApplication.useMutation({ onSuccess: () => utils.jobs.trackerList.invalidate() });
@@ -83,10 +84,11 @@ export default function MyJobs() {
               || (row.closesAt !== null && new Date(row.closesAt) < new Date());
             const canWithdraw = row.applicationId && row.applicationStatus
               && !['withdrawn', 'hired'].includes(row.applicationStatus);
+            const email = emails.data?.find((item) => item.jobId === row.jobId && (item.status === 'sent' || item.status === 'unknown'));
             return (
               <li key={row.jobId} className="rounded-2xl border border-rule bg-ink/[0.02] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <Link to={`/jobs/${row.jobId}`} className="font-display text-lg text-ink hover:text-[#8A4316]">{row.title}</Link>
                     <p className="text-sm text-ink/65">
                       {row.employerName}
@@ -111,6 +113,17 @@ export default function MyJobs() {
                     </select>
                   </label>
                 </div>
+                {email && (
+                  <div className="mt-3 text-sm">
+                    <p className={`[overflow-wrap:anywhere] ${email.status === 'sent' ? 'text-malachite' : 'text-[#8A4316]'}`}>{email.status === 'sent' ? t('send.mine.sent', { email: email.toEmail, date: formatDate(email.sentAt ?? email.attemptedAt) }) : t('send.mine.unknown', { email: email.toEmail })}</p>
+                    {email.status === 'unknown' && Date.now() - new Date(email.attemptedAt).getTime() < 23 * 60 * 60_000 && <Link to={`/matches/apply?jobs=${row.jobId}`} className="mr-5 inline-flex min-h-11 items-center font-semibold text-[#8A4316] underline underline-offset-4">{t('send.mine.again')}<span className="sr-only">: {row.title}</span></Link>}
+                    <details className="mt-1">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('send.mine.letter')}</summary>
+                      <p className="mt-1 break-words font-medium text-ink">{email.subject}</p>
+                      <p className="mt-2 whitespace-pre-line break-words leading-relaxed text-ink/85">{email.letter}</p>
+                    </details>
+                  </div>
+                )}
                 <NoteEditor jobId={row.jobId} initial={row.note} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   {canWithdraw && (

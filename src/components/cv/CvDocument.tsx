@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@/copy';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
 
 export type CvTemplate = 'classic' | 'levav';
 
@@ -36,6 +37,8 @@ export interface CvData {
   languages: string[];
   experience: CvExperience[];
   education: CvEducation[];
+  /** Levav has checked the profile: the CV carries the Levav ID line and seal (PDR-0052). */
+  checked?: boolean;
 }
 
 /** Description text becomes bullets: one line, one achievement. */
@@ -76,7 +79,7 @@ export function CvDocument({ data, template, footer }: { data: CvData; template:
   const s = tone[template];
   const contact = [data.location, data.phone, data.email].filter(Boolean);
   return (
-    <article className={`cv-document ${s.root} bg-[#FFFFFF] text-[13px] leading-relaxed`} lang="en-ZM">
+    <article className={`cv-document [overflow-wrap:anywhere] ${s.root} bg-[#FFFFFF] text-[13px] leading-relaxed`} lang="en-ZM">
       <header>
         <h1 className={s.name}>{data.name}</h1>
         {data.headline && <p className={s.headline}>{data.headline}</p>}
@@ -85,6 +88,15 @@ export function CvDocument({ data, template, footer }: { data: CvData; template:
             <span className="sr-only">{t('cv.section.contact')}: </span>
             {contact.join('  ·  ')}
           </p>
+        )}
+        {data.checked && (
+          <div className="mt-3 flex items-center gap-2.5">
+            <CheckedSeal size={34} />
+            <div>
+              <p className="text-[12px] font-semibold text-[#0E5A47]">{t('cv.levavId')} · {t('id.card.checked')}</p>
+              <p className="text-[10px] leading-snug text-[#14120F]/75">{t('id.card.checked.help')}</p>
+            </div>
+          </div>
         )}
         {s.rule && <div className={s.rule} aria-hidden="true" />}
       </header>

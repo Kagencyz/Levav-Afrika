@@ -11,6 +11,8 @@ import { checkListings } from './lib/scout/freshness.js';
 import { runMorningSlot } from './lib/scout/morning.js';
 import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
+import { cvFor } from './lib/cv/cvData.js';
+import { cvFileName, cvPdf } from './lib/cv/pdf.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
 
 export const app = new Hono();
@@ -106,6 +108,17 @@ app.get('/api/talent-photo/:talentId', async (c) => {
   headers.ETag = etag;
   if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
   return c.body(new Uint8Array(photo.image), 200, { ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(photo.image.byteLength) });
+});
+
+// PDR-0052: the signed-in member's own CV, exactly as an employer receives it. Never anyone else's.
+app.get('/api/my-cv', async (c) => {
+  const { user } = await createContext(c.req.raw);
+  const cv = user ? await cvFor(user.userId) : null;
+  const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' };
+  if (!cv) return c.body(null, 404, headers);
+  const pdf = await cvPdf(cv, new Date());
+  const place = c.req.query('download') === '1' ? 'attachment' : 'inline';
+  return c.body(new Uint8Array(pdf), 200, { ...headers, 'Content-Type': 'application/pdf', 'Content-Length': String(pdf.byteLength), 'Content-Disposition': `${place}; filename="${cvFileName(cv.name)}"` });
 });
 
 // Settles payments whose notification was missed. Scheduled once payments are live.

@@ -163,7 +163,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
               <Link to={`/jobs/${job.id}`} className="group flex h-full gap-4 rounded-2xl bg-white p-5 transition-shadow duration-300 hover:shadow-[0_16px_36px_-22px_rgba(20,18,15,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper sm:p-6">
                 <EmployerLogo name={job.employerName} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-display text-xl font-semibold leading-snug tracking-[-0.02em] group-hover:text-copper-deep">{job.title}</span>
+                  <span className="font-display text-xl font-semibold leading-snug [overflow-wrap:anywhere] tracking-[-0.02em] group-hover:text-copper-deep">{job.title}</span>
                   <span className="mt-1 text-ink-muted">{job.employerName}</span>
                   <span className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
                     <span>{locationLabel(job)}{formatSalary(job) ? `, ${formatSalary(job)}` : ''}</span>
