@@ -1241,6 +1241,7 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `letter.main.saved` | Saved. Every new letter now starts from this. |
 | `letter.main.remove` | Remove my main letter |
 | `letter.main.removed` | Removed. Letters start from your profile again. |
+| `letter.main.greeting` | You seem to have typed a greeting or an ending. Levav adds both, so take yours out, or the employer sees two. |
 | `letter.main.short` | Write at least 80 characters. |
 | `letter.main.example` | How it will look for a job |
 | `letter.main.example.role` | Job title |

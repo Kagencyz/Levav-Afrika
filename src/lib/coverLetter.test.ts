@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftCoverLetter, joinList, mainLetterBody, mainLetterStart, matchedSkills, type LetterProfile } from './coverLetter';
+import { draftCoverLetter, hasOwnGreetingOrEnding, joinList, mainLetterStart, matchedSkills, type LetterProfile } from './coverLetter';
 
 const profile: LetterProfile = {
   name: 'Mwila Banda',
@@ -96,23 +96,17 @@ describe('cover letter draft', () => {
     expect(text.match(/Dear /g)).toHaveLength(1);
   });
 
-  it('leaves out a greeting and an ending the member typed', () => {
-    expect(mainLetterBody('Dear Sir/Madam,\n\nI build houses.\n\nYours faithfully,\nMwila Banda')).toBe('I build houses.');
-    expect(mainLetterBody('I build houses.\nMy regards for safety are known.')).toBe('I build houses.\nMy regards for safety are known.');
-  });
-
-  it('never drops a sentence that shares a line with a greeting', () => {
-    for (const text of ['Dear Sir, I have wired mines for ten years.\nI train apprentices.', 'Dear to me is safe work, and I have done it for years.', 'Hello, I build houses.', 'I build houses.\nThank you\nI also train six apprentices every year on site.']) {
-      expect(mainLetterBody(text)).toBe(text);
+  it('sends every word of the main letter, whatever it looks like', () => {
+    for (const mainLetter of ['Dear Sir I have wired mines for ten years,\nand I lead a crew of six.', 'I build houses.\nThank you\nI also train six apprentices every year', 'I build.\nRegards,\nMwila\n\nI hold a valid heavy vehicle licence']) {
+      expect(draftCoverLetter({ ...profile, mainLetter }, job)).toContain(mainLetter);
     }
   });
 
-  it('leaves out other greetings and endings, with a full signature', () => {
-    for (const hello of ['To whom it may concern,', 'Good day,', 'Dear Dr. Phiri,', 'Dear Hiring Manager', 'Hello']) {
-      for (const bye of ['Regards,\nMwila', 'Thank you,\nMwila Banda', 'Yours faithfully,\nMwila Banda\nElectrician\nPlot 12, Solwezi\n0977 555111\nmwila@example.com']) {
-        expect(mainLetterBody(`${hello}\n\nI build houses.\n\n${bye}`)).toBe('I build houses.');
-      }
-    }
+  it('notices a greeting or an ending, so the page can say that Levav adds them', () => {
+    for (const text of ['Dear Sir,\nI build houses.', 'To whom it may concern\nI build.', 'I build houses.\n\nYours faithfully,\nMwila', 'I build.\nKind regards']) expect(hasOwnGreetingOrEnding(text)).toBe(true);
+    expect(hasOwnGreetingOrEnding(profile.experience[1]!.description!)).toBe(false);
+    expect(hasOwnGreetingOrEnding('I build houses and I regard safety highly.')).toBe(false);
+    expect(hasOwnGreetingOrEnding('')).toBe(false);
   });
 
   it('gives up its added sentence before going over the limit', () => {

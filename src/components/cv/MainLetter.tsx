@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
-import { draftCoverLetter, mainLetterStart, type LetterProfile } from '@/lib/coverLetter';
+import { draftCoverLetter, hasOwnGreetingOrEnding, mainLetterStart, type LetterProfile } from '@/lib/coverLetter';
 import { errorMessage, fieldClass, primaryButton } from '@/components/jobs/jobUi';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
@@ -48,6 +48,7 @@ export function MainLetter({ profile }: { profile: LetterProfile }) {
         value={text}
         onChange={(event) => { setText(event.target.value); setShort(false); setDone(null); }}
       />
+      {hasOwnGreetingOrEnding(text) && <p role="status" className="mt-2 text-sm font-medium text-[#8A4316]">{t('letter.main.greeting')}</p>}
       {short && <p id="main-letter-short" role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t('letter.main.short')}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <button type="button" className={primaryButton} aria-disabled={save.isPending} onClick={() => store(text.trim())}>

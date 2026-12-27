@@ -106,18 +106,13 @@ function aboutMember(profile: LetterProfile, job: LetterJob): string[] {
   return paragraphs;
 }
 
-const GREETING = /^(?:dear\s+(?:(?:mr|mrs|ms|dr|prof)\.?\s+)?[^,.:;!?]{1,60}[,:]|dear(?:\s+[^\s,.:;!?]+){1,3}|to whom it may concern[,.:]?|(?:good (?:day|morning|afternoon)|greetings|hello|hi)(?:\s+[^\s,.:;!?]+){0,3}[,.!:]?)$/i;
-const ENDING = /^(?:yours\s+(?:faithfully|sincerely|truly)|(?:(?:kind|best|warm)(?:est)?\s+)?regards|sincerely|respectfully|thank you|thanks)[,.!]?$/i;
+const GREETING = /^(?:dear|hello|hi|greetings|good (?:day|morning|afternoon)|to whom it may concern)\b/i;
+const ENDING = /^(?:yours\b.{0,20}|(?:(?:kind|best|warm)(?:est)?\s+)?regards|sincerely|respectfully|thank you|thanks)[,.!]?$/i;
 
-/**
- * Only the part about the member: Levav writes the greeting and the ending for each job. A line goes only
- * when it is nothing but a greeting, or an ending with at most a short signature under it, so no sentence is lost.
- */
-export function mainLetterBody(text: string): string {
-  let lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
-  if (GREETING.test(lines[0]!.trim())) lines = lines.slice(1);
-  const end = lines.findIndex((line, i) => ENDING.test(line.trim()) && lines.slice(i + 1).filter((next) => next.trim()).every((next, n) => n < 6 && next.trim().length <= 60 && !/[.!?]$/.test(next.trim())));
-  return (end >= 0 ? lines.slice(0, end) : lines).join('\n').trim();
+/** Whether the member seems to have typed a greeting or an ending. Levav only tells them: it never takes their words out. */
+export function hasOwnGreetingOrEnding(text: string): boolean {
+  const lines = text.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return GREETING.test(lines[0] ?? '') || lines.slice(-6).some((line) => ENDING.test(line));
 }
 
 /** What a member who has not written one yet starts from: their own profile, with no job in it. */
@@ -138,7 +133,7 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   paragraphs.push(t('letter.d.open', { role, employer }));
 
   let added = '';
-  const main = profile.mainLetter ? mainLetterBody(profile.mainLetter) : '';
+  const main = (profile.mainLetter ?? '').replace(/\r\n?/g, '\n').trim();
   if (main) {
     paragraphs.push(main);
     // Only the job's skills that the member has and has not already written about.

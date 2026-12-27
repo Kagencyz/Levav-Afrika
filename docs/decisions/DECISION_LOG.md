@@ -1082,7 +1082,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction APPROVED (owner, 27 Dec 2026: "they must create their CV and their cover letter already… they just have to click and then send to those opportunities"; and, for an employer with several jobs, "some jobs could be like scrolling"). Release awaits his approval. · **Amends:** PDR-0052 · **Migration:** 0029 (`talents.main_letter`, one empty column)
 
 **Decision.**
-1. A member writes about themself once. For each job Levav adds the greeting, the role, the employer, any of the job's skills that are on their profile and not already in the letter, and the ending. No AI is used and nothing is invented.
+1. A member writes about themself once. For each job Levav adds the greeting, the role, the employer, any of the job's skills that are on their profile and not already in the letter, and the ending. No AI is used, nothing is invented and none of the member's words are taken out. If they typed a greeting or an ending, the page says that Levav adds both.
 2. With a main letter, "Send your applications" opens as a list of jobs. The member can open and change any letter, then ticks once and presses once. Without one, or when a letter was kept from an earlier visit or an earlier try, the PDR-0052 rule stays: read every letter.
 3. The main letter is private. It is returned only to the member, not to employers in the directory, and not stored with AI requests. An employer reads it only in an application the member sends.
 4. The home page shows up to three employers with three or more open jobs, each as a row to swipe. Each card opens the job. The employer's email address is not shown there: it stays for signed-in adults (PDR-0037).
