@@ -1,5 +1,5 @@
 {
-  "id": "d47d3eb0-1095-4a16-b25b-b2b855c3946d",
+  "id": "4d3af572-3230-4f4f-9c29-d8f23cc878e7",
   "prevId": "b5da6f36-0956-4dea-a8a5-bd4fc2cf97ac",
   "version": "7",
   "dialect": "postgresql",
@@ -2352,6 +2352,18 @@
           "notNull": true,
           "default": "'sending'"
         },
+        "covered_before": {
+          "name": "covered_before",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailed_before": {
+          "name": "emailed_before",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2464,8 +2476,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "address_key": {
+          "name": "address_key",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
         "token": {
           "name": "token",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stop_token": {
+          "name": "stop_token",
           "type": "varchar(64)",
           "primaryKey": false,
           "notNull": true
@@ -2525,6 +2549,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "refused_at": {
+          "name": "refused_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2545,6 +2575,36 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "job_alerts_stop_token_unique": {
+          "name": "job_alerts_stop_token_unique",
+          "columns": [
+            {
+              "expression": "stop_token",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "job_alerts_address_key_idx": {
+          "name": "job_alerts_address_key_idx",
+          "columns": [
+            {
+              "expression": "address_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

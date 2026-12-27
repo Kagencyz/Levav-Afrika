@@ -3,7 +3,7 @@ import { escapeHtml, oneLine, SEND_FROM } from '../applications/email.js';
 import { WORDS, word } from '../cv/words.js';
 
 const SITE = 'https://www.levavtalent.com';
-/** After the #, so the key to an alert never reaches a server log or another site. */
+/** After the #, so the key that opens an alert never reaches a server log or another site. */
 export const manageLink = (token: string) => `${SITE}/job-alerts/manage#${token}`;
 
 export interface Criteria { category: string | null; employmentType: string | null; province: string | null }
@@ -38,7 +38,7 @@ export function confirmMail(to: string, token: string, alert: Criteria) {
   };
 }
 
-export function digestMail(to: string, token: string, alert: Criteria & { expiresAt: Date }, jobs: DigestJob[], total: number) {
+export function digestMail(to: string, token: string, alert: Criteria & { expiresAt: Date; stopToken: string }, jobs: DigestJob[], total: number) {
   const manage = manageLink(token);
   const search = new URLSearchParams();
   if (alert.category) search.set('field', alert.category);
@@ -49,8 +49,7 @@ export function digestMail(to: string, token: string, alert: Criteria & { expire
   const why = word('jobAlerts.mail.why', { date: day(alert.expiresAt) });
   const change = word('jobAlerts.mail.manage');
   const pay = word('jobAlerts.mail.pay');
-  // The link opens every matching job, so its count is only given when the email could not hold the new ones.
-  const more = total > jobs.length ? word('jobAlerts.mail.all', { count: String(total) }) : word('jobAlerts.browse');
+  const more = word('jobAlerts.mail.all');
   const rows = jobs.map((job) => ({
     link: `${SITE}/jobs/${job.id}`,
     title: oneLine(job.title),
@@ -60,8 +59,8 @@ export function digestMail(to: string, token: string, alert: Criteria & { expire
   return {
     ...base(to),
     subject: total === 1 ? word('jobAlerts.mail.subject.one', { what }) : word('jobAlerts.mail.subject', { count: String(total), what }),
-    // Mail apps show their own unsubscribe button from these.
-    headers: { 'List-Unsubscribe': `<${SITE}/api/job-alerts/stop/${token}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    // Mail apps show their own unsubscribe button from these. The address is logged like any other, so its key can only stop the alert.
+    headers: { 'List-Unsubscribe': `<${SITE}/api/job-alerts/stop/${alert.stopToken}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
     text: `${rows.map((row) => [row.title, row.where, row.closes, row.link].filter(Boolean).join('\n')).join('\n\n')}\n\n${more}: ${all}\n\n${pay}\n\n--\n${why}\n${change}: ${manage}\n\n${company()}\n`,
     html: page(`${rows.map((row) => `<p style="margin:0;padding:16px 0;border-top:1px solid #D9D2C5"><a href="${row.link}" style="font-size:18px;font-weight:bold;color:#8A4316">${escapeHtml(row.title)}</a><br>${escapeHtml(row.where)}${row.closes ? `<br><span style="color:#5B564E">${escapeHtml(row.closes)}</span>` : ''}</p>`).join('')}${button(escapeHtml(all), more)}<p style="margin:0">${escapeHtml(pay)}</p>${small(`${escapeHtml(why)} <a href="${manage}" style="color:#8A4316">${escapeHtml(change)}</a>`)}${small(escapeHtml(company()))}`),
   };

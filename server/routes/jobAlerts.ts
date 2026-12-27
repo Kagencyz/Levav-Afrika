@@ -1,9 +1,9 @@
-// PDR-0059: job alerts by email, open to anyone. The token from the email is the only key to an alert, so
-// it travels in the request body (every call here is a mutation), never in an address that gets logged.
+// PDR-0059: job alerts by email, open to anyone. The token from the email opens an alert, so it travels in
+// the request body (every call here is a mutation), never in an address that gets logged.
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { clientIpForSession } from '../context.js';
-import { alertsEnabled, createAlert, openAlert, setAlertFrequency, startAlert, stopAlert } from '../lib/jobAlerts/service.js';
+import { alertsEnabled, createAlert, openAlert, refuseAlert, setAlertFrequency, startAlert, stopAlert, stopByKey } from '../lib/jobAlerts/service.js';
 import { EMPLOYMENT_TYPES, JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { publicProcedure, router } from '../trpc.js';
 
@@ -45,5 +45,8 @@ export const jobAlertsRouter = router({
   open: publicProcedure.input(byToken).mutation(({ input }) => openAlert(input.token)),
   start: publicProcedure.input(byToken).mutation(({ input }) => startAlert(input.token)),
   setFrequency: publicProcedure.input(byToken.extend({ frequency })).mutation(({ input }) => setAlertFrequency(input.token, input.frequency)),
+  /** "This was not me": stops it, and closes the form to this address. */
+  refuse: publicProcedure.input(byToken).mutation(({ input }) => refuseAlert(input.token)),
+  stopByKey: publicProcedure.input(byToken).mutation(({ input }) => stopByKey(input.token)),
   stop: publicProcedure.input(byToken).mutation(({ input }) => stopAlert(input.token)),
 });

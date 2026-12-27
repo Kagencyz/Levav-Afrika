@@ -13,7 +13,7 @@ import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
 import { cvFor } from './lib/cv/cvData.js';
 import { cvFileName, cvPdf } from './lib/cv/pdf.js';
-import { runJobAlerts, stopAlert } from './lib/jobAlerts/service.js';
+import { runJobAlerts, stopByKey } from './lib/jobAlerts/service.js';
 import { certificateFor } from './lib/certificateImage.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
 
@@ -180,12 +180,12 @@ app.get('/api/internal/job-alerts', async (c) => {
 // browser only leads to the page with the Stop button, so a mail scanner cannot stop an alert.
 app.post('/api/job-alerts/stop/:token', async (c) => {
   const token = c.req.param('token');
-  if (/^[A-Za-z0-9_-]{43}$/.test(token)) await stopAlert(token);
+  if (/^[A-Za-z0-9_-]{43}$/.test(token)) await stopByKey(token);
   return c.body(null, 200, { 'Cache-Control': 'no-store' });
 });
 app.get('/api/job-alerts/stop/:token', (c) => {
   const token = c.req.param('token');
-  return c.redirect(`/job-alerts/manage${/^[A-Za-z0-9_-]{43}$/.test(token) ? `#${token}` : ''}`, 302);
+  return c.redirect(`/job-alerts/manage${/^[A-Za-z0-9_-]{43}$/.test(token) ? `#stop.${token}` : ''}`, 302);
 });
 
 // SPA fallback — serve dist/index.html for non-API routes when this app is

@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('./lib/scout/freshness.js', () => ({ checkListings: vi.fn(async () => ({ checked: 0 })) }));
 vi.mock('./lib/evidence/pipeline.js', () => ({ processEvents: vi.fn(async () => ({ processed: 0 })) }));
 
-vi.mock('./lib/jobAlerts/service.js', () => ({ runJobAlerts: vi.fn(async () => ({ sent: 0 })), stopAlert: vi.fn(), createAlert: vi.fn(), openAlert: vi.fn(), startAlert: vi.fn(), setAlertFrequency: vi.fn(), alertsEnabled: vi.fn() }));
+vi.mock('./lib/jobAlerts/service.js', () => ({ runJobAlerts: vi.fn(async () => ({ sent: 0 })), stopAlert: vi.fn(), refuseAlert: vi.fn(), stopByKey: vi.fn(), createAlert: vi.fn(), openAlert: vi.fn(), startAlert: vi.fn(), setAlertFrequency: vi.fn(), alertsEnabled: vi.fn() }));
 
 let app: typeof import('./app.js').app;
 
@@ -45,12 +45,12 @@ describe.each(['/api/internal/check-listings', '/api/internal/drain-events', '/a
 describe('the unsubscribe address in alert emails', () => {
   const path = `/api/job-alerts/stop/${'a'.repeat(43)}`;
   it('stops on the mail app\'s request, and only leads to the page when it is opened', async () => {
-    const { stopAlert } = await import('./lib/jobAlerts/service.js');
+    const { stopByKey } = await import('./lib/jobAlerts/service.js');
     const opened = await call(path);
     expect(opened.status).toBe(302);
-    expect(opened.headers.get('location')).toBe(`/job-alerts/manage#${'a'.repeat(43)}`);
-    expect(stopAlert).not.toHaveBeenCalled();
+    expect(opened.headers.get('location')).toBe(`/job-alerts/manage#stop.${'a'.repeat(43)}`);
+    expect(stopByKey).not.toHaveBeenCalled();
     expect((await call(path, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status).toBe(200);
-    expect(stopAlert).toHaveBeenCalledWith('a'.repeat(43));
+    expect(stopByKey).toHaveBeenCalledWith('a'.repeat(43));
   });
 });

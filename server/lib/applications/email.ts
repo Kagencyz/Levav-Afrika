@@ -105,7 +105,7 @@ export const sendApplicationEmail = (application: Application): Promise<SendOutc
   postEmail(emailPayload(application), `application/${application.id}/${application.attempt}`);
 
 /** One email to Resend. The key makes a repeat of the same request safe for 24 hours. */
-export async function postEmail(payload: Record<string, unknown>, idempotencyKey: string): Promise<SendOutcome> {
+export async function postEmail(payload: Record<string, unknown>, idempotencyKey: string, timeoutMs = TIMEOUT_MS): Promise<SendOutcome> {
   const body = JSON.stringify(payload);
   for (let tryNumber = 1; ; tryNumber += 1) {
     let response: Response;
@@ -114,7 +114,7 @@ export async function postEmail(payload: Record<string, unknown>, idempotencyKey
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       return { status: 'unknown', reason: error instanceof Error ? error.name : 'network' };

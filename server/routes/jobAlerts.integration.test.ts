@@ -33,7 +33,7 @@ async function job(title: string, over: { province?: string; category?: string; 
     [title, over.category ?? 'legal', over.province ?? 'Western', over.status ?? 'open', over.daysAgo ?? 0, owner]);
 }
 
-describe.runIf(enabled)('job alerts by email', () => {
+describe.runIf(enabled)('job alerts by email', { timeout: 30_000 }, () => {
   beforeEach(async () => {
     vi.stubEnv('RESEND_API_KEY', 're_x'); vi.stubEnv('JOB_ALERTS', 'on'); vi.stubEnv('JOB_ALERT_EMAILS_PER_DAY', '');
     ip = crypto.randomUUID(); mails = []; answer = () => new Response(JSON.stringify({ id: 'em_1' }), { status: 200 });
@@ -72,10 +72,13 @@ describe.runIf(enabled)('job alerts by email', () => {
     expect(await api().open({ token: tokenIn(mails[0]!) })).toMatchObject({ frequency: 'weekly' });
   });
 
-  it('never sends one address more than three first messages in a day', async () => {
+  it('never sends one address more than four first messages in 30 days, whatever is stopped between', async () => {
     const email = address();
-    for (const province of ['Western', 'Lusaka', 'Central', 'Eastern', 'Southern'] as const) expect(await api().create({ ...wanted, province, email })).toEqual({ state: 'check' });
-    expect(mails).toHaveLength(3);
+    for (const province of ['Western', 'Lusaka', 'Central', 'Eastern', 'Southern'] as const) {
+      expect(await api().create({ ...wanted, province, email })).toEqual({ state: 'check' });
+      if (mails.length < 4) await api().stop({ token: tokenIn(mails.at(-1)!) });
+    }
+    expect(mails).toHaveLength(4);
   });
 
   it('starts at once for the signed-in owner only, up to three alerts', async () => {
@@ -126,8 +129,91 @@ describe.runIf(enabled)('job alerts by email', () => {
     await job('Shared');
     for (let i = 0; i < 4; i += 1) { const email = address(); await api(email).create({ ...wanted, email }); }
     expect(await runJobAlerts()).toMatchObject({ sent: 2, stoppedBy: 'day_limit' });
-    for (let i = 0; i < 10; i += 1) await api().create({ ...wanted, email: address() });
+    const known = address();
+    await api().create({ ...wanted, email: known });
+    await Promise.all(Array.from({ length: 9 }, () => api().create({ ...wanted, email: address() })));
+    // Full reads the same for an address with an alert and one without.
+    for (const email of [known, address()]) await expect(api().create({ ...wanted, email })).rejects.toMatchObject({ message: 'ALERT_BUSY' });
+    // Signing in with your own address needs no email, so it still works.
+    const own = address();
+    expect(await api(own).create({ ...wanted, email: own })).toEqual({ state: 'on' });
+  });
+
+  it('keeps the emails that carry jobs when strangers use up every start', async () => {
+    vi.stubEnv('JOB_ALERT_EMAILS_PER_DAY', '11');
+    await job('Reserved');
+    const email = address(); await api(email).create({ ...wanted, email });
+    await Promise.all(Array.from({ length: 10 }, () => api().create({ ...wanted, email: address() })));
     await expect(api().create({ ...wanted, email: address() })).rejects.toMatchObject({ message: 'ALERT_BUSY' });
+    expect(await runJobAlerts()).toMatchObject({ sent: 1 });
+  });
+
+  it('answers a stranger alike in words and in time, even when the email is refused', async () => {
+    const known = address();
+    await api().create({ ...wanted, email: known });
+    answer = () => new Response(JSON.stringify({ name: 'validation_error' }), { status: 422 });
+    const times: number[] = [];
+    for (const email of [known, address()]) { const from = Date.now(); expect(await api().create({ ...wanted, email })).toEqual({ state: 'check' }); times.push(Date.now() - from); }
+    expect(Math.abs(times[0]! - times[1]!)).toBeLessThan(150);
+  });
+
+  it('closes the form to an address whose owner says it was not them', async () => {
+    const email = address();
+    await api().create({ ...wanted, email });
+    expect(await api().refuse({ token: tokenIn(mails[0]!) })).toEqual({ state: 'stopped' });
+    for (const province of ['Lusaka', 'Central'] as const) expect(await api().create({ ...wanted, province, email })).toEqual({ state: 'check' });
+    expect(mails).toHaveLength(1);
+    expect(await api(email).create({ ...wanted, email })).toEqual({ state: 'on' });
+  });
+
+  it('brings the jobs back once when nobody knows whether an email arrived', async () => {
+    const email = address(); const second = address(); const third = address();
+    await job('Uncertain');
+    for (const own of [email, second, third]) await api(own).create({ ...wanted, email: own });
+    answer = () => new Response('{}', { status: 503 });
+    // Two in a row mean the service is down, so the third keeps its turn.
+    expect(await runJobAlerts()).toMatchObject({ unknown: 2, sent: 0, stoppedBy: 'provider' });
+    answer = () => new Response(JSON.stringify({ id: 'em_3' }), { status: 200 });
+    expect(await runJobAlerts(new Date(Date.now() + DAY))).toMatchObject({ sent: 3 });
+    expect(mails.at(-1)!.text).toContain('Uncertain');
+    // A second uncertain send in a row is let go, so nobody gets the same jobs every day.
+    await job('Next week', { daysAgo: -2 });
+    answer = () => new Response('{}', { status: 503 });
+    await runJobAlerts(new Date(Date.now() + 9 * DAY)); await runJobAlerts(new Date(Date.now() + 10 * DAY));
+    const { rows } = await admin!.query(`select count(*)::int as n from public.job_alerts where stopped_at is null and last_emailed_at > now() + interval '9 days'`);
+    expect(rows[0].n).toBeGreaterThan(0);
+  });
+
+  it('picks up after a run that was stopped half way', async () => {
+    const email = address();
+    await job('Half way');
+    await api(email).create({ ...wanted, email });
+    await runJobAlerts();
+    await admin!.query(`update public.job_alert_emails set status = 'sending' where kind = 'digest'`);
+    expect(await runJobAlerts(new Date(Date.now() + DAY))).toMatchObject({ sent: 1 });
+    expect(mails.at(-1)!.text).toContain('Half way');
+  });
+
+  it('leaves a job published during the run for the next email only', async () => {
+    const email = address();
+    await job('Before');
+    await api(email).create({ ...wanted, email });
+    const from = new Date(); await new Promise((resolve) => setTimeout(resolve, 20)); await job('During');
+    await runJobAlerts(from);
+    expect(mails[0]!.text).toContain('Before'); expect(mails[0]!.text).not.toContain('During');
+    await runJobAlerts(new Date(Date.now() + 7 * DAY));
+    expect(mails[1]!.text).toContain('During'); expect(mails[1]!.text).not.toContain('Before');
+  });
+
+  it('gives the unsubscribe address a key that can only stop', async () => {
+    const email = address();
+    await job('Any');
+    await api(email).create({ ...wanted, email });
+    await runJobAlerts();
+    const key = /stop\/([A-Za-z0-9_-]{43})/.exec((mails[0] as unknown as { headers: Record<string, string> }).headers['List-Unsubscribe']!)![1]!;
+    expect(await api().open({ token: key })).toEqual({ state: 'gone' });
+    expect(await api().stopByKey({ token: key })).toEqual({ state: 'stopped' });
+    expect(await api().open({ token: tokenIn(mails[0]!) })).toEqual({ state: 'stopped' });
   });
 
   it('erases the address when stopped, unconfirmed for a week, or a year old', async () => {

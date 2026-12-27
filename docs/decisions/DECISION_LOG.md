@@ -1115,10 +1115,13 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Decision.**
 1. Anyone can ask for new jobs by email, with no account: one field, one job type, one province (each may be "all"), and daily, weekly or monthly. Up to three alerts for each address.
-2. An address gets jobs only after its owner opens the first email and presses Start. A signed-in member using their own address skips that step. A stranger is told the same thing whether or not an address is known, and can neither read nor change its alerts.
+2. An address gets jobs only after its owner opens the first email and presses Start. A signed-in member using their own address skips that step. A stranger gets the same answer, in the same time, whether or not an address is known, and can neither read nor change its alerts. One address is sent at most four such first emails in 30 days, and its owner can press "This was not me" to close the form to it for good.
 3. An email goes out only when there are new matching jobs: up to ten, then a link to the rest. The first one looks back seven days.
-4. Every email has a link to change or stop the alert, and works with the mail app's own unsubscribe button. An alert ends after 12 months. Stopping, ending, or not starting within seven days erases the address.
-5. Alerts have their own daily allowance (`JOB_ALERT_EMAILS_PER_DAY`, 25, of which 10 are kept for people starting one), so they never use up what applications and sign-up emails need. The free email plan allows 100 a day for everything. `JOB_ALERTS=off` stops sending; stopping an alert always works.
-6. The run is once a day, between 08:15 and 09:15 Lusaka time.
+4. Every email has a link to change or stop the alert, and works with the mail app's own unsubscribe button. An alert ends after 12 months. Stopping, ending, or not starting within seven days erases the address; a keyed code of it stays so those limits cannot be reset. The key in the mail app's unsubscribe address can only stop the alert.
+5. Alerts have their own daily allowance (`JOB_ALERT_EMAILS_PER_DAY`, 25: at most 10 for people starting one, and 15 for jobs, neither able to use the other's share), so they never use up what applications and sign-up emails need. The free email plan allows 100 a day for everything. `JOB_ALERTS=off` stops sending; stopping an alert always works.
+6. The run is once a day, between 08:15 and 09:15 Lusaka time. With 15 job emails a day for everyone together, those waiting longest go first; past about 15 daily or 100 weekly alerts, emails come late until the email plan is upgraded and the allowance raised.
+7. When it is not known whether an email arrived, its jobs are sent again next time, once. Seeing a job twice is better than never seeing it. If the service is down, the run stops and everyone keeps their turn.
+
+**Known limit.** Strangers can use up the 10 daily starts between them; signed-in members are not affected.
 
 **Not built.** Alerts from a member's own profile matches, several fields in one alert, and WhatsApp.

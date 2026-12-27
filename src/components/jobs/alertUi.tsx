@@ -6,7 +6,7 @@ export const FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 export const selectClass = `${fieldClass} min-h-12`;
 
-const KNOWN = ['ALERT_BUSY', 'ALERT_FAILED', 'ALERT_TOO_MANY', 'ALERT_TOO_FAST', 'ALERT_UNAVAILABLE'];
+const KNOWN = ['ALERT_BUSY', 'ALERT_TOO_MANY', 'ALERT_TOO_FAST', 'ALERT_UNAVAILABLE'];
 export const alertError = (error: { message?: string } | null): string =>
   t((error?.message && KNOWN.includes(error.message) ? `jobAlerts.error.${error.message}` : 'jobAlerts.error.generic') as CopyKey);
 
