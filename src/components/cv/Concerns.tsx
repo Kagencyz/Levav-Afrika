@@ -6,7 +6,7 @@ import type { RuleFinding } from '@/lib/cvCheck';
 export interface AiConcern { kind: 'unproven' | 'conflict' | 'vague'; quote: string; why: string | null }
 
 const ruleText = (finding: RuleFinding) => finding.rule === 'proof'
-  ? t('check.proof', { items: finding.items.join('; ') })
+  ? finding.items.length > 1 ? t('check.proof.many') : t('check.proof', { items: finding.items.join('; ') })
   : finding.covered === 0 ? t('check.years.none', { quote: finding.quote }) : t(finding.covered === 1 ? 'check.years.one' : 'check.years', { quote: finding.quote, covered: finding.covered });
 
 /** The AI's list without what the rules already say. */
@@ -21,7 +21,7 @@ export function Concerns({ rules, concerns = [], level: Heading = 'h3' }: { rule
       <Heading className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><AlertTriangle size={18} aria-hidden="true" className="shrink-0 text-[#8A4316]" /> {t('check.title')}</Heading>
       <p className="mt-1 text-sm text-ink/80">{t('check.body')}</p>
       <ul className="mt-3 divide-y divide-rule">
-        {rules.map((finding) => <li key={finding.rule} className="py-3 leading-relaxed text-ink [overflow-wrap:anywhere]">{ruleText(finding)}</li>)}
+        {rules.map((finding) => <li key={finding.rule} className="py-3 leading-relaxed text-ink [overflow-wrap:anywhere]">{ruleText(finding)}{finding.rule === 'proof' && finding.items.length > 1 && <ul className="mt-2 list-disc space-y-1 pl-5">{finding.items.map((item) => <li key={item}>{item}</li>)}</ul>}</li>)}
         {mine.map((item) => (
           <li key={item.quote} className="py-3 leading-relaxed text-ink [overflow-wrap:anywhere]">
             <span className="block font-semibold">“{item.quote}”</span>

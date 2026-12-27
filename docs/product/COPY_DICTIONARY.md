@@ -2335,7 +2335,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `letter.polish.done` | Polished. Read it through before you use it. |
 | `letter.polish.note` | An AI service outside Zambia improves the wording. We take out your name and contact details first. Read it through before you use it. Some employers do not allow AI, so check the advert. |
 | `letter.error.LETTER_AI_FORBIDDEN` | This advert appears to limit AI in applications, so please write this one yourself. Check the advert for the employer's rule. |
-| `letter.error.LETTER_LIMIT` | You have used today's polishes. Try again tomorrow, or send your own version. |
+| `letter.error.LETTER_LIMIT` | You have used today's AI help with letters. Try again tomorrow, or send your own version. |
 | `letter.error.LETTER_NOT_FAITHFUL` | The AI's version did not keep to what you wrote, so we did not use it. Try again, or keep your version. |
 | `letter.error.short` | Write a little more first: two or three sentences are enough. |
 | `letter.error.LETTER_FAILED` | We could not polish this letter. Your version is unchanged. Try again in a moment. |
@@ -2555,3 +2555,5 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `check.letter.clear` | Nothing stood out. Read it once more yourself before you send it. |
 | `check.letter.failed` | We could not check this letter. Your letter is unchanged. Try again in a moment. |
 | `check.letter.questions` | What the job may ask for |
+| `check.proof.many` | Levav has not seen certificates for these. Keep each one only if you can show the certificate. |
+| `check.letter.changed` | You have changed the letter since it was checked. Check it again when you are ready. |

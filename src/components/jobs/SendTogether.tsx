@@ -231,7 +231,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
             <Send size={18} aria-hidden="true" /> {toSend.length === 1 ? t('send.action.one') : t('send.action', { count: toSend.length })}
           </button>
           {overLimit ? <p className="mt-5 max-w-xl text-sm text-ink/75">{t('send.overLimit')}</p> : others > 0 && <p className="mt-5 max-w-xl text-sm text-ink/75">{others === 1 ? t('send.others.one') : t('send.others', { count: others })}</p>}
-          <button type="button" className="mt-2 min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={() => { refresh(); onOneByOne(); }}>{t('send.oneByOne')}</button></>}
+          <button type="button" className="mt-4 block min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={() => { refresh(); onOneByOne(); }}>{t('send.oneByOne')}</button></>}
         </div>
       )}
       {finished && !busy && (

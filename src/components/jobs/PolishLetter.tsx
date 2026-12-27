@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Loader2, Sparkles, Undo2 } from 'lucide-react';
+import { EDITED } from '@/lib/newVersion';
 import { trpc } from '@/providers/trpc';
 import { AiLink } from '@/components/AiLink';
 import { t, type CopyKey } from '@/copy';
@@ -15,7 +16,7 @@ export function PolishLetter({ jobId, typed, letter, onChange }: { jobId?: strin
   const [before, setBefore] = useState<string | null>(null);
   const [tooShort, setTooShort] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const polish = trpc.letters.polish.useMutation({ onMutate: () => setBefore(null), onSuccess: (data, sent) => { setBefore(sent.letter); onChange(data.letter); } });
+  const polish = trpc.letters.polish.useMutation({ onMutate: () => setBefore(null), onSuccess: (data, sent) => { setBefore(sent.letter); onChange(data.letter); document.dispatchEvent(new Event(EDITED)); } });
   if (!status.data?.available) return null;
   const code = polish.error?.message ?? '';
   const short = letter.trim().length < LETTER_MIN;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { RefreshCw, X } from 'lucide-react';
+import { EDITED } from '@/lib/newVersion';
 import { t } from '@/copy';
 import { newerVersion, runningEntry } from '@/lib/newVersion';
 
@@ -38,13 +39,15 @@ export default function NewVersion() {
   }, []);
 
   useEffect(() => {
-    const write = (event: Event) => { if (event.target instanceof Element && event.target.matches(TYPES)) typed.current = true; };
+    const write = (event: Event) => { if (event.target instanceof Element && event.target.matches(`${TYPES}, select`)) typed.current = true; };
     // The bar steps aside while someone types: it would cover the top of what they are writing.
     const look = () => window.setTimeout(() => setTyping(document.activeElement?.matches(TYPES) ?? false), 0);
+    const edited = () => { typed.current = true; };
     document.addEventListener('input', write);
+    document.addEventListener(EDITED, edited);
     document.addEventListener('focusin', look);
     document.addEventListener('focusout', look);
-    return () => { document.removeEventListener('input', write); document.removeEventListener('focusin', look); document.removeEventListener('focusout', look); };
+    return () => { document.removeEventListener('input', write); document.removeEventListener(EDITED, edited); document.removeEventListener('focusin', look); document.removeEventListener('focusout', look); };
   }, []);
 
   useEffect(() => {

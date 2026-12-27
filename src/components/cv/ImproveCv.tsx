@@ -68,9 +68,9 @@ export function ImproveCv({ rules, data, userId }: { rules: RuleFinding[]; /** T
   const settle = (key: string) => setState((now) => now && { ...now, settled: [...now.settled, key] });
   useEffect(() => { if (state) kept.write(userId, state); }, [state, userId]);
   useEffect(() => { if (found && fresh.current) { fresh.current = false; heading.current?.focus(); } }, [found]);
-  const text = useMemo(() => ` ${plain([data.headline, data.summary, ...data.experience.flatMap((job) => [job.title, job.organisationName, job.description]), ...data.education.flatMap((item) => [item.qualification, item.fieldOfStudy, item.institution]), ...data.skills].filter(Boolean).join(' '))} `, [data]);
+  const text = useMemo(() => ` ${plain([data.headline, data.summary, ...data.experience.flatMap((job) => [job.title, job.organisationName, job.startYear, 'to', job.isCurrent ? 'now' : job.endYear, job.description]), ...data.education.flatMap((item) => [item.qualification, item.fieldOfStudy, item.institution]), ...data.skills].filter(Boolean).join(' '))} `, [data]);
   if (!status.data?.available) return rules.length > 0 ? <section aria-label={t('check.title')} className="mt-10"><Concerns rules={rules} /></section> : null;
-  const concerns = withoutRepeatsOf(rules, found?.concerns ?? []).filter((item) => text.includes(` ${plain(item.quote)} `) || /\d{4}/.test(item.quote));
+  const concerns = withoutRepeatsOf(rules, found?.concerns ?? []).filter((item) => text.includes(` ${plain(item.quote)} `));
   const points = rules.length + concerns.length + (found?.questions.length ?? 0);
 
   const parts: Part[] = found ? [
