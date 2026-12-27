@@ -1,5 +1,5 @@
 // PDR-0057: the front page jobs. One card for each employer; the row glides to the next card, rests, and goes round.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { Link } from 'react-router';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -36,7 +36,7 @@ function Card({ employer, tint, role, onNext, copy }: { employer: HiringEmployer
         <div className="mt-auto flex items-end justify-between gap-3">
           <div className="min-w-0" aria-live={copy ? undefined : 'polite'}>
             <p className="truncate text-sm font-medium">{employer.name}</p>
-            <p key={job.id} className="page-enter mt-1 line-clamp-3 font-display text-[1.65rem] font-semibold leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">{job.title}</p>
+            <p key={job.id} className="page-enter mt-1 line-clamp-3 pb-1 font-display text-[1.65rem] font-semibold leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">{job.title}</p>
           </div>
           {employer.jobs.length > 1 && (
             <button type="button" tabIndex={tab} onClick={onNext} aria-label={t('landing.employers.row.next', { employer: employer.name })} className={`${round} bg-white hover:bg-ink hover:text-white focus-visible:outline-ink`}>
@@ -57,7 +57,7 @@ function Card({ employer, tint, role, onNext, copy }: { employer: HiringEmployer
       </div>
       <div className="flex min-h-[4.75rem] items-center justify-between gap-3 px-3 py-2">
         <div className="min-w-0 text-sm">
-          <p className="truncate font-semibold">{salary ?? locationLabel(job)}</p>
+          <p className="font-semibold leading-snug">{salary ?? locationLabel(job)}</p>
           {employer.open > 1
             ? <Link tabIndex={tab} to={`/opportunities?q=${encodeURIComponent(employer.name)}`} className="inline-flex min-h-6 items-center text-ink-muted underline decoration-ink/25 underline-offset-4 hover:text-ink">{t('landing.employers.row.all', { count: employer.open })}<span className="sr-only">: {employer.name}</span></Link>
             : <p className="truncate text-ink-muted">{salary ? locationLabel(job) : label('jobs.workMode', job.workMode)}</p>}
@@ -84,6 +84,9 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
   const [stopped, setStopped] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const frame = useRef(0);
+  const goal = useRef<number | null>(null);
+  const touching = useRef(false);
+  const [overflows, setOverflows] = useState(false);
   const busyUntil = useRef(0);
   const hovering = useRef(false);
   const visible = useRef(false);
@@ -99,19 +102,24 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
     const step = second.offsetLeft - first.offsetLeft;
     const lap = loops ? step * cards.length : 0;
     let from = el.scrollLeft;
-    if (lap && from >= lap) from -= lap;
-    if (lap && direction < 0 && from < step / 2) from += lap;
-    const to = Math.max(0, Math.round(from / step + direction) * step);
+    // Count from the card already being moved to, so quick presses add up instead of repeating one.
+    let to = (goal.current ?? Math.round(from / step) * step) + direction * step;
+    if (lap && from >= lap && to >= lap) { from -= lap; to -= lap; }
+    if (lap && to < 0) { from += lap; to += lap; }
+    to = Math.max(0, Math.min(to, Math.floor((el.scrollWidth - el.clientWidth) / step) * step));
+    goal.current = to;
+    // The second copy looks the same but is hidden from screen readers, so the row never rests on it.
+    const land = () => { goal.current = null; if (lap && el.scrollLeft >= lap - 1) el.scrollLeft -= lap; el.style.scrollSnapType = ''; };
     // Snapping fights a slow glide, so it rests while the row moves.
     el.style.scrollSnapType = 'none';
     el.scrollLeft = from;
-    if (reduceMotion) { el.scrollLeft = to; el.style.scrollSnapType = ''; return; }
+    if (reduceMotion) { el.scrollLeft = to; land(); return; }
     const begun = performance.now();
     const tick = (now: number) => {
       const p = Math.min(1, (now - begun) / GLIDE_MS);
       el.scrollLeft = from + (to - from) * (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
       if (p < 1) frame.current = requestAnimationFrame(tick);
-      else el.style.scrollSnapType = '';
+      else land();
     };
     frame.current = requestAnimationFrame(tick);
   }, [cards.length, loops, reduceMotion]);
@@ -121,14 +129,17 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
     if (!el) return undefined;
     const watch = new IntersectionObserver(([entry]) => { visible.current = Boolean(entry?.isIntersecting); }, { threshold: 0.4 });
     watch.observe(el);
-    return () => { watch.disconnect(); cancelAnimationFrame(frame.current); };
+    // Few employers on a wide screen: nothing to move, so no arrows.
+    const size = new ResizeObserver(() => setOverflows(el.scrollWidth > el.clientWidth + 8));
+    size.observe(el);
+    return () => { watch.disconnect(); size.disconnect(); cancelAnimationFrame(frame.current); };
   }, []);
 
   useEffect(() => {
     if (!playing) return undefined;
     const timer = setInterval(() => {
       const el = list.current;
-      if (!el || document.hidden || !visible.current || hovering.current || Date.now() < busyUntil.current || el.contains(document.activeElement)) return;
+      if (!el || document.hidden || !visible.current || hovering.current || touching.current || Date.now() < busyUntil.current || el.contains(document.activeElement)) return;
       glide(1);
     }, REST_MS + GLIDE_MS);
     return () => clearInterval(timer);
@@ -138,13 +149,23 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
   const takeOver = () => {
     busyUntil.current = Date.now() + HANDS_OFF_MS;
     cancelAnimationFrame(frame.current);
+    goal.current = null;
     if (list.current) list.current.style.scrollSnapType = '';
+  };
+  /** The keyboard reached a card, perhaps while the row was moving: stop, and bring that card fully into view. */
+  const settleOn = (event: FocusEvent<HTMLUListElement>) => {
+    const el = list.current;
+    const card = event.target.closest('li[data-card]') as HTMLElement | null;
+    if (!el || !card || !event.target.matches(':focus-visible')) return;
+    takeOver();
+    const { left, right } = card.getBoundingClientRect();
+    if (left < 0 || right > el.clientWidth) el.scrollLeft = card.offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
   };
   const press = (direction: 1 | -1) => { setStopped(true); glide(direction); };
 
   if (cards.length === 0) return null;
   const row = (copy: boolean) => cards.map((employer, i) => (
-    <li key={`${copy}-${employer.name}`} aria-hidden={copy || undefined} className="w-[84vw] max-w-[21.5rem] shrink-0 snap-start sm:w-[21.5rem]">
+    <li data-card key={`${copy}-${employer.name}`} aria-hidden={copy || undefined} className="w-[84vw] max-w-[21.5rem] shrink-0 snap-start sm:w-[21.5rem]">
       <Card
         employer={employer}
         tint={TINTS[i % TINTS.length]!}
@@ -159,7 +180,7 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
       <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-4 px-5 sm:px-8">
           <h2 id="employers-heading" className="w-full font-display text-[clamp(2.25rem,4.6vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] sm:w-auto">{t('landing.employers.title')}</h2>
           {total !== undefined && <Link to="/opportunities" className="inline-flex min-h-11 items-center rounded-full border border-paper/40 px-4 font-medium hover:bg-paper/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper-light">{total === 1 ? t('landing.employers.one') : t('landing.employers.count', { count: total.toLocaleString('en-ZM') })}</Link>}
-        {cards.length > 1 && (
+        {overflows && (
           <div className="ml-auto flex gap-2">
             <button type="button" className={control} aria-label={t('landing.jobs.back')} onClick={() => press(-1)}><ArrowLeft size={18} aria-hidden="true" /></button>
             <button type="button" className={control} aria-label={t('landing.jobs.next')} onClick={() => press(1)}><ArrowRight size={18} aria-hidden="true" /></button>
@@ -170,8 +191,10 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
         ref={list}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') hovering.current = true; }}
         onPointerLeave={() => { hovering.current = false; }}
-        onTouchStart={takeOver}
-        onTouchEnd={takeOver}
+        onTouchStart={() => { touching.current = true; takeOver(); }}
+        onTouchEnd={() => { touching.current = false; takeOver(); }}
+        onTouchCancel={() => { touching.current = false; takeOver(); }}
+        onFocus={settleOn}
         onWheel={(event) => { if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) takeOver(); }}
         className="relative mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[max(1.25rem,calc((100vw-1240px)/2+2rem))] pb-1 [scroll-padding-inline:max(1.25rem,calc((100vw-1240px)/2+2rem))] [scrollbar-width:none] sm:mt-10 sm:gap-5 [&::-webkit-scrollbar]:hidden"
       >

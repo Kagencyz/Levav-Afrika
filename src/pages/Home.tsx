@@ -88,7 +88,7 @@ function Hero() {
 function Hiring({ total }: { total: number | undefined }) {
   const rows = trpc.jobs.employerRows.useQuery(undefined, { staleTime: 5 * 60_000 });
   // Holds its place while it loads, so the page below does not jump.
-  if (rows.isPending) return <div aria-hidden="true" className="h-[35rem] bg-[#0A4738] sm:h-[39rem]" />;
+  if (rows.isPending) return <div aria-hidden="true" className="h-[38.8rem] bg-[#0A4738] sm:h-[40.6rem]" />;
   return rows.data ? <HiringCarousel employers={rows.data} total={total} /> : null;
 }
 
@@ -126,7 +126,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
                 <span className="mt-auto pt-6">
                   <span className="flex items-center justify-between gap-4 border-t border-rule pt-4">
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{formatSalary(job) ?? locationLabel(job)}</span>
+                      <span className="block font-medium leading-snug">{formatSalary(job) ?? locationLabel(job)}</span>
                       {(formatSalary(job) || job.closesAt) && <span className="block truncate text-sm text-ink-muted">{[formatSalary(job) ? locationLabel(job) : '', job.closesAt ? t('jobs.card.closes', { date: formatDate(job.closesAt) }) : ''].filter(Boolean).join(', ')}</span>}
                     </span>
                     <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors group-hover:bg-copper">{t('landing.jobs.view')}</span>

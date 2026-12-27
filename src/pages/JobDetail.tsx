@@ -274,7 +274,7 @@ export default function JobDetail() {
       <article>
         <header className="border-b border-rule pb-6">
           <EmployerLogo name={data.employerName} className="mb-5 h-16 w-16" />
-          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-4xl">{data.title}</h1>
+          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink [overflow-wrap:anywhere] sm:text-4xl">{data.title}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink/70">
             <span>{data.employerName}</span>
             {data.employerVerified && (
