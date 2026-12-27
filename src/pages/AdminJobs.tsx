@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AdminCertificates } from '@/components/admin/AdminCertificates';
+import { AdminSending } from '@/components/admin/AdminSending';
 import { AdminPhotos } from '@/components/admin/AdminPhotos';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
@@ -111,6 +112,7 @@ export default function AdminJobs() {
 
           <TabsContent value="overview" className="mt-6">
             <AdminOverview onOpenTab={setTab} />
+            <AdminSending />
           </TabsContent>
 
           <TabsContent value="review" className="mt-6">

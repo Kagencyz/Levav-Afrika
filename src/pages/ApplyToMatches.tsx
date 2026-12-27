@@ -142,9 +142,9 @@ function ApplyStep({ jobId, reasons, unsure, asksForMore, left, onApplied, onSki
             </form>
           ) : (
             <div className="mt-8 border-t border-rule pt-6">
-              <p className="text-sm text-ink/80">{t(data.applyUrl ? 'applyMany.how.url' : 'applyMany.how.email')}</p>
+              <p className="text-sm text-ink/80">{t(data.applyUrl ? (data.applyOnBoard ? 'applyMany.how.advert' : 'applyMany.how.url') : 'applyMany.how.email')}</p>
               {data.applyUrl ? (
-                <a href={data.applyUrl} target="_blank" rel="noopener noreferrer nofollow" className={`${primaryButton} mt-3`} onClick={() => { void copy(); click.mutate({ id: data.id }); }}>{t('applyMany.open.url')} <ExternalLink size={16} aria-hidden="true" /></a>
+                <a href={data.applyUrl} target="_blank" rel="noopener noreferrer nofollow" className={`${primaryButton} mt-3`} onClick={() => { void copy(); click.mutate({ id: data.id }); }}>{t(data.applyOnBoard ? 'jobs.detail.apply.advert' : 'applyMany.open.url')} <ExternalLink size={16} aria-hidden="true" /></a>
               ) : (
                 <a href={emailLink(data.applyEmail!, data.title, letter)} className={`${primaryButton} mt-3`} onClick={() => click.mutate({ id: data.id })}><Mail size={16} aria-hidden="true" /> {t('applyMany.open.email')}</a>
               )}

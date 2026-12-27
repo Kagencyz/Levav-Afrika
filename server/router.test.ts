@@ -110,6 +110,8 @@ const ALLOWED_PROCEDURES = [
   'alerts.list',
   'alerts.markSeen',
   'alerts.summary',
+  'applications.adminStatus',
+  'applications.adminTest',
   'applications.list',
   'applications.review',
   'applications.send',

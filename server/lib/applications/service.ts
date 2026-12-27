@@ -1,4 +1,5 @@
 /** One-tap sending (PDR-0052): who may send, to which jobs, how often, and never the same application twice. */
+import { randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 import { and, count, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../../../db/connection.js';
@@ -8,7 +9,8 @@ import { isVettedTalent } from '../access.js';
 import { publiclyVisible } from '../jobsQuery.js';
 import { cvFor, cvSchema, type CvDetails } from '../cv/cvData.js';
 import { cvFileName, cvPdf } from '../cv/pdf.js';
-import { asksForMore, emailsPerDay, employerStopped, oneLine, sendApplicationEmail, sendingEnabled } from './email.js';
+import { word } from '../cv/words.js';
+import { asksForMore, defaultSubject, emailReady, emailsPerDay, employerStopped, oneLine, sendApplicationEmail, sendingEnabled } from './email.js';
 
 /** Enough for a serious day of applying, few enough that each letter is read. */
 export const SENDS_PER_DAY = 15;
@@ -149,4 +151,19 @@ export async function sendApplication(userId: string, input: { jobId: string; su
   if (outcome.status === 'sent') return { status: 'sent' };
   if (outcome.status === 'unknown') throw refuse('SERVICE_UNAVAILABLE', 'SEND_NO_ANSWER');
   throw outcome.busy ? refuse('TOO_MANY_REQUESTS', 'SEND_BUSY') : refuse('SERVICE_UNAVAILABLE', 'SEND_FAILED');
+}
+
+/** An admin's own CV and a sample letter, sent to the admin's own address only. It proves the key, the address and the attachment. */
+export async function sendTestEmail(userId: string): Promise<{ to: string }> {
+  if (!emailReady()) throw refuse('PRECONDITION_FAILED', 'SEND_UNAVAILABLE');
+  const cv = await cvFor(userId);
+  if (!cv) throw refuse('PRECONDITION_FAILED', 'PROFILE_REQUIRED');
+  const outcome = await sendApplicationEmail({
+    id: `test-${randomUUID()}`, attempt: 1, name: cv.name, replyTo: cv.email, to: cv.email,
+    subject: defaultSubject(word('send.test.role'), cv.name), letter: `${word('send.test.first')}\n\n${word('send.test.second')}\n\n${cv.name}`,
+    cv: { fileName: cvFileName(cv.name), pdf: await cvPdf(cv, new Date()) },
+  });
+  console.log(JSON.stringify({ msg: 'application.email.test', status: outcome.status, reason: 'reason' in outcome ? outcome.reason : null }));
+  if (outcome.status !== 'sent') throw refuse('SERVICE_UNAVAILABLE', outcome.status === 'unknown' ? 'SEND_NO_ANSWER' : 'SEND_FAILED');
+  return { to: cv.email };
 }

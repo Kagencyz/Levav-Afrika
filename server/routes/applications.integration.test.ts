@@ -48,7 +48,7 @@ const stage = async (who: Who, jobId: string) => (await admin!.query(`select sta
 describe.runIf(enabled)('one-tap sending', () => {
   let me: Who; let other: Who; let unchecked: Who;
   beforeAll(async () => { me = await member('Kunda'); other = await member('Mutale'); unchecked = await member('Chola', 'pending'); });
-  beforeEach(async () => { vi.stubEnv('RESEND_API_KEY', 're_test'); vi.spyOn(console, 'log').mockImplementation(() => {}); await admin!.query('delete from public.application_emails'); });
+  beforeEach(async () => { vi.stubEnv('RESEND_API_KEY', 're_test'); vi.stubEnv('APPLICATION_SENDING', 'on'); vi.spyOn(console, 'log').mockImplementation(() => {}); await admin!.query('delete from public.application_emails'); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
   afterAll(async () => { await admin?.end(); });
 
@@ -217,5 +217,27 @@ describe.runIf(enabled)('one-tap sending', () => {
   it('the table is closed to everyone but the server', async () => {
     const { rows } = await admin!.query(`select grantee, string_agg(privilege_type, ',' order by privilege_type) p from information_schema.role_table_grants where table_name = 'application_emails' and grantee in ('anon','authenticated','levav_app') group by 1`);
     expect(rows).toEqual([{ grantee: 'levav_app', p: 'INSERT,SELECT,UPDATE' }]);
+  });
+
+  it('stays closed until it is opened, while an admin can send a test to themselves only', async () => {
+    vi.stubEnv('APPLICATION_SENDING', '');
+    const stub = answer(); const id = await job(me.userId);
+    const boss = applicationsRouter.createCaller({ user: { ...me, accessLevel: 'admin' }, session: {} });
+    await expect(boss.send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_UNAVAILABLE' });
+    await expect(boss.review({ jobIds: [id] })).rejects.toMatchObject({ message: 'SEND_UNAVAILABLE' });
+    expect((await api(me).status()).available).toBe(false);
+    await expect(api(me).adminTest()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(api(me).adminStatus()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(stub).not.toHaveBeenCalled();
+    expect(await boss.adminStatus()).toEqual({ ready: true, open: false });
+    expect(await boss.adminTest()).toEqual({ to: me.email });
+    const body = JSON.parse(String(stub.mock.calls[0]![1]!.body));
+    expect(body).toMatchObject({ to: [me.email], reply_to: me.email });
+    expect(body.attachments).toHaveLength(1);
+    expect(await row(me, id)).toBeUndefined();
+    answer(500, {});
+    await expect(boss.adminTest()).rejects.toMatchObject({ message: 'SEND_NO_ANSWER' });
+    answer(403, { name: 'invalid_from_address' });
+    await expect(boss.adminTest()).rejects.toMatchObject({ message: 'SEND_FAILED' });
   });
 });

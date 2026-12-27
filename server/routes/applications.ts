@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { applicationEmails, jobs } from '../../db/schema.js';
 import { isVettedTalent } from '../lib/access.js';
-import { SENDS_PER_DAY, requireSender, sendApplication, sendable, shownStatus, tooOldToRepeat } from '../lib/applications/service.js';
-import { sendingEnabled } from '../lib/applications/email.js';
+import { SENDS_PER_DAY, requireSender, sendApplication, sendTestEmail, sendable, shownStatus, tooOldToRepeat } from '../lib/applications/service.js';
+import { emailReady, sendingEnabled } from '../lib/applications/email.js';
 import { publiclyVisible } from '../lib/jobsQuery.js';
-import { authedProcedure, router } from '../trpc.js';
+import { adminProcedure, authedProcedure, router } from '../trpc.js';
 
 /** No control characters: they could split an email header. */
 const subject = z.string().trim().min(5).max(200).regex(/^[^\u0000-\u001f\u007f\u2028\u2029]*$/, 'INVALID_SUBJECT');
@@ -56,6 +56,10 @@ export const applicationsRouter = router({
     .input(z.object({ jobId: z.string().uuid(), subject, letter })
       .strict())
     .mutation(({ ctx, input }) => sendApplication(ctx.user.userId, input)),
+
+  /** For the admin desk: is the key there, and is sending open to members? */
+  adminStatus: adminProcedure.query(() => ({ ready: emailReady(), open: sendingEnabled() })),
+  adminTest: adminProcedure.mutation(({ ctx }) => sendTestEmail(ctx.user.userId)),
 
   /** The member's own record of what was sent. */
   list: authedProcedure.query(async ({ ctx }) => {
