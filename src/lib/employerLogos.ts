@@ -57,7 +57,7 @@ const OWN_FILES: Record<string, string> = {
   // Zamharvest trades as Heartland's Best; its adverts use hr@zamharvest.com.
   zamharvest: '/employers/heartlands-best.png',
   'zam harvest one': '/employers/heartlands-best.png',
-  'zamharvest zam harvest one limited': '/employers/heartlands-best.png',
+  'zamharvest zam harvest one': '/employers/heartlands-best.png',
   'heartlands best': '/employers/heartlands-best.png',
   'heartlands best zambia': '/employers/heartlands-best.png',
 };
