@@ -15,9 +15,15 @@ describe('employer logos', () => {
     expect(employerLogoUrl('KoBold Kitchen')).toBeNull();
   });
   it('uses the file we keep when the logo service has none', () => {
-    const url = employerLogoUrl('Bank of Zambia');
-    expect(url).toBe('/employers/bank-of-zambia.png');
-    expect(existsSync(`public${url}`)).toBe(true);
+    for (const [name, file] of [
+      ['Bank of Zambia', 'bank-of-zambia'],
+      ['Centre for Infectious Disease Research in Zambia (CIDRZ)', 'cidrz'],
+      ['Heartland’s Best Zambia', 'heartlands-best'],
+      ['Zamharvest (Zam Harvest One Limited)', 'heartlands-best'],
+    ] as const) {
+      expect(employerLogoUrl(name)).toBe(`/employers/${file}.png`);
+      expect(existsSync(`public/employers/${file}.png`)).toBe(true);
+    }
   });
   it('makes initials that skip joining words', () => {
     expect(employerInitials('University of Kabwe')).toBe('UK');

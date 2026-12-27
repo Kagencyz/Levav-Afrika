@@ -51,6 +51,15 @@ const DOMAINS: Record<string, string> = {
 const OWN_FILES: Record<string, string> = {
   'bank of zambia': '/employers/bank-of-zambia.png',
   'bank of zambia boz': '/employers/bank-of-zambia.png',
+  cidrz: '/employers/cidrz.png',
+  'centre for infectious disease research in zambia': '/employers/cidrz.png',
+  'centre for infectious disease research in zambia cidrz': '/employers/cidrz.png',
+  // Zamharvest trades as Heartland's Best; its adverts use hr@zamharvest.com.
+  zamharvest: '/employers/heartlands-best.png',
+  'zam harvest one': '/employers/heartlands-best.png',
+  'zamharvest zam harvest one limited': '/employers/heartlands-best.png',
+  'heartlands best': '/employers/heartlands-best.png',
+  'heartlands best zambia': '/employers/heartlands-best.png',
 };
 
 /** Brandfetch has only the full logo for these, not a square icon. */
