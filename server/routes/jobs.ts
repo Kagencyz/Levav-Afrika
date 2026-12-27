@@ -411,7 +411,7 @@ export const jobsRouter = router({
       .from(jobs)
       .leftJoin(organizations, eq(organizations.id, jobs.organizationId))
       .where(publiclyVisible(now))
-      .orderBy(sql`(${jobs.featuredUntil} > ${now.toISOString()}::timestamptz) desc nulls last`, desc(jobs.publishedAt), asc(jobs.id))
+      .orderBy(sql`coalesce(${jobs.featuredUntil} > ${now.toISOString()}::timestamptz, false) desc`, desc(jobs.publishedAt), asc(jobs.id))
       .limit(EMPLOYER_ROW_SCAN);
     const employers = new Map<string, { name: string; open: number; jobs: typeof open }>();
     for (const job of open) {

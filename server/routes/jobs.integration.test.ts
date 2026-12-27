@@ -342,7 +342,10 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     expect(row).toMatchObject({ name: 'Rowtest Bank', open: 3 });
     expect(row!.jobs.map((job) => job.title).sort()).toEqual(['Clerk One', 'Clerk Three', 'Clerk Two']);
     expect(JSON.stringify(row)).not.toContain('hr@rowtest.example');
-    // A paid advert comes before everything newer.
+    // A paid advert comes before everything newer, and one that has run out does not.
+    await admin!.query(`update public.jobs set featured_until = now() - interval '1 day' where featured_until is not null`);
+    await admin!.query(`update public.jobs set featured_until = now() - interval '1 day', published_at = now() - interval '20 days' where id = any($1)`, [ids]);
+    expect((await as(null).employerRows())[0]!.name.toLowerCase()).not.toBe('rowtest bank');
     await admin!.query(`update public.jobs set featured_until = now() + interval '1 day', published_at = now() - interval '20 days' where id = $1`, [ids[0]]);
     const first = (await as(null).employerRows())[0]!;
     expect(first.name.toLowerCase()).toBe('rowtest bank');
