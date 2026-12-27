@@ -2566,8 +2566,8 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `cert.seen.hint` | A person at Levav has looked at this certificate. The school has not confirmed it. |
 | `cert.none` | Have the certificate? Add a clear photo. Only you and Levav can see it, and we delete the photo once we have looked. |
 | `cert.pending` | Waiting for Levav to look at your certificate. |
-| `cert.done` | Levav has seen this certificate and deleted the photo. Employers see the mark on your CV and profile. If you change this entry, the mark goes. |
-| `cert.lapsed` | You changed this entry after sending the certificate. Send it again so we can compare it. |
+| `cert.done` | Levav has seen this certificate and deleted the photo. Employers see the mark on your CV and profile. If you change this entry or your name, the mark goes. |
+| `cert.lapsed` | You changed this entry or your name after sending the certificate. Send it again so we can compare it. |
 | `cert.rejected` | Not accepted: {note} You can send another photo. |
 | `cert.add` | Add certificate |
 | `cert.again` | Send another photo |

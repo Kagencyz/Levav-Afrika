@@ -35,7 +35,7 @@ export const certificatesRouter = router({
       const { userId } = ctx.user;
       await requireAdult(userId);
       const claimFor = (runner: Pick<typeof db, 'select'>) => runner
-        .select({ institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, endYear: talentEducation.endYear })
+        .select({ name: talents.name, institution: talentEducation.institution, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy, endYear: talentEducation.endYear })
         .from(talentEducation)
         .innerJoin(talents, eq(talents.id, talentEducation.talentId))
         .where(and(eq(talentEducation.id, input.educationId), eq(talents.userId, userId), isNull(talentEducation.archivedAt)))

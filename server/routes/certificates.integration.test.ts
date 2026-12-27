@@ -65,8 +65,12 @@ describe.runIf(enabled)('certificates', () => {
     await expect(api(boss.who).adminReview({ ...input, version: 'a'.repeat(64) })).rejects.toMatchObject({ message: 'CERT_CHANGED' });
     await expect(api(boss.who).adminReview({ ...input, decision: 'reject' })).rejects.toMatchObject({ message: 'CERT_NOTE_REQUIRED' });
     expect(await api(boss.who).adminReview(input)).toEqual({ status: 'seen' });
-    expect(await row(me.education)).toMatchObject({ status: 'seen', cleared: true, reviewed_by: boss.who.userId, claim: { institution: 'UNZA', qualification: 'Diploma', fieldOfStudy: 'Accounting', endYear: 2015 } });
+    expect(await row(me.education)).toMatchObject({ status: 'seen', cleared: true, reviewed_by: boss.who.userId, claim: { name: 'Person me', institution: 'UNZA', qualification: 'Diploma', fieldOfStudy: 'Accounting', endYear: 2015 } });
     expect(await certificateFor(me.education, boss.who)).toBeNull();
+    expect(await seen()).toBe(true);
+    await admin!.query(`update public.talents set name = 'Someone Else' where user_id = $1`, [me.who.userId]);
+    expect(await seen()).toBe(false);
+    await admin!.query(`update public.talents set name = 'Person me' where user_id = $1`, [me.who.userId]);
     expect(await seen()).toBe(true);
     await api(boss.who).upload({ educationId: boss.education, ...(await picture(50)) });
     const own = (await waiting(boss.education))!;

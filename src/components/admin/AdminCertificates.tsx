@@ -43,7 +43,7 @@ export function AdminCertificates() {
                   <span className="mt-2 inline-block text-sm text-[#8A4316] underline underline-offset-4">{t('cert.admin.open')}</span>
                 </a>
                 <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                  <dt className="text-ink/75">{t('cert.admin.name')}</dt><dd className="font-semibold text-ink">{row.name}</dd>
+                  <dt className="text-ink/75">{t('cert.admin.name')}</dt><dd className="font-semibold text-ink">{row.claim.name}</dd>
                   <dt className="text-ink/75">{t('talent.edu.qualification')}</dt><dd className="font-semibold text-ink">{[row.claim.qualification, row.claim.fieldOfStudy].filter(Boolean).join(', ')}</dd>
                   <dt className="text-ink/75">{t('talent.edu.institution')}</dt><dd className="font-semibold text-ink">{row.claim.institution}</dd>
                   <dt className="text-ink/75">{t('talent.exp.end')}</dt><dd className="font-semibold text-ink">{row.claim.endYear ?? t('cert.admin.noYear')}</dd>

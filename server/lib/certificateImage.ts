@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
-import { educationProofs, talentEducation } from '../../db/schema.js';
+import { educationProofs, talentEducation, talents } from '../../db/schema.js';
 
 const MAX_SIDE = 1800;
 const MIN_SIDE = 500;
@@ -32,9 +32,9 @@ export async function processCertificate(input: Uint8Array): Promise<{ image: Bu
   return { image, sha256: createHash('sha256').update(image).digest('hex') };
 }
 
-/** The words on the entry are still the ones that were compared with the certificate. */
-export const sameClaim = sql<boolean>`(${educationProofs.claim} = jsonb_build_object('institution', ${talentEducation.institution}, 'qualification', ${talentEducation.qualification}, 'fieldOfStudy', ${talentEducation.fieldOfStudy}, 'endYear', ${talentEducation.endYear}))`;
-/** When an admin saw the certificate for this entry, or null. An edit to the entry makes it null again. */
+/** The member's name and the words on the entry are still the ones that were compared with the certificate. */
+export const sameClaim = sql<boolean>`(${educationProofs.claim} = jsonb_build_object('name', (select ${talents.name} from ${talents} where ${talents.id} = ${talentEducation.talentId}), 'institution', ${talentEducation.institution}, 'qualification', ${talentEducation.qualification}, 'fieldOfStudy', ${talentEducation.fieldOfStudy}, 'endYear', ${talentEducation.endYear}))`;
+/** When an admin saw the certificate for this entry, or null. An edit to the entry or the name makes it null again. */
 export const certificateSeenAt = sql<string | null>`case when ${educationProofs.status} = 'seen' and ${sameClaim} then ${educationProofs.reviewedAt} end`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

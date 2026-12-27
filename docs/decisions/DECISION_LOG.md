@@ -1053,7 +1053,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 1. A member can send a photo of the certificate for each entry under Education. It is optional: no job, QuickWork or profile check depends on it (Person over Credential).
 2. An admin compares the name, qualification, school and year with the entry, then marks it as seen or gives a reason. The words say "Certificate seen by Levav", because a person looked at it and the school has not confirmed it.
 3. The mark shows on the profile that employers open and on the CV, next to that entry only. Everything else stays marked as self-declared.
-4. The mark holds only for the words that were compared. If the member edits the entry, it goes until they send the certificate again.
+4. The mark holds only for the name and words that were compared. If the member edits the entry or their name, it goes until they send the certificate again.
 5. An admin cannot mark their own certificate.
 6. The photo is made again on the server, without location or camera details. Only the member and admins can open it, and it is deleted as soon as an admin decides. The record keeps who looked, when, the words compared and a fingerprint of the picture.
 7. It does not change WRI. Whether a seen certificate should count as evidence is a separate decision.

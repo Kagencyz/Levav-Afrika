@@ -1414,8 +1414,8 @@ export const educationProofs = pgTable(
     image: bytea('image'),
     /** sha256 of the stored picture. Kept after the picture is cleared, as the record of what was looked at. */
     sha256: varchar('sha256', { length: 64 }),
-    /** The entry's words when the picture was sent. */
-    claim: jsonb('claim').$type<{ institution: string; qualification: string; fieldOfStudy: string | null; endYear: number | null }>().notNull(),
+    /** The member's name and the entry's words when the picture was sent. */
+    claim: jsonb('claim').$type<{ name: string; institution: string; qualification: string; fieldOfStudy: string | null; endYear: number | null }>().notNull(),
     status: educationProofStatusEnum('status').notNull().default('pending'),
     reviewNote: varchar('review_note', { length: 200 }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
