@@ -1102,3 +1102,9 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 3. The row glides one card, rests for four and a half seconds, and goes round. It stops for a mouse, the keyboard, a finger or a wheel, when it is off the screen and in a hidden tab. Using an arrow stops it for the rest of the visit to the page. There is no pause button, here or on the moving pictures (owner, 27 Dec 2026: "Please avoid the pause buttons"); choosing a picture stops the pictures. Nothing moves by itself for people who ask for less motion.
 4. The job page no longer explains that Levav found the vacancy. Facts the employer did not give are left out instead of listed as missing. One line stays: never pay to apply. An employer on Levav is still marked "Verified employer"; others are not.
 5. A logo is shown only when the website was checked against the employer's own application address or official page. Everyone else gets initials.
+
+## PDR-0058 — No jobs in alcohol or gambling
+
+**State:** APPROVED (owner, 27 Dec 2026: "please avoids jobs like bars, casinos, betting etc they go against my values", with an instruction not to carry National Breweries). · **Migration:** none
+
+**Decision.** The job finder leaves out breweries, bars, clubs, casinos, betting and lotteries: by link title when a source is read, and by employer, title and business when an advert is read (`server/lib/scout/values.ts`). A hotel, lodge or restaurant that has a bar is kept unless the job itself is bar work. The same rule guides jobs added by hand. Adverts that employers post themselves are not blocked by this rule; that needs its own decision.

@@ -1239,6 +1239,7 @@ export const enZM = {
   "scout.error.SCOUT_ROBOTS_DISALLOWED": "This site asks automated readers not to visit that page, so Levav will not read it. Open it yourself instead.",
   "scout.error.SCOUT_NOT_A_FEED": "That address is not an RSS or Atom feed. Add it as a web page instead.",
   "scout.error.SCOUT_NO_VACANCY": "Levav read this page but found no vacancy on it.",
+  "scout.error.SCOUT_LEFT_OUT": "This job is in alcohol or gambling, so Levav left it out.",
   "scout.error.ALREADY_LISTED": "This advert is already listed on Levav.",
   "matches.nav": "Your matches",
   "matches.title": "Your matches",

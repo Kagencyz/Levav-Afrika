@@ -35,6 +35,7 @@ import {
   toDrafts,
   type VacancyDraft,
 } from './vacancy.js';
+import { againstOurValues } from './values.js';
 
 /** Daily limits. Per admin for the buttons; one shared pool for the automatic run (actor null). */
 export const SCOUT_LIMITS = { job_check: 40, job_read: 80 } as const;
@@ -240,6 +241,8 @@ export async function discoverAdverts(
       return aiFailure(actor, feature, error);
     }
   }
+  // Work in alcohol or gambling is never brought in (PDR-0058).
+  adverts = adverts.filter((advert) => !againstOurValues(advert));
   // Drop adverts the site asks automated readers not to visit, so they are never queued.
   const verdicts = await Promise.all(adverts.map((advert) => robots(boardFor(advert.url)?.dataUrl ?? advert.url)));
   adverts = adverts.filter((_, index) => verdicts[index] === 'allowed');
@@ -325,10 +328,13 @@ export async function readAdvert(
   }
   await logOutcome(actor, feature, 'ok', reply.usage);
   // Outside the AI try block: a fault in Levav's own checks must never be reported as an AI failure.
+  const drafts = toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer, deadline: posted.deadline, zambian: posted.zambian } : undefined });
+  const kept = drafts.filter((draft) => !againstOurValues(draft));
+  if (drafts.length > 0 && kept.length === 0) throw new ScoutError('SCOUT_LEFT_OUT');
   return {
     url: page.url,
     sourceName: name,
     alreadyListed: known.listed.size > 0,
-    drafts: toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer, deadline: posted.deadline, zambian: posted.zambian } : undefined }),
+    drafts: kept,
   };
 }
