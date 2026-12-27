@@ -33,7 +33,7 @@ async function job(title: string, over: { province?: string; category?: string; 
     [title, over.category ?? 'legal', over.province ?? 'Western', over.status ?? 'open', over.daysAgo ?? 0, owner]);
 }
 
-describe.runIf(enabled)('job alerts by email', { timeout: 30_000 }, () => {
+describe.runIf(enabled)('job alerts by email', { timeout: 60_000 }, () => {
   beforeEach(async () => {
     vi.stubEnv('RESEND_API_KEY', 're_x'); vi.stubEnv('JOB_ALERTS', 'on'); vi.stubEnv('JOB_ALERT_EMAILS_PER_DAY', '');
     ip = crypto.randomUUID(); mails = []; answer = () => new Response(JSON.stringify({ id: 'em_1' }), { status: 200 });
@@ -151,10 +151,15 @@ describe.runIf(enabled)('job alerts by email', { timeout: 30_000 }, () => {
   it('answers a stranger alike in words and in time, even when the email is refused', async () => {
     const known = address();
     await api().create({ ...wanted, email: known });
-    answer = () => new Response(JSON.stringify({ name: 'validation_error' }), { status: 422 });
-    const times: number[] = [];
-    for (const email of [known, address()]) { const from = Date.now(); expect(await api().create({ ...wanted, email })).toEqual({ state: 'check' }); times.push(Date.now() - from); }
-    expect(Math.abs(times[0]! - times[1]!)).toBeLessThan(150);
+    const time = async (email: string) => { const from = Date.now(); expect(await api().create({ ...wanted, email })).toEqual({ state: 'check' }); return Date.now() - from; };
+    const usual = await time(known);
+    const slow = vi.fn((_url: unknown, init?: RequestInit) => new Promise<Response>((_resolve, reject) => { init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason)); }));
+    const refused = (status: number, name: string) => vi.fn(async () => new Response(JSON.stringify({ name }), { status }));
+    for (const service of [refused(422, 'validation_error'), refused(429, 'rate_limit_exceeded'), refused(503, 'x'), slow]) {
+      vi.stubGlobal('fetch', service);
+      expect(Math.abs((await time(address())) - usual)).toBeLessThan(200);
+      expect(service).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('closes the form to an address whose owner says it was not them', async () => {

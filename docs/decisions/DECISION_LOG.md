@@ -1107,7 +1107,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **State:** APPROVED (owner, 27 Dec 2026: "please avoids jobs like bars, casinos, betting etc they go against my values", with an instruction not to carry National Breweries). · **Migration:** none
 
-**Decision.** The job finder leaves out breweries, bars, clubs, casinos, betting and lotteries: by link title when a source is read, and by employer, title and business when an advert is read (`server/lib/scout/values.ts`). A hotel, lodge or restaurant that has a bar is kept unless the job itself is bar work. The same rule guides jobs added by hand. Adverts that employers post themselves are not blocked by this rule; that needs its own decision.
+**Decision.** The job finder leaves out breweries, bars, clubs, casinos, betting and lotteries: by link title when a source is read, and by employer, title and business when an advert is read (`server/lib/scout/values.ts`). A hotel, lodge or restaurant that has a bar is kept unless the job itself is bar work; one with a casino in its name is not. The same rule guides jobs added by hand. Adverts that employers post themselves are not blocked by this rule; that needs its own decision.
 
 ## PDR-0059 — Job alerts by email
 
@@ -1120,7 +1120,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. Every email has a link to change or stop the alert, and works with the mail app's own unsubscribe button. An alert ends after 12 months. Stopping, ending, or not starting within seven days erases the address; a keyed code of it stays so those limits cannot be reset. The key in the mail app's unsubscribe address can only stop the alert.
 5. Alerts have their own daily allowance (`JOB_ALERT_EMAILS_PER_DAY`, 25: at most 10 for people starting one, and 15 for jobs, neither able to use the other's share), so they never use up what applications and sign-up emails need. The free email plan allows 100 a day for everything. `JOB_ALERTS=off` stops sending; stopping an alert always works.
 6. The run is once a day, between 08:15 and 09:15 Lusaka time. With 15 job emails a day for everyone together, those waiting longest go first; past about 15 daily or 100 weekly alerts, emails come late until the email plan is upgraded and the allowance raised.
-7. When it is not known whether an email arrived, its jobs are sent again next time, once. Seeing a job twice is better than never seeing it. If the service is down, the run stops and everyone keeps their turn.
+7. When it is not known whether an email arrived, its jobs are sent again next time, once. Seeing a job twice is better than never seeing it. If the service is down, the run stops after two and the rest keep their turn. If it is down two mornings running, those two do not get the jobs of those days by email; the jobs are still on Levav.
 
 **Known limit.** Strangers can use up the 10 daily starts between them; signed-in members are not affected.
 

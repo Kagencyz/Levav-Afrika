@@ -29,8 +29,12 @@ const CONFIRM_AGAIN_AFTER = 10 * 60_000;
 /** First emails one address can be sent in this time, whatever was stopped or started since. */
 const CONFIRMS_PER_ADDRESS = 4;
 const CONFIRMS_WINDOW = 30 * DAY;
-/** Every answer to a stranger takes at least this long, sent or not, so the wait gives nothing away. */
-const ANSWER_MS = 1500;
+/**
+ * Every answer to a stranger comes at this moment, whether or not an email was sent. The one try for a first
+ * email is cut off before it, so a slow or busy email service cannot show that an address was new to us.
+ */
+const ANSWER_MS = 3000;
+const FIRST_EMAIL_TIMEOUT_MS = 2500;
 const SEND_TIMEOUT_MS = 8_000;
 /** A digest still "sending" after this belongs to a run that was stopped. */
 const STALE_MS = 10 * 60_000;
@@ -115,7 +119,7 @@ export async function createAlert(input: Criteria & { email: string; frequency: 
 
   if ('send' in work && work.send) {
     const { alert, mailId } = work.send;
-    const outcome = await postEmail(confirmMail(email, alert.token, alert), `job-alert/${mailId}`, SEND_TIMEOUT_MS);
+    const outcome = await postEmail(confirmMail(email, alert.token, alert), `job-alert/${mailId}`, FIRST_EMAIL_TIMEOUT_MS, 1);
     await settle(mailId, outcome.status);
     console.log(JSON.stringify({ msg: 'job_alert.confirm', id: alert.id, status: outcome.status, reason: 'reason' in outcome ? outcome.reason : null }));
     // A refusal is not passed on: it would say that this address was new to us.

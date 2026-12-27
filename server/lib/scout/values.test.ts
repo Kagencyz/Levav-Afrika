@@ -13,6 +13,7 @@ describe('jobs Levav leaves out (PDR-0058)', () => {
     ['Cashier', 'Betway Zambia', ''], ['Cashier', 'PremierBet', ''],
     ['Casino Dealer', 'A Hotel', ''], ['Gaming Floor Attendant', 'A Hotel', ''],
     ['Barman', 'A Lodge', ''], ['Barwoman', 'A Lodge', ''], ['Bar Attendant', 'A Hotel', ''], ['Barkeeper', null, ''],
+    ['Accountant', 'Livingstone Casino & Hotel', ''], ['Bar Manager, Mika Lodge', null, ''], ['Cashier - Chicago Bar', null, ''],
     ['Night Club Manager', null, ''], ['Whisky Brand Manager', 'A Distributor', ''], ['Castle Lager Ambassador', null, ''], ['Spirits Sales Rep', 'Diageo', ''],
   ])('leaves out %s at %s', (title, employerName, description) => expect(againstOurValues({ title, employerName, description })).toBe(true));
 
@@ -20,6 +21,8 @@ describe('jobs Levav leaves out (PDR-0058)', () => {
     ['Food and Beverage Supervisor', 'Mika Lodge', 'Oversees the restaurant and bar, scheduling and stock.'],
     ['Accountant', 'Protea Hotel, Restaurant & Bar', ''],
     ['Waiter', 'Lodge Restaurant & Bar', ''],
+    ['Accountant at Protea Hotel, Restaurant & Bar', null, ''], ['Chef – Mika Lodge Restaurant and Bar', null, ''],
+    ['Lawyer admitted to the Zambian Bar', null, ''], ['Cashier', 'Brewer & Sons Hardware', ''],
     ['Receptionist', 'Lakeside', 'A hotel with a pool, casino and restaurant is hiring a receptionist.'],
     ['Accountant', 'An Audit Firm', 'Our clients include mines, banks and breweries.'],
     ['Security Guard', 'A Guarding Company', 'Experience guarding banks, casinos and malls.'],

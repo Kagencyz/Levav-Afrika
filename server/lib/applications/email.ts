@@ -105,7 +105,7 @@ export const sendApplicationEmail = (application: Application): Promise<SendOutc
   postEmail(emailPayload(application), `application/${application.id}/${application.attempt}`);
 
 /** One email to Resend. The key makes a repeat of the same request safe for 24 hours. */
-export async function postEmail(payload: Record<string, unknown>, idempotencyKey: string, timeoutMs = TIMEOUT_MS): Promise<SendOutcome> {
+export async function postEmail(payload: Record<string, unknown>, idempotencyKey: string, timeoutMs = TIMEOUT_MS, triesWhenRateLimited = 3): Promise<SendOutcome> {
   const body = JSON.stringify(payload);
   for (let tryNumber = 1; ; tryNumber += 1) {
     let response: Response;
@@ -124,7 +124,7 @@ export async function postEmail(payload: Record<string, unknown>, idempotencyKey
     if (response.ok) return { status: 'sent', providerId: typeof reply.id === 'string' ? reply.id.slice(0, 120) : null };
     // Too many in one second: it clears in a moment. The day's or month's allowance does not.
     if (response.status === 429 && !/quota/i.test(name)) {
-      if (tryNumber < 3) { await pause(tryNumber * 1100); continue; }
+      if (tryNumber < triesWhenRateLimited) { await pause(tryNumber * 1100); continue; }
       return { status: 'failed', reason: name, busy: false };
     }
     // 409: this key is in use, or was used for a different body. Either way an earlier try may have arrived.
