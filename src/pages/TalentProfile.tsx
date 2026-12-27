@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ExternalLink, Loader2, Mail, MapPin, Phone } from 'lucide-react';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
+import { CertificateSeen } from '@/components/profile/CertificateSeen';
 import { trpc } from '@/providers/trpc';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { useAuth } from '@/hooks/useAuth';
@@ -254,9 +255,10 @@ export default function TalentProfile() {
                   <li key={item.id}>
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-ink">{item.qualification}{item.fieldOfStudy ? `, ${item.fieldOfStudy}` : ''}</p>
-                      {item.selfDeclared && <SelfDeclared />}
+                      {item.certificateSeenAt ? <CertificateSeen /> : item.selfDeclared && <SelfDeclared />}
                     </div>
                     <p className="text-sm text-ink/75">{item.institution}{item.endYear ? ` · ${item.endYear}` : ''}</p>
+                    {item.certificateSeenAt && <p className="mt-1 text-sm text-ink/75">{t('cert.seen.hint')}</p>}
                   </li>
                 ))}
               </ul>

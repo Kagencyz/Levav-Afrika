@@ -13,6 +13,7 @@ import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
 import { cvFor } from './lib/cv/cvData.js';
 import { cvFileName, cvPdf } from './lib/cv/pdf.js';
+import { certificateFor } from './lib/certificateImage.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
 
 export const app = new Hono();
@@ -108,6 +109,15 @@ app.get('/api/talent-photo/:talentId', async (c) => {
   headers.ETag = etag;
   if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
   return c.body(new Uint8Array(photo.image), 200, { ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(photo.image.byteLength) });
+});
+
+// PDR-0054: a certificate waiting to be looked at, for its owner and admins only. Never kept by the browser.
+app.get('/api/certificate/:educationId', async (c) => {
+  const { user } = await createContext(c.req.raw);
+  const image = await certificateFor(c.req.param('educationId'), user ? { userId: user.userId, accessLevel: user.accessLevel } : null);
+  const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' };
+  if (!image) return c.body(null, 404, headers);
+  return c.body(new Uint8Array(image), 200, { ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(image.byteLength) });
 });
 
 // PDR-0052: the signed-in member's own CV, exactly as an employer receives it. Never anyone else's.

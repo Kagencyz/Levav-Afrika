@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Camera, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
+import { decode, toBase64 } from '@/lib/pickedImage';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 /** Sent size: the server makes its own 320 px copy, so 640 px keeps uploads small on mobile data. */
@@ -14,29 +15,6 @@ const SERVER_CODES = ['PHOTO_NOT_AN_IMAGE', 'PHOTO_TOO_SMALL', 'PHOTO_TOO_LARGE'
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8541F]';
 const primary = `${button} bg-[#A8541F] text-white hover:bg-[#8A4316]`;
 const secondary = `${button} border border-rule text-ink hover:border-ink`;
-
-/** <img> first: phones can read a large photo at a smaller size that way. A full bitmap of a 48-megapixel photo can make the browser reload the page. */
-async function decode(file: File): Promise<{ source: ImageBitmap | HTMLImageElement; done: () => void }> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });
-    // The address stays valid until the picture is drawn: some browsers read the file only then.
-    return { source: img, done: () => URL.revokeObjectURL(url) };
-  } catch {
-    URL.revokeObjectURL(url);
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    return { source: bitmap, done: () => bitmap.close() };
-  }
-}
-
-async function toBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}
 
 type SendType = 'image/jpeg' | 'image/png' | 'image/webp';
 const SEND_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];

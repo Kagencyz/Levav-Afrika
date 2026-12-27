@@ -5,6 +5,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AdminCertificates } from '@/components/admin/AdminCertificates';
 import { AdminPhotos } from '@/components/admin/AdminPhotos';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
@@ -38,6 +39,7 @@ export default function AdminJobs() {
   const queue = trpc.jobs.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const vetting = trpc.talent.adminVettingQueue.useQuery(undefined, { enabled: isAdmin });
   const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
+  const certQueue = trpc.certificates.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const photoQueue = trpc.photo.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
@@ -86,6 +88,7 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="photos">{t('photo.admin.tab', { count: photoQueue.data?.length ?? 0 })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="certificates">{t('cert.admin.tab', { count: certQueue.data?.length ?? 0 })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}</TabsTrigger>
@@ -96,6 +99,10 @@ export default function AdminJobs() {
 
           <TabsContent value="share" className="mt-6">
             <ShareKit />
+          </TabsContent>
+
+          <TabsContent value="certificates" className="mt-6">
+            <AdminCertificates />
           </TabsContent>
 
           <TabsContent value="photos" className="mt-6">
