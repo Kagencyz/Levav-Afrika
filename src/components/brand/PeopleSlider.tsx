@@ -7,7 +7,7 @@ import { SlideControls } from './SlideControls';
 /** One tall picture at a time, beside the sign-in form. On laptops its two round corners repeat
  *  the shape of the Levav mark. Only the first picture loads at once; the next follows it. */
 export function PeopleSlider({ slides, compact = false }: { slides: PeopleSlide[]; /** Phones: a short frame with no words, so faces stay clear above a long form. */ compact?: boolean }) {
-  const { index, show, playing, canPlay, toggle } = useSlideshow(slides.length);
+  const { index, show, playing } = useSlideshow(slides.length);
   const next = (index + 1) % slides.length;
   return (
     <section aria-label={t('people.label')} className="relative h-full overflow-hidden bg-malachite text-paper lg:rounded-bl-[6rem] lg:rounded-tr-[6rem]">
@@ -25,7 +25,7 @@ export function PeopleSlider({ slides, compact = false }: { slides: PeopleSlide[
           <p className="mt-4 hidden max-w-md text-lg leading-relaxed text-paper/90 lg:block">{t(slides[index]!.body)}</p>
         </div>
         <div className="lg:mt-4">
-          <SlideControls slides={slides} index={index} playing={playing} canPlay={canPlay} onShow={show} onToggle={toggle} />
+          <SlideControls slides={slides} index={index} playing={playing} onShow={show} />
         </div>
       </div>
     </section>

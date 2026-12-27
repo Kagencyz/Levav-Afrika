@@ -3,13 +3,12 @@ import { useReducedMotion } from 'framer-motion';
 
 export const SLIDE_MS = 6000;
 
-/** Moves to the next picture every few seconds. Stops when paused, and never starts under reduced motion. */
+/** Moves to the next picture every few seconds. Stops once someone chooses one, and never starts under reduced motion. */
 export function useSlideshow(count: number) {
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const canPlay = !reduceMotion && count > 1;
-  const playing = canPlay && !paused;
+  const playing = !reduceMotion && count > 1 && !paused;
 
   useEffect(() => {
     if (!playing) return;
@@ -23,5 +22,5 @@ export function useSlideshow(count: number) {
     setPaused(true);
   };
 
-  return { index, show, playing, canPlay, toggle: () => setPaused((p) => !p) };
+  return { index, show, playing };
 }

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { t } from '@/copy';
@@ -14,7 +14,7 @@ export type HiringEmployer = inferRouterOutputs<AppRouter>['jobs']['employerRows
 
 const REST_MS = 4500;
 const GLIDE_MS = 1400;
-/** After a touch or a tap, leave the person alone for a while. */
+/** After a swipe, leave the person alone for a while. */
 const HANDS_OFF_MS = 9000;
 const CARDS = 12;
 const TINTS = ['bg-[#FBE3D0]', 'bg-[#D8EDE3]', 'bg-[#E4E1F5]', 'bg-[#FAEDC4]', 'bg-[#D9E9F5]', 'bg-[#F7DDE3]'];
@@ -87,8 +87,8 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
   const busyUntil = useRef(0);
   const hovering = useRef(false);
   const visible = useRef(false);
-  const canPlay = loops && !reduceMotion;
-  const playing = canPlay && !stopped;
+  // There is no pause button (owner, 27 Dec 2026), so using an arrow stops the row for good.
+  const playing = loops && !reduceMotion && !stopped;
 
   const glide = useCallback((direction: 1 | -1) => {
     const el = list.current;
@@ -140,7 +140,7 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
     cancelAnimationFrame(frame.current);
     if (list.current) list.current.style.scrollSnapType = '';
   };
-  const press = (direction: 1 | -1) => { busyUntil.current = Date.now() + HANDS_OFF_MS; glide(direction); };
+  const press = (direction: 1 | -1) => { setStopped(true); glide(direction); };
 
   if (cards.length === 0) return null;
   const row = (copy: boolean) => cards.map((employer, i) => (
@@ -149,7 +149,7 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
         employer={employer}
         tint={TINTS[i % TINTS.length]!}
         role={(roles[employer.name] ?? 0) % employer.jobs.length}
-        onNext={() => { busyUntil.current = Date.now() + HANDS_OFF_MS; setRoles((now) => ({ ...now, [employer.name]: ((now[employer.name] ?? 0) + 1) % employer.jobs.length })); }}
+        onNext={() => { setStopped(true); setRoles((now) => ({ ...now, [employer.name]: ((now[employer.name] ?? 0) + 1) % employer.jobs.length })); }}
         copy={copy}
       />
     </li>
@@ -162,7 +162,6 @@ export function HiringCarousel({ employers, total }: { employers: HiringEmployer
         {cards.length > 1 && (
           <div className="ml-auto flex gap-2">
             <button type="button" className={control} aria-label={t('landing.jobs.back')} onClick={() => press(-1)}><ArrowLeft size={18} aria-hidden="true" /></button>
-            {canPlay && <button type="button" className={control} aria-label={playing ? t('landing.jobs.pause') : t('landing.jobs.play')} onClick={() => setStopped((now) => !now)}>{playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}</button>}
             <button type="button" className={control} aria-label={t('landing.jobs.next')} onClick={() => press(1)}><ArrowRight size={18} aria-hidden="true" /></button>
           </div>
         )}

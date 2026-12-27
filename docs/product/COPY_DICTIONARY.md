@@ -2345,8 +2345,6 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `landing.jobs.view` | View job |
 | `landing.jobs.next` | Next employer |
 | `landing.jobs.back` | Previous employer |
-| `landing.jobs.pause` | Stop the jobs from moving |
-| `landing.jobs.play` | Let the jobs move |
 | `landing.doors.label` | Choose where to start |
 | `landing.doors.seeker.title` | Find your next job |
 | `landing.doors.seeker.body` | Tell your work story once. See the jobs that fit, with a letter ready for each. |
