@@ -10,7 +10,7 @@ const LETTER_MIN = 80;
 const KNOWN = ['LETTER_AI_FORBIDDEN', 'LETTER_LIMIT', 'LETTER_NOT_FAITHFUL', 'LETTER_FAILED'];
 
 /** Improves the wording of the letter in the box. The member sees the result, can undo it, and sends it themselves. */
-export function PolishLetter({ jobId, letter, onChange }: { jobId: string; letter: string; onChange: (letter: string) => void }) {
+export function PolishLetter({ jobId, typed, letter, onChange }: { jobId?: string; /** A job from outside Levav. */ typed?: { role: string; employer: string }; letter: string; onChange: (letter: string) => void }) {
   const status = trpc.letters.polishStatus.useQuery(undefined, { staleTime: 10 * 60_000, retry: false });
   const [before, setBefore] = useState<string | null>(null);
   const [tooShort, setTooShort] = useState(false);
@@ -22,7 +22,7 @@ export function PolishLetter({ jobId, letter, onChange }: { jobId: string; lette
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button ref={button} type="button" className={secondaryButton} aria-disabled={polish.isPending} aria-describedby="polish-note" onClick={() => { if (polish.isPending) return; setTooShort(short); if (short) polish.reset(); else polish.mutate({ jobId, letter: letter.trim() }); }}>
+        <button ref={button} type="button" className={secondaryButton} aria-disabled={polish.isPending} aria-describedby="polish-note" onClick={() => { if (polish.isPending) return; setTooShort(short); if (short) polish.reset(); else if (jobId) polish.mutate({ jobId, letter: letter.trim() }); else if (typed) polish.mutate({ typed, letter: letter.trim() }); }}>
           {polish.isPending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />} {polish.isPending ? t('letter.polish.working') : t('letter.polish')}
         </button>
         {before !== null && <button type="button" className={secondaryButton} onClick={() => { onChange(before); setBefore(null); button.current?.focus(); }}><Undo2 size={16} aria-hidden="true" /> {t('letter.polish.undo')}</button>}

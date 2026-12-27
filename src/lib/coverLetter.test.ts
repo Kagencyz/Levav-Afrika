@@ -65,4 +65,24 @@ describe('cover letter draft', () => {
     const letter = draftCoverLetter(profile, { role: 'Technician', employer: 'ZESCO', skills: ['Accounting'] });
     expect(letter).toContain('My skills include Industrial wiring, PLC, Fault finding and Solar installation.');
   });
+
+  describe('what comes first', () => {
+    const pastor = { id: 'p', title: 'Lead Pastor', organisationName: 'Grace Church', startYear: 2015, endYear: null, isCurrent: true, description: 'I lead a team of 20 prayer warriors' };
+    const builder = { id: 'b', title: 'Software Developer', organisationName: 'Kabwata Systems', startYear: 2016, endYear: 2020, isCurrent: false, description: 'Kept the office tidy\nBuilt a payments app for two shops' };
+    const person = { ...profile, skills: ['Full stack', 'Full stack Developer', 'AI', 'Software development'] };
+    const dev = { role: 'Software developer', employer: 'Lusaka Tech' };
+
+    it('leads with the skills when no past work fits, and leaves out an unrelated example', () => {
+      const letter = draftCoverLetter({ ...person, experience: [pastor] }, dev);
+      expect(letter.indexOf('My skills include Full stack Developer, AI and Software development.')).toBeGreaterThan(0);
+      expect(letter.indexOf('My skills include')).toBeLessThan(letter.indexOf('Lead Pastor'));
+      expect(letter).not.toContain('prayer warriors');
+    });
+    it('chooses the job and the example that fit, even when they are not the latest', () => {
+      const letter = draftCoverLetter({ ...person, experience: [pastor, builder] }, { ...dev, skills: ['Payments'] });
+      expect(letter).toContain('I worked as Software Developer at Kabwata Systems from 2016 to 2020. One example of my work there: Built a payments app for two shops.');
+      expect(letter).not.toContain('Most recently');
+      expect(letter).not.toContain('Pastor');
+    });
+  });
 });

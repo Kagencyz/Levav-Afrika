@@ -15,20 +15,32 @@ import { authedProcedure, router } from '../trpc.js';
 /** Enough for a full sitting of applications with second tries; the cap stops abuse and cost. */
 export const POLISHES_PER_DAY = 15;
 
+const letter = z.string().trim().min(80).max(4000);
+const line = z.string().trim().min(2).max(200).regex(/^[^\u0000-\u001f\u007f]*$/);
+
+async function openJob(id: string) {
+  const [job] = await db
+    .select({ role: jobs.title, employer: jobs.employerName, summary: jobs.description, requirements: jobs.requirements })
+    .from(jobs).where(and(eq(jobs.id, id), publiclyVisible(new Date()))).limit(1);
+  if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'This job is no longer open.' });
+  if (employerForbidsAi(`${job.summary}\n${job.requirements ?? ''}`)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LETTER_AI_FORBIDDEN' });
+  return job;
+}
+
 export const lettersRouter = router({
   polishStatus: authedProcedure.query(() => ({ available: letterAiConfig().enabled })),
 
   polish: authedProcedure
-    .input(z.object({ jobId: z.string().uuid(), letter: z.string().trim().min(80).max(4000) }).strict())
+    // A job on Levav, or one the member found elsewhere and typed in.
+    .input(z.union([
+      z.object({ jobId: z.string().uuid(), letter }).strict(),
+      z.object({ typed: z.object({ role: line, employer: line }).strict(), letter }).strict(),
+    ]))
     .mutation(async ({ ctx, input }) => {
       const { userId } = ctx.user;
       await requireAdult(userId);
       if (!letterAiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
-      const [job] = await db
-        .select({ role: jobs.title, employer: jobs.employerName, summary: jobs.description, requirements: jobs.requirements })
-        .from(jobs).where(and(eq(jobs.id, input.jobId), publiclyVisible(new Date()))).limit(1);
-      if (!job) throw new TRPCError({ code: 'NOT_FOUND', message: 'This job is no longer open.' });
-      if (employerForbidsAi(`${job.summary}\n${job.requirements ?? ''}`)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LETTER_AI_FORBIDDEN' });
+      const job = 'jobId' in input ? await openJob(input.jobId) : { ...input.typed, summary: '' };
       const [person] = await db.select({ account: users.name, email: users.email, name: talents.name, phone: talents.phone })
         .from(users).leftJoin(talents, eq(talents.userId, users.id)).where(eq(users.id, userId)).limit(1);
       if (!person) throw new TRPCError({ code: 'UNAUTHORIZED' });

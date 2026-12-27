@@ -6,6 +6,7 @@ import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
 import { CvDocument, PrintPortal, bullets, printAs, type CvData, type CvTemplate } from '@/components/cv/CvDocument';
+import { ImproveCv } from '@/components/cv/ImproveCv';
 import { PageShell, StateMessage, errorMessage, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 const TEMPLATES: CvTemplate[] = ['classic', 'levav'];
@@ -151,10 +152,11 @@ export default function CvBuilder() {
           </section>
         </aside>
 
-        <section aria-label={t('cv.preview')}>
+        <section aria-label={t('cv.preview')} className="min-w-0">
           <div className="overflow-hidden rounded-2xl border border-rule bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,18,15,0.04)] sm:p-10">
             <CvDocument data={data} template={template} />
           </div>
+          <ImproveCv />
         </section>
       </div>
 

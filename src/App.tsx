@@ -29,6 +29,7 @@ import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
 import PracticeWeek from '@/pages/PracticeWeek';
 import AdminJobs from '@/pages/AdminJobs';
+import NewVersion from '@/components/NewVersion';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { RETIRED_ROUTES } from '@/lib/retiredRoutes';
@@ -173,6 +174,7 @@ export default function App() {
   return (
     <TRPCProvider>
       <BrowserRouter>
+        <NewVersion />
         <AnimatedRoutes />
       </BrowserRouter>
     </TRPCProvider>
