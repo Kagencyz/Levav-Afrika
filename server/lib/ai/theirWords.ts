@@ -69,10 +69,17 @@ function stretch(raw: string[], start: number, count: number): string[] {
 
 export const isUnsure = (text: string): boolean => UNSURE.test(text);
 
-/** One statement each. "and I" starts a new one; a bare "and" or a comma does not, because "report to the owner and director" names no director here. */
-const statements = (text: string): string[] => text.split(/[\n;]|\.(?:\s|$)|(?:,|\band\b)\s*(?:then\s+)?(?=i\s)/iu).map((part) => part.trim()).filter(Boolean);
+/**
+ * One statement each. "I ... and I ..." holds two; "the doctor and I" is one, because it names a doctor and not the writer.
+ * A line that ends in a colon, a comma or a word that needs another goes on in the next line, as in text copied from a PDF.
+ */
+const statements = (text: string): string[] => text
+  .replace(/([:,]|(?<![\p{L}\p{N}])(?:and|or|as|by|to|with|for|from|of|the|an?|at|in|on))[ \t]*\n\s*/giu, '$1 ')
+  .split(/[\n;]|\.(?:\s|$)/u)
+  .flatMap((line) => (/^\s*(?:[-•*]\s*)?i\s/iu.test(line) ? line.split(/(?:,|\band\b)\s*(?:then\s+)?(?=i\s)/iu) : [line]))
+  .map((part) => part.trim()).filter(Boolean);
 /** After one of these, the rest of the statement hangs on it. */
-const GOVERNS = /^(?:help\w*|assist\w*|support\w*|learn\w*|train\w*|watch\w*|shadow\w*|observ\w*|saw|see|under|against|like|than|between|among|alongside)$/u;
+const GOVERNS = /^(?:help\w*|assist\w*|support\w*|learn\w*|train\w*|watch\w*|shadow\w*|observ\w*|saw|see|under|against|like|than|between|among|alongside|met|meet|acting|junior|deputy|vice|part|relief|temporary|casual)$/u;
 
 /** New wording for one job: every line is a tidied stretch of the description, and together they cover all of it. */
 export function rewordsJob(lines: string[], description: string): boolean {
@@ -81,6 +88,8 @@ export function rewordsJob(lines: string[], description: string): boolean {
   /** A line may start here: at a new statement, or later in one where nothing before it governs the rest. */
   const open: boolean[] = [];
   for (const statement of statements(description)) {
+    // "The doctor and I ran the clinic": others come before the writer, so who did what cannot be read safely.
+    if (tokens(statement).slice(1).includes('i')) return false;
     let free = true;
     for (const word of tokens(statement)) {
       own.push(word);
@@ -120,13 +129,6 @@ const study = (text: string): Unit => {
     return own.length > 0 && !JOINING.has(raw[start]!) && part.filter((word) => !JOINING.has(word)).map(plural).join(' ') === own.join(' ') ? part.length : 0;
   };
 };
-/** A whole fact, tidied. */
-const fact = (text: string): Unit => {
-  const own = tokens(text);
-  const size = own.filter((word) => !JOINING.has(word)).length;
-  return (raw, start) => { const part = stretch(raw, start, size); return size > 0 && tidied(part, own) ? part.length : 0; };
-};
-
 /** Whether the text is made only of whole facts, one after another, with nothing but small words between them. */
 function madeOf(raw: string[], units: Unit[]): boolean {
   const reached = [true, ...raw.map(() => false)];
@@ -144,16 +146,17 @@ export function namesTheWork(headline: string, sources: string[]): boolean {
   return !/\d/.test(headline) && !isUnsure(headline) && madeOf(tokens(headline), sources.filter((source) => !isUnsure(source)).map(phrase));
 }
 
-/** Whole statements only. A piece of one can lose the word that governed it. */
-const facts = (text: string | null): Unit[] => statements(text ?? '').filter((one) => !isUnsure(one)).map(fact);
 /** "Bachelor, Development Studies, UNZA" may be given whole, or without its last parts. */
 const studyUnits = (item: string): Unit[] => (isUnsure(item) ? [] : item.split(', ').map((_, i, parts) => study(parts.slice(0, i + 1).join(' '))));
 
-export interface SummaryJob { title: string; organisation: string; /** "2021 to now" */ years: string; description: string | null }
-/** A sentence of a summary may name one employer, with that job's whole title and its facts. Other sentences rest on titles, skills and studies. */
-export function summarises(summary: string, jobs: SummaryJob[], known: { headline: string | null; skills: string[]; studies: string[]; summary: string | null }): boolean {
+export interface SummaryJob { title: string; organisation: string; /** "2021 to now" */ years: string; }
+/**
+ * A summary is built from whole titles, employers, years, skills and studies. Free text stays out: cut loose from its sentence,
+ * "the doctor and I ran the clinic" could make the writer a doctor. The job lines carry those facts. One employer to a sentence.
+ */
+export function summarises(summary: string, jobs: SummaryJob[], known: { headline: string | null; skills: string[]; studies: string[] }): boolean {
   if (isUnsure(summary)) return false;
-  const general = [...[known.headline ?? '', ...known.skills].filter((text) => !isUnsure(text)).map(phrase), ...known.studies.flatMap(studyUnits), ...facts(known.summary)];
+  const general = [...[known.headline ?? '', ...known.skills].filter((text) => !isUnsure(text)).map(phrase), ...known.studies.flatMap(studyUnits)];
   return summary.split(/(?<=[.!?])\s+/).filter((part) => part.trim()).every((sentence) => {
     const said = ` ${tokens(sentence).join(' ')} `;
     const named = jobs.filter((job) => job.organisation.trim() && said.includes(` ${tokens(job.organisation).join(' ')} `));
@@ -170,6 +173,6 @@ export function summarises(summary: string, jobs: SummaryJob[], known: { headlin
     if (given.length > 0 && given.join(' ') !== years(job.years).join(' ') && given.join(' ') !== start) return false;
     if (given.length === 1 && !new RegExp(`\\b(?:since|from) ${start}\\b`, 'iu').test(sentence)) return false;
     const undated = tokens(sentence).filter((word) => !given.includes(word));
-    return madeOf(undated, [...role(job.title), phrase(job.organisation), ...facts(job.description), ...general]);
+    return madeOf(undated, [...role(job.title), phrase(job.organisation), ...general]);
   });
 }

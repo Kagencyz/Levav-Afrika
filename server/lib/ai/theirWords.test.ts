@@ -27,6 +27,7 @@ describe('a job in better words', () => {
     ['I saw surgery performed and clean wards', 'Performed surgery\nClean wards'], ['I was trained by the manager to count stock', 'Trained the manager by counting stock'], ['Reported to the finance manager and filed invoices', 'Finance manager, reported and filed invoices'],
     ['5 staff and 20 shops', '5 shops and 20 staff'],
     ['report to the owner and director. count stock', 'Report to the owner\nDirector\nCount stock'], ['i help count stock and train staff', 'Help count stock\nTrain staff'], ['helped the accountant do payroll and manage cash', 'Helped the accountant do payroll\nManage cash'],
+    ['the doctor and I ran the clinic', 'Doctor\nRan the clinic'], ['worked with a nurse and\ndoctor', 'Worked with a nurse\nDoctor'], ['Reported to:\nDirector\ncount stock', 'Reported to\nDirector\nCount stock'], ['acting manager and director', 'Acting manager\nDirector'], ['met doctors and engineers', 'Met doctors\nEngineers'],
     ['nurse assisted me', 'Assisted nurse me'], ['worked as nursing aide', 'Work nursing aide'], ['sold cars for 5 years', 'Sold 5 cars for years'], ['assistant to the head teacher', 'Assistant head teacher'], ['I know a nurse', 'Nurse'], ['trained the nurse who performed surgery', 'Trained the nurse, performed surgery'],
   ])('refuses: %s / %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(false));
 });
@@ -38,14 +39,14 @@ describe('a headline', () => {
 });
 
 describe('a summary', () => {
-  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now', description: 'I count stock every Friday. I helped the accountant with payroll' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019', description: 'Filed 300 invoices' }, { title: 'Assistant Manager', organisation: 'Chilenje Traders', years: '2015 to 2018', description: null }, { title: 'Assistant to the Manager', organisation: 'Zambeef', years: '2014 to 2015', description: 'Worked with a nurse' }];
-  const ok = (text: string, studies = ['Certificate, Accounting, Evelyn Hone College']) => summarises(text, jobs, { headline: null, skills: ['Excel'], studies, summary: 'i know stores' });
+  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019' }, { title: 'Assistant Manager', organisation: 'Chilenje Traders', years: '2015 to 2018' }, { title: 'Assistant to the Manager', organisation: 'Zambeef', years: '2014 to 2015' }];
+  const ok = (text: string, studies = ['Certificate, Accounting, Evelyn Hone College']) => summarises(text, jobs, { headline: null, skills: ['Excel'], studies });
   it.each([
-    'Stores Clerk at Kabwata Hardware since 2021, counting stock every Friday. Previously an Accounting Intern at Zanaco. Knows Excel.', 'Stores Clerk at Kabwata Hardware, helped the accountant with payroll.',
+    'Stores Clerk at Kabwata Hardware since 2021. Previously an Accounting Intern at Zanaco. Knows Excel.', 'Stores Clerk at Kabwata Hardware, skilled in Excel.',
     'Accounting Intern at Zanaco from 2018 to 2019. Holds a Certificate in Accounting from Evelyn Hone College.', 'Assistant Manager at Chilenje Traders from 2015 to 2018.',
   ])('accepts: %s', (text) => expect(ok(text)).toBe(true));
   it.each([
-    'Accountant at Zanaco.', 'Manager at Chilenje Traders since 2015.', 'Manager at Chilenje Traders.', 'Stores Clerk at Zanaco since 2021.', 'Stores Clerk at Kabwata Hardware with payroll experience.', 'Stores Clerk at Kabwata Hardware, filing 300 invoices.',
+    'Accountant at Zanaco.', 'Manager at Chilenje Traders since 2015.', 'Manager at Chilenje Traders.', 'Stores Clerk at Zanaco since 2021.', 'Stores Clerk at Kabwata Hardware with payroll experience.', 'Stores Clerk at Kabwata Hardware, filing 300 invoices.', 'Stores Clerk at Kabwata Hardware, counting stock every Friday.',
     'Stores Clerk at Kabwata Hardware and Accounting Intern at Zanaco.', 'Filed 300 invoices.', 'Accounting Intern at Zanaco since 2018.', 'Previously a Stores Clerk at Kabwata Hardware.', 'Stores Clerk at Kabwata Hardware since 2018.', 'Accounting Intern.  Accountant.', 'Assistant Manager at Zambeef.', 'Assistant to the Manager at Zambeef, as a nurse.',
   ])('refuses: %s', (text) => expect(ok(text)).toBe(false));
   it('leaves an unfinished study out', () => expect(ok('Holds a Certificate in Accounting from Evelyn Hone College.', ['Certificate, Accounting, Evelyn Hone College (not finished)'])).toBe(false));
@@ -58,9 +59,9 @@ it('compares forms of a word, not only its first letters', () => {
 
 it.each([
   ['I report to the owner and director', 'Director at Kabwata Hardware since 2021.'], ['I report to the owner and director', 'Stores Clerk and director at Kabwata Hardware since 2021.'],
-  ['I assist nurses, doctors and drivers', 'Doctor at Kabwata Hardware.'], ['I worked with a nurse and doctor', 'Works as a doctor.'], ['I was trained by a pilot and engineer, count stock', 'Engineer with Excel.'],
-])('keeps the people a member worked with out of their summary: %s / %s', (said, summary) => {
+  ['I assist nurses, doctors and drivers', 'Doctor at Kabwata Hardware.'], ['I worked with a nurse and doctor', 'Works as a doctor.'], ['the doctor and I ran the clinic', 'Doctor at Kabwata Hardware since 2021.'], ['Reported to:\nDirector', 'Director at Kabwata Hardware since 2021.'], ['I want to be:\nmanager', 'Manager with Excel.'], ['I was trained by a pilot and engineer, count stock', 'Engineer with Excel.'],
+])('keeps free text out of a summary: %s / %s', (_said, summary) => {
   const job = { title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now' };
-  for (const [description, own] of [[said, null], [null, said]]) expect(summarises(summary!, [{ ...job, description: description! }], { headline: null, skills: ['Excel'], studies: [], summary: own! })).toBe(false);
-  expect(summarises('Works as a Stores Clerk at Kabwata Hardware since 2021.', [{ ...job, description: said }], { headline: null, skills: [], studies: [], summary: null })).toBe(true);
+  expect(summarises(summary, [job], { headline: null, skills: ['Excel'], studies: [] })).toBe(false);
+  expect(summarises('Works as a Stores Clerk at Kabwata Hardware since 2021.', [job], { headline: null, skills: [], studies: [] })).toBe(true);
 });
