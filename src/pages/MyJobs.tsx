@@ -116,6 +116,7 @@ export default function MyJobs() {
                 {email && (
                   <div className="mt-3 text-sm">
                     <p className={`[overflow-wrap:anywhere] ${email.status === 'sent' ? 'text-malachite' : 'text-[#8A4316]'}`}>{email.status === 'sent' ? t('send.mine.sent', { email: email.toEmail, date: formatDate(email.sentAt ?? email.attemptedAt) }) : t('send.mine.unknown', { email: email.toEmail })}</p>
+                    {email.status === 'unknown' && Date.now() - new Date(email.attemptedAt).getTime() < 23 * 60 * 60_000 && <Link to={`/matches/apply?jobs=${row.jobId}`} className="mr-5 inline-flex min-h-11 items-center font-semibold text-[#8A4316] underline underline-offset-4">{t('send.mine.again')}<span className="sr-only">: {row.title}</span></Link>}
                     <details className="mt-1">
                       <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-[#8A4316] underline-offset-4 hover:underline">{t('send.mine.letter')}</summary>
                       <p className="mt-1 break-words font-medium text-ink">{email.subject}</p>

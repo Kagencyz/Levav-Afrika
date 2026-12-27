@@ -1,10 +1,10 @@
 // PDR-0052: applications Levav emails to employers when the member presses send.
-import { and, desc, eq, gt, inArray, ne } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { applicationEmails, jobs } from '../../db/schema.js';
 import { isVettedTalent } from '../lib/access.js';
-import { SENDS_PER_DAY, requireSender, sendApplication, sendable, shownStatus } from '../lib/applications/service.js';
+import { SENDS_PER_DAY, requireSender, sendApplication, sendable, shownStatus, tooOldToRepeat } from '../lib/applications/service.js';
 import { sendingEnabled } from '../lib/applications/email.js';
 import { publiclyVisible } from '../lib/jobsQuery.js';
 import { authedProcedure, router } from '../trpc.js';
@@ -32,12 +32,12 @@ export const applicationsRouter = router({
     .input(z.object({ jobIds: z.array(z.string().uuid()).min(1).max(15) }).strict())
     .query(async ({ ctx, input }) => {
       await requireSender(ctx.user.userId);
-      const [open, sent] = await Promise.all([
-        db.select({ id: jobs.id, title: jobs.title, employerName: jobs.employerName, skills: jobs.skills, closesAt: jobs.closesAt, applyMethod: jobs.applyMethod, applyEmail: jobs.applyEmail, description: jobs.description, requirements: jobs.requirements })
-          .from(jobs).where(and(inArray(jobs.id, input.jobIds), publiclyVisible(new Date()))),
-        db.select({ jobId: applicationEmails.jobId, status: applicationEmails.status, attemptedAt: applicationEmails.attemptedAt, subject: applicationEmails.subject, letter: applicationEmails.letter })
-          .from(applicationEmails).where(and(eq(applicationEmails.userId, ctx.user.userId), inArray(applicationEmails.jobId, input.jobIds))),
-      ]);
+      const sent = await db.select({ jobId: applicationEmails.jobId, status: applicationEmails.status, attemptedAt: applicationEmails.attemptedAt, subject: applicationEmails.subject, letter: applicationEmails.letter })
+        .from(applicationEmails).where(and(eq(applicationEmails.userId, ctx.user.userId), inArray(applicationEmails.jobId, input.jobIds)));
+      // An uncertain send can still be settled after its job has closed.
+      const uncertain = sent.filter((row) => row.jobId && shownStatus(row) === 'unknown').map((row) => row.jobId!);
+      const open = await db.select({ id: jobs.id, title: jobs.title, employerName: jobs.employerName, skills: jobs.skills, closesAt: jobs.closesAt, applyMethod: jobs.applyMethod, applyEmail: jobs.applyEmail, description: jobs.description, requirements: jobs.requirements })
+        .from(jobs).where(and(inArray(jobs.id, input.jobIds), or(publiclyVisible(new Date()), uncertain.length > 0 ? inArray(jobs.id, uncertain) : undefined)));
       return open
         .map(({ description, requirements, applyMethod, ...job }) => {
           const earlier = sent.find((row) => row.jobId === job.id);
@@ -46,7 +46,7 @@ export const applicationsRouter = router({
             ...job, status,
             // An uncertain one can only be repeated as it was, so the member is shown exactly that letter.
             repeats: earlier && status === 'unknown' ? { subject: earlier.subject, letter: earlier.letter } : null,
-            oneTap: status === 'unknown' ? 'yes' as const : sendable({ ...job, applyMethod, description, requirements }),
+            oneTap: earlier && status === 'unknown' ? (tooOldToRepeat(earlier) ? 'too_late' as const : 'yes' as const) : sendable({ ...job, applyMethod, description, requirements }),
           };
         })
         .sort((a, b) => input.jobIds.indexOf(a.id) - input.jobIds.indexOf(b.id));

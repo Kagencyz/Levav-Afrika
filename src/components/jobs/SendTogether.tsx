@@ -21,11 +21,13 @@ export interface SendableJob {
   repeats: { subject: string; letter: string } | null;
 }
 type State = 'ready' | 'waiting' | 'sending' | 'sent' | 'notSent' | 'unknown';
-interface Item { subject: string; letter: string; state: State; error: string | null }
+interface Item { subject: string; letter: string; state: State; error: string | null; final?: boolean }
 
 const LETTER_MIN = 80;
 const SUBJECT_MIN = 5;
 const KNOWN = ['SEND_ALREADY_SENT', 'SEND_ALREADY_APPLIED', 'SEND_IN_PROGRESS', 'SEND_NO_ANSWER', 'SEND_UNCERTAIN', 'SEND_DAY_LIMIT', 'SEND_BUSY', 'SEND_FAILED', 'SEND_UNAVAILABLE', 'SEND_NOT_FOR_THIS_JOB', 'SEND_SAME_ADVERT', 'SEND_TOO_MANY_TRIES'];
+/** Trying again would only bring the same answer. */
+const FINAL = ['SEND_UNCERTAIN', 'SEND_SAME_ADVERT', 'SEND_ALREADY_APPLIED', 'SEND_TOO_MANY_TRIES', 'SEND_NOT_FOR_THIS_JOB'];
 const say = (code: string) => (KNOWN.includes(code) ? t(`send.error.${code}` as CopyKey) : errorMessage({ message: code }));
 
 function StateMark({ state }: { state: State }) {
@@ -93,8 +95,8 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
     // A changed letter has to be read again.
     setRead(false);
   };
-  const toSend = jobs.filter((job) => items[job.id]!.state !== 'sent');
-  const sentCount = jobs.length - toSend.length;
+  const toSend = jobs.filter((job) => items[job.id]!.state !== 'sent' && !items[job.id]!.final);
+  const sentCount = jobs.filter((job) => items[job.id]!.state === 'sent').length;
   const problem = (item: Item) => (item.subject.trim().length < SUBJECT_MIN ? t('send.error.subject') : item.letter.trim().length < LETTER_MIN ? t('send.error.short') : null);
 
   async function sendAll(list: SendableJob[]) {
@@ -129,7 +131,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
           setProgress(null);
           return;
         }
-        patch(job.id, { state: ['SEND_NO_ANSWER', 'SEND_UNCERTAIN', 'SEND_IN_PROGRESS'].includes(code) ? 'unknown' : 'notSent', error: say(code) });
+        patch(job.id, { state: ['SEND_NO_ANSWER', 'SEND_UNCERTAIN', 'SEND_IN_PROGRESS'].includes(code) ? 'unknown' : 'notSent', error: say(code), final: FINAL.includes(code) });
       }
     }
     setProgress(null);
@@ -156,13 +158,13 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
         ? <div className="mt-5"><AgeConfirmation onConfirmed={() => setHalted(null)} /></div>
         : <p role="alert" className="mt-4 max-w-xl text-lg font-semibold text-[#8A4316]">{say(halted)}</p>)}
       {busy || blocked ? null : finished ? (
-        <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80">{sentCount > 0 ? t('send.done.body') : jobs.some((job) => items[job.id]!.state === 'unknown') ? t('send.done.unsure.body') : ''}</p>
+        <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80">{sentCount > 0 ? t('send.done.body') : jobs.some((job) => items[job.id]!.state === 'unknown' && !items[job.id]!.final) ? t('send.done.unsure.body') : ''}</p>
       ) : (
         <>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80 [overflow-wrap:anywhere]">{t('send.intro', { email: profile.email ?? '' })}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <a href="/api/my-cv" target="_blank" rel="noreferrer" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('send.cv')}</a>
-            <p className="text-sm text-ink/75">{t('send.left', { count: left })}</p>
+            {left > 0 && <p className="text-sm text-ink/75">{t('send.left', { count: left })}</p>}
           </div>
         </>
       )}
@@ -189,7 +191,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
                       <ChevronDown size={16} aria-hidden="true" className={expanded ? 'rotate-180' : ''} /> {t('send.letter')}<span className="sr-only">: {job.title}</span>
                   </button>
                   <Link to={`/jobs/${job.id}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#8A4316] underline-offset-4 hover:underline">{t('applyMany.readJob')}<ExternalLink size={14} aria-hidden="true" /><span className="sr-only">: {job.title}</span></Link>
-                  {finished && (item.state === 'notSent' || item.state === 'unknown') && <button type="button" className="min-h-11 text-sm font-semibold text-[#8A4316] underline underline-offset-4" onClick={() => void sendAll([job])}>{t('send.retry')}<span className="sr-only">: {job.title}</span></button>}
+                  {finished && !item.final && (item.state === 'notSent' || item.state === 'unknown') && <button type="button" className="min-h-11 text-sm font-semibold text-[#8A4316] underline underline-offset-4" onClick={() => void sendAll([job])}>{t('send.retry')}<span className="sr-only">: {job.title}</span></button>}
                   {!finished && jobs.length > 1 && <button type="button" className="min-h-11 text-sm text-ink/75 underline underline-offset-4 hover:text-ink" onClick={() => { setJobs((now) => now.filter((other) => other.id !== job.id)); heading.current?.focus(); }}>{t('send.remove')}<span className="sr-only">: {job.title}</span></button>}
                 </div>
               )}

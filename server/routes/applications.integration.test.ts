@@ -125,6 +125,7 @@ describe.runIf(enabled)('one-tap sending', () => {
     expect((await row(me, id)).status).toBe('unknown');
     await admin!.query(`update public.application_emails set attempted_at = now() - interval '24 hours'`);
     const stub = answer();
+    expect((await api(me).review({ jobIds: [id] }))[0]).toMatchObject({ oneTap: 'too_late', status: 'unknown' });
     await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_UNCERTAIN' });
     expect(stub).not.toHaveBeenCalled();
   });
@@ -177,12 +178,21 @@ describe.runIf(enabled)('one-tap sending', () => {
     expect(await stage(me, id)).toBe('saved');
     expect((await api(me).review({ jobIds: [id] }))[0]).toMatchObject({ status: 'unknown', repeats: { subject, letter } });
     await admin!.query(`update public.jobs set status = 'closed' where id = $1`, [id]);
+    expect((await api(me).review({ jobIds: [id] }))[0]).toMatchObject({ oneTap: 'yes' });
+    // Not if the employer has said stop since, and not if the member has applied another way.
+    const none = answer(); vi.stubEnv('APPLICATION_EMAIL_STOP', 'employer.example');
+    await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_NOT_FOR_THIS_JOB' });
+    vi.stubEnv('APPLICATION_EMAIL_STOP', '');
+    await admin!.query(`update public.job_tracker set stage = 'applied' where job_id = $1`, [id]);
+    await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_ALREADY_APPLIED' });
+    await admin!.query(`update public.job_tracker set stage = 'saved' where job_id = $1`, [id]);
+    expect(none).not.toHaveBeenCalled();
     answer(); await api(me).send({ jobId: id, subject, letter });
     expect(await stage(me, id)).toBe('applied');
   });
 
   it('sends one application when the same advert is listed twice, and stops after five refusals', async () => {
-    const [first, twin] = [await job(me.userId, { title: 'Till Operator' }), await job(me.userId, { title: 'till operator' })];
+    const [first, twin] = [await job(me.userId, { title: 'Till Operator' }), await job(me.userId, { title: 'till operator ' })];
     const stub = answer(); await api(me).send({ jobId: first, subject, letter });
     await expect(api(me).send({ jobId: twin, subject, letter })).rejects.toMatchObject({ message: 'SEND_SAME_ADVERT' });
     expect(stub).toHaveBeenCalledTimes(1);
@@ -190,6 +200,10 @@ describe.runIf(enabled)('one-tap sending', () => {
     for (let i = 0; i < 5; i += 1) await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_FAILED' });
     await expect(api(me).send({ jobId: id, subject, letter })).rejects.toMatchObject({ message: 'SEND_TOO_MANY_TRIES' });
     expect(refused).toHaveBeenCalledTimes(5);
+    // A full mailbox at the provider is not the job's fault.
+    const full = await job(me.userId); answer(429, { name: 'daily_quota_exceeded' });
+    for (let i = 0; i < 6; i += 1) await expect(api(me).send({ jobId: full, subject, letter })).rejects.toMatchObject({ message: 'SEND_BUSY' });
+    answer(); await expect(api(me).send({ jobId: full, subject, letter })).resolves.toEqual({ status: 'sent' });
   });
 
   it('keeps the member’s record when a job is deleted, and drops characters that are not text', async () => {

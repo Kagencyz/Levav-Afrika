@@ -2479,7 +2479,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.entry` | Apply with Levav |
 | `send.error.SEND_ALREADY_SENT` | You have already sent this one. |
 | `send.error.SEND_ALREADY_APPLIED` | You have marked this job as applied. |
-| `send.error.SEND_SAME_ADVERT` | You have already sent an application to this employer for this role. |
+| `send.error.SEND_SAME_ADVERT` | Levav has already sent, or tried to send, your application to this employer for this role. |
 | `send.error.SEND_TOO_MANY_TRIES` | This one keeps being refused. Send it from your own email. |
 | `send.error.SEND_IN_PROGRESS` | This one is still going. Wait two minutes, then try again. |
 | `send.error.SEND_NO_ANSWER` | We cannot tell yet if this one went. Try again: the employer will not get it twice. |
@@ -2493,6 +2493,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.error.subject` | Write a subject for this email. |
 | `send.mine.sent` | Sent by Levav to {email} on {date} |
 | `send.mine.unknown` | Levav could not confirm that your email to {email} went |
+| `send.mine.again` | Try again |
 | `send.mine.letter` | Read what you sent |
 | `send.email.subject` | Application for {role}: {name} |
 | `send.email.from` | {name} via Levav |

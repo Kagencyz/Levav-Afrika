@@ -175,11 +175,13 @@ export default function ApplyToMatches() {
   // One-tap sending (PDR-0052): the email jobs go together first, then the rest one by one.
   const sending = trpc.applications.status.useQuery(undefined, { retry: false, staleTime: 0 });
   const mayUse = Boolean(sending.data?.available && sending.data.checked);
-  const canSend = mayUse && (sending.data?.left ?? 0) > 0 && !params.has('own');
+  const canSend = mayUse && !params.has('own');
   const reviewIds = idsFromParam(params.get('jobs'));
   const review = trpc.applications.review.useQuery({ jobIds: reviewIds }, { enabled: mayUse && reviewIds.length > 0, retry: 1, staleTime: Infinity });
   const byEmail = (review.data ?? []).filter((job) => job.oneTap === 'yes' && job.status !== 'sent' && queue.includes(job.id));
-  const together = byEmail.slice(0, sending.data?.left ?? 0);
+  // Repeating an uncertain one does not use up the day's allowance.
+  const fresh = byEmail.filter((job) => !job.repeats).slice(0, sending.data?.left ?? 0);
+  const together = byEmail.filter((job) => job.repeats || fresh.includes(job));
   // Fixed once sending opens: a phone that reconnects refreshes everything, and must not lose what was just sent.
   const [session, setSession] = useState<{ jobs: typeof together; queue: string[]; left: number; overLimit: boolean } | null>(null);
   if (!session && canSend && own.data && user && !tracker.isPending && !tracker.isFetching && !sending.isFetching && !review.isFetching && together.length > 0) {

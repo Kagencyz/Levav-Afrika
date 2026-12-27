@@ -29,7 +29,7 @@ export function employerStopped(address: string): boolean {
 }
 
 /** Papers and details that a CV and a letter do not cover. */
-const PAPERS = String.raw`(?:certificates?|qualifications?|transcripts?|testimonials?|diplomas?|degrees?|licen[cs]es?|nrc|national registration|passport|portfolio|photo(?:graph)?s?|id cop(?:y|ies)|copies|references?|referees|documents?|work samples?|(?:expected|current) salary|salary (?:expectations?|history)|police clearance|medical report)`;
+const PAPERS = String.raw`(?:certificates?|qualifications?|transcripts?|testimonials?|diplomas?|degrees?|licen[cs]es?|nrc|national registration|passport|portfolio|photo(?:graph)?s?|id cop(?:y|ies)|copies|references?|referees|documents?|results|(?:work|writing) samples?|expected pay|(?:expected|current) salary|salary (?:expectations?|history)|police clearance|medical report)`;
 const CV = String.raw`(?:cv|c\.v|cvs|r[ée]sum[ée]s?|curriculum vitae|cover(?:ing)? letter|application letter|letter of application)`;
 const ASKS = [
   // Wanted wherever they are mentioned.

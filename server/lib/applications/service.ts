@@ -19,6 +19,8 @@ const DAY_MS = 24 * 60 * 60_000;
 const STALE_MS = 2 * 60_000;
 /** Resend remembers a request for 24 hours. Inside that time a repeat cannot send twice. */
 const REPEATABLE_MS = 23 * 60 * 60_000;
+/** The same role at the same employer inside this time is the same advert, listed twice. */
+const SAME_ADVERT_DAYS = 30;
 
 type Row = typeof applicationEmails.$inferSelect;
 const refuse = (code: 'PRECONDITION_FAILED' | 'FORBIDDEN' | 'CONFLICT' | 'TOO_MANY_REQUESTS' | 'BAD_REQUEST' | 'SERVICE_UNAVAILABLE' | 'NOT_FOUND', message: string) => new TRPCError({ code, message });
@@ -42,6 +44,9 @@ export async function requireSender(userId: string): Promise<void> {
   if (!(await isVettedTalent(userId))) throw refuse('FORBIDDEN', 'VETTING_REQUIRED');
 }
 
+/** Past the time when the same request can safely be repeated. */
+export const tooOldToRepeat = (row: Pick<Row, 'attemptedAt'>, now = Date.now()) => now - row.attemptedAt.getTime() > REPEATABLE_MS;
+
 type Reserved = { row: Row; repeat: boolean };
 
 interface Target { id: string; title: string; employerName: string; applyEmail: string }
@@ -52,23 +57,28 @@ async function reserve(userId: string, jobId: string, job: Target | null, conten
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('application-emails'))`);
     const now = new Date();
     const [existing] = await tx.select().from(applicationEmails).where(and(eq(applicationEmails.userId, userId), eq(applicationEmails.jobId, jobId))).limit(1);
+    const [tracked] = await tx.select({ stage: jobTracker.stage }).from(jobTracker).where(and(eq(jobTracker.userId, userId), eq(jobTracker.jobId, jobId))).limit(1);
     const state = existing ? shownStatus(existing, now.getTime()) : null;
     if (state === 'sent') throw refuse('CONFLICT', 'SEND_ALREADY_SENT');
     if (state === 'sending') throw refuse('CONFLICT', 'SEND_IN_PROGRESS');
     if (existing && state === 'unknown') {
-      if (now.getTime() - existing.attemptedAt.getTime() > REPEATABLE_MS) throw refuse('CONFLICT', 'SEND_UNCERTAIN');
+      if (tooOldToRepeat(existing, now.getTime())) throw refuse('CONFLICT', 'SEND_UNCERTAIN');
+      // The first try may never have arrived, so an employer who has since said stop must not get this one.
+      if (employerStopped(existing.toEmail)) throw refuse('BAD_REQUEST', 'SEND_NOT_FOR_THIS_JOB');
+      if (tracked && tracked.stage !== 'saved') throw refuse('CONFLICT', 'SEND_ALREADY_APPLIED');
       // Repeats exactly what was tried before, whatever the box says now. The time stays that of the first try.
       return { row: existing, repeat: true };
     }
     if (!job) throw refuse('NOT_FOUND', 'This job is no longer open.');
-    if (existing && existing.attempt >= TRIES_PER_JOB) throw refuse('CONFLICT', 'SEND_TOO_MANY_TRIES');
-    const [tracked] = await tx.select({ stage: jobTracker.stage }).from(jobTracker).where(and(eq(jobTracker.userId, userId), eq(jobTracker.jobId, job.id))).limit(1);
+    if (existing && existing.attempt >= TRIES_PER_JOB && !/quota/i.test(existing.failure ?? '')) throw refuse('CONFLICT', 'SEND_TOO_MANY_TRIES');
     if (tracked && tracked.stage !== 'saved') throw refuse('CONFLICT', 'SEND_ALREADY_APPLIED');
 
     // The same advert can be listed twice. The employer still gets one application for it.
     const [twin] = await tx.select({ id: applicationEmails.id }).from(applicationEmails).where(and(
       eq(applicationEmails.userId, userId), inArray(applicationEmails.status, ['sent', 'sending', 'unknown']),
-      sql`lower(${applicationEmails.toEmail}) = lower(${job.applyEmail})`, sql`lower(${applicationEmails.jobTitle}) = lower(${job.title})`,
+      sql`lower(${applicationEmails.toEmail}) = lower(${job.applyEmail})`, sql`lower(trim(${applicationEmails.jobTitle})) = lower(trim(${job.title}))`,
+      sql`lower(trim(${applicationEmails.employerName})) = lower(trim(${job.employerName}))`,
+      gt(applicationEmails.attemptedAt, new Date(now.getTime() - SAME_ADVERT_DAYS * DAY_MS)),
     )).limit(1);
     if (twin) throw refuse('CONFLICT', 'SEND_SAME_ADVERT');
 

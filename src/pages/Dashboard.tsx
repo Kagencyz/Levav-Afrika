@@ -216,7 +216,7 @@ function MatchesPanel({ vetted }: { vetted: boolean }) {
             <li key={job.id}>
               <Link to={`/jobs/${job.id}`} className="group flex h-full flex-col rounded-[1.5rem] bg-white p-6 transition-shadow duration-300 hover:shadow-[0_16px_36px_-22px_rgba(20,18,15,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
                 <EmployerLogo name={job.employerName} />
-                <span className="mt-6 font-display text-xl font-semibold leading-snug tracking-[-0.02em] group-hover:text-copper-deep">{job.title}</span>
+                <span className="mt-6 font-display text-xl font-semibold leading-snug [overflow-wrap:anywhere] tracking-[-0.02em] group-hover:text-copper-deep">{job.title}</span>
                 <span className="mt-1 text-ink-muted">{job.employerName}</span>
                 {reasons[0] && <span className="mt-4 text-sm font-medium text-malachite">{reasonText(reasons[0])}</span>}
                 {job.closesAt && <span className="mt-auto pt-3 text-sm text-ink-muted">{t('jobs.card.closes', { date: formatDate(job.closesAt) })}</span>}
