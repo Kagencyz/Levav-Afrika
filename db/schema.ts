@@ -1399,6 +1399,39 @@ export const talentPhotos = pgTable(
   ],
 ).enableRLS();
 
+export const educationProofStatusEnum = pgEnum('education_proof_status', ['pending', 'seen', 'rejected', 'removed']);
+
+/**
+ * A photo of a certificate for one entry under Education (PDR-0054). Only the member and an admin can
+ * open it, and the picture is cleared as soon as an admin has decided: what stays is who looked, when,
+ * and exactly which words they compared. If the member edits those words later, the mark lapses.
+ */
+export const educationProofs = pgTable(
+  'education_proofs',
+  {
+    educationId: uuid('education_id').primaryKey().references(() => talentEducation.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    image: bytea('image'),
+    /** sha256 of the stored picture. Kept after the picture is cleared, as the record of what was looked at. */
+    sha256: varchar('sha256', { length: 64 }),
+    /** The entry's words when the picture was sent. */
+    claim: jsonb('claim').$type<{ institution: string; qualification: string; fieldOfStudy: string | null; endYear: number | null }>().notNull(),
+    status: educationProofStatusEnum('status').notNull().default('pending'),
+    reviewNote: varchar('review_note', { length: 200 }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('education_proofs_status_idx').on(table.status, table.updatedAt),
+    index('education_proofs_user_idx').on(table.userId, table.updatedAt),
+    check('education_proofs_image_only_pending', sql`(${table.status} = 'pending') = (${table.image} IS NOT NULL)`),
+    check('education_proofs_size', sql`${table.image} IS NULL OR octet_length(${table.image}) BETWEEN 1 AND 1500000`),
+    ...servicePolicies('education_proofs'),
+  ],
+).enableRLS();
+
 // ── QuickWork booking (PDR-0036) ─────────────────────────────────────────────
 
 /** A member's verified mobile number. One account per number, so reviews cannot come from extra accounts. */

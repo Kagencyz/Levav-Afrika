@@ -118,6 +118,7 @@ export async function cvPdf(details: CvDetails, madeAt: Date): Promise<Buffer> {
       if (index) doc.moveDown(0.4);
       room(28);
       entry([item.qualification, item.fieldOfStudy].filter(Boolean).join(', '), item.institution, years(item.startYear, item.endYear));
+      if (item.certificateSeen) doc.font('regular').fontSize(8.5).fillColor('#0E5A47').text(word('cert.seen'), MARGIN, doc.y + 1, { width });
     });
   }
   if (cv.skills.length) { heading(word('cv.section.skills')); body(cv.skills.join(', ')); }

@@ -2421,7 +2421,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `id.card.sample.place` | Your town, your province |
 | `id.card.sample.note` | An example of a Levav ID card |
 | `id.card.checked` | Checked by Levav |
-| `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills, past jobs and qualifications are self-declared. |
+| `id.card.checked.help` | Levav has checked that this profile belongs to a real person. Skills, past jobs and qualifications are self-declared, except a certificate marked as seen. |
 | `id.card.wri` | Workforce Readiness Index |
 | `id.card.wri.none` | No evidence yet |
 | `id.card.wri.loading` | Loading |
@@ -2541,7 +2541,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `improve.points` | Your CV: what to look at |
 | `check.title` | Check before you send |
 | `check.body` | An employer may ask you to prove these. Correct or take out anything you cannot show. |
-| `check.proof` | Levav has not seen a certificate for: {items}. Keep it only if you can show the certificate. |
+| `check.proof` | Levav has not seen a certificate for: {items}. Add a photo of it to your profile, or keep it only if you can show it. |
 | `check.years` | You write “{quote}”. The jobs on your profile cover about {covered} years. Correct the number, or add the missing jobs. |
 | `check.years.one` | You write “{quote}”. The jobs on your profile cover about 1 year. Correct the number, or add the missing jobs. |
 | `check.years.none` | You write “{quote}”. Your profile lists no jobs that show this. Add them, or take it out. |
@@ -2555,5 +2555,45 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `check.letter.clear` | Nothing stood out. Read it once more yourself before you send it. |
 | `check.letter.failed` | We could not check this letter. Your letter is unchanged. Try again in a moment. |
 | `check.letter.questions` | What the job may ask for |
-| `check.proof.many` | Levav has not seen certificates for these. Keep each one only if you can show the certificate. |
+| `check.proof.many` | Levav has not seen certificates for these. Add a photo of each to your profile, or keep only what you can show. |
 | `check.letter.changed` | You have changed the letter since it was checked. Check it again when you are ready. |
+
+## 45. Certificates seen by Levav (PDR-0054)
+
+| Key | Copy |
+|---|---|
+| `cert.seen` | Certificate seen by Levav |
+| `cert.seen.hint` | A person at Levav has looked at this certificate. The school has not confirmed it. |
+| `cert.none` | Have the certificate? Add a clear photo. Only you and Levav can see it, and we delete the photo once we have looked. |
+| `cert.pending` | Waiting for Levav to look at your certificate. |
+| `cert.done` | Levav has seen this certificate and deleted the photo. Employers see the mark on your CV and profile. If you change this entry, the mark goes. |
+| `cert.lapsed` | You changed this entry after sending the certificate. Send it again so we can compare it. |
+| `cert.rejected` | Not accepted: {note} You can send another photo. |
+| `cert.add` | Add certificate |
+| `cert.again` | Send another photo |
+| `cert.sending` | Sending your certificate… |
+| `cert.remove` | Remove certificate |
+| `cert.remove.confirm` | Remove it? The mark on your CV goes too. |
+| `cert.remove.yes` | Yes, remove it |
+| `cert.remove.no` | Keep it |
+| `cert.error.CERT_NOT_AN_IMAGE` | We could not read that file. Take a photo of the certificate, or choose a JPG or PNG picture. |
+| `cert.error.CERT_TOO_SMALL` | That picture is too small to read. Take a clearer photo of the whole certificate. |
+| `cert.error.CERT_TOO_LARGE` | That picture is too large. Take a new photo of the certificate. |
+| `cert.error.CERT_TOO_SOON` | Wait a few seconds, then try again. |
+| `cert.error.CERT_TOO_MANY` | You have 10 certificates waiting. Wait until Levav has looked at one. |
+| `cert.error.CERT_ENTRY_GONE` | This entry is no longer on your profile. Reload the page. |
+| `cert.error.generic` | That did not work. Check your connection and try again. |
+| `cert.admin.tab` | Certificates ({count}) |
+| `cert.admin.heading` | Certificates to check |
+| `cert.admin.body` | Compare the name, qualification, school and year with the certificate. Mark it as seen only if they all agree. The photo is deleted as soon as you decide. This does not confirm it with the school. |
+| `cert.admin.empty` | No certificates are waiting. |
+| `cert.admin.error` | We could not load the certificates. Check your connection and try again. |
+| `cert.admin.alt` | Certificate sent by {name} |
+| `cert.admin.open` | Open full size |
+| `cert.admin.name` | Name |
+| `cert.admin.noYear` | No year given |
+| `cert.admin.seen` | Everything agrees, mark as seen |
+| `cert.admin.reject` | Not accepted |
+| `cert.admin.notePlaceholder` | For example: the name on the certificate is different. |
+| `cert.admin.CERT_CHANGED` | This entry or photo changed while you were looking. Look at it again. |
+| `cert.admin.CERT_OWN` | This is your own certificate. Another admin must check it. |

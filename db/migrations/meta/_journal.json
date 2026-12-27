@@ -197,6 +197,13 @@
       "when": 1798349155264,
       "tag": "0027_cv_improve",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798366708442,
+      "tag": "0028_education_proofs",
+      "breakpoints": true
     }
   ]
 }

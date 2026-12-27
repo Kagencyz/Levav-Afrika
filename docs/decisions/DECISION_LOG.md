@@ -1042,3 +1042,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Levav updates itself.** An open tab notices a newer version when the person returns to it or every 15 minutes. It shows an Update button and reloads by itself only when they move to another page, once for each version.
 
 **Limits.** The checks compare words. They can refuse a true rewording and cannot promise that every accepted sentence is right, so the member is asked to check each one. Levav cannot tell whether a certificate is real, because members cannot add one yet. Proof of qualifications is the next packet.
+
+---
+
+## PDR-0054 — Certificates seen by Levav
+
+**State:** Direction APPROVED (owner, 27 Dec 2026: qualifications with no proof must be tightened; "The super admin will do that"). Release awaits his approval. · **Extends:** PDR-0052, PDR-0053 · **Migration:** 0028 (`education_proofs`, one new empty table)
+
+**Decision.**
+1. A member can send a photo of the certificate for each entry under Education. It is optional: no job, QuickWork or profile check depends on it (Person over Credential).
+2. An admin compares the name, qualification, school and year with the entry, then marks it as seen or gives a reason. The words say "Certificate seen by Levav", because a person looked at it and the school has not confirmed it.
+3. The mark shows on the profile that employers open and on the CV, next to that entry only. Everything else stays marked as self-declared.
+4. The mark holds only for the words that were compared. If the member edits the entry, it goes until they send the certificate again.
+5. An admin cannot mark their own certificate.
+6. The photo is made again on the server, without location or camera details. Only the member and admins can open it, and it is deleted as soon as an admin decides. The record keeps who looked, when, the words compared and a fingerprint of the picture.
+7. It does not change WRI. Whether a seen certificate should count as evidence is a separate decision.
+
+**Later.** PDF certificates, professional licences, and confirmation with the school or the Zambia Qualifications Authority.
+

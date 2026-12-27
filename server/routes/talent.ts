@@ -12,6 +12,7 @@ import {
   jobApplications,
   jobs,
   organizations,
+  educationProofs,
   talentEducation,
   talentExperience,
   pledgeSignatures,
@@ -291,6 +292,8 @@ export const talentRouter = router({
         .where(and(eq(talentEducation.id, input.id), eq(talentEducation.talentId, talent.id)))
         .returning({ id: talentEducation.id });
       if (!archived) throw new TRPCError({ code: 'NOT_FOUND' });
+      // The certificate goes with the entry (PDR-0054).
+      await tx.update(educationProofs).set({ image: null, sha256: null, status: 'removed', reviewNote: null, reviewedAt: null, reviewedBy: null, updatedAt: new Date() }).where(eq(educationProofs.educationId, archived.id));
       await emitEvent(tx, {
         eventType: 'profile.education.archived',
         subjectUserId: ctx.user.userId,

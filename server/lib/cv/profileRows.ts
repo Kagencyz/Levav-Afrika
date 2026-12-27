@@ -1,7 +1,8 @@
 // A member's work history and education, as the profile, the CV and employers see them.
 import { and, desc, eq, isNull } from 'drizzle-orm';
+import { certificateSeenAt } from '../certificateImage.js';
 import { db } from '../../../db/connection.js';
-import { talentEducation, talentExperience } from '../../../db/schema.js';
+import { educationProofs, talentEducation, talentExperience } from '../../../db/schema.js';
 
 export async function profileRows(talentId: string) {
   const [experience, education] = await Promise.all([
@@ -28,8 +29,10 @@ export async function profileRows(talentId: string) {
         startYear: talentEducation.startYear,
         endYear: talentEducation.endYear,
         selfDeclared: talentEducation.selfDeclared,
+        certificateSeenAt,
       })
       .from(talentEducation)
+      .leftJoin(educationProofs, eq(educationProofs.educationId, talentEducation.id))
       .where(and(eq(talentEducation.talentId, talentId), isNull(talentEducation.archivedAt)))
       .orderBy(desc(talentEducation.endYear)),
   ]);

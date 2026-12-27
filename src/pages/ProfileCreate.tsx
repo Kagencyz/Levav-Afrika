@@ -6,6 +6,8 @@ import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { BadgeCheck, Clock, Loader2, Plus, X } from 'lucide-react';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
+import { CertificateSeen } from '@/components/profile/CertificateSeen';
+import { CertificateUpload } from '@/components/profile/CertificateUpload';
 import { trpc } from '@/providers/trpc';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
@@ -536,7 +538,7 @@ function EducationSection({ items, suggestions, onConsume }: {
   onConsume: (index: number) => void;
 }) {
   const utils = trpc.useUtils();
-  const refresh = () => utils.talent.getOwnProfile.invalidate();
+  const refresh = () => { void utils.certificates.mine.invalidate(); return utils.talent.getOwnProfile.invalidate(); };
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const empty = { institution: '', qualification: '', fieldOfStudy: '', startYear: '', endYear: '' };
   const [form, setForm] = useState(empty);
@@ -601,12 +603,13 @@ function EducationSection({ items, suggestions, onConsume }: {
                 <p className="font-medium text-ink">{item.qualification}{item.fieldOfStudy ? `, ${item.fieldOfStudy}` : ''}</p>
                 <p className="text-sm text-ink/75">{item.institution}{item.endYear ? ` · ${item.endYear}` : ''}</p>
               </div>
-              {item.selfDeclared && <SelfDeclared />}
+              {item.certificateSeenAt ? <CertificateSeen /> : item.selfDeclared && <SelfDeclared />}
             </div>
             <div className="mt-3 flex gap-2">
               <button type="button" className={secondaryButton} onClick={() => open(item)}>{t('talent.entry.edit')}</button>
               <button type="button" className={secondaryButton} disabled={archive.isPending} onClick={() => archive.mutate({ id: item.id })}>{t('talent.entry.remove')}</button>
             </div>
+            <CertificateUpload educationId={item.id} title={item.qualification} />
           </li>
         ))}
       </ul>

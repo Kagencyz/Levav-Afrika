@@ -19,6 +19,7 @@ it('reads claims about the person\'s own work, and leaves every other year alone
 it('points out years that no job shows, and qualifications Levav has not seen', () => {
   const profile = { headline: null, summary: 'Senior engineer with 15 years of experience', experience: [job(2016, null, true)], education: [degree] };
   expect(checkRules(profile, undefined, 2026)).toEqual([{ rule: 'years', quote: '15 years', claimed: 15, covered: 11 }, { rule: 'proof', items: ['Bachelor, Development Studies (UNZA)'] }]);
+  expect(checkRules({ ...profile, education: [{ ...degree, certificateSeenAt: '2026-12-27' }] }, undefined, 2026)).toHaveLength(1);
   expect(checkRules({ ...profile, summary: 'Pastor with 10 years of experience', education: [] }, undefined, 2026)).toEqual([]);
 });
 it('checks a letter only for what the letter says', () => {

@@ -50,7 +50,7 @@ export function checkRules(profile: { headline?: string | null; summary?: string
   if (claim) findings.push({ rule: 'years', ...claim, covered });
   // A school can also be the employer, so its name alone is not a claim.
   const sentences = letter?.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => STUDY.test(sentence)).map((sentence) => ` ${plain(sentence)} `);
-  const items = profile.education.filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || said.includes(` ${plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' '))} `))).map(named);
+  const items = profile.education.filter((item) => !item.certificateSeenAt).filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || said.includes(` ${plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' '))} `))).map(named);
   if (items.length > 0) findings.push({ rule: 'proof', items });
   return findings;
 }

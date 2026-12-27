@@ -24,6 +24,8 @@ export interface CvEducation {
   fieldOfStudy: string | null;
   startYear: number | null;
   endYear: number | null;
+  /** When an admin saw the certificate for this entry (PDR-0054). */
+  certificateSeenAt?: string | null;
 }
 
 export interface CvData {
@@ -138,6 +140,7 @@ export function CvDocument({ data, template, footer }: { data: CvData; template:
                 <p>
                   <span className="font-semibold">{item.qualification}{item.fieldOfStudy ? `, ${item.fieldOfStudy}` : ''}</span>
                   {' · '}{item.institution}
+                  {item.certificateSeenAt && <span className="block text-[11px] text-[#0E5A47]">{t('cert.seen')}</span>}
                 </p>
                 <p className="text-[12px] text-[#14120F]/75">{years(item.startYear, item.endYear)}</p>
               </li>

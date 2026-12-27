@@ -17,7 +17,7 @@ export const cvSchema = z.object({
   skills: z.array(z.string()),
   languages: z.array(z.string()),
   experience: z.array(z.object({ title: z.string(), organisationName: z.string(), startYear: z.number(), endYear: z.number().nullable(), isCurrent: z.boolean(), description: text })),
-  education: z.array(z.object({ institution: z.string(), qualification: z.string(), fieldOfStudy: text, startYear: z.number().nullable(), endYear: z.number().nullable() })),
+  education: z.array(z.object({ institution: z.string(), qualification: z.string(), fieldOfStudy: text, startYear: z.number().nullable(), endYear: z.number().nullable(), /** Absent on applications sent before PDR-0054. */ certificateSeen: z.boolean().optional() })),
   checked: z.boolean(),
 });
 export type CvDetails = z.infer<typeof cvSchema>;
@@ -38,7 +38,7 @@ export async function cvFor(userId: string): Promise<CvDetails | null> {
     skills: talent.skills,
     languages: talent.languages,
     experience,
-    education,
+    education: education.map((item) => ({ ...item, certificateSeen: item.certificateSeenAt !== null })),
     checked: talent.vettingStatus === 'vetted',
   });
 }
