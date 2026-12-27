@@ -82,13 +82,16 @@ function mostlyTheirs(line: string, source: string): boolean {
   return mine.length > 0 && mine.filter((root) => said.has(root)).length * 2 >= mine.length;
 }
 
+/** How a sentence about a person may open. Any other capital inside a summary is read as a name. */
+const SENTENCE_VERB = /(?<=[.!?] )(?:Knows|Holds|Has|Speaks|Works|Handles|Serves|Teaches|Runs|Keeps|Sells|Drives|Cooks|Cleans|Prepares|Checks|Receives|Previously|Skilled|Comfortable|Able|Before)\b/g;
+
 /** Whether a suggestion says anything the source text does not. */
 export function saysMore(suggestion: string, source: string): boolean {
   if (suggestion.split('\n').some((line) => line.trim() && !mostlyTheirs(line, source))) return true;
   const said = words(source);
   if (words(suggestion).some((word) => BIGGER.some(([claim, root]) => claim.test(word) && !said.some((other) => root.test(other))))) return true;
   // A line on a CV opens with a verb. Its capital is only the start of a sentence, not a name.
-  const lines = suggestion.split('\n').map((line) => line.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase())).join('\n');
+  const lines = suggestion.split('\n').map((line) => line.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase()).replace(SENTENCE_VERB, (match) => match.toLowerCase())).join('\n');
   return inventedDetails(lines, source, []).length > 0 || /\[(?!NAME\d+\]|CONTACT\d+\]|KEEP\d+\])/.test(suggestion) || /\[(?:NAME|CONTACT|KEEP)\d+\]/.test(suggestion);
 }
 
@@ -97,7 +100,9 @@ const numbers = (value: string): string[] => value.match(/\d+/g) ?? [];
 
 /** Keeps only suggestions that stay inside the member's own facts and change something. */
 export function faithful(reply: Reply, cv: CvText, restore: (value: string) => string): CvSuggestions {
-  const everything = cvLines(cv).join('\n');
+  const lines = cvLines(cv).join('\n');
+  // A bachelor's is a degree, whether or not the person used the word.
+  const everything = /\b(?:bachelor|master|b\.?sc|m\.?sc|b\.?a|m\.?a|mba)\b/i.test(lines) ? `${lines}\ndegree` : lines;
   const check = (raw: string | null, source: string, now: string | null, max: number) => {
     if (!raw) return null;
     const value = restore(raw).trim();
@@ -108,7 +113,7 @@ export function faithful(reply: Reply, cv: CvText, restore: (value: string) => s
     const mine = cv.jobs[job - 1];
     if (!mine?.description?.trim()) return [];
     const source = `${mine.title}\n${mine.organisation}\n${mine.years}\n${mine.description}`;
-    const kept = lines.map((line) => restore(line).replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).slice(0, LINES_PER_JOB);
+    const kept = lines.map((line) => restore(line).replace(/^\s*[-•*]\s*/, '').replace(/\.\s*$/, '').trim()).filter(Boolean).slice(0, LINES_PER_JOB);
     const description = kept.join('\n');
     // One line that says too much spoils the set: dropping it alone could lose a fact without a word.
     if (kept.length === 0 || kept.some((line) => saysMore(line, source)) || same(description, mine.description)) return [];

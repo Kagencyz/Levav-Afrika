@@ -33,6 +33,11 @@ describe('what the member is shown', () => {
     expect(run({ headline: 'Award-winning technology founder' }).headline).toBeNull();
     expect(run({ headline: 'Free People, Free People!' }).headline).toBeNull();
   });
+  it('accepts a true summary in ordinary sentences, and refuses a name slipped in', () => {
+    const summary = "Stores Clerk at Kabwata Hardware since 2021. Holds a Bachelor's degree in Development Studies from UNZA. Previously a cashier at Shoprite.";
+    expect(run({ summary }).summary).toBe(summary);
+    expect(run({ summary: summary.replace('Previously a cashier', 'Zambeef cashier') }).summary).toBeNull();
+  });
   it('asks, and does not tell', () => {
     expect(run({ questions: ['Which jobs were your 15 years as an engineer in?', 'Add that you worked at MTN.', 'Did you serve 300 customers a day?'] }).questions).toEqual(['Which jobs were your 15 years as an engineer in?']);
   });
