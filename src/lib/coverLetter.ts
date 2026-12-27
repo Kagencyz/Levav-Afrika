@@ -106,11 +106,17 @@ function aboutMember(profile: LetterProfile, job: LetterJob): string[] {
   return paragraphs;
 }
 
-/** Only the part about the member: Levav writes the greeting and the ending for each job. */
+const GREETING = /^(?:dear\s+(?:(?:mr|mrs|ms|dr|prof)\.?\s+)?[^,.:;!?]{1,60}[,:]|dear(?:\s+[^\s,.:;!?]+){1,3}|to whom it may concern[,.:]?|(?:good (?:day|morning|afternoon)|greetings|hello|hi)(?:\s+[^\s,.:;!?]+){0,3}[,.!:]?)$/i;
+const ENDING = /^(?:yours\s+(?:faithfully|sincerely|truly)|(?:(?:kind|best|warm)(?:est)?\s+)?regards|sincerely|respectfully|thank you|thanks)[,.!]?$/i;
+
+/**
+ * Only the part about the member: Levav writes the greeting and the ending for each job. A line goes only
+ * when it is nothing but a greeting, or an ending with at most a short signature under it, so no sentence is lost.
+ */
 export function mainLetterBody(text: string): string {
-  const lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
-  if (/^dear\b.{0,80}$/i.test(lines[0]!.trim())) lines.shift();
-  const end = lines.findIndex((line, i) => i >= lines.length - 4 && /^(yours (faithfully|sincerely|truly)|(kind|best|warm) regards|sincerely)\b.{0,20}$/i.test(line.trim()));
+  let lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
+  if (GREETING.test(lines[0]!.trim())) lines = lines.slice(1);
+  const end = lines.findIndex((line, i) => ENDING.test(line.trim()) && lines.slice(i + 1).filter((next) => next.trim()).every((next, n) => n < 6 && next.trim().length <= 60 && !/[.!?]$/.test(next.trim())));
   return (end >= 0 ? lines.slice(0, end) : lines).join('\n').trim();
 }
 
@@ -118,6 +124,9 @@ export function mainLetterBody(text: string): string {
 export function mainLetterStart(profile: LetterProfile): string {
   return aboutMember(profile, { role: '', employer: '' }).join('\n\n');
 }
+
+/** The longest letter Levav can send. */
+export const LETTER_MAX = 4000;
 
 export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = new Date()): string {
   const header = [profile.name, profile.location, profile.phone, profile.email].filter(Boolean).join('\n');
@@ -128,13 +137,14 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   const paragraphs: string[] = [];
   paragraphs.push(t('letter.d.open', { role, employer }));
 
+  let added = '';
   const main = profile.mainLetter ? mainLetterBody(profile.mainLetter) : '';
   if (main) {
     paragraphs.push(main);
     // Only the job's skills that the member has and has not already written about.
     const said = norm(main);
     const extra = withoutRepeats(matchedSkills(profile.skills, job.skills)).filter((skill) => !said.includes(norm(skill)));
-    if (extra.length) paragraphs.push(t('letter.d.skills.matched', { skills: joinList(extra.slice(0, 5)) }));
+    if (extra.length) added = t('letter.d.skills.matched', { skills: joinList(extra.slice(0, 5)) });
   } else {
     paragraphs.push(...aboutMember(profile, job));
   }
@@ -150,7 +160,10 @@ export function draftCoverLetter(profile: LetterProfile, job: LetterJob, date = 
   if (closing.length) paragraphs.push(closing.join(' '));
 
   const greeting = employer ? t('letter.d.greeting.org', { employer }) : t('letter.d.greeting');
-  return [header, dated, greeting, ...paragraphs, `${t('letter.d.signoff')}\n${profile.name}`]
+  const whole = (extra: string) => [header, dated, greeting, ...paragraphs.slice(0, 2), extra, ...paragraphs.slice(2), `${t('letter.d.signoff')}\n${profile.name}`]
     .filter(Boolean)
     .join('\n\n');
+  // The member's own words come first: the added sentence goes when there is no room for it.
+  const full = whole(added);
+  return added && full.length > LETTER_MAX ? whole('') : full;
 }

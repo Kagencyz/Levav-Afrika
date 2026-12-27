@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Check, ChevronDown, CircleHelp, ExternalLink, FileText, Loader2, Send, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
-import { draftCoverLetter, type LetterProfile } from '@/lib/coverLetter';
+import { LETTER_MAX, draftCoverLetter, type LetterProfile } from '@/lib/coverLetter';
 import { keptLetters, stopsAll } from '@/lib/applyQueue';
 import { errorMessage, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { CheckLetter } from '@/components/jobs/CheckLetter';
@@ -58,6 +58,8 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
   const send = trpc.applications.send.useMutation();
   // The list is fixed when the page opens: a refresh in the background must not move jobs mid-send.
   const [jobs, setJobs] = useState(offered);
+  // Letters from an earlier visit or an earlier try: not freshly fitted from the main letter, so they must be read.
+  const [earlier] = useState(() => new Set(offered.filter((job) => job.repeats || keptLetters.read(userId, job.id)).map((job) => job.id)));
   const [items, setItems] = useState<Record<string, Item>>(() => Object.fromEntries(offered.map((job) => {
     if (job.repeats) return [job.id, { ...job.repeats, state: 'unknown' as State, error: null }];
     const kept = keptLetters.read(userId, job.id);
@@ -67,7 +69,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
       state: 'ready' as State, error: null,
     }];
   })));
-  const [open, setOpen] = useState<string | null>(profile.mainLetter ? null : offered[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>((profile.mainLetter ? offered.find((job) => earlier.has(job.id)) : offered[0])?.id ?? null);
   const [read, setRead] = useState(false);
   const [asked, setAsked] = useState(false);
   const [progress, setProgress] = useState<{ number: number; count: number } | null>(null);
@@ -98,7 +100,9 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
   };
   const toSend = jobs.filter((job) => items[job.id]!.state !== 'sent' && !items[job.id]!.final);
   const sentCount = jobs.filter((job) => items[job.id]!.state === 'sent').length;
-  const problem = (item: Item) => (item.subject.trim().length < SUBJECT_MIN ? t('send.error.subject') : item.letter.trim().length < LETTER_MIN ? t('send.error.short') : null);
+  /** PDR-0056: every letter here is the member's own main letter, so they confirm the jobs instead of each letter. */
+  const fitted = Boolean(profile.mainLetter) && !toSend.some((job) => earlier.has(job.id));
+  const problem = (item: Item) => (item.subject.trim().length < SUBJECT_MIN ? t('send.error.subject') : item.letter.trim().length < LETTER_MIN ? t('send.error.short') : item.letter.trim().length > LETTER_MAX ? t('send.error.long') : null);
 
   async function sendAll(list: SendableJob[]) {
     if (busy || list.length === 0) return;
@@ -163,7 +167,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
       ) : (
         <>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink/80 [overflow-wrap:anywhere]">{t('send.intro', { email: profile.email ?? '' })}</p>
-          {profile.mainLetter && <p className="mt-2 max-w-xl text-ink/80">{t('send.intro.main')}</p>}
+          {fitted && <p className="mt-2 max-w-xl text-ink/80">{t('send.intro.main')}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <a href="/api/my-cv" target="_blank" rel="noreferrer" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('send.cv')}</a>
             {left > 0 && <p className="text-sm text-ink/75">{t('send.left', { count: left })}</p>}
@@ -225,9 +229,9 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
         <div className="mt-6">
           <label className="flex cursor-pointer items-start gap-3 text-ink">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#A8541F]" checked={read} aria-describedby={asked && !read ? 'send-read-needed' : undefined} onChange={(event) => setRead(event.target.checked)} />
-            <span>{t(toSend.length === 1 ? 'send.read.one' : profile.mainLetter ? 'send.read.main' : 'send.read')}</span>
+            <span>{t(fitted ? (toSend.length === 1 ? 'send.read.main.one' : 'send.read.main') : toSend.length === 1 ? 'send.read.one' : 'send.read')}</span>
           </label>
-          {asked && !read && <p id="send-read-needed" role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t('send.read.needed')}</p>}
+          {asked && !read && <p id="send-read-needed" role="alert" className="mt-2 text-sm font-medium text-[#8A4316]">{t(fitted ? 'send.read.main.needed' : 'send.read.needed')}</p>}
           {!finished && <><button type="button" className={`${primaryButton} mt-5 w-full !py-4 !text-base sm:w-auto sm:!px-8`} onClick={() => void sendAll(toSend)}>
             <Send size={18} aria-hidden="true" /> {toSend.length === 1 ? t('send.action.one') : t('send.action', { count: toSend.length })}
           </button>

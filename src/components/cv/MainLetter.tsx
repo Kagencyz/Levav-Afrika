@@ -35,7 +35,7 @@ export function MainLetter({ profile }: { profile: LetterProfile }) {
     <section aria-labelledby="main-letter-title" className="mt-8">
       <h2 id="main-letter-title" className="font-display text-2xl text-ink">{t('letter.main.title')}</h2>
       <p className="mt-2 max-w-xl leading-relaxed text-ink/80">{t('letter.main.body')}</p>
-      {!has && <p className="mt-3 max-w-xl text-sm text-ink/75">{t('letter.main.start')}</p>}
+      {!has && mainLetterStart(profile) && <p className="mt-3 max-w-xl text-sm text-ink/75">{t('letter.main.start')}</p>}
       <label htmlFor="main-letter" className="mt-5 block font-medium text-ink">{t('letter.main.label')}</label>
       <p id="main-letter-hint" className="mt-1 text-sm text-ink/75">{t('letter.main.hint')}</p>
       <textarea

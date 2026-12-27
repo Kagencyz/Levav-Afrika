@@ -101,6 +101,28 @@ describe('cover letter draft', () => {
     expect(mainLetterBody('I build houses.\nMy regards for safety are known.')).toBe('I build houses.\nMy regards for safety are known.');
   });
 
+  it('never drops a sentence that shares a line with a greeting', () => {
+    for (const text of ['Dear Sir, I have wired mines for ten years.\nI train apprentices.', 'Dear to me is safe work, and I have done it for years.', 'Hello, I build houses.', 'I build houses.\nThank you\nI also train six apprentices every year on site.']) {
+      expect(mainLetterBody(text)).toBe(text);
+    }
+  });
+
+  it('leaves out other greetings and endings, with a full signature', () => {
+    for (const hello of ['To whom it may concern,', 'Good day,', 'Dear Dr. Phiri,', 'Dear Hiring Manager', 'Hello']) {
+      for (const bye of ['Regards,\nMwila', 'Thank you,\nMwila Banda', 'Yours faithfully,\nMwila Banda\nElectrician\nPlot 12, Solwezi\n0977 555111\nmwila@example.com']) {
+        expect(mainLetterBody(`${hello}\n\nI build houses.\n\n${bye}`)).toBe('I build houses.');
+      }
+    }
+  });
+
+  it('gives up its added sentence before going over the limit', () => {
+    const skills = Array.from({ length: 5 }, (_, i) => `${'skill '.repeat(28)}${i}`);
+    const text = draftCoverLetter({ ...profile, skills, mainLetter: 'a'.repeat(3000) }, { ...job, skills });
+    expect(text.length).toBeLessThanOrEqual(4000);
+    expect(text).toContain('a'.repeat(3000));
+    expect(text).not.toContain('You are looking for');
+  });
+
   it('starts from the profile and names no employer applied to', () => {
     const start = mainLetterStart(profile);
     expect(start).toContain('Kansanshi contractor');
