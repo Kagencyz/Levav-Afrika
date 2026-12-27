@@ -48,7 +48,7 @@ function Suggestion({ item, onDone, onStale }: { item: Part; onDone: () => void;
 
 type Found = NonNullable<ReturnType<typeof trpc.cv.improve.useMutation>['data']>;
 interface Kept { found: Found; settled: string[] }
-/** Kept for this tab only, so going to the profile to answer a question, or an update, does not cost another check. Named by member, for shared phones. */
+/** Cleared on sign-out (useAuth). Kept for this tab only, so going to the profile to answer a question, or an update, does not cost another check. Named by member, for shared phones. */
 const kept = {
   key: (userId: string) => `levav.cv-check.${userId}`,
   read(userId: string): Kept | null { try { const value = JSON.parse(sessionStorage.getItem(kept.key(userId)) ?? 'null') as Kept | null; return value && Array.isArray(value.settled) && Array.isArray(value.found?.concerns) && Array.isArray(value.found.jobs) && Array.isArray(value.found.questions) ? value : null; } catch { return null; } },

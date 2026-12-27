@@ -1,44 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { namesTheWork, onlyTheirWords, rewordsJob, summarises } from './theirWords.js';
+import { namesTheWork, rewordsJob, stem, summarises } from './theirWords.js';
 
 const helper = 'i help the manager count stock every week and i help with training 2 new people';
 describe('a job in better words', () => {
-  const ok = (description: string, ...lines: string[]) => rewordsJob(lines, description, 'Stores Clerk\nKabwata Hardware');
-  it('accepts tidier wording of the same facts', () => {
-    expect(ok(helper, 'Help the manager count stock every week', 'Help train 2 new people')).toBe(true);
-    expect(ok('i do stock count every friday. i receive goods from suppliers and check with the invoice. trained 2 new guys', 'Carry out a stock count every Friday', 'Receive goods from suppliers and check them against the invoice'.replace('against', 'with'), 'Trained 2 new people')).toBe(true);
-    expect(ok('I lead a team of 12 volunteers', 'Lead a team of 12 volunteers')).toBe(true);
-    expect(ok('Teach grade 5, class of 60 pupils\nhead of sports\npass rate moved from 61% to 78% in 2024', 'Teach a Grade 5 class of 60 pupils', 'Serve as head of sports', 'Saw the pass rate move from 61% to 78% in 2024')).toBe(true);
-  });
   it.each([
-    'Help count stock for the manager every week in excel and quickbooks, training 2 new people', 'Help the manager count stock every week with barcode scanners and train 2 new people',
-    'Help the manager count stock every week, halving stock losses, training 2 new people', 'In charge of stock count every week, help training 2 new people', 'Manage stock every week and help train 2 new people',
-    'Help the manager count stock every week for 2 warehouses, training new people', 'Count stock every week with the manager\nHelp train 2 new people', 'Help the manager count stock every week',
-  ])('refuses: %s', (text) => expect(ok(helper, ...text.split('\n'))).toBe(false));
-  it('never turns a no into a yes, swaps numbers or loses a duty', () => {
-    expect(ok('I assisted the accountant with invoices for 3 months. I did not handle cash', 'Assisted the accountant with invoices for 3 months', 'Handled cash')).toBe(false);
-    const team = 'I lead a team of 20 prayer warriors and I raised 5000 kwacha';
-    expect(ok(team, 'Lead a team of 5000 prayer warriors', 'Raised 20 kwacha')).toBe(false);
-    expect(ok(team, 'Lead a team of 20 prayer warriors', 'Raised 5,000 kwacha')).toBe(true);
-    expect(ok('i count stock every week. i drive the truck to Ndola. i train new clerks.', 'Count stock every week')).toBe(false);
-  });
+    [helper, 'Help the manager count stock every week\nHelp train 2 new people'],
+    ['i do stock count every friday. i receive goods from suppliers and check with the invoice. trained 2 new guys', 'Count stock every Friday\nReceive goods from suppliers and check them against the invoice\nTrained 2 new people'],
+    ['i do stock count every friday. trained 2 new guys', 'Trained 2 new staff\nDo a stock count every Friday'],
+    ['I lead a team of 12 volunteers', 'Lead a team of 12 volunteers'],
+    ['Teach grade 5, class of 60 pupils\nhead of sports\npass rate moved from 61% to 78% in 2024', 'Teach a Grade 5 class of 60 pupils\nServe as head of sports\nSaw the pass rate move from 61% to 78% in 2024'],
+    ['I lead a team of 20 prayer warriors and I raised 5000 kwacha', 'Lead a team of 20 prayer warriors\nRaised 5,000 kwacha'],
+  ])('accepts: %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(true));
+
+  it.each([
+    [helper, 'Help count stock for the manager every week in excel, help train 2 new people'], [helper, 'Help the manager count stock every week with barcode scanners\nHelp train 2 new people'],
+    [helper, 'In charge of stock count every week\nHelp train 2 new people'], [helper, 'Manage stock every week\nHelp train 2 new people'], [helper, 'Count stock every week with the manager\nHelp train 2 new people'],
+    [helper, 'Help the manager count stock every week'], [helper, 'Help the manager count stock every month\nHelp train 2 new people'],
+    ['I assisted the accountant with invoices. I did not handle cash', 'Assisted the accountant with invoices\nHandled cash'], ['refused to handle cash. count stock', 'Handle cash\nCount stock'],
+    ['hoping to lead a team, I count stock', 'Lead a team\nCount stock'], ['I was trained by the manager to count stock', 'Trained the manager to count stock'], ['Supervised by foreman, laid bricks', 'Supervised foreman\nLaid bricks'],
+    ['almost doubled sales', 'Doubled sales'], ['served 20 customers a day', 'Served 20 customers per month'], ['served 20 customers a day', 'Served 20 customers'], ['sales target 50 cars, sold 5 cars', 'Sold 50 cars, sales target 5 cars'],
+    ['moved pass rate from 61% to 78%', 'Moved pass rate from 78% to 61%'], ['I lead a team of 20 warriors and raised 5000 kwacha', 'Lead a team of 5000 warriors\nRaised 20 kwacha'],
+    ['i count stock every week. i drive the truck to Ndola.', 'Count stock every week'], ['up to 5 staff report to me', 'Report to 5 staff'], ['managed the shop until 2019', 'Managed the shop since 2019'], ['i used to lead the choir', 'Lead the choir'],
+    ['sold over 100 cars', 'Sold 100 cars'], ['the manager who trained me counts stock', 'Trained the manager, count stock'], ['worked as acting manager', 'Worked as manager'],
+  ])('refuses: %s / %s', (own, now) => expect(rewordsJob(now.split('\n'), own)).toBe(false));
 });
 
 describe('a headline', () => {
-  const known = ['Stores Clerk', 'Lead Pastor', 'Accounting Intern', 'Stock control', 'Full stack developer', 'AI', 'Accounting'];
-  it.each(['Stores Clerk skilled in stock control', 'Full stack developer and stores clerk', 'Lead Pastor with accounting and AI skills'])('accepts: %s', (text) => expect(namesTheWork(text, known)).toBe(true));
-  it.each(['Manager and accountant', 'Stores manager', 'Lead accountant, Zanaco', 'Lead stores clerk', 'Lead developer', 'Stores clerk with 20 years of stock control', 'Senior stores clerk', 'Award-winning stores clerk'])('refuses: %s', (text) => expect(namesTheWork(text, known)).toBe(false));
+  const known = ['Stores Clerk', 'Lead Pastor', 'Student Nurse', 'Assistant Accountant', 'PA to Manager', 'Monitoring and Evaluation Officer', 'Stock control', 'Nursing', 'Accounting', 'Full stack developer', 'AI', 'Hoping to be a pilot'];
+  it.each(['Stores Clerk skilled in stock control', 'Full stack developer and stores clerk', 'Lead Pastor skilled in accounting and AI', 'Monitoring and Evaluation Officer', 'Student Nurse', 'PA to Manager'])('accepts: %s', (text) => expect(namesTheWork(text, known)).toBe(true));
+  it.each(['Nurse', 'Accountant', 'Manager', 'Evaluation Officer', 'Manager and accountant', 'Stores manager', 'Lead accountant, Zanaco', 'Lead stores clerk', 'Lead developer', 'Stores clerk with 20 years of stock control', 'Senior stores clerk', 'Experienced stores clerk', 'Pilot', ''])('refuses: %s', (text) => expect(namesTheWork(text, known)).toBe(false));
 });
 
 describe('a summary', () => {
-  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now', description: 'I count stock every Friday. I helped the accountant with payroll' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019', description: 'Filed 300 invoices' }];
-  const ok = (text: string, studies = ['Certificate in Accounting, Evelyn Hone College']) => summarises(text, jobs, ['Excel', ...studies], 'i know stores');
-  it('accepts true sentences, one employer in each', () => expect(ok('Stores Clerk at Kabwata Hardware since 2021, counting stock every Friday. Previously an Accounting Intern at Zanaco. Knows Excel.')).toBe(true));
-  it.each(['Accountant at Zanaco.', 'Stores Clerk at Zanaco since 2021.', 'Stores Clerk at Kabwata Hardware with payroll experience.', 'Stores Clerk at Kabwata Hardware, filing 300 invoices.', 'Stores Clerk at Kabwata Hardware and Accounting Intern at Zanaco.', 'Filed 300 invoices.'])('refuses: %s', (text) => expect(ok(text)).toBe(false));
-  it('leaves the summary alone when something is unfinished', () => expect(ok('Accounting Intern at Zanaco with a Certificate in Accounting from Evelyn Hone College.', ['Certificate in Accounting, Evelyn Hone College (not finished)'])).toBe(false));
+  const jobs = [{ title: 'Stores Clerk', organisation: 'Kabwata Hardware', years: '2021 to now', description: 'I count stock every Friday. I helped the accountant with payroll' }, { title: 'Accounting Intern', organisation: 'Zanaco', years: '2018 to 2019', description: 'Filed 300 invoices' }, { title: 'Assistant Manager', organisation: 'Chilenje Traders', years: '2015 to 2018', description: null }];
+  const ok = (text: string, studies = ['Certificate, Accounting, Evelyn Hone College']) => summarises(text, jobs, { headline: null, skills: ['Excel'], studies, summary: 'i know stores' });
+  it.each([
+    'Stores Clerk at Kabwata Hardware since 2021, counting stock every Friday. Previously an Accounting Intern at Zanaco. Knows Excel.', 'Stores Clerk at Kabwata Hardware, helped the accountant with payroll.',
+    'Accounting Intern at Zanaco from 2018 to 2019. Holds a Certificate in Accounting from Evelyn Hone College.', 'Assistant Manager at Chilenje Traders from 2015 to 2018.',
+  ])('accepts: %s', (text) => expect(ok(text)).toBe(true));
+  it.each([
+    'Accountant at Zanaco.', 'Manager at Chilenje Traders since 2015.', 'Manager at Chilenje Traders.', 'Stores Clerk at Zanaco since 2021.', 'Stores Clerk at Kabwata Hardware with payroll experience.', 'Stores Clerk at Kabwata Hardware, filing 300 invoices.',
+    'Stores Clerk at Kabwata Hardware and Accounting Intern at Zanaco.', 'Filed 300 invoices.', 'Accounting Intern at Zanaco since 2018.', 'Previously a Stores Clerk at Kabwata Hardware.', 'Stores Clerk at Kabwata Hardware since 2018.', 'Accounting Intern.  Accountant.',
+  ])('refuses: %s', (text) => expect(ok(text)).toBe(false));
+  it('leaves an unfinished study out', () => expect(ok('Holds a Certificate in Accounting from Evelyn Hone College.', ['Certificate, Accounting, Evelyn Hone College (not finished)'])).toBe(false));
 });
 
 it('compares forms of a word, not only its first letters', () => {
-  expect(onlyTheirWords('Selling and counting', 'sold, counts')).toBe(true);
-  expect(onlyTheirWords('Manage', 'the manager')).toBe(false);
+  expect(new Set(['sold', 'sell', 'selling', 'sells'].map(stem)).size).toBe(1);
+  expect(stem('manage')).not.toBe(stem('manager'));
 });

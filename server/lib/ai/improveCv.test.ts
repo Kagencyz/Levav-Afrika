@@ -20,7 +20,7 @@ describe('what the member is shown', () => {
   });
   it('drops a rewrite that loses a duty or a number, writes for an empty job, repeats a job or names one that is not there', () => {
     expect(run({ jobs: [{ job: 1, lines: ['Count stock every week'] }, { job: 3, lines: ['Served customers'] }, { job: 9, lines: ['Anything'] }] }).jobs).toEqual([]);
-    expect(run({ jobs: [{ job: 2, lines: ['Lead 20 prayer warriors'] }, { job: 2, lines: ['Lead a team of 20'] }] }).jobs).toHaveLength(1);
+    expect(run({ jobs: [{ job: 2, lines: ['Lead a team of 20 prayer warriors'] }, { job: 2, lines: ['Leading a team of 20 prayer warriors'] }] }).jobs).toHaveLength(1);
   });
   it('builds a headline from titles and skills, and refuses a bigger one', () => {
     expect(run({ headline: 'Full stack developer and stores clerk' }).headline).toBe('Full stack developer and stores clerk');

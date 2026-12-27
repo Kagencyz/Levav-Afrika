@@ -6,12 +6,20 @@ export type RuleFinding =
   | { rule: 'proof'; items: string[] }
   | { rule: 'years'; quote: string; claimed: number; covered: number };
 
-const WORDS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|${WORDS.join('|')})\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
-/** Said about work: "15 years of experience", "for 15 years", "experience of over 15 years". Not "a 15 year old" or "a 2 year course". */
-const AFTER = /^['’]?\s*(?:of\s+|in\s+|as\s+|working|work\b|(?:[\p{L}-]+\s+){0,3}experience)/iu;
-const BEFORE = /(?:\bfor|\bexperience(?:\s+of|\s*:)?|\bworked|\bserved)\s+(?:(?:over|about|almost|nearly|more than|at least|the (?:last|past))\s+)?$/iu;
-const NOT_WORK = /^\s*(?:old|of age|course|programme|program|diploma|degree|contract|warranty|of (?:study|studies|training|school|age))/iu;
+const UNITS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = 'twenty thirty forty fifty'.split(' ');
+const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|(?:${TENS.join('|')})(?:[- ](?:${UNITS.slice(0, 9).join('|')}))?|${UNITS.join('|')})\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
+function count(said: string): number {
+  if (/\d/.test(said)) return Number(said);
+  return said.toLowerCase().split(/[- ]/).reduce((sum, word) => sum + (TENS.includes(word) ? (TENS.indexOf(word) + 2) * 10 : UNITS.indexOf(word) + 1), 0);
+}
+/** "15 years of experience", "15 years' sales experience", "15 yrs exp". */
+const AFTER = /^['’]?\s*(?:of\s+)?(?:(?!in\b|at\b|with\b)[\p{L}-]+\s+){0,3}(?:experience|exp)\b/iu;
+/** "I have worked for over 15 years", "experience of 15 years". */
+const BEFORE = /(?:\b(?:worked|working|taught|served)\b(?:\s+(?!with\b|under\b)[\p{L}-]+){0,6}\s+for|\bexperience(?:\s+of|\s*:))\s+(?:(?:over|about|almost|nearly|more than|at least|the (?:last|past))\s+)?$/iu;
+/** Not about the member's own work. When in doubt it says nothing: a wrong warning would ask someone to change a true sentence. */
+const ELSEWHERE = /\b(?:you|your|yours|company|companies|firm|bank|organi[sz]ation|business|employer|team|manager|director|colleagues?|father|mother|lived|living|married|studied|study|hop\w*|want\w*|wish\w*|not|never|without|require\w*|combined|he|she|his|her|their|they|who)\b|n['’]t\b/iu;
+const ME = /\b(?:i|my|me)\b/iu;
 
 /** Whole years in which the listed jobs show work. Overlaps count once, and a job with no end is given the benefit of the doubt. */
 export function yearsCovered(jobs: Pick<CvExperience, 'startYear' | 'endYear' | 'isCurrent'>[], thisYear: number): number {
@@ -20,16 +28,16 @@ export function yearsCovered(jobs: Pick<CvExperience, 'startYear' | 'endYear' | 
   return worked.size;
 }
 
-export function yearsClaims(text: string): { quote: string; claimed: number }[] {
-  return [...text.matchAll(YEARS)].flatMap((match) => {
-    const after = text.slice(match.index + match[0].length, match.index + match[0].length + 60);
-    const before = text.slice(Math.max(0, match.index - 40), match.index);
-    if (NOT_WORK.test(after) || !(AFTER.test(after) || BEFORE.test(before))) return [];
-    const said = match[1]!.toLowerCase();
-    return [{ quote: match[0].trim(), claimed: /\d/.test(said) ? Number(said) : WORDS.indexOf(said) + 1 }];
-  });
+/** `letter`: a letter also speaks about the employer, so there the sentence must say "I" or "my". */
+export function yearsClaims(text: string, letter = false): { quote: string; claimed: number }[] {
+  return text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => !ELSEWHERE.test(sentence) && (!letter || ME.test(sentence))).flatMap((sentence) => [...sentence.matchAll(YEARS)].flatMap((match) => {
+    const after = sentence.slice(match.index + match[0].length, match.index + match[0].length + 60);
+    const before = sentence.slice(Math.max(0, match.index - 80), match.index);
+    return AFTER.test(after) || BEFORE.test(before) ? [{ quote: match[0].trim(), claimed: count(match[1]!) }] : [];
+  }));
 }
 
+const STUDY = /\b(?:degree|diploma|certificate|bachelor|master|masters|doctorate|phd|bsc|ba|msc|mba|qualif\w*|graduat\w*|studied|stud(?:y|ies)|grade)\b/iu;
 const plain = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const named = (item: CvEducation) => `${[item.qualification, item.fieldOfStudy].filter(Boolean).join(', ')} (${item.institution})`;
 
@@ -38,10 +46,11 @@ export function checkRules(profile: { headline?: string | null; summary?: string
   const findings: RuleFinding[] = [];
   const text = letter ?? [profile.headline, profile.summary, ...profile.experience.map((job) => job.description)].filter(Boolean).join('\n');
   const covered = yearsCovered(profile.experience, thisYear);
-  const [claim] = yearsClaims(text).filter(({ claimed }) => claimed > covered).sort((a, b) => b.claimed - a.claimed);
+  const [claim] = yearsClaims(text, letter !== undefined).filter(({ claimed }) => claimed > covered).sort((a, b) => b.claimed - a.claimed);
   if (claim) findings.push({ rule: 'years', ...claim, covered });
-  const said = letter === undefined ? null : ` ${plain(letter)} `;
-  const items = profile.education.filter((item) => !said || said.includes(` ${plain(item.institution)} `) || said.includes(` ${plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' '))} `)).map(named);
+  // A school can also be the employer, so its name alone is not a claim.
+  const sentences = letter?.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => STUDY.test(sentence)).map((sentence) => ` ${plain(sentence)} `);
+  const items = profile.education.filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || said.includes(` ${plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' '))} `))).map(named);
   if (items.length > 0) findings.push({ rule: 'proof', items });
   return findings;
 }
