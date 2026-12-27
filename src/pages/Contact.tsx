@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from '@/lib/contact';
 
 /* Contact. The previous form only pretended to send (a timed toast, no
    request), and listed offices and a phone number Levav does not have. It
-   now routes people to what works, and shows an email address only when the
+   now shows the real office (given by the owner, 27 Dec 2026), routes people to what works, and shows an email address only when the
    deployment configures a real one (VITE_CONTACT_EMAIL). */
 
 const shell = 'mx-auto w-full max-w-[1100px] px-5 sm:px-8';
@@ -37,6 +37,12 @@ export default function Contact() {
           <p className="mt-3 text-base">{CONTACT_EMAIL}</p>
         </section>
       )}
+
+      <section aria-labelledby="contact-office" className="mt-12 border-t border-ink pt-5">
+        <h2 id="contact-office" className="label-mono text-ink-muted">{t('contact.office.title')}</h2>
+        <address className="mt-4 max-w-xl text-lg not-italic">{t('contact.office.address')}</address>
+        <p className="mt-2 text-base text-ink-muted">{t('contact.office.owner')}</p>
+      </section>
 
       <ul className="mt-12 grid gap-x-10 border-b border-rule md:grid-cols-2">
         {ROUTES.map((route) => (

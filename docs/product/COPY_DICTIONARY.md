@@ -233,6 +233,12 @@ Subject lines are sentence case, under 60 characters, and name the thing that ha
 | Key | Value |
 |---|---|
 | `notify.email.verify.subject` | Confirm your email address for Levav |
+| `notify.email.verify.title` | Confirm your email address |
+| `notify.email.verify.body` | You used this address to create a Levav account. Press the button to confirm it and finish signing up. |
+| `notify.email.verify.action` | Confirm my email address |
+| `notify.email.verify.fallback` | Button not working? |
+| `notify.email.verify.fallback.link` | Use this link instead |
+| `notify.email.verify.notYou` | If you did not create a Levav account, you can ignore this email. |
 | `notify.email.emailchange.subject` | Confirm your new Levav account email address |
 | `notify.quickwork.matched.subject` | You have been matched to an assignment |
 | `notify.quickwork.reviewdue.subject` | {client} is waiting for your closeout review |
@@ -995,7 +1001,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.footer.jobs` | Jobs |
 | `landing.footer.you` | For you |
 | `landing.footer.company` | Company |
-| `landing.footer.rights` | © {year} Levav Talent Afrika. |
+| `landing.footer.rights` | © {year} Levav Talent, a product of Créer Afrika. |
 
 ## 20. Be found — talent profiles, vetting, contact by consent, hires (PDR-0021, WP-0701)
 
@@ -1451,6 +1457,9 @@ Every link, label and claim on these surfaces points at something that works tod
 | `contact.body` | Tell us what you need and we will reply by email. |
 | `contact.email.label` | Email |
 | `contact.email.action` | Write to us |
+| `contact.office.title` | Our office |
+| `contact.office.owner` | Levav Talent is a product of Créer Afrika. |
+| `contact.office.address` | First Floor, Sunshare Tower, Plot No. 15584/1, Katima Mulilo Road, Olympia, Lusaka, Zambia |
 | `contact.seekers.title` | Looking for work |
 | `contact.seekers.body` | Most answers are in My jobs and your profile. Start there. |
 | `contact.employers.title` | Hiring |
