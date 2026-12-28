@@ -7,6 +7,8 @@ import { BriefcaseBusiness, Clock, Loader2, MapPin, Plus, Trash2, Wallet } from 
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
+import { PICTURES } from '@/assets/people';
+import { Photo } from '@/components/brand/Photo';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
@@ -585,6 +587,21 @@ function OpenTasks() {
   );
 }
 
+/** A face at the door. The panel holds its shape and its words if the picture never loads. */
+function Hero() {
+  return (
+    <header className="grid min-h-60 grid-cols-[1.05fr_1fr] overflow-hidden rounded-[1.75rem] bg-malachite text-paper sm:min-h-80 md:grid-cols-2">
+      <div className="flex min-w-0 flex-col justify-end p-4 min-[375px]:p-5 sm:p-10">
+        <h1 className="font-display text-[clamp(1.375rem,7vw,1.875rem)] font-semibold tracking-[-0.03em] sm:text-6xl">{t('quickwork.title')}</h1>
+        <p className="mt-2 text-base leading-snug text-paper/90 sm:mt-4 sm:text-xl">{t('quickwork.tagline')}</p>
+      </div>
+      <div className="relative overflow-hidden rounded-tl-[4rem] sm:rounded-tl-[7rem]">
+        <div className="absolute inset-0"><Photo picture={PICTURES.goodNews} eager sizes="(min-width: 768px) 480px, 48vw" /></div>
+      </div>
+    </header>
+  );
+}
+
 /** The first screen: what someone came to do, before any list or form. */
 function ChooseSide() {
   const sides = [
@@ -597,7 +614,7 @@ function ChooseSide() {
       <ul className="mt-4 grid max-w-2xl gap-3 sm:grid-cols-2">
         {sides.map(({ side, to, Icon }) => (
           <li key={side}>
-            <Link to={to} className="flex h-full items-start gap-4 rounded-2xl bg-white p-5 transition-colors hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
+            <Link to={to} className="flex h-full items-start gap-4 rounded-2xl bg-white p-5 transition-colors [@media(hover:hover)]:hover:bg-ink/[0.04] active:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
               <Icon className="mt-0.5 h-6 w-6 shrink-0 text-copper-deep" aria-hidden="true" />
               <span>
                 <span className="block text-lg font-semibold text-ink">{t(`quickwork.choose.${side}` as CopyKey)}</span>
@@ -629,10 +646,14 @@ export default function QuickWork() {
   const withOffers = useTasksWithOffers();
   return (
     <PageShell>
-      <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
-      <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
+      {tab === null ? <Hero /> : (
+        <>
+          <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
+          <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
+        </>
+      )}
       {/* The first screen is one question. Members with work in hand go straight to it. */}
-      {tab === null && <div className="mt-6"><ChooseSide /></div>}
+      {tab === null && <div className="mt-8"><ChooseSide /></div>}
       {(tab === 'talent' || tab === 'post') && (
         <>
           <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
