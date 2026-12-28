@@ -50,6 +50,7 @@ export default function Notifications() {
           <section aria-labelledby="alerts-matches" className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="alerts-matches" className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('alerts.matches')}</h2>
+              <Link to="/job-alerts" className="inline-flex min-h-11 items-center font-medium text-copper-deep underline underline-offset-[6px]">{t('jobAlerts.entry')}</Link>
               {data!.matches.length > 0 && <Link to="/matches/apply" className={primaryButton}>{t('applyMany.entry')}</Link>}
             </div>
             {data!.matches.length === 0 ? (

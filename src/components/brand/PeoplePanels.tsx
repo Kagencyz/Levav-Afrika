@@ -7,7 +7,7 @@ import { SlideControls } from './SlideControls';
 
 /** Four people side by side. One panel is open at a time; choosing another opens it. */
 export function PeoplePanels({ slides, className }: { slides: PeopleSlide[]; className?: string }) {
-  const { index, show, playing, canPlay, toggle } = useSlideshow(slides.length);
+  const { index, show, playing } = useSlideshow(slides.length);
   return (
     <section aria-label={t('people.label')} className={cn('flex min-w-0 flex-col', className)}>
       <div className="flex min-h-0 flex-1 gap-1.5 sm:gap-2.5">
@@ -39,7 +39,7 @@ export function PeoplePanels({ slides, className }: { slides: PeopleSlide[]; cla
       })}
       </div>
       {/* Outside the panels, so keyboard focus survives when a different one opens. */}
-      <SlideControls slides={slides} index={index} playing={playing} canPlay={canPlay} onShow={show} onToggle={toggle} />
+      <SlideControls slides={slides} index={index} playing={playing} onShow={show} />
     </section>
   );
 }

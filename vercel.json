@@ -67,6 +67,10 @@
     {
       "path": "/api/internal/morning-scout?slot=12",
       "schedule": "49 5 * * *"
+    },
+    {
+      "path": "/api/internal/job-alerts",
+      "schedule": "15 6 * * *"
     }
   ],
   "functions": {

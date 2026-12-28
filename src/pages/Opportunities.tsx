@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
-import { Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { Loader2, Mail, Search, SlidersHorizontal, X } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import {
@@ -102,6 +102,9 @@ export default function Opportunities() {
   const data = search.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
+  const chosen = Object.entries({ field: filters.categories, type: filters.employmentTypes, province: filters.provinces }).filter(([, list]) => list.length === 1).map(([key, list]) => [key, list[0]!]);
+  const alertQuery = chosen.length > 0 ? `?${new URLSearchParams(chosen)}` : '';
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     update({ q: query.trim() || undefined });
@@ -159,6 +162,11 @@ export default function Opportunities() {
             </button>
           )}
         </div>
+
+        {/* Carries what they chose, when it is one of each: an alert holds one field, type and province. */}
+        <Link to={`/job-alerts${alertQuery}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-medium text-copper-deep underline decoration-copper-deep/30 underline-offset-[6px] hover:decoration-copper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-copper">
+          <Mail size={18} aria-hidden="true" /> {t('jobAlerts.entry')}
+        </Link>
 
         {panelOpen && (
           <div id="job-filters" className="mt-4 grid gap-6 rounded-2xl border border-rule bg-ink/[0.02] p-5 sm:grid-cols-2">

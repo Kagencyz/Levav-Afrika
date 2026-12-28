@@ -35,8 +35,6 @@ Existing §1 keys (`auth.signup.*`, `auth.login.*`, `auth.verify.title/body/rate
 | `people.book.title` | Book someone for a day |
 | `people.book.body` | QuickWork connects you with people whose profiles Levav has checked. |
 | `people.label` | What you can do on Levav |
-| `people.pause` | Pause the pictures |
-| `people.play` | Play the pictures |
 | `people.goto` | Picture {number} of {total}: {title} |
 
 ## 17.2 Auth — fields

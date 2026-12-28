@@ -1,4 +1,3 @@
-import { Pause, Play } from 'lucide-react';
 import { t } from '@/copy';
 import { SLIDE_MS } from '@/hooks/useSlideshow';
 import type { PeopleSlide } from '@/lib/peopleSlides';
@@ -7,13 +6,11 @@ interface Props {
   slides: PeopleSlide[];
   index: number;
   playing: boolean;
-  canPlay: boolean;
   onShow: (index: number) => void;
-  onToggle: () => void;
 }
 
-/** One bar per picture, and a pause button for anyone who wants the pictures to stay still. */
-export function SlideControls({ slides, index, playing, canPlay, onShow, onToggle }: Props) {
+/** One bar per picture. Choosing one also stops the pictures from moving on. */
+export function SlideControls({ slides, index, playing, onShow }: Props) {
   return (
     <div className="flex items-center gap-1.5">
       {slides.map((slide, i) => (
@@ -36,16 +33,6 @@ export function SlideControls({ slides, index, playing, canPlay, onShow, onToggl
           </span>
         </button>
       ))}
-      {canPlay && (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={playing ? t('people.pause') : t('people.play')}
-          className="ml-1 grid h-11 w-11 place-items-center rounded-full text-paper hover:bg-paper/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
-        >
-          {playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
-        </button>
-      )}
     </div>
   );
 }

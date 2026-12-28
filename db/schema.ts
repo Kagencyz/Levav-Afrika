@@ -1786,3 +1786,67 @@ export const applicationEmails = pgTable(
     ...servicePolicies('application_emails'),
   ],
 ).enableRLS();
+
+export const jobAlertFrequencyEnum = pgEnum('job_alert_frequency', ['daily', 'weekly', 'monthly']);
+
+/**
+ * PDR-0059: a job alert by email. No account is needed, so the address must confirm first. The token is
+ * the only key to an alert and is never returned to a browser. Stopping an alert erases the address; a keyed
+ * code of it stays, so the limits on emailing one person cannot be reset by stopping.
+ */
+export const jobAlerts = pgTable(
+  'job_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: varchar('email', { length: 255 }),
+    addressKey: varchar('address_key', { length: 64 }).notNull(),
+    token: varchar('token', { length: 64 }).notNull(),
+    /** Can only stop the alert: mail apps put this one in a web address. */
+    stopToken: varchar('stop_token', { length: 64 }).notNull(),
+    category: varchar('category', { length: 100 }),
+    employmentType: varchar('employment_type', { length: 20 }),
+    province: varchar('province', { length: 80 }),
+    frequency: jobAlertFrequencyEnum('frequency').notNull(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    /** Jobs published up to here have been covered. */
+    coveredUntil: timestamp('covered_until', { withTimezone: true }),
+    lastEmailedAt: timestamp('last_emailed_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    stoppedAt: timestamp('stopped_at', { withTimezone: true }),
+    /** The owner of the address said the request was not theirs: no stranger can have it emailed again. */
+    refusedAt: timestamp('refused_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('job_alerts_token_unique').on(table.token),
+    uniqueIndex('job_alerts_stop_token_unique').on(table.stopToken),
+    index('job_alerts_address_key_idx').on(table.addressKey),
+    uniqueIndex('job_alerts_live_unique').on(table.email, sql`coalesce(${table.category}, '')`, sql`coalesce(${table.employmentType}, '')`, sql`coalesce(${table.province}, '')`).where(sql`${table.stoppedAt} is null`),
+    index('job_alerts_due_idx').on(table.lastEmailedAt).where(sql`${table.stoppedAt} is null and ${table.confirmedAt} is not null`),
+    check('job_alerts_address_kept_only_while_live', sql`(${table.stoppedAt} is null) = (${table.email} is not null)`),
+    check('job_alerts_email_lower', sql`${table.email} = lower(${table.email})`),
+    check('job_alerts_confirmed_has_start', sql`${table.confirmedAt} is null or ${table.coveredUntil} is not null`),
+    ...servicePolicies('job_alerts'),
+  ],
+).enableRLS();
+
+/** Every alert email, so the day's limit counts what was really sent. Holds no address. */
+export const jobAlertEmails = pgTable(
+  'job_alert_emails',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    alertId: uuid('alert_id').notNull().references(() => jobAlerts.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 10 }).notNull(),
+    status: applicationEmailStatusEnum('status').notNull().default('sending'),
+    /** Where the alert stood before this email, to go back to if it may not have arrived. */
+    coveredBefore: timestamp('covered_before', { withTimezone: true }),
+    emailedBefore: timestamp('emailed_before', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('job_alert_emails_created_idx').on(table.createdAt),
+    index('job_alert_emails_alert_idx').on(table.alertId),
+    check('job_alert_emails_kind_known', sql`${table.kind} in ('confirm', 'digest')`),
+    ...servicePolicies('job_alert_emails'),
+  ],
+).enableRLS();

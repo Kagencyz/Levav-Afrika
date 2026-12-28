@@ -20,7 +20,50 @@ const DOMAINS: Record<string, string> = {
   'radisson hotel group': 'radissonhotels.com',
   'unicef zambia': 'unicef.org',
   zesco: 'zesco.co.zm',
+  // Checked on 27 Dec 2026: the website is the one in the employer's own application address, or their official page.
+  'industrial development corporation idc': 'idc.co.zm',
+  'securities and exchange commission': 'seczambia.org.zm',
+  'ultimate ingenuity zambia': 'ultimateingenuity.com',
+  'sunda international': 'sunda.com',
+  'dimension data': 'dimensiondata.com',
+  'hitachi construction machinery zambia': 'hitachicm.com',
+  'home neat enterprises': 'homeneatzambia.com',
+  'karibu trading': 'kaributrading.com',
+  'levant biotech': 'levantbiotech.com',
+  'expresscredit zambia': 'expresscredit.co.zm',
+  'thorntree river lodge': 'africanbushcamps.com',
+  // From the owner's list of employers; each logo seen beside its address on 27 Dec 2026.
+  'barrick mining corporation': 'barrick.com',
+  'barrick gold corporation': 'barrick.com',
+  barrick: 'barrick.com',
+  'first quantum minerals': 'first-quantum.com',
+  'first quantum minerals fqm': 'first-quantum.com',
+  'zccm investments holdings': 'zccm-ih.com.zm',
+  'zccm ih': 'zccm-ih.com.zm',
+  'plan international zambia': 'plan-international.org',
+  'plan international': 'plan-international.org',
+  'national milling corporation': 'nmc.co.zm',
+  'first national bank zambia': 'fnbzambia.co.zm',
+  'fnb zambia': 'fnbzambia.co.zm',
 };
+
+/** Logos we keep ourselves, sent by the owner, for employers the logo service does not have. */
+const OWN_FILES: Record<string, string> = {
+  'bank of zambia': '/employers/bank-of-zambia.png',
+  'bank of zambia boz': '/employers/bank-of-zambia.png',
+  cidrz: '/employers/cidrz.png',
+  'centre for infectious disease research in zambia': '/employers/cidrz.png',
+  'centre for infectious disease research in zambia cidrz': '/employers/cidrz.png',
+  // Zamharvest trades as Heartland's Best; its adverts use hr@zamharvest.com.
+  zamharvest: '/employers/heartlands-best.png',
+  'zam harvest one': '/employers/heartlands-best.png',
+  'zamharvest zam harvest one': '/employers/heartlands-best.png',
+  'heartlands best': '/employers/heartlands-best.png',
+  'heartlands best zambia': '/employers/heartlands-best.png',
+};
+
+/** Brandfetch has only the full logo for these, not a square icon. */
+const FULL_LOGO = new Set(['sunda.com']);
 
 /** "Yalelo Limited" and "YALELO LTD." are one employer. */
 export const employerKey = (name: string): string =>
@@ -28,8 +71,10 @@ export const employerKey = (name: string): string =>
 
 /** Brandfetch's logo service, made for showing in a page. It answers 404 when it has no logo. */
 export function employerLogoUrl(name: string): string | null {
-  const domain = DOMAINS[employerKey(name)];
-  return domain ? `https://cdn.brandfetch.io/${domain}/w/128/h/128/theme/dark/fallback/404?c=1id6HX7SU4dZbr8S6Gg` : null;
+  const key = employerKey(name);
+  if (OWN_FILES[key]) return OWN_FILES[key];
+  const domain = DOMAINS[key];
+  return domain ? `https://cdn.brandfetch.io/${domain}/w/128/h/128/theme/dark/fallback/404${FULL_LOGO.has(domain) ? '/type/logo' : ''}?c=1id6HX7SU4dZbr8S6Gg` : null;
 }
 
 /** Up to two initials, skipping joining words. */

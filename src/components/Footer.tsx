@@ -11,6 +11,7 @@ const columns = [
     heading: () => t('landing.footer.jobs'),
     links: [
       { label: () => t('landing.cta.seeker'), to: '/opportunities' },
+      { label: () => t('jobAlerts.nav'), to: '/job-alerts' },
       { label: () => t('jobs.nav.mine'), to: '/my-jobs' },
       { label: () => t('nav.quickwork'), to: '/quickwork' },
       { label: () => t('landing.cta.employer'), to: '/employer/jobs' },

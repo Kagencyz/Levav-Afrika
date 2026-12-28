@@ -21,6 +21,7 @@ import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
 import { alertsRouter } from './routes/alerts.js';
+import { jobAlertsRouter } from './routes/jobAlerts.js';
 import { applicationsRouter } from './routes/applications.js';
 import { lettersRouter } from './routes/letters.js';
 import { levav28Router } from './routes/levav28.js';
@@ -56,6 +57,8 @@ export const appRouter = router({
   levav28: levav28Router,
   // PDR-0046: new-match alerts and cover letter polish.
   alerts: alertsRouter,
+  // PDR-0059: job alerts by email.
+  jobAlerts: jobAlertsRouter,
   // PDR-0052: applications emailed to employers when the member presses send.
   applications: applicationsRouter,
   // PDR-0053: better wording for the member's own CV.

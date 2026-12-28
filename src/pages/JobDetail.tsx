@@ -246,8 +246,8 @@ export default function JobDetail() {
 
   const facts: [string, string][] = [
     [t('jobs.detail.fact.location'), locationLabel(data)],
-    [t('jobs.detail.fact.closes'), data.closesAt ? formatDate(data.closesAt) : t('jobs.detail.fact.closes.none')],
-    [t('jobs.detail.fact.pay'), salary ?? t('jobs.card.salary.notStated')],
+    ...(data.closesAt ? [[t('jobs.detail.fact.closes'), formatDate(data.closesAt)] as [string, string]] : []),
+    ...(salary ? [[t('jobs.detail.fact.pay'), salary] as [string, string]] : []),
     [t('jobs.detail.fact.type'), label('jobs.type', data.employmentType)],
     [t('jobs.detail.fact.mode'), label('jobs.workMode', data.workMode)],
     [t('jobs.detail.fact.level'), label('jobs.seniority', data.seniority)],
@@ -274,7 +274,7 @@ export default function JobDetail() {
       <article>
         <header className="border-b border-rule pb-6">
           <EmployerLogo name={data.employerName} className="mb-5 h-16 w-16" />
-          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-4xl">{data.title}</h1>
+          <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink [overflow-wrap:anywhere] sm:text-4xl">{data.title}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink/70">
             <span>{data.employerName}</span>
             {data.employerVerified && (
@@ -291,7 +291,6 @@ export default function JobDetail() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-sm text-ink/65">{postedLabel(data.publishedAt)} · {label('jobs.category', data.category)}</p>
 
           <div ref={actions} className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {applyAction}
@@ -331,15 +330,11 @@ export default function JobDetail() {
           )}
         </header>
 
-        {data.source === 'curated' && (
-          <div className="mt-6 rounded-xl border border-rule bg-ink/[0.02] p-4 text-sm text-ink/65">
-            {data.sourceUrl && <p className="mb-1">
-              <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-ink underline underline-offset-4 hover:text-[#8A4316]">
-                {t('jobs.detail.source', { source: data.sourceName ?? data.sourceUrl })}
-              </a>
-            </p>}
-            <p>{t('jobs.detail.source.note')}</p>
-          </div>
+        {/* The server gives the source to admins only, who check and close adverts (PDR-0055). */}
+        {data.sourceUrl && (
+          <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-4 inline-flex min-h-11 items-center text-sm text-ink/75 underline underline-offset-4 hover:text-[#8A4316]">
+            {t('jobs.detail.source', { source: data.sourceName ?? data.sourceUrl })}
+          </a>
         )}
 
         <section className="mt-8">

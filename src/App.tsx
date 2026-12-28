@@ -23,6 +23,8 @@ import JobApply from '@/pages/JobApply';
 import EmployerJobs from '@/pages/EmployerJobs';
 import MyJobs from '@/pages/MyJobs';
 import Matches from '@/pages/Matches';
+import JobAlerts from '@/pages/JobAlerts';
+import JobAlertManage from '@/pages/JobAlertManage';
 import Notifications from '@/pages/Notifications';
 import ApplyToMatches from '@/pages/ApplyToMatches';
 import Pledge from '@/pages/Pledge';
@@ -62,6 +64,8 @@ function AnimatedRoutes() {
             <Route path="/employers" element={<Employers />} />
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
+            <Route path="/job-alerts" element={<JobAlerts />} />
+            <Route path="/job-alerts/manage" element={<JobAlertManage />} />
             <Route path="/about" element={<About />} />
             <Route path="/how-we-use-ai" element={<HowWeUseAi />} />
             <Route path="/contact" element={<Contact />} />

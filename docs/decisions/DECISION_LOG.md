@@ -1089,3 +1089,39 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. A closed job is never shown, whoever supplies the advert.
 
 **Later.** Asking for the CV and the main letter at sign-up, with "do this later".
+
+---
+
+## PDR-0057 — Front page job cards that move, and job pages that say less
+
+**State:** Direction APPROVED (owner, 27 Dec 2026, with five reference designs: "the ones that advertise on the front page to really stand out… let it scroll neatly, but it pauses, slows"; and "it is explaining too many things… we don't have to overwrite stuff like that"). · **Replaces:** the employer rows of PDR-0056 item 4. **Amends:** PDR-0055 item 2 · **Migration:** none
+
+**Decision.**
+1. Below the opening, one row of large cards on dark green: the employer's logo, one of their jobs, two tags, the place or pay, and one button. One card for each employer. Someone hiring for several jobs has an arrow and dots on their card, to go through up to five, and a link to all of them.
+2. Paid adverts come first, then employers whose logo we have checked, then the newest. Paid adverts keep first place whether or not there is a logo.
+3. The row glides one card, rests for four and a half seconds, and goes round. It stops for a mouse, the keyboard, a finger or a wheel, when it is off the screen and in a hidden tab. Using an arrow stops it for the rest of the visit to the page. There is no pause button, here or on the moving pictures (owner, 27 Dec 2026: "Please avoid the pause buttons"); choosing a picture stops the pictures. Nothing moves by itself for people who ask for less motion.
+4. The job page no longer explains that Levav found the vacancy. Facts the employer did not give are left out instead of listed as missing. One line stays: never pay to apply. An employer on Levav is still marked "Verified employer"; others are not.
+5. A logo is shown only when the website was checked against the employer's own application address or official page. Everyone else gets initials.
+
+## PDR-0058 — No jobs in alcohol or gambling
+
+**State:** APPROVED (owner, 27 Dec 2026: "please avoids jobs like bars, casinos, betting etc they go against my values", with an instruction not to carry National Breweries). · **Migration:** none
+
+**Decision.** The job finder leaves out breweries, bars, clubs, casinos, betting and lotteries: by link title when a source is read, and by employer, title and business when an advert is read (`server/lib/scout/values.ts`). A hotel, lodge or restaurant that has a bar is kept unless the job itself is bar work; one with a casino in its name is not. The same rule guides jobs added by hand. Adverts that employers post themselves are not blocked by this rule; that needs its own decision.
+
+## PDR-0059 — Job alerts by email
+
+**State:** Direction APPROVED (owner, 27 Dec 2026, with a screenshot of GIZ's job subscription: "We should have this feature"). Migration 0030 and release await his approval. · **Builds on:** PDR-0046, PDR-0052 · **Migration:** 0030
+
+**Decision.**
+1. Anyone can ask for new jobs by email, with no account: one field, one job type, one province (each may be "all"), and daily, weekly or monthly. Up to three alerts for each address.
+2. An address gets jobs only after its owner opens the first email and presses Start. A signed-in member using their own address skips that step. A stranger gets the same answer, in the same time, whether or not an address is known, and can neither read nor change its alerts. One address is sent at most four such first emails in 30 days, and its owner can press "This was not me" to close the form to it for good.
+3. An email goes out only when there are new matching jobs: up to ten, then a link to the rest. The first one looks back seven days.
+4. Every email has a link to change or stop the alert, and works with the mail app's own unsubscribe button. An alert ends after 12 months. Stopping, ending, or not starting within seven days erases the address; a keyed code of it stays so those limits cannot be reset. The key in the mail app's unsubscribe address can only stop the alert.
+5. Alerts have their own daily allowance (`JOB_ALERT_EMAILS_PER_DAY`, 25: at most 10 for people starting one, and 15 for jobs, neither able to use the other's share), so they never use up what applications and sign-up emails need. The free email plan allows 100 a day for everything. `JOB_ALERTS=off` stops sending; stopping an alert always works.
+6. The run is once a day, between 08:15 and 09:15 Lusaka time. With 15 job emails a day for everyone together, those waiting longest go first; past about 15 daily or 100 weekly alerts, emails come late until the email plan is upgraded and the allowance raised.
+7. When it is not known whether an email arrived, its jobs are sent again next time, once. Seeing a job twice is better than never seeing it. If the service is down, the run stops after two and the rest keep their turn. If it is down two mornings running, those two do not get the jobs of those days by email; the jobs are still on Levav.
+
+**Known limit.** Strangers can use up the 10 daily starts between them; signed-in members are not affected.
+
+**Not built.** Alerts from a member's own profile matches, several fields in one alert, and WhatsApp.
