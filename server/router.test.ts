@@ -68,6 +68,7 @@ const ALLOWED_PROCEDURES = [
   'jobs.adminCreateCurated',
   'jobs.adminPublishReady',
   'jobs.adminQueue',
+  'jobs.adminShowDocument',
   'jobs.adminReviewBoost',
   'jobs.adminReviewHireCredit',
   'jobs.adminReviewJob',

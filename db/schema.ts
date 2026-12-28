@@ -648,6 +648,8 @@ export const jobs = pgTable(
     detailsAttemptedAt: timestamp('details_attempted_at', { withTimezone: true }),
     detailsAttempts: integer('details_attempts').notNull().default(0),
     detailsUrl: varchar('details_url', { length: 1000 }),
+    /** Members see the document once Levav has read it and it names the job, or an admin has checked it. */
+    detailsUrlShown: boolean('details_url_shown').notNull().default(false),
     viewCount: integer('view_count').notNull().default(0),
     applyClickCount: integer('apply_click_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

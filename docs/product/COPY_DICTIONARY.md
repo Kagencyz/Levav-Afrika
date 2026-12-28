@@ -2903,3 +2903,8 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `scout.details.body` | Levav reads each advert again and writes out all of it. It also does this by itself each morning. |
 | `scout.details.working` | Writing them out now. Keep this page open, or leave and the rest are done in the morning. |
 | `scout.details.start` | Write them out now |
+| `scout.details.failed` | Could not read after three tries: {count}. Starting again tries them once more. |
+| `job.details.admin.hidden` | Members cannot see this document yet. Open it first and check that it is this employer’s own job description. |
+| `job.details.admin.shown` | Members can see this document. |
+| `job.details.admin.show` | Show it to members |
+| `job.details.admin.hide` | Hide it from members |

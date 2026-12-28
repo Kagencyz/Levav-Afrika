@@ -7,15 +7,17 @@
  * never left with less than it had. The words it replaces are kept in the audit log.
  */
 import { waitUntil } from '@vercel/functions';
-import { and, eq, gt, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../../db/connection.js';
-import { jobAuditLog, jobs } from '../../../db/schema.js';
+import { jobAuditLog, jobSources, jobs } from '../../../db/schema.js';
 import { aiConfig, chatJson, redactContact } from '../ai/kimi.js';
 import { word } from '../cv/words.js';
+import { hasContact } from '../quickOffer.js';
 import { boardFor, boardJob } from './boards.js';
 import { fetchPage } from './fetchPage.js';
-import { MIN_TEXT, NO_USAGE, ScoutError, aiFailure, fetchOrRefuse, logOutcome, pageText, startUse, type Actor } from './pipeline.js';
+import { siteOf } from './html.js';
+import { MIN_TEXT, NO_USAGE, SCOUT_LIMITS, ScoutError, aiFailure, fetchOrRefuse, logOutcome, pageText, startUse, usedToday, type Actor } from './pipeline.js';
 import { robotsChecker, type RobotsVerdict } from './robots.js';
 
 export const MAX_DETAIL_ATTEMPTS = 3;
@@ -23,6 +25,8 @@ const CONCURRENCY = 3;
 const AI_BUDGET_MS = 100_000;
 /** Page, linked document and AI together. No job is started that could outlast the function. */
 const PER_JOB_MS = 130_000;
+/** Reads the automatic run always leaves for finding new adverts. */
+const KEEP_FOR_NEW = 60;
 const RETRY_AFTER = sql`now() - interval '10 minutes'`;
 
 const lines = (max: number) => z.array(z.string().trim().max(600)).max(max).nullish().transform((value) => value ?? []);
@@ -48,56 +52,83 @@ Rules:
 - Never mention a website, job board or app that carries the advert, an "apply" button on it, or that this text is a summary.
 Answer with JSON only: {"found":true,"overview":"...","duties":["..."],"requirements":["..."],"offered":["..."],"howToApply":["..."]}.`;
 
-const NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const WORD_VALUES = new Map([...UNITS.map((word, index) => [word, index + 1] as const), ...TENS.map((word, index) => [word, (index + 2) * 10] as const)]);
+const NUMBER_WORD = new RegExp(`\\b(?:(${TENS.join('|')})(?:[ -](${UNITS.slice(0, 9).join('|')}))?|(${UNITS.join('|')}))\\b`, 'gi');
+const inWords = (text: string) => [...text.matchAll(NUMBER_WORD)].map((match) => String((WORD_VALUES.get((match[1] ?? match[3])!.toLowerCase()) ?? 0) + (match[2] ? WORD_VALUES.get(match[2].toLowerCase())! : 0)));
 const figures = (text: string) => (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((figure) => figure.replace(/,/g, '').replace(/^0+(?=\d)/, ''));
 
-/** Every figure in the line is in the advert, as digits or as a word. */
+/** Every figure in the line is in the advert, whether either writes it in digits or in words. */
 export function figuresFrom(page: string): (line: string) => boolean {
-  const known = new Set(figures(page));
-  const lower = page.toLowerCase();
-  NUMBER_WORDS.forEach((word, index) => { if (new RegExp(`\\b${word}\\b`).test(lower)) known.add(String(index + 1)); });
-  // "8:00" and "2026-12-30" are read as separate figures on both sides.
-  return (line) => figures(line).every((figure) => known.has(figure));
+  const known = new Set([...figures(page), ...inWords(page)]);
+  // "One" and "two" are everyday words ("one of the team"), so only larger numbers in words are checked.
+  return (line) => [...figures(line), ...inWords(line).filter((value) => Number(value) > 2)].every((figure) => known.has(figure));
 }
 
-const PAY = /\b(?:K|ZMW|ZK|USD|US\$|\$)\s?\d|\b\d[\d,.]*\s?(?:kwacha|zmw)\b/i;
+const MONEY = /(?:\b(?:K|ZMW|ZK|USD|kwacha)|US\$|\$)\s?\d|\b\d[\d,.]*\s?(?:kwacha|zmw)\b/i;
+const PAY_WORD = /\b(?:salary|salaries|wages?|stipend|remuneration|gross|net pay|basic pay|paid|earn\w*)\b/i;
+const PERIOD = /\b(?:(?:a|per|each|every) (?:hour|day|week|month|year|annum)|hourly|daily|weekly|monthly|annually|p\/?m)\b/i;
+/** What the job pays. A budget, a loan book or cash handled is part of the work, and stays. */
+const isPay = (line: string, duty: boolean) => (MONEY.test(line) && (PAY_WORD.test(line) || (!duty && PERIOD.test(line)))) || (!duty && PAY_WORD.test(line) && /\d{3}/.test(line));
+/** An honest employer never charges to apply, and Levav never passes on a request to. */
+const ASKS_FOR_MONEY = /\b(?:pay|send|deposit|transfer|bring)\b[^.]{0,80}\b(?:fees?|deposit|mobile money|airtel money|mtn momo|payment)\b|\b(?:registration|application|processing|interview|training|uniform|medical) fees?\b/i;
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * The names that would show where Levav found an advert: a job board's full name, and its web address.
+ * Never an everyday word: an address such as zambia.un.org must not cost a job every line that says Zambia.
+ */
+export function carrierNames(sourceName: string | null, sourceUrl: string, employerName: string, fromBoard: boolean): string[] {
+  const host = new URL(sourceUrl).hostname.replace(/^www\./, '');
+  const site = siteOf(host).split('.')[0]!;
+  const names = [siteOf(host), ...(site.length >= 8 && /job|career|vacanc|recruit/.test(site) ? [site] : []), ...(fromBoard && sourceName && sourceName.trim().includes(' ') ? [sourceName] : [])];
+  const employer = squash(employerName);
+  return [...new Set(names.map(squash))].filter((name) => name.length >= 6 && !employer.includes(name) && !(employer.length >= 6 && name.includes(employer)));
+}
 
 /** What the job page shows, or null when the advert gave nothing usable for this job. */
 export function compose(details: Details, page: string, carriers: string[]): { description: string; requirements: string | null; dropped: number } | null {
   if (!details.found) return null;
   const known = figuresFrom(page);
-  const names = carriers.map(squash).filter((name) => name.length >= 5);
   let dropped = 0;
-  const keep = (line: string) => {
+  const keep = (line: string, duty = false) => {
     const text = squash(line);
-    // Pay is only ever added by an admin (PDR-0028), and where Levav found an advert is not shown (PDR-0055).
-    const good = text.length > 1 && known(line) && !PAY.test(line) && !/\[[^\]]*removed\]|https?:|www\./i.test(line) && !names.some((name) => text.includes(name));
+    // Pay is only ever added by an admin (PDR-0028), where Levav found an advert is not shown (PDR-0055), and
+    // numbers, addresses and links wait behind the apply button, for people who have confirmed their age.
+    const good = text.length > 1 && known(line) && !isPay(line, duty) && !/\[[^\]]*removed\]/i.test(line) && !hasContact(line) && !(ASKS_FOR_MONEY.test(line) && !duty) && !carriers.some((name) => text.includes(name));
     if (!good) dropped += 1;
     return good;
   };
-  const list = (items: string[]) => [...new Set(items.map((item) => item.replace(/^[-•*\s]+/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s+/g, ' ').trim()))].filter(keep).map((item) => `- ${item}`).join('\n');
+  const list = (items: string[], duty = false) => [...new Set(items.map((item) => item.replace(/^[-•*\s]+/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s+/g, ' ').trim()))].filter((item) => keep(item, duty)).map((item) => `- ${item}`).join('\n');
   // Sentence by sentence, so one bad figure does not cost the whole introduction.
-  const overview = details.overview.split(/\n+/).map((paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(keep).join(' ').trim()).filter(Boolean).join('\n\n');
-  const section = (title: string, items: string[]) => { const text = list(items); return text ? `${title}:\n${text}` : ''; };
-  const description = [overview, section(word('job.details.duties'), details.duties), section(word('job.details.offered'), details.offered), section(word('job.details.apply'), details.howToApply)].filter(Boolean).join('\n\n').slice(0, 12_000);
+  const overview = details.overview.split(/\n+/).map((paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((sentence) => keep(sentence)).join(' ').trim()).filter(Boolean).join('\n\n');
+  const section = (title: string, items: string[], duty = false) => { const text = list(items, duty); return text ? `${title}:\n${text}` : ''; };
+  const description = [overview, section(word('job.details.duties'), details.duties, true), section(word('job.details.offered'), details.offered), section(word('job.details.apply'), details.howToApply)].filter(Boolean).join('\n\n').slice(0, 12_000);
   if (description.length < 80) return null;
   return { description, requirements: list(details.requirements).slice(0, 8000) || null, dropped };
 }
 
 /** The one document the advert points to for the full job description, if it is not on the advert's own site. */
-export function employerDocument(links: Iterable<string> | undefined, pageUrl: string): string | null {
-  const home = new URL(pageUrl).hostname.replace(/^www\./, '');
+export function employerDocument(links: Iterable<string> | undefined, pageUrl: string, carriers: string[] = []): string | null {
+  const home = siteOf(new URL(pageUrl).hostname);
   const found = [...(links ?? [])].filter((link) => {
     const url = new URL(link);
-    if (url.protocol !== 'https:' || link.length > 1000 || url.hostname.replace(/^www\./, '') === home) return false;
+    if (url.protocol !== 'https:' || link.length > 1000 || siteOf(url.hostname) === home || carriers.some((name) => squash(link).includes(name))) return false;
     return (url.hostname === 'drive.google.com' && /^\/(?:file\/d\/|open$)/.test(url.pathname))
       || (url.hostname === 'docs.google.com' && url.pathname.startsWith('/document/'))
       || url.hostname === '1drv.ms'
       || /\.(?:pdf|docx?)$/i.test(url.pathname);
   });
-  // Several documents could be about anything, so none is offered as this job's description.
+  // Several documents could be about anything, so none is taken as this job's description.
   return found.length === 1 ? found[0]! : null;
+}
+
+/** The document is about this job: it names the post and the employer. */
+export function documentIsAbout(text: string, title: string, employer: string): boolean {
+  const inside = squash(text);
+  const main = squash(employer.replace(/\b(?:limited|ltd|plc|zambia|company|co|inc)\b/gi, ' '));
+  return squash(title).length >= 4 && inside.includes(squash(title)) && main.length >= 3 && inside.includes(main);
 }
 
 /** Where a shared document can be downloaded as a file. */
@@ -122,15 +153,26 @@ async function documentText(link: string, robots: (url: string) => Promise<Robot
   }
 }
 
-const open = () => and(eq(jobs.source, 'curated'), eq(jobs.status, 'open'), isNotNull(jobs.sourceUrl), isNull(jobs.detailsReadAt), gt(jobs.expiresAt, sql`now()`), or(isNull(jobs.closesAt), gt(jobs.closesAt, sql`now()`)), lt(jobs.detailsAttempts, MAX_DETAIL_ATTEMPTS));
+const unread = () => and(eq(jobs.source, 'curated'), eq(jobs.status, 'open'), isNotNull(jobs.sourceUrl), isNull(jobs.detailsReadAt), gt(jobs.expiresAt, sql`now()`), or(isNull(jobs.closesAt), gt(jobs.closesAt, sql`now()`)));
+const open = () => and(unread(), lt(jobs.detailsAttempts, MAX_DETAIL_ATTEMPTS));
 
-export async function detailsLeft() {
-  const [row] = await db.select({
-    left: sql<number>`count(*)::int`,
-    ready: sql<number>`(count(*) filter (where ${jobs.detailsAttemptedAt} is null or ${jobs.detailsAttemptedAt} < ${RETRY_AFTER}))::int`,
-    working: sql<number>`(count(*) filter (where ${jobs.detailsAttemptedAt} > now() - interval '3 minutes'))::int`,
-  }).from(jobs).where(open());
-  return { left: row?.left ?? 0, ready: row?.ready ?? 0, working: (row?.working ?? 0) > 0 };
+/** `left` can still be tried, `failed` has used its tries, `limited` means today's reads are used up. */
+export async function detailsLeft(userId: string) {
+  const [[row], used] = await Promise.all([
+    db.select({
+      left: sql<number>`(count(*) filter (where ${jobs.detailsAttempts} < ${MAX_DETAIL_ATTEMPTS}))::int`,
+      failed: sql<number>`(count(*) filter (where ${jobs.detailsAttempts} >= ${MAX_DETAIL_ATTEMPTS}))::int`,
+      ready: sql<number>`(count(*) filter (where ${jobs.detailsAttempts} < ${MAX_DETAIL_ATTEMPTS} and (${jobs.detailsAttemptedAt} is null or ${jobs.detailsAttemptedAt} < ${RETRY_AFTER})))::int`,
+      working: sql<number>`(count(*) filter (where ${jobs.detailsAttemptedAt} > now() - interval '3 minutes'))::int`,
+    }).from(jobs).where(unread()),
+    usedToday(userId, 'job_read'),
+  ]);
+  return { left: row?.left ?? 0, failed: row?.failed ?? 0, ready: row?.ready ?? 0, working: (row?.working ?? 0) > 0, limited: used >= SCOUT_LIMITS.job_read };
+}
+
+/** An admin asks again for the jobs that used up their tries. */
+export async function retryFailed(): Promise<void> {
+  await db.update(jobs).set({ detailsAttempts: 0, detailsAttemptedAt: null }).where(and(unread(), gte(jobs.detailsAttempts, MAX_DETAIL_ATTEMPTS), lt(jobs.detailsAttemptedAt, RETRY_AFTER)));
 }
 
 /** Takes the next job, newest first, so that two runs never pay for the same one. */
@@ -160,8 +202,12 @@ const readPage: Reader = async (url, robots, actor) => {
 async function fillOne(job: NonNullable<Awaited<ReturnType<typeof claim>>>, actor: Actor, robots: (url: string) => Promise<RobotsVerdict>, read: Reader, ask: typeof chatJson): Promise<boolean> {
   await startUse(actor, 'job_read');
   const page = await read(job.sourceUrl!, robots, actor);
-  const document = employerDocument(page.links, page.url);
-  const extra = document ? await documentText(document, robots) : '';
+  const [source] = await db.select({ kind: jobSources.kind }).from(jobSources).where(eq(jobSources.name, job.sourceName ?? '')).limit(1);
+  const carriers = carrierNames(job.sourceName, job.sourceUrl!, job.employerName, source?.kind === 'board');
+  const document = employerDocument(page.links, page.url, carriers);
+  const inDocument = document ? await documentText(document, robots) : '';
+  // A file about something else is neither read into the job nor offered to members.
+  const extra = documentIsAbout(inDocument, job.title, job.employerName) ? inDocument : '';
   const text = extra ? `${page.text}\n\nFull job description document linked from the advert:\n${extra}` : page.text;
   if (text.replace(/\s/g, '').length < MIN_TEXT) {
     await logOutcome(actor, 'job_read', 'rejected_input', NO_USAGE);
@@ -177,23 +223,29 @@ async function fillOne(job: NonNullable<Awaited<ReturnType<typeof claim>>>, acto
     return aiFailure(actor, 'job_read', error);
   }
   await logOutcome(actor, 'job_read', 'ok', reply.usage);
-  const site = new URL(job.sourceUrl!).hostname.replace(/^www\./, '').split('.')[0]!;
-  const employer = squash(job.employerName);
-  // An employer's own careers page carries its own name, which is no secret.
-  const carriers = [job.sourceName ?? '', site].filter((name) => { const plain = squash(name); return plain && !employer.includes(plain) && !plain.includes(employer); });
-  const full = compose(reply.data, `${job.title}\n${text}`, carriers);
+  const full = compose(reply.data, `${job.title}\n${redactContact(text)}`, carriers);
 
   return db.transaction(async (tx) => {
     const [before] = await tx.select({ description: jobs.description, requirements: jobs.requirements }).from(jobs).where(and(eq(jobs.id, job.id), open())).for('update').limit(1);
     if (!before) return false;
-    const longer = full !== null && full.description.length + (full.requirements?.length ?? 0) > before.description.length + (before.requirements?.length ?? 0);
+    // Words a person wrote or edited are theirs: only a draft the scout made, still exactly as made, is replaced.
+    const { rows: [draft] } = await tx.execute<{ untouched: boolean }>(sql`select exists (
+      select 1 from job_drafts d, jsonb_array_elements(coalesce(d.drafts, '[]'::jsonb)) post
+       where (d.advert_url = ${job.sourceUrl} or d.page_url = ${job.sourceUrl})
+         and post->>'description' = ${before.description} and coalesce(post->>'requirements', '') = ${before.requirements ?? ''}) as untouched`);
+    const size = (value: string | null | undefined) => ({ lines: (value ?? '').split('\n').filter((line) => line.trim()).length, length: (value ?? '').length });
+    const [was, after] = [size(before.requirements), size(full?.requirements)];
+    // Each part is judged alone, so a longer description never pays for lost requirements.
+    const description = full && full.description.length > before.description.length ? full.description : null;
+    const requirements = full && after.lines >= was.lines && after.length >= was.length ? full.requirements : null;
+    const changed = Boolean(draft?.untouched) && (description !== null || (requirements !== null && requirements !== before.requirements));
     const now = new Date();
     await tx.update(jobs).set({
-      detailsReadAt: now, detailsUrl: document,
-      ...(longer ? { description: full.description, requirements: full.requirements ?? before.requirements, updatedAt: now } : {}),
+      detailsReadAt: now, detailsUrl: document, detailsUrlShown: extra !== '',
+      ...(changed ? { description: description ?? before.description, requirements: requirements ?? before.requirements, updatedAt: now } : {}),
     }).where(eq(jobs.id, job.id));
-    if (longer) await tx.insert(jobAuditLog).values({ actorUserId: actor, action: 'job.auto_details', entityType: 'job', entityId: job.id, detail: { before, dropped: full.dropped, fromDocument: Boolean(extra) } });
-    return longer;
+    if (changed) await tx.insert(jobAuditLog).values({ actorUserId: actor, action: 'job.auto_details', entityType: 'job', entityId: job.id, detail: { before, dropped: full!.dropped, fromDocument: extra !== '' } });
+    return changed;
   });
 }
 
@@ -207,6 +259,7 @@ export async function fillDetails({ actor, budgetMs, read = readPage, ask = chat
   const robots = robotsChecker();
   const worker = async () => {
     while (!result.stoppedBy && Date.now() - started <= budgetMs - PER_JOB_MS) {
+      if (actor === null && await usedToday(null, 'job_read') >= SCOUT_LIMITS.job_read - KEEP_FOR_NEW) { result.stoppedBy = 'SCOUT_LIMIT'; return; }
       const job = await claim();
       if (!job) return;
       try {

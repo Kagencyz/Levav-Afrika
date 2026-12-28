@@ -203,7 +203,7 @@ const SKIP_EXTENSIONS = /\.(jpe?g|png|gif|webp|svg|ico|css|js|mp4|mp3|zip|rar|do
 const SKIP_PATHS = /\/(wp-login|login|signin|sign-in|register|signup|cart|account|privacy|terms|cookie|contact|about|tag|author|feed)(\/|$)/i;
 
 /** The site a host belongs to, good enough to keep links on the same organisation. */
-function siteOf(hostname: string): string {
+export function siteOf(hostname: string): string {
   const parts = hostname.toLowerCase().replace(/^www\./, '').split('.');
   // Keep three labels for two-letter country second levels: unicef.org.zm, cbu.ac.zm
   const takeThree = parts.length >= 3 && /^(co|ac|gov|org|com|net|edu)$/.test(parts[parts.length - 2]!) && parts[parts.length - 1]!.length === 2;

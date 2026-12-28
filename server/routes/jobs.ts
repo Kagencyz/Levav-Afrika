@@ -508,6 +508,7 @@ export const jobsRouter = router({
         sourceName: jobs.sourceName,
         sourceUrl: jobs.sourceUrl,
         detailsUrl: jobs.detailsUrl,
+        detailsUrlShown: jobs.detailsUrlShown,
         status: jobs.status,
         expiresAt: jobs.expiresAt,
         organizationId: jobs.organizationId,
@@ -566,13 +567,14 @@ export const jobsRouter = router({
     const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
     const viewerAdult = ctx.user ? await isConfirmedAdult(ctx.user.userId) : false;
     const showApplyRoutes = canManage || viewerAdult;
-    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, sourceName, sourceUrl, detailsUrl, ...publicJob } = job;
+    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, sourceName, sourceUrl, detailsUrl, detailsUrlShown, ...publicJob } = job;
     return {
       ...publicJob,
       applyUrl: showApplyRoutes ? applyUrl : null,
       applyEmail: showApplyRoutes ? applyEmail : null,
       // The employer's own document. It usually says how to apply, so it follows the same rule.
-      detailsUrl: showApplyRoutes ? detailsUrl : null,
+      detailsUrl: showApplyRoutes && (detailsUrlShown || canManage) ? detailsUrl : null,
+      detailsUrlShown: canManage ? detailsUrlShown : null,
       applyOnBoard: onJobBoard(applyUrl),
       // Where Levav found the advert is for the people who look after it, not for members (PDR-0055).
       sourceName: canManage ? sourceName : null,
@@ -1289,6 +1291,18 @@ export const jobsRouter = router({
       if (result.published > 0) startDetails(null);
       return result;
     }),
+
+  /** PDR-0065: an admin has opened the linked document and says whether members see it, on every job of that advert. */
+  adminShowDocument: adminProcedure.input(z.object({ id: z.string().uuid(), show: z.boolean() }).strict()).mutation(async ({ ctx, input }) => {
+    return db.transaction(async (tx) => {
+      const [job] = await tx.select({ detailsUrl: jobs.detailsUrl, sourceUrl: jobs.sourceUrl }).from(jobs).where(eq(jobs.id, input.id)).limit(1);
+      if (!job?.detailsUrl || !job.sourceUrl) throw new TRPCError({ code: 'NOT_FOUND' });
+      const rows = await tx.update(jobs).set({ detailsUrlShown: input.show, updatedAt: new Date() })
+        .where(and(eq(jobs.sourceUrl, job.sourceUrl), eq(jobs.detailsUrl, job.detailsUrl))).returning({ id: jobs.id });
+      await tx.insert(jobAuditLog).values(rows.map((row) => ({ actorUserId: ctx.user.userId, action: input.show ? 'job.document_show' : 'job.document_hide', entityType: 'job', entityId: row.id, detail: { url: job.detailsUrl } })));
+      return { jobs: rows.length };
+    });
+  }),
 
   adminClose: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     return db.transaction(async (tx) => {

@@ -1,5 +1,5 @@
 {
-  "id": "19105706-a485-4a0b-a390-8a7cb2d0c3b6",
+  "id": "0bc1db42-6e12-4b0f-bac0-18f9c9936930",
   "prevId": "696077e9-c04e-4003-b70f-304dc7db5664",
   "version": "7",
   "dialect": "postgresql",
@@ -4232,6 +4232,13 @@
           "type": "varchar(1000)",
           "primaryKey": false,
           "notNull": false
+        },
+        "details_url_shown": {
+          "name": "details_url_shown",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "view_count": {
           "name": "view_count",
