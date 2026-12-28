@@ -198,7 +198,7 @@ describe.runIf(enabled)('scout against Postgres as levav_app', () => {
     expect(rows[0]).toMatchObject({ outcome: 'invalid_output', prompt_tokens: 100 });
   });
 
-  it('stops at 80 reads a day, parallel requests cannot overrun it, and checks keep their own 40', async () => {
+  it('stops at 200 reads a day, parallel requests cannot overrun it, and checks keep their own 40', async () => {
     const { rows: [used] } = await admin!.query<{ n: number }>(
       `select count(*)::int as n from public.ai_usage where user_id = $1 and feature = 'job_read' and outcome = 'started'`, [adminUser.userId]);
     const left = SCOUT_LIMITS.job_read - used!.n;
@@ -212,6 +212,6 @@ describe.runIf(enabled)('scout against Postgres as levav_app', () => {
     const status = await asAdmin().status();
     expect(status.readsLeft).toBe(0);
     expect(status.checksLeft).toBe(SCOUT_LIMITS.job_check - 1);
-    expect(SCOUT_LIMITS).toEqual({ job_check: 40, job_read: 80 });
+    expect(SCOUT_LIMITS).toEqual({ job_check: 40, job_read: 200 });
   });
 });

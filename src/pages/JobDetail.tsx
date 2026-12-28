@@ -17,6 +17,7 @@ import { trpc } from '@/providers/trpc';
 import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
+import { JobText } from '@/components/jobs/JobText';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { AgeConfirmation } from '@/components/AgeConfirmation';
 import {
@@ -51,6 +52,7 @@ export default function JobDetail() {
   const sending = trpc.applications.status.useQuery(undefined, { enabled: isAuthenticated && job.data?.applyMethod === 'email', retry: false });
   const emails = trpc.applications.list.useQuery(undefined, { enabled: isAuthenticated && job.data?.applyMethod === 'email', retry: false });
   const recordView = trpc.jobs.recordView.useMutation();
+  const showDocument = trpc.jobs.adminShowDocument.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
   const recordClick = trpc.jobs.recordApplyClick.useMutation();
   const save = trpc.jobs.trackerSave.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
   const remove = trpc.jobs.trackerRemove.useMutation({ onSuccess: () => utils.jobs.getById.invalidate({ id }) });
@@ -339,13 +341,27 @@ export default function JobDetail() {
 
         <section className="mt-8">
           <h2 className="font-display text-xl text-ink">{t('jobs.detail.about')}</h2>
-          <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.description}</div>
+          <JobText text={data.description} />
+          {data.detailsUrl && (
+            <a href={data.detailsUrl} target="_blank" rel="noopener noreferrer nofollow" className={`${secondaryButton} mt-5`}>
+              {t('job.details.document')} <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          )}
+          {data.detailsUrl && data.canManage && data.source === 'curated' && (
+            <div className="mt-3 text-sm text-ink/80">
+              <p role="status">{t(data.detailsUrlShown ? 'job.details.admin.shown' : 'job.details.admin.hidden')}</p>
+              <button type="button" className={`${secondaryButton} mt-2`} aria-disabled={showDocument.isPending} onClick={() => !showDocument.isPending && showDocument.mutate({ id, show: !data.detailsUrlShown })}>
+                {t(data.detailsUrlShown ? 'job.details.admin.hide' : 'job.details.admin.show')}
+              </button>
+              {showDocument.isError && <p role="alert" className="mt-2 text-red-800">{t('global.error.generic.title')}</p>}
+            </div>
+          )}
         </section>
 
         {data.requirements && (
           <section className="mt-8">
             <h2 className="font-display text-xl text-ink">{t('jobs.detail.requirements')}</h2>
-            <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.requirements}</div>
+            <JobText text={data.requirements} />
           </section>
         )}
 

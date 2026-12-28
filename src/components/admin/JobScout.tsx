@@ -273,6 +273,43 @@ function WaitingQueue() {
   );
 }
 
+/** PDR-0065: open jobs that still show only a summary. Keeps going by itself while this page is open. */
+function FullDetails() {
+  const [on, setOn] = useState(false);
+  const { data, dataUpdatedAt } = trpc.scout.detailsLeft.useQuery(undefined, { refetchInterval: on ? 10_000 : false });
+  const utils = trpc.useUtils();
+  // Only a count taken after the start says anything about it.
+  const start = trpc.scout.fillDetails.useMutation({ onSuccess: () => utils.scout.detailsLeft.invalidate(), onError: () => setOn(false) });
+  const { mutate, isPending } = start;
+  const run = useRef({ at: 0, left: -1, still: 0 });
+  // Runs on every answer, changed or not, so it always notices when a run has ended.
+  useEffect(() => {
+    if (!on || !data || isPending || dataUpdatedAt < run.current.at + 1000) return;
+    if (data.limited || data.left === 0) return setOn(false);
+    if (data.working || Date.now() - run.current.at < 30_000) return;
+    // Two starts in a row that changed nothing: stop, rather than claim to be working.
+    const still = data.left === run.current.left ? run.current.still + 1 : 0;
+    if (data.ready === 0 || still >= 2) return setOn(false);
+    run.current = { at: Date.now(), left: data.left, still };
+    mutate({ again: false });
+  }, [on, data, dataUpdatedAt, isPending, mutate]);
+  if (!data || (data.left + data.failed === 0 && !on)) return null;
+  const begin = () => { run.current = { at: Date.now(), left: -1, still: 0 }; setOn(true); mutate({ again: true }); };
+  return (
+    <section className="mt-8 rounded-2xl border border-rule p-5" aria-labelledby="scout-details">
+      <h3 id="scout-details" className="font-display text-xl text-ink">{t('scout.details.title')}</h3>
+      <p role="status" className="mt-2 text-sm text-ink/80">{data.left === 1 ? t('scout.details.left.one') : t('scout.details.left', { count: data.left })}</p>
+      {data.failed > 0 && <p className="mt-1 text-sm text-ink/80">{t('scout.details.failed', { count: data.failed })}</p>}
+      <p className="mt-1 text-sm text-ink/65">{t(on ? 'scout.details.working' : 'scout.details.body')}</p>
+      <button type="button" className={`${secondaryButton} mt-4`} aria-disabled={on} onClick={() => !on && begin()}>
+        {on && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {t('scout.details.start')}
+      </button>
+      <ErrorLine error={start.error ?? (data.limited ? { message: 'SCOUT_LIMIT' } : null)} />
+    </section>
+  );
+}
+
 function AddSource() {
   const utils = trpc.useUtils();
   const [name, setName] = useState('');
@@ -388,7 +425,8 @@ export function JobScout() {
 
       {available && (
         <>
-          <WaitingQueue />
+          <FullDetails />
+      <WaitingQueue />
           <form
             className="mt-10"
             onSubmit={(event) => {

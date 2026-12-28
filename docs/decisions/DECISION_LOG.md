@@ -1193,3 +1193,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Hired means both have signed.** Until then neither number leaves the server, and an account name with a number in it is shown as “A Levav member”. Numbers, emails and links are refused in tasks, talent cards, offers, the client's signature and a reason for declining. The limits listed in PDR-0063 §6 still apply, and so does a number dressed up as an amount of money or a time of day.
 
 **Not built.** Notices on a locked phone (web push) and SMS, which needs a paid provider. Payment through Lenco needs its own decision and a new agreement version, because version 1 says Levav does not receive, hold or pay out money.
+
+## PDR-0065 — Every job shows the whole advert
+
+**State:** Direction from the owner, 28 Dec 2026: "Jobs needs to have full details as is on the source board please and this should apply to all the jobs". Release and migration await his approval. · **Migration:** 0033 (five columns on `jobs`, one more system action in the job audit log) · **Changes:** PDR-0028 §3 (a short summary) and its limit of 80 reads a day.
+
+**Context.** The scout kept two to four sentences and at most eight requirements, and never followed a link to the employer's own document. On 28 Dec, 113 of 119 open jobs came from boards and averaged about 500 characters.
+
+**Decision.**
+1. **All the detail, in Levav's words.** A second read writes out every duty, requirement, benefit and application instruction. The facts are complete; the sentences are Levav's own, because the wording belongs to whoever wrote the advert and some boards forbid copying.
+2. **It applies to every open curated job the scout drafted**, old and new, without a second approval: an admin has already approved the job, and the words replaced are kept in the audit log. Words a person wrote or edited are never replaced (nine open jobs on 28 Dec, which were written out by hand). It starts when a job is published, each morning, or from a button on the admin desk.
+3. **Nothing invented.** A line with a figure that is not in the advert is dropped, in digits or in words. Pay is still added only by an admin. The description and the requirements are judged apart, and neither is replaced by less. Phone numbers, emails, links and any request for money are dropped, because this text is public. A job board's full name and web address are dropped, never an everyday word. Known limits: an address spaced out letter by letter, and a request for money worded in an unusual way; the job page itself says never to pay.
+4. **The employer's own document.** If the advert links exactly one outside its own site, Levav reads it where that site allows. The job page links to it, for members who can see how to apply, only if Levav read it and it names the job and the employer, or an admin has opened it and chosen to show it.
+5. **Cost.** One read a job, tried at most three times, inside a ceiling of 200 reads a day for each admin and for the automatic run, which always leaves 60 for new adverts. The server function may now run for 300 seconds, the limit on the current plan.
+6. A fuller advert also shows more often that an employer wants certificates or a reference. Those jobs leave one-tap sending, as PDR-0052 intends.
