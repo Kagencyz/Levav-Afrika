@@ -53,8 +53,8 @@ const OWN_FILES: Record<string, string> = {
   'bank of zambia boz': '/employers/bank-of-zambia.png',
   autoguard: '/employers/autoguard.png',
   'autoguard engineering': '/employers/autoguard.png',
-  // Pale lettering, so the file carries its own blue background (owner, 28 Dec 2026).
-  avencion: '/employers/avencion.png',
+  // The original lettering is white, for dark pages; ours is the same letters in blue on white, like the other logos (owner, 28 Dec 2026).
+  avencion: '/employers/avencion-blue.png',
   bfconsult: '/employers/bfconsult.png',
   'bf consult': '/employers/bfconsult.png',
   cidrz: '/employers/cidrz.png',
