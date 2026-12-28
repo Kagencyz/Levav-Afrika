@@ -51,6 +51,12 @@ const DOMAINS: Record<string, string> = {
 const OWN_FILES: Record<string, string> = {
   'bank of zambia': '/employers/bank-of-zambia.png',
   'bank of zambia boz': '/employers/bank-of-zambia.png',
+  autoguard: '/employers/autoguard.png',
+  'autoguard engineering': '/employers/autoguard.png',
+  // Pale lettering, so the file carries its own blue background (owner, 28 Dec 2026).
+  avencion: '/employers/avencion.png',
+  bfconsult: '/employers/bfconsult.png',
+  'bf consult': '/employers/bfconsult.png',
   cidrz: '/employers/cidrz.png',
   'centre for infectious disease research in zambia': '/employers/cidrz.png',
   'centre for infectious disease research in zambia cidrz': '/employers/cidrz.png',
