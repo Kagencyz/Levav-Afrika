@@ -51,6 +51,8 @@ const DOMAINS: Record<string, string> = {
 const OWN_FILES: Record<string, string> = {
   'bank of zambia': '/employers/bank-of-zambia.png',
   'bank of zambia boz': '/employers/bank-of-zambia.png',
+  bfconsult: '/employers/bfconsult.png',
+  'bf consult': '/employers/bfconsult.png',
   cidrz: '/employers/cidrz.png',
   'centre for infectious disease research in zambia': '/employers/cidrz.png',
   'centre for infectious disease research in zambia cidrz': '/employers/cidrz.png',

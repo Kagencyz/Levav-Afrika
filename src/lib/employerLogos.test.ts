@@ -17,6 +17,7 @@ describe('employer logos', () => {
   it('uses the file we keep when the logo service has none', () => {
     for (const [name, file] of [
       ['Bank of Zambia', 'bank-of-zambia'],
+      ['BFConsult', 'bfconsult'],
       ['Centre for Infectious Disease Research in Zambia (CIDRZ)', 'cidrz'],
       ['Heartland’s Best Zambia', 'heartlands-best'],
       ['Zamharvest (Zam Harvest One Limited)', 'heartlands-best'],
