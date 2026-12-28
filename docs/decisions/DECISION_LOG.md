@@ -1161,3 +1161,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction from the owner, 28 Dec 2026, on the first real alert: "can we brand it atleast make it look premium if possible add the hero cover". Release awaits his approval. · **Migration:** none
 
 **Decision.** Both job alert emails carry the logo, a cover picture in the site's own panel shape, one card for each job and a dark footer. Every word is live text, so the email reads fully with pictures off. Employer logos come only from the files Levav keeps; others get initials. Applications to employers stay plain, because they are a person's own letter.
+
+## PDR-0063 — QuickOffer: talent answer a posted task
+
+**State:** Direction and name from the owner, 28 Dec 2026 ("can we build quickwork on this?" of Airtasker; "we can call it quick offer"). Release and migration await his approval. · **Migration:** 0032 (one new empty table)
+
+**Context.** Talent could read an open task and had no way to answer it, so a task led nowhere unless the client went looking.
+
+**Decision.**
+1. A checked, pledged, adult talent sends one **QuickOffer** for a task: a price for the whole job (K1,000 or more), a day and time, and a message. They can change or withdraw it until it is chosen.
+2. **Offers are private.** The client sees all of them; a talent sees the client's budget and their own offer only, and is not told how many others there are. This keeps people from cutting prices against each other.
+3. **Price never decides the order.** People who have finished more QuickWork come first, then the earliest offer.
+4. **Choosing is signing.** The client signs the same agreement (version 1, unchanged), with the work from the task and the price and start from the offer, all read by the server. If the offer changed while the page was open, the signature is refused. The talent then signs in Bookings as they always have. Nothing is agreed before both sign.
+5. One person at a time for one task. The task closes when the talent signs. If they say no, or the client cancels, the client can choose someone else.
+6. Phone numbers, emails and links are refused in a message; numbers are exchanged once both have signed (PDR-0036 §5).
+7. Two emails, neither carrying words a member typed: the client hears that offers have started (at most once a day for a task) and the talent that theirs was chosen. Ten a day in all; `QUICKOFFER_EMAILS=off` stops them.
+8. The word is never "bid".
+
+**Not built yet.** Questions on a task, reviews with proof of work, a public QuickWork page.

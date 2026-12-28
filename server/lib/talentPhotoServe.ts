@@ -30,10 +30,13 @@ export async function photoForViewer(talentId: string, viewer: Viewer | null): P
   const photo = { image: row.image, sha256: row.sha256 };
   if (row.ownerId === viewer.userId || viewer.accessLevel === 'admin') return photo;
   if (row.status !== 'approved') return null;
-  const [{ live = false, listed = false } = {}] = await db.execute<{ live: boolean; listed: boolean }>(
-    sql`select ${quickworkCardLive(talentId, lusakaToday())} as live, ${directoryDiscoverable(talentId)} as listed`,
-  ).then((result) => (Array.isArray(result) ? result : (result as { rows: { live: boolean; listed: boolean }[] }).rows));
-  if (live) return photo;
+  // `offered`: this person sent the viewer a QuickOffer on a task that is still open (PDR-0063).
+  const [{ live = false, listed = false, offered = false } = {}] = await db.execute<{ live: boolean; listed: boolean; offered: boolean }>(
+    sql`select ${quickworkCardLive(talentId, lusakaToday())} as live, ${directoryDiscoverable(talentId)} as listed,
+      exists (select 1 from quickwork_offers o join quickwork_tasks k on k.id = o.task_id
+        where o.talent_id = ${talentId}::uuid and o.status = 'sent' and k.status = 'open' and k.client_user_id = ${viewer.userId}::uuid) as offered`,
+  ).then((result) => (Array.isArray(result) ? result : (result as { rows: { live: boolean; listed: boolean; offered: boolean }[] }).rows));
+  if (live || offered) return photo;
   if (listed) {
     const membership = await employerMembership(viewer.userId);
     if (membership?.verificationStatus === 'verified') return photo;

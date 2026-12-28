@@ -1537,6 +1537,38 @@ export const quickworkBookings = pgTable(
 ).enableRLS();
 
 /** Insert-only history of every booking change (PDR-0033 §5). */
+export const quickworkOfferStatusEnum = pgEnum('quickwork_offer_status', ['sent', 'withdrawn']);
+
+/** A QuickOffer: one talent's price and start for one posted task (PDR-0063). Only the client and that talent see it. */
+export const quickworkOffers = pgTable(
+  'quickwork_offers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    taskId: uuid('task_id').notNull().references(() => quickworkTasks.id, { onDelete: 'cascade' }),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    talentUserId: uuid('talent_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** For the whole task, never a rate. */
+    priceNgwee: integer('price_ngwee').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    message: varchar('message', { length: 600 }).notNull(),
+    status: quickworkOfferStatusEnum('status').notNull().default('sent'),
+    /** The request the client sent from this offer. Changing the offer clears it. */
+    bookingId: uuid('booking_id').references(() => quickworkBookings.id, { onDelete: 'set null' }),
+    /** When Levav emailed the client about it, and the talent that it was chosen. Also what the daily limit counts. */
+    clientEmailedAt: timestamp('client_emailed_at', { withTimezone: true }),
+    talentEmailedAt: timestamp('talent_emailed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('quickwork_offers_one_each').on(table.taskId, table.talentUserId),
+    index('quickwork_offers_talent_idx').on(table.talentUserId, table.updatedAt),
+    index('quickwork_offers_booking_idx').on(table.bookingId),
+    check('quickwork_offers_price_min', sql`${table.priceNgwee} >= 100000`),
+    ...servicePolicies('quickwork_offers'),
+  ],
+).enableRLS();
+
 export const quickworkBookingEvents = pgTable(
   'quickwork_booking_events',
   {

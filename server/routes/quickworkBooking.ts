@@ -13,7 +13,7 @@ import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import {
-  phoneVerifications, quickworkAvailability, quickworkBookingEvents, quickworkBookings, quickworkTasks, talents, users,
+  phoneVerifications, quickworkAvailability, quickworkBookingEvents, quickworkBookings, quickworkOffers, quickworkTasks, talents, users,
 } from '../../db/schema.js';
 import { ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
@@ -21,7 +21,8 @@ import { normaliseZambianMobile } from '../lib/payments/money.js';
 import { AGREEMENT_VERSION, MIN_PRICE_KWACHA, cleanSignature, depositFor, isSignature } from '../lib/quickworkAgreement.js';
 import { notify, smsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
-import { quickworkCardLive } from '../lib/talentPhoto.js';
+import { bookableStart, emailAboutOffer } from '../lib/quickOffer.js';
+import { quickworkCardLive, quickworkEligible } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
 import { verifiedPhone } from './phone.js';
 import { isoDate, kwacha, shortText, text, time, toNgwee } from './quickwork.js';
@@ -239,90 +240,145 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
   };
 }
 
+interface Work {
+  talentId: string; taskId: string | null; title: string; details: string; doneMeans: string; startsAt: Date; hours: number;
+  province: string | null; town: string | null; remote: boolean; priceNgwee: number; offerId: string | null;
+}
+
+/** A request that still waits, or work already agreed: this task has its person. */
+const bookingHoldsTask = sql`(${quickworkBookings.status} in ('accepted', 'started', 'done', 'completed', 'paid') or (${quickworkBookings.status} = 'requested' and ${quickworkBookings.startsAt} > now()))`;
+
+/** Sends one signed request to one talent. `workFor` settles what is being signed, inside the same transaction. */
+async function requestBooking(clientUserId: string, input: { signedName: string; agreementVersion: string; phone?: string }, workFor: (tx: Tx) => Promise<Work>) {
+  await requireAdult(clientUserId);
+  if (input.agreementVersion !== AGREEMENT_VERSION) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TERMS_CHANGED' });
+  const checkedPhone = await verifiedPhone(clientUserId);
+  // The pilot does not wait for an SMS provider: until one is connected, a number the client gives is
+  // accepted and shown to the talent as unchecked. The check returns by itself once SMS works.
+  const typedPhone = checkedPhone || smsSender() ? null : nationalPhone(input.phone);
+  if (!checkedPhone && !typedPhone) throw new TRPCError({ code: 'FORBIDDEN', message: smsSender() ? 'PHONE_REQUIRED' : 'PHONE_INVALID' });
+  const created = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-book:${clientUserId}`}))`);
+    const work = await workFor(tx);
+    if (work.priceNgwee < toNgwee(MIN_PRICE_KWACHA)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_PRICE_MIN' });
+    if (!bookableStart(work.startsAt)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_TIME' });
+    const [talent] = await tx
+      .select({ id: talents.id, userId: talents.userId, name: talents.name, phone: talents.phone, minHours: quickworkAvailability.minHours, maxHours: quickworkAvailability.maxHours })
+      .from(talents)
+      .leftJoin(quickworkAvailability, eq(quickworkAvailability.talentId, talents.id))
+      // Someone who made an offer needs no open-time card, but must still be checked, pledged and an adult.
+      .where(and(eq(talents.id, work.talentId), work.offerId ? quickworkEligible(work.talentId) : quickworkCardLive(work.talentId, lusakaToday())))
+      .limit(1);
+    // A talent whose card is not live is simply not bookable: the same answer as a wrong id.
+    if (!talent) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOK_UNAVAILABLE' });
+    if (talent.userId === clientUserId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_SELF' });
+    if (!work.offerId && ((talent.minHours && work.hours < talent.minHours) || (talent.maxHours && work.hours > talent.maxHours))) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_HOURS' });
+    }
+    if (work.taskId && !work.offerId) {
+      const [task] = await tx.select({ id: quickworkTasks.id }).from(quickworkTasks)
+        .where(and(eq(quickworkTasks.id, work.taskId), eq(quickworkTasks.clientUserId, clientUserId), eq(quickworkTasks.status, 'open'))).limit(1);
+      if (!task) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOK_TASK' });
+    }
+    const open = await tx
+      .select({ talentUserId: quickworkBookings.talentUserId })
+      .from(quickworkBookings)
+      .where(and(eq(quickworkBookings.clientUserId, clientUserId), eq(quickworkBookings.status, 'requested'), sql`${quickworkBookings.startsAt} > now()`));
+    if (open.some((row) => row.talentUserId === talent.userId)) throw new TRPCError({ code: 'CONFLICT', message: 'QW_BOOK_PENDING' });
+    if (open.length >= MAX_OPEN_REQUESTS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_TOO_MANY' });
+    const [{ today = 0 } = {}] = await tx
+      .select({ today: sql<number>`count(*)::int` })
+      .from(quickworkBookings)
+      .where(and(eq(quickworkBookings.clientUserId, clientUserId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
+    if (today >= MAX_REQUESTS_PER_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_DAILY' });
+    // One text per client and talent a day, and a ceiling per talent, whatever is cancelled in between.
+    const [{ pairToday = 0, talentToday = 0 } = {}] = await tx
+      .select({
+        pairToday: sql<number>`count(*) filter (where ${quickworkBookings.clientUserId} = ${clientUserId})::int`,
+        talentToday: sql<number>`count(*)::int`,
+      })
+      .from(quickworkBookings)
+      .where(and(eq(quickworkBookings.talentUserId, talent.userId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
+    const textTalent = pairToday === 0 && talentToday < MAX_REQUEST_SMS_PER_TALENT_DAY;
+    const [row] = await tx
+      .insert(quickworkBookings)
+      .values({
+        clientUserId: clientUserId,
+        talentId: talent.id,
+        talentUserId: talent.userId,
+        taskId: work.taskId,
+        title: work.title,
+        details: work.details,
+        doneMeans: work.doneMeans,
+        startsAt: work.startsAt,
+        hours: work.hours,
+        province: work.province,
+        town: work.town,
+        remote: work.remote,
+        priceNgwee: work.priceNgwee,
+        priceUnit: 'job',
+        clientPhone: typedPhone,
+        agreementVersion: AGREEMENT_VERSION,
+        clientSignedName: input.signedName,
+        clientSignedAt: new Date(),
+        depositNgwee: depositFor(work.priceNgwee),
+      })
+      .returning();
+    await record(tx, row!.id, clientUserId, 'requested', signedDetail(row!, 'client'));
+    if (work.offerId) await tx.update(quickworkOffers).set({ bookingId: row!.id }).where(eq(quickworkOffers.id, work.offerId));
+    return { row: row!, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
+  });
+  await notify(created.talentPhone, SMS_TEXT.bookingRequested);
+  return { id: created.row.id };
+}
+
 export const quickworkBookingRouter = router({
   create: authedProcedure.input(bookingInput).mutation(async ({ ctx, input }) => {
-    await requireAdult(ctx.user.userId);
-    if (input.agreementVersion !== AGREEMENT_VERSION) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TERMS_CHANGED' });
-    if (input.price < MIN_PRICE_KWACHA) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_PRICE_MIN' });
-    const checkedPhone = await verifiedPhone(ctx.user.userId);
-    // The pilot does not wait for an SMS provider: until one is connected, a number the client gives is
-    // accepted and shown to the talent as unchecked. The check returns by itself once SMS works.
-    const typedPhone = checkedPhone || smsSender() ? null : nationalPhone(input.phone);
-    if (!checkedPhone && !typedPhone) throw new TRPCError({ code: 'FORBIDDEN', message: smsSender() ? 'PHONE_REQUIRED' : 'PHONE_INVALID' });
-    const startsAt = lusakaInstant(input.date, input.time);
-    const now = Date.now();
-    if (startsAt.getTime() < now + 30 * 60 * 1000 || startsAt.getTime() > now + 90 * 24 * HOUR) {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_TIME' });
-    }
-    const created = await db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-book:${ctx.user.userId}`}))`);
-      const [talent] = await tx
-        .select({ id: talents.id, userId: talents.userId, name: talents.name, phone: talents.phone, minHours: quickworkAvailability.minHours, maxHours: quickworkAvailability.maxHours })
-        .from(talents)
-        .innerJoin(quickworkAvailability, eq(quickworkAvailability.talentId, talents.id))
-        .where(and(eq(talents.id, input.talentId), quickworkCardLive(input.talentId, lusakaToday())))
-        .limit(1);
-      // A talent whose card is not live is simply not bookable: the same answer as a wrong id.
-      if (!talent) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOK_UNAVAILABLE' });
-      if (talent.userId === ctx.user.userId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_SELF' });
-      if ((talent.minHours && input.hours < talent.minHours) || (talent.maxHours && input.hours > talent.maxHours)) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_HOURS' });
-      }
-      if (input.taskId) {
-        const [task] = await tx.select({ id: quickworkTasks.id }).from(quickworkTasks)
-          .where(and(eq(quickworkTasks.id, input.taskId), eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open'))).limit(1);
-        if (!task) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOK_TASK' });
-      }
-      const open = await tx
-        .select({ talentUserId: quickworkBookings.talentUserId })
-        .from(quickworkBookings)
-        .where(and(eq(quickworkBookings.clientUserId, ctx.user.userId), eq(quickworkBookings.status, 'requested'), sql`${quickworkBookings.startsAt} > now()`));
-      if (open.some((row) => row.talentUserId === talent.userId)) throw new TRPCError({ code: 'CONFLICT', message: 'QW_BOOK_PENDING' });
-      if (open.length >= MAX_OPEN_REQUESTS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_TOO_MANY' });
-      const [{ today = 0 } = {}] = await tx
-        .select({ today: sql<number>`count(*)::int` })
-        .from(quickworkBookings)
-        .where(and(eq(quickworkBookings.clientUserId, ctx.user.userId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
-      if (today >= MAX_REQUESTS_PER_DAY) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_BOOK_DAILY' });
-      // One text per client and talent a day, and a ceiling per talent, whatever is cancelled in between.
-      const [{ pairToday = 0, talentToday = 0 } = {}] = await tx
-        .select({
-          pairToday: sql<number>`count(*) filter (where ${quickworkBookings.clientUserId} = ${ctx.user.userId})::int`,
-          talentToday: sql<number>`count(*)::int`,
-        })
-        .from(quickworkBookings)
-        .where(and(eq(quickworkBookings.talentUserId, talent.userId), sql`${quickworkBookings.createdAt} > now() - interval '1 day'`));
-      const textTalent = pairToday === 0 && talentToday < MAX_REQUEST_SMS_PER_TALENT_DAY;
-      const [row] = await tx
-        .insert(quickworkBookings)
-        .values({
-          clientUserId: ctx.user.userId,
-          talentId: talent.id,
-          talentUserId: talent.userId,
-          taskId: input.taskId ?? null,
-          title: input.title,
-          details: input.details,
-          doneMeans: input.doneMeans,
-          startsAt,
-          hours: input.hours,
-          province: input.province ?? null,
-          town: input.town || null,
-          remote: input.remote,
-          priceNgwee: toNgwee(input.price),
-          priceUnit: 'job',
-          clientPhone: typedPhone,
-          agreementVersion: AGREEMENT_VERSION,
-          clientSignedName: input.signedName,
-          clientSignedAt: new Date(),
-          depositNgwee: depositFor(toNgwee(input.price)),
-        })
-        .returning();
-      await record(tx, row!.id, ctx.user.userId, 'requested', signedDetail(row!, 'client'));
-      return { row: row!, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
-    });
-    await notify(created.talentPhone, SMS_TEXT.bookingRequested);
-    return { id: created.row.id };
+    const { id } = await requestBooking(ctx.user.userId, input, async () => ({
+      talentId: input.talentId, taskId: input.taskId ?? null, title: input.title, details: input.details, doneMeans: input.doneMeans,
+      startsAt: lusakaInstant(input.date, input.time), hours: input.hours, province: input.province ?? null, town: input.town || null,
+      remote: input.remote, priceNgwee: toNgwee(input.price), offerId: null,
+    }));
+    return { id };
   }),
+
+  /**
+   * The client chooses a QuickOffer and signs (PDR-0063). The work comes from their task, and the price and
+   * start from the offer: nothing about either is taken from the page. The talent still signs to accept.
+   */
+  chooseOffer: authedProcedure
+    .input(z.object({
+      offerId: z.string().uuid(),
+      /** What the client was looking at. A talent may change an offer while the page is open. */
+      priceNgwee: z.number().int().positive(),
+      startsAt: z.coerce.date(),
+      signedName: signature,
+      agreementVersion: z.string().max(40),
+      phone: z.string().trim().max(40).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { id } = await requestBooking(ctx.user.userId, input, async (tx) => {
+        const [found] = await tx.select({ taskId: quickworkOffers.taskId }).from(quickworkOffers).where(eq(quickworkOffers.id, input.offerId)).limit(1);
+        if (!found) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_OFFER_GONE' });
+        // The task first, then the offer: the same order as sending one, so the two never wait on each other.
+        const [task] = await tx.select().from(quickworkTasks).where(and(eq(quickworkTasks.id, found.taskId), eq(quickworkTasks.clientUserId, ctx.user.userId))).for('update').limit(1);
+        if (!task) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_OFFER_GONE' });
+        if (task.status !== 'open') throw new TRPCError({ code: 'CONFLICT', message: 'QW_BOOK_TASK' });
+        const [offer] = await tx.select().from(quickworkOffers).where(eq(quickworkOffers.id, input.offerId)).for('update').limit(1);
+        if (!offer || offer.status !== 'sent') throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_OFFER_GONE' });
+        if (offer.priceNgwee !== input.priceNgwee || offer.startsAt.getTime() !== input.startsAt.getTime()) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_CHANGED' });
+        // One person at a time for one task, so the client never signs the same work twice.
+        const [busy] = await tx.select({ id: quickworkBookings.id }).from(quickworkBookings).where(and(eq(quickworkBookings.taskId, task.id), bookingHoldsTask)).limit(1);
+        if (busy) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_WAITING' });
+        return {
+          talentId: offer.talentId, taskId: task.id, title: task.title, details: task.details, doneMeans: task.doneMeans,
+          startsAt: offer.startsAt, hours: task.hours, province: task.province, town: task.town, remote: task.remote,
+          priceNgwee: offer.priceNgwee, offerId: offer.id,
+        };
+      });
+      await emailAboutOffer(input.offerId, 'talent');
+      return { id };
+    }),
 
   mine: authedProcedure.query(async ({ ctx }) => {
     const talentCheck = alias(phoneVerifications, 'talent_check');
@@ -376,7 +432,14 @@ export const quickworkBookingRouter = router({
           ? { status: 'accepted', respondedAt: now, ...(current.agreementVersion ? { talentSignedName: input.signedName, talentSignedAt: now } : {}) }
           : { status: 'declined', respondedAt: now, declineNote: input.note || null };
       }, input.accept ? 'accepted' : 'declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}));
+      // Saying no to the request takes the offer back too; the talent can send another.
+      if (!input.accept) await db.update(quickworkOffers).set({ status: 'withdrawn', updatedAt: new Date() }).where(eq(quickworkOffers.bookingId, row.id));
       if (input.accept) {
+        // Both have signed, so a task that was answered with an offer has its person.
+        await db.update(quickworkTasks).set({ status: 'closed', updatedAt: new Date() }).where(and(
+          eq(quickworkTasks.status, 'open'),
+          sql`${quickworkTasks.id} in (select o.task_id from quickwork_offers o where o.booking_id = ${row.id})`,
+        ));
         const [client] = await db.select({ phone: phoneVerifications.phone }).from(phoneVerifications).where(eq(phoneVerifications.userId, row.clientUserId)).limit(1);
         await notify(client?.phone, SMS_TEXT.bookingAccepted);
       }

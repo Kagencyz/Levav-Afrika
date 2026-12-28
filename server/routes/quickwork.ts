@@ -95,7 +95,7 @@ async function talentStanding(userId: string) {
   return { talentId: talent.id, reason: null };
 }
 
-async function requireQuickworkTalent(userId: string): Promise<string> {
+export async function requireQuickworkTalent(userId: string): Promise<string> {
   const standing = await talentStanding(userId);
   if (standing.reason) throw new TRPCError({ code: 'FORBIDDEN', message: standing.reason });
   return standing.talentId!;

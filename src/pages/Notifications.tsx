@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { Loader2 } from 'lucide-react';
+import { useTasksWithOffers } from '@/components/quickwork/Offers';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import { useWaiting } from '@/components/Bell';
@@ -25,7 +26,9 @@ export default function Notifications() {
     markSeen.mutate({ alertIds: fresh });
   }, [data, markSeen]);
 
+  const withOffers = useTasksWithOffers();
   const people = [
+    withOffers > 0 && { to: '/quickwork?tab=post', text: withOffers === 1 ? t('offer.now.one') : t('offer.now', { count: withOffers }) },
     bookings > 0 && { to: '/quickwork?tab=bookings', text: t('workspace.now.booking.title', { count: bookings }) },
     data && data.requests > 0 && { to: '/profile/create#requests', text: t('workspace.now.requests.title', { count: data.requests }) },
   ].filter((item): item is { to: string; text: string } => Boolean(item));

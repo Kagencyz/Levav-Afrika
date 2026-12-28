@@ -2745,3 +2745,70 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `seo.contact.description` | Reach Levav Talent, a product of Créer Afrika, in Olympia, Lusaka. |
 | `seo.job.title` | {title} at {employer} · Levav |
 | `seo.job.description` | {title} at {employer}, {place}. See what the job needs and how to apply on Levav. |
+
+## 48. QuickOffer (PDR-0063)
+
+Owner's name for it, 28 Dec 2026. Never "bid": that says the lowest price wins.
+
+| Key | Copy |
+|---|---|
+| `offer.send` | Send a QuickOffer |
+| `offer.heading` | Your QuickOffer |
+| `offer.private` | Only the client sees your offer. Other talent do not. |
+| `offer.budget` | The client’s budget: {amount} |
+| `offer.price` | Your price for the whole job (kwacha) |
+| `offer.price.help` | At least K1,000. You can offer the budget, more or less. |
+| `offer.date` | Day you can start |
+| `offer.time` | Time |
+| `offer.message` | Why you |
+| `offer.message.help` | Say how you would do this work and what you have done like it. Leave out phone numbers, emails and links: you get each other’s number once you both sign. |
+| `offer.submit` | Send QuickOffer |
+| `offer.update` | Save changes |
+| `offer.sending` | Sending… |
+| `offer.sent` | Sent. The client can now choose your offer. You sign before anything is agreed. |
+| `offer.change` | Change |
+| `offer.withdraw` | Withdraw |
+| `offer.withdraw.confirm` | Take this offer back? The client will no longer see it. |
+| `offer.withdraw.yes` | Yes, withdraw it |
+| `offer.back` | Back |
+| `offer.mine.heading` | Your QuickOffers |
+| `offer.mine.line` | K{amount} · can start {date} |
+| `offer.state.sent` | Waiting for the client |
+| `offer.state.chosen` | Chosen. Open Bookings to read and sign |
+| `offer.state.agreed` | Agreed |
+| `offer.state.declined` | You declined the request |
+| `offer.state.withdrawn` | Withdrawn |
+| `offer.state.closed` | This task has closed |
+| `offer.openBookings` | Open Bookings |
+| `offer.list.heading` | QuickOffers |
+| `offer.list.count` | {count} QuickOffers |
+| `offer.list.count.one` | 1 QuickOffer |
+| `offer.list.none` | No QuickOffers yet. Checked talent can see this task. |
+| `offer.list.order` | People who have finished more QuickWork come first. Price does not change the order. |
+| `offer.completed` | {count} QuickWork assignments finished |
+| `offer.completed.one` | 1 QuickWork assignment finished |
+| `offer.completed.none` | New on QuickWork |
+| `offer.choose` | Choose {name} |
+| `offer.choose.body` | {name} signs next. Nothing is agreed, and no money is due, until you have both signed. |
+| `offer.choose.submit` | Sign and send to {name} |
+| `offer.chosen` | Sent to {name}. When they sign, you will both see it in Bookings. |
+| `offer.waiting` | Waiting for {name} to sign |
+| `offer.waiting.help` | You can choose someone else if {name} says no, or if you cancel the request in Bookings. |
+| `offer.now` | {count} tasks of yours have QuickOffers to look at. |
+| `offer.now.one` | 1 task of yours has QuickOffers to look at. |
+| `offer.mail.client.heading` | You have a QuickOffer |
+| `offer.mail.client.body` | Checked talent have started answering the task you posted on Levav. Compare their prices, start times and messages, then choose the person you want. |
+| `offer.mail.client.action` | See your QuickOffers |
+| `offer.mail.talent.heading` | Your QuickOffer was chosen |
+| `offer.mail.talent.body` | A client on Levav chose your offer and signed. Read the agreement and sign it before the start time. Do not start work until the down payment is in your account. |
+| `offer.mail.talent.action` | Read and sign |
+| `booking.error.QW_OFFER_GONE` | This offer is no longer open. Refresh to see the latest. |
+| `booking.error.QW_OFFER_CHANGED` | This offer has just changed. Read it again before you sign. |
+| `booking.error.QW_OFFER_WAITING` | You are already waiting for someone to sign for this task, or it is agreed. |
+| `booking.error.QW_OFFER_TASK` | This task is no longer open. |
+| `booking.error.QW_OFFER_SELF` | This is your own task. |
+| `booking.error.QW_OFFER_CHOSEN` | The client has chosen this offer. Open Bookings to sign or decline. |
+| `booking.error.QW_OFFER_CONTACT` | Take out the phone number, email or link. You get each other’s number once you both sign. |
+| `booking.error.QW_OFFER_TOO_MANY` | You have 20 offers waiting. Withdraw one before you send another. |
+| `booking.error.QW_OFFER_FULL` | This task already has 30 offers, so it takes no more for now. |
+| `booking.error.QW_OFFER_MESSAGE` | Write at least 20 characters about how you would do this work. |

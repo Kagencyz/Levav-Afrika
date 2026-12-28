@@ -13,6 +13,7 @@ import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { BookButton, Bookings, useBookingsWaiting } from '@/components/quickwork/Booking';
+import { MyOffers, OfferOnTask, OffersOnTask, useTasksWithOffers } from '@/components/quickwork/Offers';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -535,9 +536,12 @@ function PostTask() {
               <TaskSummary
                 task={task}
                 action={task.status === 'open' && (
-                  <button type="button" className={secondaryButton} aria-disabled={close.isPending} onClick={() => !close.isPending && close.mutate({ id: task.id })}>
-                    {t('quickwork.task.close')}
-                  </button>
+                  <div className="space-y-4 border-t border-rule pt-4">
+                    <OffersOnTask taskId={task.id} />
+                    <button type="button" className={secondaryButton} aria-disabled={close.isPending} onClick={() => !close.isPending && close.mutate({ id: task.id })}>
+                      {t('quickwork.task.close')}
+                    </button>
+                  </div>
                 )}
               />
             </li>
@@ -558,6 +562,7 @@ function OpenTasks() {
   const data = tasks.data;
   return (
     <section aria-labelledby="qw-tasks">
+      <MyOffers />
       <h2 id="qw-tasks" className="sr-only">{t('quickwork.tasks.heading')}</h2>
       <Filters value={filters} onChange={setFilters} />
       <ErrorText error={tasks.error} />
@@ -566,7 +571,7 @@ function OpenTasks() {
       {data && data.total > 0 && (
         <>
           <p role="status" className="mt-6 text-sm text-ink/65">{data.total === 1 ? t('quickwork.tasks.count.one') : t('quickwork.tasks.count', { count: data.total })}</p>
-          <ul className="mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} /></li>)}</ul>
+          <ul className="mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} action={<OfferOnTask task={task} />} /></li>)}</ul>
           {data.page * data.pageSize < data.total && (
             <button type="button" className={`${secondaryButton} mt-6`} onClick={() => setFilters({ ...filters, page: (filters.page ?? 1) + 1 })}>{t('quickwork.more')}</button>
           )}
@@ -582,6 +587,7 @@ export default function QuickWork() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'talent') as Tab;
   const waiting = useBookingsWaiting();
+  const withOffers = useTasksWithOffers();
   return (
     <PageShell>
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
@@ -598,7 +604,7 @@ export default function QuickWork() {
       )}
       <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
-          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
+          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : value === 'post' && withOffers > 0 ? `${t('quickwork.tab.post')} (${withOffers})` : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
         ))}
       </nav>
       <div className="mt-8">
