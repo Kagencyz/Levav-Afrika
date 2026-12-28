@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { employerInitials, employerKey, employerLogoUrl } from './employerLogos';
+import { employerInitials, employerKey, employerLogoUrl, logoFillsTile } from './employerLogos';
 
 describe('employer logos', () => {
   it('treats different spellings of one employer as one', () => {
@@ -32,5 +32,10 @@ describe('employer logos', () => {
     expect(employerInitials('University of Kabwe')).toBe('UK');
     expect(employerInitials('GIZ')).toBe('G');
     expect(employerInitials('Donoli’s Kitchen')).toBe('DK');
+  });
+  it('lets only a logo with its own background fill the tile', () => {
+    expect(logoFillsTile(employerLogoUrl('Avencion'))).toBe(true);
+    expect(logoFillsTile(employerLogoUrl('Bank of Zambia'))).toBe(false);
+    expect(logoFillsTile(null)).toBe(false);
   });
 });

@@ -53,8 +53,8 @@ const OWN_FILES: Record<string, string> = {
   'bank of zambia boz': '/employers/bank-of-zambia.png',
   autoguard: '/employers/autoguard.png',
   'autoguard engineering': '/employers/autoguard.png',
-  // The original lettering is white, for dark pages; ours is the same letters in blue on white, like the other logos (owner, 28 Dec 2026).
-  avencion: '/employers/avencion-blue.png',
+  // Pale lettering, so the file carries its own blue background (owner, 28 Dec 2026).
+  avencion: '/employers/avencion.png',
   bfconsult: '/employers/bfconsult.png',
   'bf consult': '/employers/bfconsult.png',
   cidrz: '/employers/cidrz.png',
@@ -67,6 +67,10 @@ const OWN_FILES: Record<string, string> = {
   'heartlands best': '/employers/heartlands-best.png',
   'heartlands best zambia': '/employers/heartlands-best.png',
 };
+
+/** Files with their own background colour, which fills the whole tile (owner, 28 Dec 2026). */
+const FILLS_TILE = new Set(['/employers/avencion.png']);
+export const logoFillsTile = (url: string | null): boolean => url !== null && FILLS_TILE.has(url);
 
 /** Brandfetch has only the full logo for these, not a square icon. */
 const FULL_LOGO = new Set(['sunda.com']);
