@@ -643,6 +643,11 @@ export const jobs = pgTable(
     sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
     sourceAttemptedAt: timestamp('source_attempted_at', { withTimezone: true }),
     sourceMisses: integer('source_misses').notNull().default(0),
+    // PDR-0065: when the whole advert was written out, tries so far, and the employer's own document if the advert links one.
+    detailsReadAt: timestamp('details_read_at', { withTimezone: true }),
+    detailsAttemptedAt: timestamp('details_attempted_at', { withTimezone: true }),
+    detailsAttempts: integer('details_attempts').notNull().default(0),
+    detailsUrl: varchar('details_url', { length: 1000 }),
     viewCount: integer('view_count').notNull().default(0),
     applyClickCount: integer('apply_click_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -783,7 +788,7 @@ export const jobAuditLog = pgTable(
   },
   (table) => [
     index('job_audit_entity_idx').on(table.entityType, table.entityId),
-    check('job_audit_actor_required', sql`${table.actorUserId} IS NOT NULL OR ${table.action} IN ('job.auto_close')`),
+    check('job_audit_actor_required', sql`${table.actorUserId} IS NOT NULL OR ${table.action} IN ('job.auto_close', 'job.auto_details')`),
     pgPolicy('job_audit_service_select', { for: 'select', to: levavAppRole, using: sql`true` }),
     pgPolicy('job_audit_service_insert', { for: 'insert', to: levavAppRole, withCheck: sql`true` }),
   ],

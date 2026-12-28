@@ -17,6 +17,7 @@ import { trpc } from '@/providers/trpc';
 import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
+import { JobText } from '@/components/jobs/JobText';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { AgeConfirmation } from '@/components/AgeConfirmation';
 import {
@@ -339,13 +340,18 @@ export default function JobDetail() {
 
         <section className="mt-8">
           <h2 className="font-display text-xl text-ink">{t('jobs.detail.about')}</h2>
-          <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.description}</div>
+          <JobText text={data.description} />
+          {data.detailsUrl && (
+            <a href={data.detailsUrl} target="_blank" rel="noopener noreferrer nofollow" className={`${secondaryButton} mt-5`}>
+              {t('job.details.document')} <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          )}
         </section>
 
         {data.requirements && (
           <section className="mt-8">
             <h2 className="font-display text-xl text-ink">{t('jobs.detail.requirements')}</h2>
-            <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.requirements}</div>
+            <JobText text={data.requirements} />
           </section>
         )}
 

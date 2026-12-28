@@ -9,6 +9,7 @@ import { buildAuthCookie } from './lib/jwt.js';
 import { timingSafeEqual } from 'node:crypto';
 import { processEvents } from './lib/evidence/pipeline.js';
 import { checkListings } from './lib/scout/freshness.js';
+import { fillDetails } from './lib/scout/details.js';
 import { runMorningSlot } from './lib/scout/morning.js';
 import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
@@ -177,7 +178,9 @@ app.get('/api/internal/morning-scout', async (c) => {
   const refused = cronRefusal(c.req.header('authorization'));
   if (refused) return c.json({ error: refused.error }, refused.status);
   const result = await runMorningSlot();
-  console.log(JSON.stringify({ msg: 'scout.morning.cron', ...result }));
+  // PDR-0065: then the rest of the slot writes out adverts that still have only a summary.
+  const details = await fillDetails({ actor: null, budgetMs: 200_000 });
+  console.log(JSON.stringify({ msg: 'scout.morning.cron', ...result, details }));
   return c.json(result);
 });
 

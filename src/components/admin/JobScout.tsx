@@ -273,6 +273,36 @@ function WaitingQueue() {
   );
 }
 
+/** PDR-0065: open jobs that still show only a summary. Keeps going by itself while this page is open. */
+function FullDetails() {
+  const [on, setOn] = useState(false);
+  const left = trpc.scout.detailsLeft.useQuery(undefined, { refetchInterval: on ? 10_000 : false });
+  const start = trpc.scout.fillDetails.useMutation({ onError: () => setOn(false) });
+  const { data } = left;
+  const { mutate, isPending } = start;
+  const lastStart = useRef(0);
+  useEffect(() => {
+    if (!on || !data) return;
+    if (data.left === 0 || (data.ready === 0 && !data.working)) return setOn(false);
+    if (data.ready === 0 || data.working || isPending || Date.now() - lastStart.current < 30_000) return;
+    lastStart.current = Date.now();
+    mutate();
+  }, [on, data, isPending, mutate]);
+  if (!data || (data.left === 0 && !on)) return null;
+  return (
+    <section className="mt-8 rounded-2xl border border-rule p-5" aria-labelledby="scout-details">
+      <h3 id="scout-details" className="font-display text-xl text-ink">{t('scout.details.title')}</h3>
+      <p role="status" className="mt-2 text-sm text-ink/80">{data.left === 1 ? t('scout.details.left.one') : t('scout.details.left', { count: data.left })}</p>
+      <p className="mt-1 text-sm text-ink/65">{t(on ? 'scout.details.working' : 'scout.details.body')}</p>
+      <button type="button" className={`${secondaryButton} mt-4`} aria-disabled={on} onClick={() => !on && setOn(true)}>
+        {on && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {t('scout.details.start')}
+      </button>
+      <ErrorLine error={start.error} />
+    </section>
+  );
+}
+
 function AddSource() {
   const utils = trpc.useUtils();
   const [name, setName] = useState('');
@@ -388,7 +418,8 @@ export function JobScout() {
 
       {available && (
         <>
-          <WaitingQueue />
+          <FullDetails />
+      <WaitingQueue />
           <form
             className="mt-10"
             onSubmit={(event) => {

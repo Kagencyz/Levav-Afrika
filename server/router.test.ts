@@ -16,6 +16,8 @@ const ALLOWED_PROCEDURES = [
   'cv.improveStatus',
   'dashboard.summary',
   'scout.checkSource',
+  'scout.detailsLeft',
+  'scout.fillDetails',
   'scout.queue',
   'scout.readVacancy',
   'scout.runNow',

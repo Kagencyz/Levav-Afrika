@@ -9,6 +9,7 @@ import { db } from '../../db/connection.js';
 import { jobDrafts, jobSources, jobs } from '../../db/schema.js';
 import { adminProcedure, router } from '../trpc.js';
 import { aiConfig } from '../lib/ai/kimi.js';
+import { detailsLeft, startDetails } from '../lib/scout/details.js';
 import { runMorningSlot } from '../lib/scout/morning.js';
 import { readyToPublish } from '../lib/scout/vacancy.js';
 import { SCOUT_LIMITS, ScoutError, discoverAdverts, precheck, readAdvert, usedToday, type ScoutFeature } from '../lib/scout/pipeline.js';
@@ -189,4 +190,14 @@ export const scoutRouter = router({
 
   /** Runs one morning-scout slot now, on the shared daily allowance, so an admin need not wait. */
   runNow: adminProcedure.mutation(async () => scoutCall(() => runMorningSlot())),
+
+  /** PDR-0065: open jobs that still show only a summary, and whether Levav is writing some out now. */
+  detailsLeft: adminProcedure.query(() => detailsLeft()),
+
+  /** Starts writing them out and answers at once: a phone would give up on a request this long. */
+  fillDetails: adminProcedure.mutation(({ ctx }) => {
+    if (!aiConfig().enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    startDetails(ctx.user.userId);
+    return { started: true };
+  }),
 });

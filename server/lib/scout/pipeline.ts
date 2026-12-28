@@ -38,14 +38,14 @@ import {
 import { againstOurValues } from './values.js';
 
 /** Daily limits. Per admin for the buttons; one shared pool for the automatic run (actor null). */
-export const SCOUT_LIMITS = { job_check: 40, job_read: 80 } as const;
+export const SCOUT_LIMITS = { job_check: 40, job_read: 200 } as const;
 export type ScoutFeature = keyof typeof SCOUT_LIMITS;
 /** Who is spending: an admin's user id, or null for the automatic morning run. */
 export type Actor = string | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MIN_TEXT = 120;
-const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
+export const MIN_TEXT = 120;
+export const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0 };
 
 /**
  * A refusal with a stable code; routes map it to approved copy (scout.error.*).
@@ -85,7 +85,7 @@ async function reserveUse(actor: Actor, feature: ScoutFeature) {
   });
 }
 
-async function logOutcome(actor: Actor, feature: ScoutFeature, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
+export async function logOutcome(actor: Actor, feature: ScoutFeature, outcome: 'ok' | 'invalid_output' | 'provider_error' | 'rejected_input', usage: Usage) {
   await db.insert(aiUsage).values({
     userId: actor,
     feature,
@@ -97,7 +97,7 @@ async function logOutcome(actor: Actor, feature: ScoutFeature, outcome: 'ok' | '
   });
 }
 
-async function startUse(actor: Actor, feature: ScoutFeature) {
+export async function startUse(actor: Actor, feature: ScoutFeature) {
   if (!aiConfig().enabled) throw new ScoutError('AI_UNAVAILABLE', 'unavailable');
   if (!(await reserveUse(actor, feature))) throw new ScoutError('SCOUT_LIMIT', 'limit');
 }
@@ -130,7 +130,7 @@ function fetchRefusal(error: FetchRefusedError): ScoutError {
   return new ScoutError(code, transient ? 'transient' : 'input');
 }
 
-async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>, timing: ScoutTiming = {}, json = false): Promise<FetchedPage> {
+export async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, robots: (url: string) => Promise<RobotsVerdict>, timing: ScoutTiming = {}, json = false): Promise<FetchedPage> {
   const refused = robotsRefusal(await robots(url));
   if (refused) {
     await logOutcome(actor, feature, 'rejected_input', NO_USAGE);
@@ -153,7 +153,7 @@ async function fetchOrRefuse(actor: Actor, feature: ScoutFeature, url: string, r
   }
 }
 
-async function aiFailure(actor: Actor, feature: ScoutFeature, error: unknown): Promise<never> {
+export async function aiFailure(actor: Actor, feature: ScoutFeature, error: unknown): Promise<never> {
   if (error instanceof AiInvalidOutputError) {
     await logOutcome(actor, feature, 'invalid_output', error.usage);
     throw new ScoutError('SCOUT_READ_FAILED', 'ai');
@@ -259,7 +259,7 @@ async function boardOwner(board: Board): Promise<string | null> {
   })?.name ?? null;
 }
 
-async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string; links?: Set<string> }> {
+export async function pageText(page: FetchedPage): Promise<{ text: string; title: string | null; raw: string; links?: Set<string> }> {
   if (page.kind === 'html') {
     const raw = page.body.toString('utf8');
     return { text: htmlToText(raw), title: pageTitle(raw), raw, links: linkTargets(raw, page.url) };

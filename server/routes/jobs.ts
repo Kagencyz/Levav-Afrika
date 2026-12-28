@@ -19,6 +19,7 @@ import {
 } from '../../db/schema.js';
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
 import { cardColumns, onJobBoard, publiclyVisible } from '../lib/jobsQuery.js';
+import { startDetails } from '../lib/scout/details.js';
 import { findMatches } from '../lib/myMatches.js';
 import {
   EMPLOYER_SETTABLE_STATUSES,
@@ -506,6 +507,7 @@ export const jobsRouter = router({
         applyEmail: jobs.applyEmail,
         sourceName: jobs.sourceName,
         sourceUrl: jobs.sourceUrl,
+        detailsUrl: jobs.detailsUrl,
         status: jobs.status,
         expiresAt: jobs.expiresAt,
         organizationId: jobs.organizationId,
@@ -564,11 +566,13 @@ export const jobsRouter = router({
     const viewerVetted = ctx.user ? await isVettedTalent(ctx.user.userId) : false;
     const viewerAdult = ctx.user ? await isConfirmedAdult(ctx.user.userId) : false;
     const showApplyRoutes = canManage || viewerAdult;
-    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, sourceName, sourceUrl, ...publicJob } = job;
+    const { viewCount, applyClickCount, organizationId: _organizationId, applyUrl, applyEmail, sourceName, sourceUrl, detailsUrl, ...publicJob } = job;
     return {
       ...publicJob,
       applyUrl: showApplyRoutes ? applyUrl : null,
       applyEmail: showApplyRoutes ? applyEmail : null,
+      // The employer's own document. It usually says how to apply, so it follows the same rule.
+      detailsUrl: showApplyRoutes ? detailsUrl : null,
       applyOnBoard: onJobBoard(applyUrl),
       // Where Levav found the advert is for the people who look after it, not for members (PDR-0055).
       sourceName: canManage ? sourceName : null,
@@ -1249,7 +1253,11 @@ export const jobsRouter = router({
       });
     }),
 
-  adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(({ ctx, input }) => publishCurated(ctx.user.userId, input)),
+  adminCreateCurated: adminProcedure.input(curatedJobInput).mutation(async ({ ctx, input }) => {
+    const job = await publishCurated(ctx.user.userId, input);
+    startDetails(null);
+    return job;
+  }),
 
   /**
    * Publishes the drafts an admin was just shown and agreed to, exactly as drafted (PDR-0040).
@@ -1278,6 +1286,7 @@ export const jobsRouter = router({
           result.left += 1;
         }
       }
+      if (result.published > 0) startDetails(null);
       return result;
     }),
 
