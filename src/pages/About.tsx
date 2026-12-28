@@ -9,11 +9,14 @@ import { t, type CopyKey } from '@/copy';
 
 const shell = 'mx-auto w-full max-w-[1100px] px-5 sm:px-8';
 
-const TODAY: { key: CopyKey; to: string }[] = [
-  { key: 'about.today.jobs', to: '/opportunities' },
-  { key: 'about.today.profiles', to: '/profile/create' },
-  { key: 'about.today.cv', to: '/cv' },
-  { key: 'about.today.wri', to: '/wri' },
+// What sets Levav apart comes first; jobs, which many sites have, come last (PDR-0060).
+const TODAY: { title: CopyKey; key: CopyKey; to: string }[] = [
+  { title: 'about.today.28.title', key: 'about.today.28', to: '/levav28' },
+  { title: 'about.today.profiles.title', key: 'about.today.profiles', to: '/profile/create' },
+  { title: 'about.today.quickwork.title', key: 'about.today.quickwork', to: '/quickwork' },
+  { title: 'about.today.cv.title', key: 'about.today.cv', to: '/cv' },
+  { title: 'about.today.wri.title', key: 'about.today.wri', to: '/wri' },
+  { title: 'about.today.jobs.title', key: 'about.today.jobs', to: '/opportunities' },
 ];
 
 const RULES: CopyKey[] = ['about.rules.fees', 'about.rules.data', 'about.rules.invent'];
@@ -36,7 +39,10 @@ export default function About() {
                 to={item.to}
                 className="group flex min-h-16 items-center justify-between gap-6 py-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
               >
-                <span className="max-w-2xl text-lg leading-relaxed">{t(item.key)}</span>
+                <span className="grid flex-1 gap-x-10 gap-y-1 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-baseline">
+                  <span className="font-display text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-3xl">{t(item.title)}</span>
+                  <span className="max-w-2xl text-lg leading-relaxed text-ink-muted">{t(item.key)}</span>
+                </span>
                 <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-copper-deep transition-transform group-hover:translate-x-0.5" />
               </Link>
             </li>

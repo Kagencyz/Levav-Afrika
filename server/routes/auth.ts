@@ -5,6 +5,8 @@ import { router, publicProcedure } from '../trpc.js';
 import { db } from '../../db/connection.js';
 import { users } from '../../db/schema.js';
 import { signToken } from '../lib/jwt.js';
+import { clientIpForSession } from '../context.js';
+import { confirmationWait, signInAttempt } from '../lib/authLimit.js';
 import {
   resendSignupConfirmation,
   signInWithPassword,
@@ -53,13 +55,16 @@ export const authRouter = router({
     .input(
       z.object({
         email: z.string().email(),
-        password: z.string().min(6).max(128),
+        password: z.string().min(8).max(128),
         name: z.string().trim().min(2).max(200),
         intent: signupIntent,
       })
     )
     .mutation(async ({ input, ctx }) => {
       const email = input.email.trim().toLowerCase();
+      if (await confirmationWait('register', email, clientIpForSession(ctx.session))) {
+        throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'Confirmation email limit reached. Please wait an hour and try again.' });
+      }
       const startedAt = Date.now();
       console.log(JSON.stringify({ level: 'info', message: 'Supabase signup started' }));
 
@@ -118,7 +123,10 @@ export const authRouter = router({
 
   resendConfirmation: publicProcedure
     .input(z.object({ email: z.string().email(), intent: signupIntent }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      if (await confirmationWait('resend', input.email.trim().toLowerCase(), clientIpForSession(ctx.session))) {
+        throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'Please wait before requesting another confirmation email.' });
+      }
       let result;
       try {
         result = await resendSignupConfirmation(
@@ -150,16 +158,17 @@ export const authRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      const email = input.email.trim().toLowerCase();
+      const attempt = await signInAttempt(email, clientIpForSession(ctx.session));
+      if (attempt.wait) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: `SIGN_IN_WAIT ${Math.ceil(attempt.wait / 60)}` });
       const startedAt = Date.now();
       console.log(JSON.stringify({ level: 'info', message: 'Supabase login started' }));
 
       let loginResult;
       try {
-        loginResult = await signInWithPassword(
-          input.email.trim().toLowerCase(),
-          input.password
-        );
+        loginResult = await signInWithPassword(email, input.password);
       } catch (error) {
+        await attempt.forget();
         console.error(JSON.stringify({
           level: 'error',
           message: 'Supabase login request failed',
@@ -186,12 +195,18 @@ export const authRouter = router({
           status: error?.status,
           code: error?.code,
         });
+        // The service did not judge the password, so neither do we.
+        if (!error || error.status === 429 || error.status >= 500) {
+          await attempt.forget();
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Authentication service is unavailable' });
+        }
         throw new TRPCError({
-          code: error?.status === 429 ? 'TOO_MANY_REQUESTS' : 'UNAUTHORIZED',
+          code: 'UNAUTHORIZED',
           message: 'Invalid email or password',
         });
       }
 
+      await attempt.succeeded();
       const user = await establishAppSession(data.user.id, ctx);
       return { user };
     }),

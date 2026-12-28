@@ -983,6 +983,10 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
 | `landing.trust.pay.title` | Pay as stated |
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
+| `landing.trust.ads.title` | No outside ads |
+| `landing.trust.ads.body` | No pop-ups and no ad trackers. What you see is work, and the tools to get it. A job an employer pays to feature is marked. |
+| `landing.trust.private.title` | Your details stay private |
+| `landing.trust.private.body` | An employer sees your contact details when you apply to them or agree to talk. We never sell them. |
 | `landing.trust.verified.title` | Verified employers marked |
 | `landing.trust.verified.body` | Organisations Levav has verified carry a clear mark. Jobs from new organisations are checked before they go live. |
 | `landing.cta.seeker` | Find jobs |
@@ -1455,13 +1459,21 @@ Every link, label and claim on these surfaces points at something that works tod
 | `employers.form.error.generic` | We could not send your details. Check your connection and try again. |
 | `employers.status.rejected.bodyNoContact` | Levav could not verify your organisation from the details you sent. |
 | `about.eyebrow` | About Levav |
-| `about.title` | Work that fits what people can do. |
-| `about.body` | Levav Talent Afrika is a Zambian jobs and talent platform. We help people find open work, show employers what they can do, and help employers reach people they can trust. |
-| `about.today.label` | What Levav does today |
-| `about.today.jobs` | A free jobs board. Every listing is still open, and nobody pays to apply. |
-| `about.today.profiles` | Vetted profiles that verified employers can search, with contact only by the person's consent. |
-| `about.today.cv` | A CV builder and cover letters drawn from the person's own profile. |
-| `about.today.wri` | A private readiness page built from evidence, never from likes or followers. |
+| `about.title` | Prove what you can do. |
+| `about.body` | A job advert is only the start. Levav helps people in Zambia get ready for work, show what they can do and get hired, and helps employers find people who are ready. |
+| `about.today.label` | What makes Levav different |
+| `about.today.28.title` | Levav 28 |
+| `about.today.28` | Practise the hard moments of a job before you meet them, and get coached on every decision. |
+| `about.today.profiles.title` | Levav ID |
+| `about.today.profiles` | One professional identity that Levav checks and verified employers can find. Your contact details stay private until you agree. |
+| `about.today.quickwork.title` | QuickWork |
+| `about.today.quickwork` | Short pieces of paid work, agreed and signed on Levav. For people with open time, and businesses that cannot hire full time. |
+| `about.today.cv.title` | One CV, many jobs |
+| `about.today.cv` | Build your CV once, and get a letter to start from for each job that fits you. |
+| `about.today.wri.title` | Workforce Readiness Index |
+| `about.today.wri` | How a person works, shown by evidence and not by their own description. It is new and is not measuring anyone yet. |
+| `about.today.jobs.title` | Open jobs across Zambia |
+| `about.today.jobs` | Free to search, free to apply, and sent to your email if you want them. |
 | `about.rules.label` | What we will not do |
 | `about.rules.fees` | Charge anyone to apply for a job. |
 | `about.rules.data` | Share a person's phone number or email without their agreement. |
@@ -2708,3 +2720,24 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `jobAlerts.mail.pay` | Never pay to apply for a job. |
 | `jobAlerts.mail.why` | You get this because you created a job alert on Levav. It ends on {date}. |
 | `jobAlerts.mail.manage` | Change or stop this alert |
+
+## 47. What search engines and shared links show (PDR-0060)
+
+| Key | Copy |
+|---|---|
+| `seo.home.title` | Levav: prove what you can do |
+| `seo.home.description` | Levav helps people in Zambia get ready for work, show what they can do and get hired. Practise with Levav 28, build your Levav ID, take QuickWork, find jobs. |
+| `seo.jobs.title` | Open jobs in Zambia · Levav |
+| `seo.jobs.description` | Search open jobs across Zambia, see the ones that fit you and apply. Free to use, no outside ads, and you never pay to apply. |
+| `seo.alerts.title` | New jobs in Zambia by email · Levav |
+| `seo.alerts.description` | Choose your field, job type and province. Levav emails you when new jobs are posted. Free, and no account needed. |
+| `seo.employers.title` | Hire people who are ready to work · Levav |
+| `seo.employers.description` | Post a job free, find people whose profiles Levav has checked, or get a short piece of work done with QuickWork. |
+| `seo.about.title` | What makes Levav different · Levav |
+| `seo.about.description` | Practice for real work with Levav 28, a checked Levav ID, signed QuickWork and open jobs. Built in Zambia to help people get ready, be seen and get hired. |
+| `seo.ai.title` | How Levav uses AI · Levav |
+| `seo.ai.description` | Where Levav uses AI, what it never decides, and what happens to your information. |
+| `seo.contact.title` | Contact Levav |
+| `seo.contact.description` | Reach Levav Talent, a product of Créer Afrika, in Olympia, Lusaka. |
+| `seo.job.title` | {title} at {employer} · Levav |
+| `seo.job.description` | {title} at {employer}, {place}. See what the job needs and how to apply on Levav. |

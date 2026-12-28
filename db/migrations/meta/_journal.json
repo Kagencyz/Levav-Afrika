@@ -218,6 +218,13 @@
       "when": 1798404046684,
       "tag": "0030_job_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798437532080,
+      "tag": "0031_auth_attempts",
+      "breakpoints": true
     }
   ]
 }

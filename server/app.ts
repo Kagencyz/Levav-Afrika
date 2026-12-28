@@ -1,5 +1,6 @@
 import { env } from './lib/env.js';
 import { Hono } from 'hono';
+import { desc } from 'drizzle-orm';
 import { cors } from 'hono/cors';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { appRouter } from './router.js';
@@ -11,9 +12,15 @@ import { checkListings } from './lib/scout/freshness.js';
 import { runMorningSlot } from './lib/scout/morning.js';
 import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
+import { db } from '../db/connection.js';
+import { jobs } from '../db/schema.js';
+import { clearEndedAttempts } from './lib/authLimit.js';
+import { jobPreview, wantsPreview } from './lib/jobPreview.js';
 import { cvFor } from './lib/cv/cvData.js';
 import { cvFileName, cvPdf } from './lib/cv/pdf.js';
 import { runJobAlerts, stopByKey } from './lib/jobAlerts/service.js';
+import { publiclyVisible } from './lib/jobsQuery.js';
+import { PUBLIC_PAGES, SITE } from './lib/publicPages.js';
 import { certificateFor } from './lib/certificateImage.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
 
@@ -29,6 +36,12 @@ app.use('*', cors({
   allowHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 }));
+
+// Answers can hold a person's details, so nothing between us and them may keep a copy unless a route says so.
+app.use('/api/*', async (c, next) => {
+  await next();
+  if (!c.res.headers.has('cache-control')) c.header('Cache-Control', 'private, no-store');
+});
 
 // Health check
 const healthResponse = () => ({
@@ -145,7 +158,8 @@ app.get('/api/internal/drain-events', async (c) => {
   const refused = cronRefusal(c.req.header('authorization'));
   if (refused) return c.json({ error: refused.error }, refused.status);
   const result = await processEvents(500);
-  console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result }));
+  const endedAttempts = await clearEndedAttempts().catch(() => null);
+  console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result, endedAttempts }));
   return c.json(result);
 });
 
@@ -186,6 +200,24 @@ app.post('/api/job-alerts/stop/:token', async (c) => {
 app.get('/api/job-alerts/stop/:token', (c) => {
   const token = c.req.param('token');
   return c.redirect(`/job-alerts/manage${/^[A-Za-z0-9_-]{43}$/.test(token) ? `#stop.${token}` : ''}`, 302);
+});
+
+// PDR-0060: the pages and open jobs search engines should know about. Closed jobs drop out by themselves.
+app.get('/sitemap.xml', async (c) => {
+  const open = await db.select({ id: jobs.id, changed: jobs.updatedAt }).from(jobs).where(publiclyVisible(new Date())).orderBy(desc(jobs.publishedAt)).limit(5000);
+  const urls = [
+    ...Object.keys(PUBLIC_PAGES).map((path) => `<url><loc>${SITE}${path}</loc></url>`),
+    ...open.map((job) => `<url><loc>${SITE}/jobs/${job.id}</loc><lastmod>${job.changed.toISOString()}</lastmod></url>`),
+  ];
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, 200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=3600' });
+});
+
+// PDR-0060: WhatsApp and the like read a shared link without running the page, so they get the job's own words.
+// vercel.json sends only them here; everyone else gets the page itself.
+app.get('/jobs/:id', async (c, next) => {
+  if (!wantsPreview(c.req.header('user-agent'))) return next();
+  const html = await jobPreview(c.req.param('id'));
+  return html ? c.html(html, 200, { 'Cache-Control': 'no-store' }) : c.body(null, 404);
 });
 
 // SPA fallback — serve dist/index.html for non-API routes when this app is

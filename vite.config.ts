@@ -2,9 +2,29 @@
 import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { enZM } from './src/copy/locales/en-ZM';
+import { withoutAddress, writeHead } from './src/lib/pageHead';
+import { PUBLIC_PAGES } from './server/lib/publicPages';
+
+/** Every public page answers with its own title and description, even to readers that run no scripts (PDR-0060). */
+const pageHeads = () => ({
+  name: 'levav-page-heads',
+  apply: 'build' as const,
+  closeBundle() {
+    const shell = readFileSync('dist/index.html', 'utf8');
+    // Every other page starts from this one. It names no address, so no page claims to be the home page.
+    writeFileSync('dist/app.html', withoutAddress(writeHead(shell, { title: enZM['seo.home.title'], description: enZM['seo.home.description'], path: '/', index: true })));
+    for (const [route, page] of Object.entries(PUBLIC_PAGES)) {
+      const html = writeHead(shell, { title: enZM[`seo.${page}.title`], description: enZM[`seo.${page}.description`], path: route, index: true });
+      if (route !== '/') mkdirSync(`dist${route}`, { recursive: true });
+      writeFileSync(route === '/' ? 'dist/index.html' : `dist${route}/index.html`, html);
+    }
+  },
+});
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pageHeads()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
