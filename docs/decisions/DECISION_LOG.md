@@ -1135,7 +1135,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Decision.**
 1. Search engines and shared links are told what Levav does for a person first (ready, seen, hired), then jobs. Each public page has its own title and description, written into the page at build time.
 2. The About page leads with Levav 28, the Levav ID and QuickWork; jobs come last. The Workforce Readiness Index is named as new and not measuring anyone yet.
-3. Search engines get a site map with every open job, one address for each page (www), and are asked to leave out sign-in and personal pages.
+3. A job shared on WhatsApp and similar apps shows that job. The file shared by pages without their own copy names no address.
+4. Search engines get a site map with every open job, one address for each page (www), and are asked to leave out sign-in and personal pages.
 
 **Not built.** Public pages for Levav 28 and QuickWork that can be read without signing in.
 
@@ -1144,12 +1145,13 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction from the owner, 28 Dec 2026: "Let's protect the site and people's data securely security must be a top priority". Release awaits his approval. · **Migration:** 0031 (one small table; browser roles lose unused rights on the career lists)
 
 **Decision.**
-1. **Password guessing is limited on the server.** Eight tries in 15 minutes for one person from one place, 50 for one account, 100 from one network. Confirmation emails: five an hour for one address, 30 for one network. Counts are kept under one-way codes, never an email or an address.
+1. **Password guessing is limited on the server.** Eight tries in 15 minutes for one person from one place, 50 for one account, 100 from one network (an IPv6 network is its /64). A try that is already refused adds nothing to the wider counts, and a member is never held up by them where they have signed in within 90 days, so a stranger cannot keep them out. Confirmation emails: five an hour for one person from one place, 30 for one network. Counts are kept under one-way codes, never an email or an address, and are deleted once they end. This is the one table the server may delete from, and only rows that have ended.
 2. **Admin rights are checked on every request**, not once every seven days.
 3. **The site refuses outside code.** Only Levav's own scripts run, other sites cannot show Levav inside theirs, and company logos are the only thing loaded from elsewhere. This is also what keeps the site free of ads.
 4. **New passwords need eight characters.** Existing ones keep working.
 5. **Limits count the real visitor.** An address a visitor writes for themselves is ignored.
 6. Private answers are never stored by anything between Levav and the person.
-7. Packages with known problems are updated. `zod` 3 stays for now: its problem needs very large requests, which the host refuses.
+7. Packages with known problems are updated. Two stay for now: `zod` 3 (its problem needs very large requests, which the host refuses) and `@hono/node-server` 1 (its problem is in `serveStatic`, which Levav does not use).
+8. **Paid placement is always marked** "Featured", on the front page too. "No outside ads" is the claim; "no ads" would not be true.
 
 **Needs the owner.** Private code repository, two-step sign-in on his accounts, leaked-password check in Supabase.

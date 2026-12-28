@@ -14,6 +14,8 @@ import { handleWebhook, reconcile } from './lib/payments/service.js';
 import { paymentProvider } from './lib/payments/provider.js';
 import { db } from '../db/connection.js';
 import { jobs } from '../db/schema.js';
+import { clearEndedAttempts } from './lib/authLimit.js';
+import { jobPreview, wantsPreview } from './lib/jobPreview.js';
 import { cvFor } from './lib/cv/cvData.js';
 import { cvFileName, cvPdf } from './lib/cv/pdf.js';
 import { runJobAlerts, stopByKey } from './lib/jobAlerts/service.js';
@@ -156,7 +158,8 @@ app.get('/api/internal/drain-events', async (c) => {
   const refused = cronRefusal(c.req.header('authorization'));
   if (refused) return c.json({ error: refused.error }, refused.status);
   const result = await processEvents(500);
-  console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result }));
+  const endedAttempts = await clearEndedAttempts().catch(() => null);
+  console.log(JSON.stringify({ msg: 'evidence.drain.cron', ...result, endedAttempts }));
   return c.json(result);
 });
 
@@ -207,6 +210,14 @@ app.get('/sitemap.xml', async (c) => {
     ...open.map((job) => `<url><loc>${SITE}/jobs/${job.id}</loc><lastmod>${job.changed.toISOString()}</lastmod></url>`),
   ];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, 200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=3600' });
+});
+
+// PDR-0060: WhatsApp and the like read a shared link without running the page, so they get the job's own words.
+// vercel.json sends only them here; everyone else gets the page itself.
+app.get('/jobs/:id', async (c, next) => {
+  if (!wantsPreview(c.req.header('user-agent'))) return next();
+  const html = await jobPreview(c.req.param('id'));
+  return html ? c.html(html, 200, { 'Cache-Control': 'no-store' }) : c.body(null, 404);
 });
 
 // SPA fallback — serve dist/index.html for non-API routes when this app is

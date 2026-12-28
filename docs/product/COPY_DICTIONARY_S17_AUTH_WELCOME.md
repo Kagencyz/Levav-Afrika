@@ -63,7 +63,7 @@ Field-level, shown beneath the field.
 | `auth.validation.email.required` | Enter your email address. |
 | `auth.validation.email.invalid` | That does not look like an email address. |
 | `auth.validation.password.required` | Enter a password. |
-| `auth.validation.password.tooshort` | Use at least 6 characters. |
+| `auth.validation.password.tooshort` | Use at least 8 characters. |
 | `auth.validation.confirmpassword.required` | Enter your password again. |
 | `auth.validation.password.mismatch` | These two passwords do not match. |
 

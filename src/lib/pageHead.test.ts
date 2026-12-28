@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { enZM } from '@/copy/locales/en-ZM';
 import { PUBLIC_PAGES } from '@api/lib/publicPages';
-import { writeHead } from './pageHead';
+import { withoutAddress, writeHead } from './pageHead';
 
 const shell = readFileSync('index.html', 'utf8');
 
@@ -22,6 +22,11 @@ describe('what search engines are told (PDR-0060)', () => {
     expect(html).toContain('<link rel="canonical" href="https://www.levavtalent.com/about"');
     expect(html).toContain('<meta property="og:url" content="https://www.levavtalent.com/about"');
     expect(html.match(/content=""/g)).toBeNull();
+  });
+  it('leaves the address off the file many pages share, so a job never claims to be the home page', () => {
+    const shared = withoutAddress(shell);
+    expect(shared).not.toMatch(/canonical|og:url/);
+    expect(shared).toContain('<title>');
   });
   it('leads with what Levav does, not with a list of jobs', () => {
     expect(enZM['seo.home.title']).not.toMatch(/jobs/i);

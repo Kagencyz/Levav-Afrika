@@ -1,5 +1,7 @@
-/** The few words the server writes on a CV or in an application email. words.test.ts holds them to the copy dictionary. */
+/** The few words the server writes on a CV, in an application email or for a shared link. words.test.ts holds them to the copy dictionary. */
 export const WORDS = {
+  'seo.job.title': '{title} at {employer} · Levav',
+  'seo.job.description': '{title} at {employer}, {place}. See what the job needs and how to apply on Levav.',
   'cv.section.summary': 'Profile',
   'cv.section.experience': 'Experience',
   'cv.section.education': 'Education and training',

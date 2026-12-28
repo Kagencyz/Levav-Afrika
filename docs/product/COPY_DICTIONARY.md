@@ -983,8 +983,8 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
 | `landing.trust.pay.title` | Pay as stated |
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
-| `landing.trust.ads.title` | No ads |
-| `landing.trust.ads.body` | No outside ads, no pop-ups and no ad trackers. What you see is work, and the tools to get it. |
+| `landing.trust.ads.title` | No outside ads |
+| `landing.trust.ads.body` | No pop-ups and no ad trackers. What you see is work, and the tools to get it. A job an employer pays to feature is marked. |
 | `landing.trust.private.title` | Your details stay private |
 | `landing.trust.private.body` | An employer sees your contact details when you apply to them or agree to talk. We never sell them. |
 | `landing.trust.verified.title` | Verified employers marked |
@@ -2728,7 +2728,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `seo.home.title` | Levav: prove what you can do |
 | `seo.home.description` | Levav helps people in Zambia get ready for work, show what they can do and get hired. Practise with Levav 28, build your Levav ID, take QuickWork, find jobs. |
 | `seo.jobs.title` | Open jobs in Zambia · Levav |
-| `seo.jobs.description` | Search open jobs across Zambia, see the ones that fit you and apply. Free to use, no ads, and you never pay to apply. |
+| `seo.jobs.description` | Search open jobs across Zambia, see the ones that fit you and apply. Free to use, no outside ads, and you never pay to apply. |
 | `seo.alerts.title` | New jobs in Zambia by email · Levav |
 | `seo.alerts.description` | Choose your field, job type and province. Levav emails you when new jobs are posted. Free, and no account needed. |
 | `seo.employers.title` | Hire people who are ready to work · Levav |

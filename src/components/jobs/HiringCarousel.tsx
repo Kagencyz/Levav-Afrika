@@ -25,13 +25,18 @@ const control = `${round} border border-paper/40 text-paper hover:bg-paper/10 fo
 function Card({ employer, tint, role, onNext, copy }: { employer: HiringEmployer; tint: string; role: number; onNext: () => void; copy: boolean }) {
   const job = employer.jobs[role] ?? employer.jobs[0]!;
   const salary = formatSalary(job);
+  const [now] = useState(() => Date.now());
+  const featured = Boolean(job.featuredUntil && new Date(job.featuredUntil).getTime() > now);
   const tab = copy ? -1 : undefined;
   return (
     <div className="flex h-full flex-col rounded-[1.75rem] bg-white p-2 text-ink">
       <div className={`flex h-[19.5rem] flex-col rounded-[1.35rem] p-5 ${tint}`}>
         <div className="flex items-start justify-between gap-3">
           <EmployerLogo name={employer.name} className="h-[5.5rem] w-[5.5rem] rounded-[1.25rem] border-0 [&>img]:p-2" />
-          <span className="rounded-full bg-white px-3 py-1.5 text-sm">{job.closesAt ? t('jobs.card.closes', { date: formatDate(job.closesAt) }) : postedLabel(job.publishedAt)}</span>
+          <span className="flex flex-col items-end gap-2 text-sm">
+            <span className="rounded-full bg-white px-3 py-1.5">{job.closesAt ? t('jobs.card.closes', { date: formatDate(job.closesAt) }) : postedLabel(job.publishedAt)}</span>
+            {featured && <span className="rounded-full bg-ink px-3 py-1.5 text-paper">{t('jobs.search.featured')}</span>}
+          </span>
         </div>
         <div className="mt-auto flex items-end justify-between gap-3">
           <div className="min-w-0" aria-live={copy ? undefined : 'polite'}>

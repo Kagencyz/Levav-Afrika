@@ -1,7 +1,7 @@
 import { BlockList, isIP } from 'node:net';
 
 /**
- * The visitor's address, for limits only (PDR-0061). Vercel writes x-real-ip itself, so a visitor cannot
+ * Where a visitor comes from, for limits only (PDR-0061). Vercel writes x-real-ip itself, so a visitor cannot
  * choose it. The site may also sit behind Cloudflare: then x-real-ip is Cloudflare's address and the visitor's
  * is in cf-connecting-ip, which is believed only when the request really came from Cloudflare.
  * Ranges: https://www.cloudflare.com/ips/
@@ -16,10 +16,26 @@ for (const range of ['2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405
   cloudflare.addSubnet(net!, Number(bits), 'ipv6');
 }
 
+/** One home or phone has a whole IPv6 /64 to pick addresses from, so the /64 is what counts as one place. */
+function place(address: string): string {
+  if (isIP(address) === 4) return address;
+  // The URL parser writes every form of an IPv6 address the same way.
+  const short = new URL(`http://[${address.split('%')[0]}]/`).hostname.slice(1, -1);
+  const [head = '', tail] = short.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
+  if (groups.slice(0, 5).every((group) => group === '0') && groups[5] === 'ffff') {
+    const [high, low] = [parseInt(groups[6]!, 16), parseInt(groups[7]!, 16)];
+    return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
+
 export function clientIpFrom(headers: Headers): string {
   const edge = (headers.get('x-real-ip') ?? headers.get('x-forwarded-for')?.split(',')[0] ?? '').trim();
   const family = isIP(edge);
   if (!family) return 'unknown';
   const visitor = headers.get('cf-connecting-ip')?.trim() ?? '';
-  return isIP(visitor) && cloudflare.check(edge, family === 6 ? 'ipv6' : 'ipv4') ? visitor : edge;
+  return place(isIP(visitor) && cloudflare.check(edge, family === 6 ? 'ipv6' : 'ipv4') ? visitor : edge);
 }

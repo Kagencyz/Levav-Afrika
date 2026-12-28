@@ -23,8 +23,8 @@ vi.mock('../../db/connection.js', () => ({
   },
 }));
 
-const limits = vi.hoisted(() => ({ countAttempt: vi.fn(), forgiveSignIn: vi.fn(), uncountAttempt: vi.fn() }));
-vi.mock('../lib/authLimit.js', () => ({ ...limits, signInLimits: () => [], confirmationLimits: () => [] }));
+const limits = vi.hoisted(() => ({ signInAttempt: vi.fn(), confirmationWait: vi.fn(), succeeded: vi.fn(), forget: vi.fn() }));
+vi.mock('../lib/authLimit.js', () => ({ signInAttempt: limits.signInAttempt, confirmationWait: limits.confirmationWait }));
 
 import { authRouter } from './auth.js';
 
@@ -44,11 +44,13 @@ describe('Supabase-backed authentication', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.profileLimit.mockResolvedValue([profile]);
-    limits.countAttempt.mockResolvedValue(0);
+    limits.confirmationWait.mockResolvedValue(0);
+    limits.signInAttempt.mockResolvedValue({ wait: 0, succeeded: limits.succeeded, forget: limits.forget });
   });
 
   it('stops before the password is tried once there have been too many tries (PDR-0061)', async () => {
-    limits.countAttempt.mockResolvedValue(421);
+    limits.confirmationWait.mockResolvedValue(421);
+    limits.signInAttempt.mockResolvedValue({ wait: 421, succeeded: limits.succeeded, forget: limits.forget });
     const { caller } = createCaller();
     await expect(caller.login({ email: profile.email, password: 'right-password' })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'SIGN_IN_WAIT 8' });
     await expect(caller.register({ email: profile.email, password: 'safe-password', name: profile.name })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
@@ -56,6 +58,13 @@ describe('Supabase-backed authentication', () => {
     expect(mocks.signInWithPassword).not.toHaveBeenCalled();
     expect(mocks.signUp).not.toHaveBeenCalled();
     expect(mocks.resend).not.toHaveBeenCalled();
+  });
+
+  it.each([429, 500, 503])('does not blame the member, or count the try, when the sign-in service answers %i', async (status) => {
+    mocks.signInWithPassword.mockResolvedValue({ data: { user: null, session: null }, error: { status } });
+    const { caller } = createCaller();
+    await expect(caller.login({ email: profile.email, password: 'right-password' })).rejects.toMatchObject({ message: 'Authentication service is unavailable' });
+    expect(limits.forget).toHaveBeenCalledOnce();
   });
 
   it('asks new accounts for eight characters', async () => {

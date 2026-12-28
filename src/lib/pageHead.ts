@@ -17,18 +17,26 @@ export function writeHead(html: string, head: Head): string {
   return page.replace(/(<link rel="canonical" href=")[^"]*"/, (_all, start: string) => `${start}${SITE}${attribute(head.path)}"`);
 }
 
+/** The head without the page's address, for the file that many pages share. */
+export function withoutAddress(html: string): string {
+  return html.replace(/\s*<link rel="canonical"[^>]*>/, '').replace(/\s*<meta property="og:url"[^>]*>/, '');
+}
+
 export function setHead(head: Head): void {
-  const put = (selector: string, value: string) => document.querySelector(selector)?.setAttribute('content', value);
+  const element = (tag: 'meta' | 'link', name: string, value: string) => {
+    const found = document.querySelector(`${tag}[${name}="${value}"]`);
+    if (found) return found;
+    const made = document.createElement(tag);
+    made.setAttribute(name, value);
+    document.head.append(made);
+    return made;
+  };
   document.title = head.title;
-  put('meta[name="description"]', head.description);
-  put('meta[property="og:title"]', head.title);
-  put('meta[property="og:description"]', head.description);
-  put('meta[property="og:url"]', SITE + head.path);
-  document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE + head.path);
-  let robots = document.querySelector('meta[name="robots"]');
-  if (head.index) robots?.remove();
-  else {
-    if (!robots) { robots = document.createElement('meta'); robots.setAttribute('name', 'robots'); document.head.append(robots); }
-    robots.setAttribute('content', 'noindex');
-  }
+  element('meta', 'name', 'description').setAttribute('content', head.description);
+  element('meta', 'property', 'og:title').setAttribute('content', head.title);
+  element('meta', 'property', 'og:description').setAttribute('content', head.description);
+  element('meta', 'property', 'og:url').setAttribute('content', SITE + head.path);
+  element('link', 'rel', 'canonical').setAttribute('href', SITE + head.path);
+  if (head.index) document.querySelector('meta[name="robots"]')?.remove();
+  else element('meta', 'name', 'robots').setAttribute('content', 'noindex');
 }

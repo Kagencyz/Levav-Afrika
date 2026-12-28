@@ -1857,10 +1857,12 @@ export const authAttempts = pgTable(
   {
     key: varchar('key', { length: 64 }).primaryKey(),
     count: integer('count').notNull(),
-    windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (table) => [
     check('auth_attempts_count_sane', sql`${table.count} >= 0`),
+    index('auth_attempts_expires_idx').on(table.expiresAt),
     ...servicePolicies('auth_attempts'),
+    pgPolicy('auth_attempts_service_delete', { for: 'delete' as const, to: levavAppRole, using: sql`${table.expiresAt} < now()` }),
   ],
 ).enableRLS();

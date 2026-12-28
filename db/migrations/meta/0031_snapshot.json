@@ -1,5 +1,5 @@
 {
-  "id": "b0cdc185-d008-4490-b6bd-191a46d83618",
+  "id": "3087d53a-b5fe-42b2-ad4e-f33c7d562cc9",
   "prevId": "4d3af572-3230-4f4f-9c29-d8f23cc878e7",
   "version": "7",
   "dialect": "postgresql",
@@ -549,15 +549,30 @@
           "primaryKey": false,
           "notNull": true
         },
-        "window_start": {
-          "name": "window_start",
+        "expires_at": {
+          "name": "expires_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "auth_attempts_expires_idx": {
+          "name": "auth_attempts_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -589,6 +604,15 @@
           ],
           "using": "true",
           "withCheck": "true"
+        },
+        "auth_attempts_service_delete": {
+          "name": "auth_attempts_service_delete",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "levav_app"
+          ],
+          "using": "\"auth_attempts\".\"expires_at\" < now()"
         }
       },
       "checkConstraints": {
