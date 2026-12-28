@@ -68,6 +68,10 @@ const OWN_FILES: Record<string, string> = {
   'heartlands best zambia': '/employers/heartlands-best.png',
 };
 
+/** Files with their own background colour, which fills the whole tile (owner, 28 Dec 2026). */
+const FILLS_TILE = new Set(['/employers/avencion.png']);
+export const logoFillsTile = (url: string | null): boolean => url !== null && FILLS_TILE.has(url);
+
 /** Brandfetch has only the full logo for these, not a square icon. */
 const FULL_LOGO = new Set(['sunda.com']);
 

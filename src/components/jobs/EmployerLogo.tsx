@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { employerInitials, employerLogoUrl } from '@/lib/employerLogos';
+import { employerInitials, employerLogoUrl, logoFillsTile } from '@/lib/employerLogos';
 import { cn } from '@/lib/utils';
 
 /** The employer's logo beside their name. Initials show first and stay if no logo arrives. */
@@ -19,7 +19,7 @@ export function EmployerLogo({ name, className }: { name: string; className?: st
           decoding="async"
           onLoad={() => setState('shown')}
           onError={() => setState('none')}
-          className={cn('absolute inset-0 h-full w-full object-contain', state !== 'shown' && 'opacity-0')}
+          className={cn('absolute inset-0 h-full w-full object-contain', state !== 'shown' && 'opacity-0', logoFillsTile(url) && '!p-0')}
         />
       )}
     </span>
