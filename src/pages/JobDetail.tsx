@@ -330,13 +330,6 @@ export default function JobDetail() {
           )}
         </header>
 
-        {/* The server gives the source to admins only, who check and close adverts (PDR-0055). */}
-        {data.sourceUrl && (
-          <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-4 inline-flex min-h-11 items-center text-sm text-ink/75 underline underline-offset-4 hover:text-[#8A4316]">
-            {t('jobs.detail.source', { source: data.sourceName ?? data.sourceUrl })}
-          </a>
-        )}
-
         <section className="mt-8">
           <h2 className="font-display text-xl text-ink">{t('jobs.detail.about')}</h2>
           <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink/75">{data.description}</div>

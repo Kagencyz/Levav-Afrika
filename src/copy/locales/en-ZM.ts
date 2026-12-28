@@ -470,7 +470,6 @@ export const enZM = {
   "jobs.detail.closed.body": "It has closed or passed its listing date. Search for similar open jobs.",
   "jobs.detail.notfound.title": "Job not found",
   "jobs.detail.notfound.body": "It may have been removed, or the link is incomplete.",
-  "jobs.detail.source": "Source: {source}",
   "jobs.detail.safety": "Never pay to apply for a job. If an employer asks you for money, report the listing.",
   "jobs.detail.report": "Report this job",
   "jobs.detail.manage": "Manage this job",

@@ -1103,6 +1103,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. The job page no longer explains that Levav found the vacancy. Facts the employer did not give are left out instead of listed as missing. One line stays: never pay to apply. An employer on Levav is still marked "Verified employer"; others are not.
 5. A logo is shown only when the website was checked against the employer's own application address or official page. Everyone else gets initials.
 
+**Update 28 Dec 2026.** The Source link that only admins still saw on a job page is gone too (owner: "Please this is still showing on every job"). Admins find the original advert under Admin, Jobs.
+
 ## PDR-0058 — No jobs in alcohol or gambling
 
 **State:** APPROVED (owner, 27 Dec 2026: "please avoids jobs like bars, casinos, betting etc they go against my values", with an instruction not to carry National Breweries). · **Migration:** none
