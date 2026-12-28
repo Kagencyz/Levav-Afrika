@@ -54,7 +54,8 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     taskId = (await qw(client).createTask(task)).id;
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
-  afterAll(async () => { setSmsSender(undefined); await admin?.end(); });
+  // Other files count open tasks in the same database.
+  afterAll(async () => { setSmsSender(undefined); await admin?.query(`delete from quickwork_tasks where client_user_id in (select id from users where email like $1)`, [`of-%-${tag}@example.com`]); await admin?.end(); });
 
   it('is for checked, pledged adults, on somebody else’s open task', async () => {
     await expect(offers(null).send(offer(taskId))).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
@@ -157,6 +158,9 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await offers(mary).send(offer(taskId));
     expect(await photoForViewer(mary.talentId!, viewer(client))).not.toBeNull();
     expect(await photoForViewer(mary.talentId!, viewer(john))).toBeNull();
+    await admin!.query(`update talents set vetting_status = 'pending' where id = $1`, [mary.talentId]);
+    expect(await photoForViewer(mary.talentId!, viewer(client))).toBeNull();
+    await admin!.query(`update talents set vetting_status = 'vetted' where id = $1`, [mary.talentId]);
     await qw(client).closeTask({ id: taskId });
     expect(await photoForViewer(mary.talentId!, viewer(client))).toBeNull();
   });
@@ -169,12 +173,13 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await offers(mary).send(offer(taskId));
     await offers(mary).send(offer(taskId, 1900));
     await offers(john).send(offer(taskId));
-    expect(posted.map((mail) => mail.to[0])).toEqual([client.email]);
+    await vi.waitFor(() => expect(posted.map((mail) => mail.to[0])).toEqual([client.email]));
     const [first] = await offers(client).onMyTasks();
     await booking(client).chooseOffer(choose(first!));
-    expect(posted.map((mail) => mail.to[0])).toEqual([client.email, mary.email]);
+    await vi.waitFor(() => expect(posted.map((mail) => mail.to[0])).toEqual([client.email, mary.email]));
     await admin!.query(`update quickwork_offers set client_emailed_at = now(), talent_emailed_at = now()`);
     for (let i = 0; i < 5; i += 1) { const t = (await qw(await person()).createTask(task)).id; await offers(await person({ talent: true })).send(offer(t)); }
+    await new Promise((resolve) => setTimeout(resolve, 200));
     // The day's allowance is used up, so these offers arrive without an email.
     expect(posted).toHaveLength(2);
     const before = posted.length;
@@ -184,6 +189,74 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await offers(john).send(offer(t));
     expect(await offers(client).onMyTasks()).toHaveLength(3);
     expect(posted.length).toBe(before);
+  });
+
+  it('keeps room to tell a talent they were chosen, however many tasks one person answers', async () => {
+    await admin!.query(`update quickwork_offers set client_emailed_at = null, talent_emailed_at = null`);
+    vi.stubEnv('RESEND_API_KEY', 'test');
+    const to: string[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => { to.push(JSON.parse(init.body).to[0]); return new Response('{"id":"x"}', { status: 200 }); });
+    for (let i = 0; i < 12; i += 1) await offers(mary).send(offer((await qw(await person()).createTask(task)).id));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(to).toHaveLength(3);
+    await offers(john).send(offer(taskId));
+    await booking(client).chooseOffer(choose((await offers(client).onMyTasks())[0]!));
+    await vi.waitFor(() => expect(to).toContain(john.email));
+  });
+
+  it('never leaves one task with two agreements, booked directly or from an offer', async () => {
+    await qw(john).saveListing({ offer: 'Bookkeeping', category: 'accounting-finance', skills: [], windows: [{ day: 'sat', from: '08:00', to: '17:00' }], rate: 200, rateUnit: 'hour', province: 'Lusaka', onSite: true, remote: false } as never);
+    const direct = { talentId: john.talentId!, taskId, title: task.title, details: task.details, doneMeans: task.doneMeans, date: lusaka(6), time: '09:00', hours: 8, province: 'Lusaka' as const, remote: false, price: 1500, ...signed };
+    await offers(mary).send(offer(taskId));
+    const [first] = await offers(client).onMyTasks();
+    const both = await Promise.allSettled([booking(client).chooseOffer(choose(first!)), booking(client).create(direct)]);
+    expect(both.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(both.find((result) => result.status === 'rejected')).toMatchObject({ reason: { message: 'QW_OFFER_WAITING' } });
+    // Directly booked work closes its task too, once signed.
+    const second = (await qw(client).createTask(task)).id;
+    await admin!.query(`update quickwork_bookings set status = 'cancelled' where client_user_id = $1`, [client.userId]);
+    const { id } = await booking(client).create({ ...direct, taskId: second });
+    await booking(john).respond({ id, accept: true, signedName: 'John Phiri', agreementVersion: AGREEMENT_VERSION });
+    const row = async () => (await qw(client).myTasks()).find((item) => item.id === second)!;
+    expect(await row()).toMatchObject({ status: 'closed', canReopen: false });
+    await expect(qw(client).reopenTask({ id: second })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await booking(client).cancel({ id });
+    expect(await row()).toMatchObject({ canReopen: true });
+    await expect(qw(mary).reopenTask({ id: second })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await qw(client).reopenTask({ id: second });
+    expect(await row()).toMatchObject({ status: 'open', canReopen: false });
+  });
+
+  it('never lets an offer be both withdrawn and chosen', async () => {
+    for (let i = 0; i < 12; i += 1) {
+      const c = await person(); const id = (await qw(c).createTask(task)).id;
+      const { id: offerId } = await offers(mary).send(offer(id));
+      const row = (await offers(c).onMyTasks())[0]!;
+      const [chosen, withdrawn] = await Promise.allSettled([booking(c).chooseOffer(choose(row)), offers(mary).withdraw({ id: offerId })]);
+      expect([chosen.status, withdrawn.status].filter((status) => status === 'fulfilled')).toHaveLength(1);
+      if (withdrawn.status === 'rejected') await offers(mary).mine();
+      await admin!.query(`update quickwork_bookings set status = 'cancelled' where client_user_id = $1`, [c.userId]);
+    }
+  });
+
+  it('takes the offer back when the talent cancels, and says when a start time has passed', async () => {
+    await offers(mary).send(offer(taskId));
+    const { id } = await booking(client).chooseOffer(choose((await offers(client).onMyTasks())[0]!));
+    await booking(mary).cancel({ id });
+    expect((await offers(mary).mine())[0]!.state).toBe('withdrawn');
+    expect(await offers(client).onMyTasks()).toEqual([]);
+    await offers(john).send(offer(taskId));
+    await admin!.query(`update quickwork_offers set starts_at = now() - interval '1 hour' where talent_user_id = $1`, [john.userId]);
+    expect((await offers(client).onMyTasks())[0]!.state).toBe('lapsed');
+    expect((await offers(john).mine())[0]!.state).toBe('lapsed');
+  });
+
+  it('shows new offers to a client with hundreds of old ones', async () => {
+    await admin!.query(`with t as (insert into quickwork_tasks (client_user_id, title, details, done_means, category, remote, starts_on, hours, budget_ngwee, budget_unit, status)
+      select $1, 'Old', 'Old work from before, long done.', 'Done and dusted', 'administration', true, current_date, 4, 150000, 'job', 'closed' from generate_series(1, 330) returning id)
+      insert into quickwork_offers (task_id, talent_id, talent_user_id, price_ngwee, starts_at, message, created_at) select id, $2, $3, 150000, now(), 'An older offer on an older task.', now() - interval '30 days' from t`, [client.userId, mary.talentId, mary.userId]);
+    await offers(john).send(offer(taskId));
+    expect((await offers(client).onMyTasks()).map((row) => row.taskId)).toEqual([taskId]);
   });
 
   it('gives browsers no way to the table', async () => {

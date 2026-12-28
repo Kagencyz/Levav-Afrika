@@ -9,7 +9,7 @@ import { db } from '../../db/connection.js';
 import { talentPhotos, talents } from '../../db/schema.js';
 import { employerMembership } from './access.js';
 import { lusakaToday } from './lusakaDate.js';
-import { directoryDiscoverable, quickworkCardLive } from './talentPhoto.js';
+import { directoryDiscoverable, quickworkCardLive, quickworkEligible } from './talentPhoto.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,7 +34,7 @@ export async function photoForViewer(talentId: string, viewer: Viewer | null): P
   const [{ live = false, listed = false, offered = false } = {}] = await db.execute<{ live: boolean; listed: boolean; offered: boolean }>(
     sql`select ${quickworkCardLive(talentId, lusakaToday())} as live, ${directoryDiscoverable(talentId)} as listed,
       exists (select 1 from quickwork_offers o join quickwork_tasks k on k.id = o.task_id
-        where o.talent_id = ${talentId}::uuid and o.status = 'sent' and k.status = 'open' and k.client_user_id = ${viewer.userId}::uuid) as offered`,
+        where ${quickworkEligible(talentId)} and o.talent_id = ${talentId}::uuid and o.status = 'sent' and k.status = 'open' and k.client_user_id = ${viewer.userId}::uuid) as offered`,
   ).then((result) => (Array.isArray(result) ? result : (result as { rows: { live: boolean; listed: boolean; offered: boolean }[] }).rows));
   if (live || offered) return photo;
   if (listed) {

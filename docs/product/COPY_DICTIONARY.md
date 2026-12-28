@@ -2774,6 +2774,11 @@ Owner's name for it, 28 Dec 2026. Never "bid": that says the lowest price wins.
 | `offer.mine.heading` | Your QuickOffers |
 | `offer.mine.line` | K{amount} · can start {date} |
 | `offer.state.sent` | Waiting for the client |
+| `offer.state.lapsed` | Your start time has passed. Change it so the client can choose you |
+| `offer.lapsed.client` | The start time in this offer has passed. {name} can change it. |
+| `offer.task.reopen` | Open this task again |
+| `offer.choose.work` | The work |
+| `offer.choose.photo` | The client also sees your name, role and photo. |
 | `offer.state.chosen` | Chosen. Open Bookings to read and sign |
 | `offer.state.agreed` | Agreed |
 | `offer.state.declined` | You declined the request |
@@ -2793,7 +2798,7 @@ Owner's name for it, 28 Dec 2026. Never "bid": that says the lowest price wins.
 | `offer.choose.submit` | Sign and send to {name} |
 | `offer.chosen` | Sent to {name}. When they sign, you will both see it in Bookings. |
 | `offer.waiting` | Waiting for {name} to sign |
-| `offer.waiting.help` | You can choose someone else if {name} says no, or if you cancel the request in Bookings. |
+| `offer.waiting.help` | You can choose someone else if {name} says no, or if you cancel the request in Bookings first. |
 | `offer.now` | {count} tasks of yours have QuickOffers to look at. |
 | `offer.now.one` | 1 task of yours has QuickOffers to look at. |
 | `offer.mail.client.heading` | You have a QuickOffer |
@@ -2810,5 +2815,5 @@ Owner's name for it, 28 Dec 2026. Never "bid": that says the lowest price wins.
 | `booking.error.QW_OFFER_CHOSEN` | The client has chosen this offer. Open Bookings to sign or decline. |
 | `booking.error.QW_OFFER_CONTACT` | Take out the phone number, email or link. You get each other’s number once you both sign. |
 | `booking.error.QW_OFFER_TOO_MANY` | You have 20 offers waiting. Withdraw one before you send another. |
-| `booking.error.QW_OFFER_FULL` | This task already has 30 offers, so it takes no more for now. |
+| `booking.error.QW_OFFER_FULL` | This task takes no more offers for now. |
 | `booking.error.QW_OFFER_MESSAGE` | Write at least 20 characters about how you would do this work. |

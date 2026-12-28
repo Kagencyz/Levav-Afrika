@@ -13,12 +13,13 @@ import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
+import { taskTaken } from '../lib/quickOffer.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { authedProcedure, router } from '../trpc.js';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const PAGE_SIZE = 24;
-const MAX_OPEN_TASKS = 20;
+export const MAX_OPEN_TASKS = 20;
 export const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Kwacha with at most two decimals, stored as whole ngwee. */
 export const kwacha = z.number().positive().max(1_000_000).refine(hasAtMostTwoDecimals, 'At most two decimals');
@@ -282,7 +283,7 @@ export const quickworkRouter = router({
   }),
 
   myTasks: authedProcedure.query(({ ctx }) =>
-    db.select(taskColumns).from(quickworkTasks).where(eq(quickworkTasks.clientUserId, ctx.user.userId)).orderBy(desc(quickworkTasks.createdAt)).limit(100)),
+    db.select({ ...taskColumns, canReopen: sql<boolean>`${quickworkTasks.status} = 'closed' and ${quickworkTasks.startsOn} >= ${today()}::date and not ${taskTaken(quickworkTasks.id)}` }).from(quickworkTasks).where(eq(quickworkTasks.clientUserId, ctx.user.userId)).orderBy(desc(quickworkTasks.createdAt)).limit(100)),
 
   closeTask: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     const [row] = await db
@@ -292,6 +293,21 @@ export const quickworkRouter = router({
       .returning({ id: quickworkTasks.id, status: quickworkTasks.status });
     if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
     return row;
+  }),
+
+  /** Puts a closed task back up, for example when an agreement was cancelled and the work still needs someone. */
+  reopenTask: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+    await requireAdult(ctx.user.userId);
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
+      const [task] = await tx.select({ id: quickworkTasks.id, startsOn: quickworkTasks.startsOn, taken: sql<boolean>`${taskTaken(quickworkTasks.id)}` }).from(quickworkTasks)
+        .where(and(eq(quickworkTasks.id, input.id), eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'closed'))).for('update').limit(1);
+      if (!task || task.taken || task.startsOn < today()) throw new TRPCError({ code: 'NOT_FOUND' });
+      const [{ open = 0 } = {}] = await tx.select({ open: count() }).from(quickworkTasks).where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open')));
+      if (Number(open) >= MAX_OPEN_TASKS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
+      await tx.update(quickworkTasks).set({ status: 'open', updatedAt: new Date() }).where(eq(quickworkTasks.id, task.id));
+      return { id: task.id, status: 'open' as const };
+    });
   }),
 
   /** Open tasks, for verified, pledged talent only. Client identity is not shown before booking. */

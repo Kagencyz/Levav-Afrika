@@ -21,7 +21,7 @@ import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryBu
 type Outputs = inferRouterOutputs<AppRouter>['quickwork'];
 type Inputs = inferRouterInputs<AppRouter>['quickwork'];
 type Card = Outputs['browseTalent']['items'][number];
-type Task = Outputs['myTasks'][number];
+type Task = Outputs['browseTasks']['items'][number];
 type Window = { day: (typeof DAYS)[number]; from: string; to: string };
 type Tab = 'talent' | 'post' | 'mine' | 'tasks' | 'bookings';
 
@@ -419,6 +419,7 @@ function PostTask() {
   const utils = trpc.useUtils();
   const mine = trpc.quickwork.myTasks.useQuery();
   const close = trpc.quickwork.closeTask.useMutation({ onSuccess: () => void utils.quickwork.myTasks.invalidate() });
+  const reopen = trpc.quickwork.reopenTask.useMutation({ onSuccess: () => { void utils.quickwork.myTasks.invalidate(); void utils.offers.onMyTasks.invalidate(); } });
   const create = trpc.quickwork.createTask.useMutation({
     onSuccess: () => {
       void utils.quickwork.myTasks.invalidate();
@@ -527,7 +528,7 @@ function PostTask() {
       </section>
       <section aria-labelledby="qw-my-tasks">
         <h2 id="qw-my-tasks" className="font-display text-2xl text-ink">{t('quickwork.task.mine')}</h2>
-        <ErrorText error={close.error ?? mine.error} />
+        <ErrorText error={close.error ?? reopen.error ?? mine.error} />
         {mine.isPending && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>}
         {mine.data && mine.data.length === 0 && <p className="mt-4 text-sm text-ink/65">{t('quickwork.task.none')}</p>}
         <ul className="mt-4 space-y-4">
@@ -535,9 +536,11 @@ function PostTask() {
             <li key={task.id}>
               <TaskSummary
                 task={task}
-                action={task.status === 'open' && (
+                action={task.canReopen ? (
+                  <button type="button" className={secondaryButton} aria-disabled={reopen.isPending} onClick={() => !reopen.isPending && reopen.mutate({ id: task.id })}>{t('offer.task.reopen')}</button>
+                ) : task.status === 'open' && (
                   <div className="space-y-4 border-t border-rule pt-4">
-                    <OffersOnTask taskId={task.id} />
+                    <OffersOnTask task={task} />
                     <button type="button" className={secondaryButton} aria-disabled={close.isPending} onClick={() => !close.isPending && close.mutate({ id: task.id })}>
                       {t('quickwork.task.close')}
                     </button>

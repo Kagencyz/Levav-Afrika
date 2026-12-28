@@ -14,7 +14,7 @@ import { bookableStart, emailAboutOffer, hasContact } from '../lib/quickOffer.js
 import { MIN_PRICE_KWACHA } from '../lib/quickworkAgreement.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
-import { isoDate, kwacha, requireQuickworkTalent, text, time, toNgwee } from './quickwork.js';
+import { MAX_OPEN_TASKS, isoDate, kwacha, requireQuickworkTalent, text, time, toNgwee } from './quickwork.js';
 
 /** Offers one talent may have waiting, and offers one task may gather. */
 const MAX_WAITING = 20;
@@ -29,15 +29,16 @@ const offerInput = z.object({
   message: text(20, 600),
 });
 
-type State = 'sent' | 'withdrawn' | 'chosen' | 'agreed' | 'declined' | 'closed';
+type State = 'sent' | 'lapsed' | 'withdrawn' | 'chosen' | 'agreed' | 'declined' | 'closed';
 
 /** Where an offer stands, worked out from the offer, its booking and its task. */
-function stateOf(row: { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null }): State {
+function stateOf(row: { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date }): State {
   if (row.bookingStatus === 'requested' && row.bookingStartsAt && row.bookingStartsAt.getTime() > Date.now()) return 'chosen';
   if (row.bookingStatus === 'declined') return 'declined';
   if (row.bookingStatus && !['requested', 'cancelled', 'no_show'].includes(row.bookingStatus)) return 'agreed';
   if (row.status === 'withdrawn') return 'withdrawn';
-  return row.taskStatus === 'closed' ? 'closed' : 'sent';
+  if (row.taskStatus === 'closed') return 'closed';
+  return bookableStart(row.startsAt) ? 'sent' : 'lapsed';
 }
 
 const offerColumns = {
@@ -51,8 +52,8 @@ const offerColumns = {
   bookingStatus: quickworkBookings.status,
   bookingStartsAt: quickworkBookings.startsAt,
 };
-const shape = <T extends { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null }>({ status, taskStatus, bookingStatus, bookingStartsAt, ...rest }: T) =>
-  ({ ...rest, state: stateOf({ status, taskStatus, bookingStatus, bookingStartsAt }) });
+const shape = <T extends { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date }>({ status, taskStatus, bookingStatus, bookingStartsAt, ...rest }: T) =>
+  ({ ...rest, state: stateOf({ status, taskStatus, bookingStatus, bookingStartsAt, startsAt: rest.startsAt }) });
 
 /** A client's request from this offer is waiting for the talent's signature, or was signed. */
 const held = sql`exists (select 1 from quickwork_bookings b where b.id = ${quickworkOffers.bookingId} and (b.status in ('accepted', 'started', 'done', 'completed', 'paid') or (b.status = 'requested' and b.starts_at > now())))`;
@@ -101,18 +102,16 @@ export const quickworkOffersRouter = router({
         .returning({ id: quickworkOffers.id });
       return { id: row!.id, changed: mine?.status === 'sent' };
     });
-    if (!saved.changed) await emailAboutOffer(saved.id, 'client');
+    if (!saved.changed) emailAboutOffer(saved.id, 'client');
     return saved;
   }),
 
   withdraw: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) =>
     db.transaction(async (tx) => {
-      const [row] = await tx
-        .select({ id: quickworkOffers.id, status: quickworkOffers.status, held: sql<boolean>`${held}` })
-        .from(quickworkOffers)
-        .where(and(eq(quickworkOffers.id, input.id), eq(quickworkOffers.talentUserId, ctx.user.userId)))
-        .for('update')
-        .limit(1);
+      const mine = and(eq(quickworkOffers.id, input.id), eq(quickworkOffers.talentUserId, ctx.user.userId));
+      // Waits for a choice that is being made on this task, and only then reads whether this offer was it.
+      await tx.select({ id: quickworkTasks.id }).from(quickworkTasks).where(sql`${quickworkTasks.id} in (select o.task_id from quickwork_offers o where o.id = ${input.id}::uuid and o.talent_user_id = ${ctx.user.userId}::uuid)`).for('update');
+      const [row] = await tx.select({ id: quickworkOffers.id, status: quickworkOffers.status, held: sql<boolean>`${held}` }).from(quickworkOffers).where(mine).for('update').limit(1);
       if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_OFFER_GONE' });
       if (row.held) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_CHOSEN' });
       if (row.status === 'sent') await tx.update(quickworkOffers).set({ status: 'withdrawn', updatedAt: new Date() }).where(eq(quickworkOffers.id, row.id));
@@ -152,9 +151,10 @@ export const quickworkOffersRouter = router({
       .innerJoin(talents, eq(talents.id, quickworkOffers.talentId))
       .leftJoin(careerRoles, eq(careerRoles.id, talents.roleId))
       .leftJoin(quickworkBookings, eq(quickworkBookings.id, quickworkOffers.bookingId))
-      .where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkOffers.status, 'sent'), eq(talents.vettingStatus, 'vetted'), confirmedAdult(talents.userId)))
+      .where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open'), eq(quickworkOffers.status, 'sent'), eq(talents.vettingStatus, 'vetted'), confirmedAdult(talents.userId)))
       .orderBy(desc(completed), quickworkOffers.createdAt)
-      .limit(300);
+      // Every offer there can be: both limits are enforced when a task is posted and an offer is sent.
+      .limit(MAX_OPEN_TASKS * MAX_PER_TASK);
     return rows.map(({ photoSha, ...row }) => ({ ...shape(row), photoUrl: photoUrlOrNull(row.talentId, photoSha) }));
   }),
 });

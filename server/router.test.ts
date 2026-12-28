@@ -98,6 +98,7 @@ const ALLOWED_PROCEDURES = [
   'quickwork.createTask',
   'quickwork.myListing',
   'quickwork.myTasks',
+  'quickwork.reopenTask',
   'quickwork.saveListing',
   'quickwork.setListingStatus',
   'certificates.adminQueue',

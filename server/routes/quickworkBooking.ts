@@ -21,7 +21,7 @@ import { normaliseZambianMobile } from '../lib/payments/money.js';
 import { AGREEMENT_VERSION, MIN_PRICE_KWACHA, cleanSignature, depositFor, isSignature } from '../lib/quickworkAgreement.js';
 import { notify, smsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
-import { bookableStart, emailAboutOffer } from '../lib/quickOffer.js';
+import { bookableStart, emailAboutOffer, taskTaken } from '../lib/quickOffer.js';
 import { quickworkCardLive, quickworkEligible } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
 import { verifiedPhone } from './phone.js';
@@ -101,6 +101,7 @@ async function move(
   event: string,
   checkCounterpart = true,
   detail: (row: typeof quickworkBookings.$inferSelect) => Record<string, unknown> = () => ({}),
+  also: (tx: Tx, row: typeof quickworkBookings.$inferSelect) => Promise<unknown> = async () => undefined,
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(quickworkBookings).where(eq(quickworkBookings.id, id)).for('update').limit(1);
@@ -121,9 +122,13 @@ async function move(
     if (typeof set === 'string') throw new TRPCError({ code: 'PRECONDITION_FAILED', message: set });
     const [updated] = await tx.update(quickworkBookings).set({ ...set, updatedAt: now }).where(eq(quickworkBookings.id, id)).returning();
     await record(tx, id, userId, event, { from: row.status, to: updated!.status, ...detail(updated!) });
+    await also(tx, updated!);
     return updated!;
   });
 }
+
+const takeOfferBack = (tx: Tx, bookingId: string) =>
+  tx.update(quickworkOffers).set({ status: 'withdrawn', updatedAt: new Date() }).where(eq(quickworkOffers.bookingId, bookingId));
 
 /** What was signed, copied into the insert-only log so the record does not rest on one editable row. */
 const signedDetail = (row: typeof quickworkBookings.$inferSelect, by: 'client' | 'talent') => ({
@@ -245,9 +250,6 @@ interface Work {
   province: string | null; town: string | null; remote: boolean; priceNgwee: number; offerId: string | null;
 }
 
-/** A request that still waits, or work already agreed: this task has its person. */
-const bookingHoldsTask = sql`(${quickworkBookings.status} in ('accepted', 'started', 'done', 'completed', 'paid') or (${quickworkBookings.status} = 'requested' and ${quickworkBookings.startsAt} > now()))`;
-
 /** Sends one signed request to one talent. `workFor` settles what is being signed, inside the same transaction. */
 async function requestBooking(clientUserId: string, input: { signedName: string; agreementVersion: string; phone?: string }, workFor: (tx: Tx) => Promise<Work>) {
   await requireAdult(clientUserId);
@@ -275,10 +277,14 @@ async function requestBooking(clientUserId: string, input: { signedName: string;
     if (!work.offerId && ((talent.minHours && work.hours < talent.minHours) || (talent.maxHours && work.hours > talent.maxHours))) {
       throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_HOURS' });
     }
-    if (work.taskId && !work.offerId) {
+    if (work.taskId) {
       const [task] = await tx.select({ id: quickworkTasks.id }).from(quickworkTasks)
-        .where(and(eq(quickworkTasks.id, work.taskId), eq(quickworkTasks.clientUserId, clientUserId), eq(quickworkTasks.status, 'open'))).limit(1);
+        .where(and(eq(quickworkTasks.id, work.taskId), eq(quickworkTasks.clientUserId, clientUserId), eq(quickworkTasks.status, 'open'))).for('update').limit(1);
       if (!task) throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_BOOK_TASK' });
+      // One person at a time for one task, chosen from an offer or booked directly, so nobody signs the same
+      // work twice. Read after the lock, in its own statement, so it sees a request sent a moment ago.
+      const { rows: [state] } = await tx.execute<{ taken: boolean }>(sql`select ${taskTaken(work.taskId)} as taken`);
+      if (state?.taken) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_WAITING' });
     }
     const open = await tx
       .select({ talentUserId: quickworkBookings.talentUserId })
@@ -367,16 +373,13 @@ export const quickworkBookingRouter = router({
         const [offer] = await tx.select().from(quickworkOffers).where(eq(quickworkOffers.id, input.offerId)).for('update').limit(1);
         if (!offer || offer.status !== 'sent') throw new TRPCError({ code: 'NOT_FOUND', message: 'QW_OFFER_GONE' });
         if (offer.priceNgwee !== input.priceNgwee || offer.startsAt.getTime() !== input.startsAt.getTime()) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_CHANGED' });
-        // One person at a time for one task, so the client never signs the same work twice.
-        const [busy] = await tx.select({ id: quickworkBookings.id }).from(quickworkBookings).where(and(eq(quickworkBookings.taskId, task.id), bookingHoldsTask)).limit(1);
-        if (busy) throw new TRPCError({ code: 'CONFLICT', message: 'QW_OFFER_WAITING' });
         return {
           talentId: offer.talentId, taskId: task.id, title: task.title, details: task.details, doneMeans: task.doneMeans,
           startsAt: offer.startsAt, hours: task.hours, province: task.province, town: task.town, remote: task.remote,
           priceNgwee: offer.priceNgwee, offerId: offer.id,
         };
       });
-      await emailAboutOffer(input.offerId, 'talent');
+      emailAboutOffer(input.offerId, 'talent');
       return { id };
     }),
 
@@ -431,15 +434,13 @@ export const quickworkBookingRouter = router({
         return input.accept
           ? { status: 'accepted', respondedAt: now, ...(current.agreementVersion ? { talentSignedName: input.signedName, talentSignedAt: now } : {}) }
           : { status: 'declined', respondedAt: now, declineNote: input.note || null };
-      }, input.accept ? 'accepted' : 'declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}));
-      // Saying no to the request takes the offer back too; the talent can send another.
-      if (!input.accept) await db.update(quickworkOffers).set({ status: 'withdrawn', updatedAt: new Date() }).where(eq(quickworkOffers.bookingId, row.id));
+      }, input.accept ? 'accepted' : 'declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}), async (tx, row) => {
+        // Saying no takes the offer back too; the talent can send another.
+        if (!input.accept) await takeOfferBack(tx, row.id);
+        // Both have signed, so the task has its person.
+        else if (row.taskId) await tx.update(quickworkTasks).set({ status: 'closed', updatedAt: new Date() }).where(and(eq(quickworkTasks.id, row.taskId), eq(quickworkTasks.status, 'open')));
+      });
       if (input.accept) {
-        // Both have signed, so a task that was answered with an offer has its person.
-        await db.update(quickworkTasks).set({ status: 'closed', updatedAt: new Date() }).where(and(
-          eq(quickworkTasks.status, 'open'),
-          sql`${quickworkTasks.id} in (select o.task_id from quickwork_offers o where o.booking_id = ${row.id})`,
-        ));
         const [client] = await db.select({ phone: phoneVerifications.phone }).from(phoneVerifications).where(eq(phoneVerifications.userId, row.clientUserId)).limit(1);
         await notify(client?.phone, SMS_TEXT.bookingAccepted);
       }
@@ -457,7 +458,10 @@ export const quickworkBookingRouter = router({
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR
         && !timeLapsed(current) && !waitingOnOther(current, current.clientUserId === ctx.user.userId ? 'client' : 'talent');
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
-    }, 'cancelled', false, (row) => (row.depositPaidAt && !row.depositReceivedAt ? { depositDisputed: true } : {}));
+    }, 'cancelled', false, (row) => (row.depositPaidAt && !row.depositReceivedAt ? { depositDisputed: true } : {}), async (tx, row) => {
+      // A talent who cancels is no longer offering to do this work.
+      if (row.cancelledByUserId === row.talentUserId) await takeOfferBack(tx, row.id);
+    });
     return { status: row.status, late: row.cancelledLate };
   }),
 

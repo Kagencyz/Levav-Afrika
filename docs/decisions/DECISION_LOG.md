@@ -1173,9 +1173,9 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. **Offers are private.** The client sees all of them; a talent sees the client's budget and their own offer only, and is not told how many others there are. This keeps people from cutting prices against each other.
 3. **Price never decides the order.** People who have finished more QuickWork come first, then the earliest offer.
 4. **Choosing is signing.** The client signs the same agreement (version 1, unchanged), with the work from the task and the price and start from the offer, all read by the server. If the offer changed while the page was open, the signature is refused. The talent then signs in Bookings as they always have. Nothing is agreed before both sign.
-5. One person at a time for one task. The task closes when the talent signs. If they say no, or the client cancels, the client can choose someone else.
-6. Phone numbers, emails and links are refused in a message; numbers are exchanged once both have signed (PDR-0036 §5).
-7. Two emails, neither carrying words a member typed: the client hears that offers have started (at most once a day for a task) and the talent that theirs was chosen. Ten a day in all; `QUICKOFFER_EMAILS=off` stops them.
+5. One person at a time for one task, whether chosen from an offer or booked directly from it. The task closes when the talent signs. If they say no, or either cancels before that, the client can choose someone else. After an agreement is cancelled the client can open the task again.
+6. Phone numbers, emails and links are refused in a message; numbers are exchanged once both have signed (PDR-0036 §5). Known limits: a number in words, letters used as digits and a bare @name get through. Sending an offer shows that client the talent's name, role and approved photo while the task is open.
+7. Two emails, neither carrying words a member typed: the client hears that offers have started (at most once a day for a task) and the talent that theirs was chosen. Ten a day in all, at most six of them to clients and three because of one talent, so there is room to tell talent they were chosen. They go after the reply, so its speed says nothing about other offers. `QUICKOFFER_EMAILS=off` stops them. The daily limit for applications goes from 60 to 50, which leaves 15 of the 100 for sign-up emails.
 8. The word is never "bid".
 
 **Not built yet.** Questions on a task, reviews with proof of work, a public QuickWork page.

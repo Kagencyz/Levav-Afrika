@@ -16,7 +16,7 @@ import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
 
 type Outputs = inferRouterOutputs<AppRouter>;
-type Task = Outputs['quickwork']['myTasks'][number];
+type Task = Outputs['quickwork']['browseTasks']['items'][number];
 type MyOffer = Outputs['offers']['mine'][number];
 type Offer = Outputs['offers']['onMyTasks'][number];
 
@@ -46,17 +46,17 @@ export function OfferOnTask({ task }: { task: Task }) {
   const withdraw = trpc.offers.withdraw.useMutation({ onSettled: () => { setAsking(false); void utils.offers.mine.invalidate(); } });
   if (!mine.data) return mine.isError ? <Alert text={t('booking.error.generic')} /> : null;
   const offer = mine.data.find((item) => item.taskId === task.id);
-  const live = offer && ['sent', 'chosen', 'agreed'].includes(offer.state) ? offer : null;
+  const live = offer && ['sent', 'lapsed', 'chosen', 'agreed'].includes(offer.state) ? offer : null;
   return (
     <>
       {live && (
         <div className="mb-3 rounded-xl bg-[#D8EDE3] p-4 text-ink">
           <p className="text-sm font-medium">{t('offer.heading')} · {t(`offer.state.${live.state}` as CopyKey)}</p>
           <p className="mt-1 font-display text-lg">{t('offer.mine.line', { amount: money(live.priceNgwee), date: when(live.startsAt) })}</p>
-          {live.state !== 'sent' && <Link to="/quickwork?tab=bookings" className={bookingsLink}>{t('offer.openBookings')}</Link>}
+          {(live.state === 'chosen' || live.state === 'agreed') && <Link to="/quickwork?tab=bookings" className={bookingsLink}>{t('offer.openBookings')}</Link>}
         </div>
       )}
-      {(!live || live.state === 'sent') && !asking && (
+      {(!live || live.state === 'sent' || live.state === 'lapsed') && !asking && (
         <div className="flex flex-wrap gap-2">
           <button ref={trigger} type="button" className={live ? secondaryButton : primaryButton} onClick={() => setOpen(true)}>{t(live ? 'offer.change' : 'offer.send')}</button>
           {live && <button type="button" className={secondaryButton} onClick={() => setAsking(true)}>{t('offer.withdraw')}</button>}
@@ -92,7 +92,7 @@ function OfferForm({ task, offer, onClose }: { task: Task; offer: MyOffer | null
   const [wrong, setWrong] = useState<'price' | 'message' | null>(null);
   const send = trpc.offers.send.useMutation({ onSettled: () => void utils.offers.mine.invalidate() });
   const set = (patch: Partial<typeof form>) => { setForm((now) => ({ ...now, ...patch })); setWrong(null); if (send.error) send.reset(); };
-  const changing = offer?.state === 'sent';
+  const changing = offer?.state === 'sent' || offer?.state === 'lapsed';
   if (send.isSuccess) {
     return (
       <div className="mt-6 pb-6">
@@ -133,7 +133,7 @@ function OfferForm({ task, offer, onClose }: { task: Task; offer: MyOffer | null
         <textarea id="of-message" rows={5} maxLength={600} aria-describedby="of-message-help" aria-invalid={wrong === 'message' || undefined} className={`${fieldClass} mt-1`} value={form.message} onChange={(event) => set({ message: event.target.value })} />
         <p id="of-message-help" className={`mt-1 text-sm ${wrong === 'message' ? 'font-medium text-[#8A4316]' : 'text-ink/65'}`}>{t(wrong === 'message' ? 'booking.error.QW_OFFER_MESSAGE' : 'offer.message.help')}</p>
       </div>
-      <p className="text-sm font-medium text-[#0E5A47]">{t('offer.private')}</p>
+      <p className="text-sm font-medium text-[#0E5A47]">{t('offer.private')} {t('offer.choose.photo')}</p>
       {isAgeRequired(send.error) ? <AgeConfirmation onConfirmed={() => send.reset()} /> : <Alert text={errorText(send.error)} />}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={primaryButton} aria-disabled={send.isPending}>
@@ -173,7 +173,8 @@ export function MyOffers() {
 // ── The client's side ────────────────────────────────────────────────────────
 
 /** The offers on one of the client's own open tasks. */
-export function OffersOnTask({ taskId }: { taskId: string }) {
+export function OffersOnTask({ task }: { task: Task }) {
+  const taskId = task.id;
   const all = trpc.offers.onMyTasks.useQuery(undefined, { refetchOnWindowFocus: true });
   if (all.isError) return <Alert text={t('booking.error.generic')} />;
   if (!all.data) return null;
@@ -181,19 +182,19 @@ export function OffersOnTask({ taskId }: { taskId: string }) {
   const chosen = offers.find((offer) => offer.state === 'chosen');
   if (offers.length === 0) return <p className="text-sm text-ink/80">{t('offer.list.none')}</p>;
   return (
-    <section aria-label={t('offer.list.heading')}>
+    <section id={`of-list-${taskId}`} tabIndex={-1} aria-label={t('offer.list.heading')} className="focus:outline-none">
       <p className="font-display text-lg text-ink">{offers.length === 1 ? t('offer.list.count.one') : t('offer.list.count', { count: offers.length })}</p>
       {chosen
         ? <p role="status" className="mt-1 text-sm text-ink/80"><span className="font-medium text-ink">{t('offer.waiting', { name: firstOf(chosen.name) })}.</span> {t('offer.waiting.help', { name: firstOf(chosen.name) })}</p>
         : offers.length > 1 && <p className="mt-1 text-sm text-ink/65">{t('offer.list.order')}</p>}
       <ul className="mt-3 space-y-3">
-        {offers.map((offer) => <li key={offer.id}><OfferCard offer={offer} locked={Boolean(chosen)} /></li>)}
+        {offers.map((offer) => <li key={offer.id}><OfferCard task={task} offer={offer} locked={Boolean(chosen)} /></li>)}
       </ul>
     </section>
   );
 }
 
-function OfferCard({ offer, locked }: { offer: Offer; locked: boolean }) {
+function OfferCard({ task, offer, locked }: { task: Task; offer: Offer; locked: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const first = firstOf(offer.name);
@@ -210,21 +211,27 @@ function OfferCard({ offer, locked }: { offer: Offer; locked: boolean }) {
       <p className="mt-3 font-medium text-ink">{t('offer.mine.line', { amount: money(offer.priceNgwee), date: when(offer.startsAt) })}</p>
       {offer.state === 'chosen'
         ? <Link to="/quickwork?tab=bookings" className={bookingsLink}>{t('offer.openBookings')}</Link>
+        : offer.state === 'lapsed' ? <p className="mt-2 text-sm text-ink/80">{t('offer.lapsed.client', { name: first })}</p>
         : !locked && <button ref={trigger} type="button" className={`${primaryButton} mt-4 w-full sm:w-auto`} onClick={() => setOpen(true)}>{t('offer.choose', { name: first })}</button>}
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className={sheetClass} onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}>
+        <SheetContent
+          side="bottom"
+          className={sheetClass}
+          // Once someone is chosen their button is gone, so focus goes to the list that says who.
+          onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current ?? document.getElementById(`of-list-${task.id}`))?.focus(); }}
+        >
           <SheetHeader className="p-0 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('booking.agreement.heading', { name: offer.name })}</SheetTitle>
             <SheetDescription className="text-base text-ink/80">{t('offer.mine.line', { amount: money(offer.priceNgwee), date: when(offer.startsAt) })}</SheetDescription>
           </SheetHeader>
-          {open && <ChooseForm offer={offer} first={first} onClose={() => setOpen(false)} />}
+          {open && <ChooseForm task={task} offer={offer} first={first} onClose={() => setOpen(false)} />}
         </SheetContent>
       </Sheet>
     </article>
   );
 }
 
-function ChooseForm({ offer, first, onClose }: { offer: Offer; first: string; onClose: () => void }) {
+function ChooseForm({ task, offer, first, onClose }: { task: Task; offer: Offer; first: string; onClose: () => void }) {
   const utils = trpc.useUtils();
   const phone = trpc.phone.status.useQuery();
   const [signedName, setSignedName] = useState('');
@@ -263,6 +270,12 @@ function ChooseForm({ offer, first, onClose }: { offer: Offer; first: string; on
       }}
     >
       <p className="text-base text-ink">{t('offer.choose.body', { name: first })}</p>
+      <section aria-labelledby={`of-work-${offer.id}`} className="rounded-xl border border-rule bg-white p-4 text-ink">
+        <h3 id={`of-work-${offer.id}`} className="font-display text-lg">{t('offer.choose.work')}: {task.title}</h3>
+        <p className="mt-1">{t('bookings.when', { date: when(seen.startsAt), hours: task.hours })} · {task.remote ? t('quickwork.card.remote') : [task.town, task.province].filter(Boolean).join(', ')}</p>
+        <p className="mt-2 whitespace-pre-line">{task.details}</p>
+        <p className="mt-2 font-medium">{t('bookings.doneMeans', { text: task.doneMeans })}</p>
+      </section>
       <div className="rounded-xl border border-rule bg-ink/[0.02] p-4"><AgreementTerms priceNgwee={seen.priceNgwee} /></div>
       {needsPhone && (
         <div>
