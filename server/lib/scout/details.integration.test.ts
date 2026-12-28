@@ -58,10 +58,10 @@ describe.runIf(enabled)('full job details (database)', () => {
     for (const id of [shut, lapsed]) expect((await job(id)).description).toBe('Short summary.');
     expect(await detailsLeft(poster)).toMatchObject({ left: 0 });
   });
-  it('never leaves a job with less, but still links the document', async () => {
+  it('keeps a longer description while filling in thin requirements', async () => {
     const long = 'A careful description that an admin wrote. '.repeat(30); const id = await add({ description: long });
-    expect(await fillDetails({ actor: null, budgetMs: 200_000, read, ask })).toMatchObject({ filled: 0, kept: 1 });
-    expect(await job(id)).toMatchObject({ description: long, details_url: drive });
+    expect(await fillDetails({ actor: null, budgetMs: 200_000, read, ask })).toMatchObject({ filled: 1 });
+    expect(await job(id)).toMatchObject({ description: long, details_url: drive, requirements: '- A certificate in stores or records\n- Good handwriting' });
   });
   it('never trades requirements for a longer description', async () => {
     const four = '- Diploma\n- 3 years of experience\n- Driving licence\n- Own transport'; const id = await add({ requirements: four });
