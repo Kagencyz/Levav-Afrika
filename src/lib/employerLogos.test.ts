@@ -18,6 +18,7 @@ describe('employer logos', () => {
     for (const [name, file] of [
       ['Bank of Zambia', 'bank-of-zambia'],
       ['BFConsult', 'bfconsult'],
+      ['Avencion', 'avencion'],
       ['Autoguard Engineering Limited', 'autoguard'],
       ['Centre for Infectious Disease Research in Zambia (CIDRZ)', 'cidrz'],
       ['Heartland’s Best Zambia', 'heartlands-best'],

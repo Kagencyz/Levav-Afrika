@@ -53,6 +53,8 @@ const OWN_FILES: Record<string, string> = {
   'bank of zambia boz': '/employers/bank-of-zambia.png',
   autoguard: '/employers/autoguard.png',
   'autoguard engineering': '/employers/autoguard.png',
+  // Pale lettering made for dark backgrounds, so the file carries its own.
+  avencion: '/employers/avencion.png',
   bfconsult: '/employers/bfconsult.png',
   'bf consult': '/employers/bfconsult.png',
   cidrz: '/employers/cidrz.png',
