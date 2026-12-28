@@ -249,6 +249,9 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await admin!.query(`update quickwork_offers set starts_at = now() - interval '1 hour' where talent_user_id = $1`, [john.userId]);
     expect((await offers(client).onMyTasks())[0]!.state).toBe('lapsed');
     expect((await offers(john).mine())[0]!.state).toBe('lapsed');
+    await admin!.query(`update quickwork_tasks set starts_on = current_date - 2 where id = $1`, [taskId]);
+    expect((await offers(john).mine())[0]!.state).toBe('closed');
+    expect((await offers(client).onMyTasks())[0]!.state).toBe('closed');
   });
 
   it('shows new offers to a client with hundreds of old ones', async () => {

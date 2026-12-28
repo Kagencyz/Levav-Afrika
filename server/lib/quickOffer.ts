@@ -19,7 +19,7 @@ export const bookableStart = (startsAt: Date, now = Date.now()) => startsAt.getT
  * Numbers, emails and links wait until both have signed, for everyone's safety. This catches the ordinary
  * ways of writing them. A number in words, or a bare @name, still gets through (PDR-0063, known limits).
  */
-const GAP = String.raw`[\s().,/_-]*`;
+const GAP = String.raw`[\s().,/_*\u2010-\u2015-]*`;
 const spaced = (digits: string) => digits.split(' ').join(GAP);
 const CONTACT = [
   // Zambian mobiles, with or without 0 or 260 in front; then landlines; then any number written with a +.
@@ -28,11 +28,16 @@ const CONTACT = [
   new RegExp(String.raw`\+${GAP}\d(?:${GAP}\d){7,}`),
   /(?:@|[([]\s*at\s*[)\]])\s*[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i,
   /https?:|\bwww\.|\bwa\.me\b|\bt\.me\b/i,
-  /\b[a-z0-9-]{2,}\.(?:com|org|net|africa|info|biz|app|site|online|shop|xyz|(?:co|ac|com|org|gov)\.[a-z]{2})\b/i,
+  /\b[a-z0-9-]{2,}\.(?:com|org|net|africa|biz|xyz|(?:co|ac|com|org|gov)\.[a-z]{2})\b/i,
+  // Everyday words, so only as an address is written: "books.Online" is a missing space.
+  /\b[A-Za-z0-9-]{2,}\.(?:info|app|site|online|shop)\b/,
   /\b[a-z0-9-]{2,}\.(?:ly|me|gl|io|co|zm)\/\w/i,
 ];
 export const hasContact = (text: string) => {
-  const plain = text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  const plain = text.normalize('NFKC').replace(/\p{Cf}/gu, '')
+    // Amounts of money and Microsoft's .NET are not ways to reach somebody.
+    .replace(/(?:\bK|\bZMW|\$)\s*\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?(?!\d)/gi, ' ')
+    .replace(/\b(?:asp|vb|ado)\.net\b/gi, ' ');
   return CONTACT.some((pattern) => pattern.test(plain));
 };
 

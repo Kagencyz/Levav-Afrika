@@ -211,6 +211,7 @@ function OfferCard({ task, offer, locked }: { task: Task; offer: Offer; locked: 
       <p className="mt-3 font-medium text-ink">{t('offer.mine.line', { amount: money(offer.priceNgwee), date: when(offer.startsAt) })}</p>
       {offer.state === 'chosen'
         ? <Link to="/quickwork?tab=bookings" className={bookingsLink}>{t('offer.openBookings')}</Link>
+        : offer.state === 'closed' ? <p className="mt-2 text-sm text-ink/80">{t('offer.lapsed.over')}</p>
         : offer.state === 'lapsed' ? <p className="mt-2 text-sm text-ink/80">{t('offer.lapsed.client', { name: first })}</p>
         : !locked && <button ref={trigger} type="button" className={`${primaryButton} mt-4 w-full sm:w-auto`} onClick={() => setOpen(true)}>{t('offer.choose', { name: first })}</button>}
       <Sheet open={open} onOpenChange={setOpen}>

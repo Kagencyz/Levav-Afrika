@@ -2774,8 +2774,9 @@ Owner's name for it, 28 Dec 2026. Never "bid": that says the lowest price wins.
 | `offer.mine.heading` | Your QuickOffers |
 | `offer.mine.line` | K{amount} · can start {date} |
 | `offer.state.sent` | Waiting for the client |
-| `offer.state.lapsed` | Your start time has passed. Change it so the client can choose you |
-| `offer.lapsed.client` | The start time in this offer has passed. {name} can change it. |
+| `offer.state.lapsed` | Your start time is too near or has passed. Change it so the client can choose you |
+| `offer.lapsed.client` | The start time in this offer is too near or has passed. {name} can change it. |
+| `offer.lapsed.over` | The start time in this offer has passed. Post the task again with a new date. |
 | `offer.task.reopen` | Open this task again |
 | `offer.choose.work` | The work |
 | `offer.choose.photo` | The client also sees your name, role and photo. |

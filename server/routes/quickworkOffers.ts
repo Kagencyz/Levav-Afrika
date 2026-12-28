@@ -32,13 +32,15 @@ const offerInput = z.object({
 type State = 'sent' | 'lapsed' | 'withdrawn' | 'chosen' | 'agreed' | 'declined' | 'closed';
 
 /** Where an offer stands, worked out from the offer, its booking and its task. */
-function stateOf(row: { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date }): State {
+function stateOf(row: { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date; taskStartsOn: string }): State {
   if (row.bookingStatus === 'requested' && row.bookingStartsAt && row.bookingStartsAt.getTime() > Date.now()) return 'chosen';
   if (row.bookingStatus === 'declined') return 'declined';
   if (row.bookingStatus && !['requested', 'cancelled', 'no_show'].includes(row.bookingStatus)) return 'agreed';
   if (row.status === 'withdrawn') return 'withdrawn';
   if (row.taskStatus === 'closed') return 'closed';
-  return bookableStart(row.startsAt) ? 'sent' : 'lapsed';
+  if (bookableStart(row.startsAt)) return 'sent';
+  // Once the task's own day has gone it takes no changes, so nobody is asked to make one.
+  return row.taskStartsOn < lusakaToday() ? 'closed' : 'lapsed';
 }
 
 const offerColumns = {
@@ -49,11 +51,12 @@ const offerColumns = {
   message: quickworkOffers.message,
   status: quickworkOffers.status,
   taskStatus: quickworkTasks.status,
+  taskStartsOn: quickworkTasks.startsOn,
   bookingStatus: quickworkBookings.status,
   bookingStartsAt: quickworkBookings.startsAt,
 };
-const shape = <T extends { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date }>({ status, taskStatus, bookingStatus, bookingStartsAt, ...rest }: T) =>
-  ({ ...rest, state: stateOf({ status, taskStatus, bookingStatus, bookingStartsAt, startsAt: rest.startsAt }) });
+const shape = <T extends { status: 'sent' | 'withdrawn'; taskStatus: 'open' | 'closed'; bookingStatus: string | null; bookingStartsAt: Date | null; startsAt: Date; taskStartsOn: string }>({ status, taskStatus, taskStartsOn, bookingStatus, bookingStartsAt, ...rest }: T) =>
+  ({ ...rest, state: stateOf({ status, taskStatus, bookingStatus, bookingStartsAt, startsAt: rest.startsAt, taskStartsOn }) });
 
 /** A client's request from this offer is waiting for the talent's signature, or was signed. */
 const held = sql`exists (select 1 from quickwork_bookings b where b.id = ${quickworkOffers.bookingId} and (b.status in ('accepted', 'started', 'done', 'completed', 'paid') or (b.status = 'requested' and b.starts_at > now())))`;
