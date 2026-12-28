@@ -148,7 +148,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
 function QuickWork() {
   const { isAuthenticated, isLoading } = useAuth();
   const sides = [
-    { title: t('landing.quickwork.business.title'), body: t('landing.quickwork.business.body'), to: '/quickwork', cta: t('landing.quickwork.business.cta'), primary: true },
+    { title: t('landing.quickwork.business.title'), body: t('landing.quickwork.business.body'), to: '/quickwork?tab=talent', cta: t('landing.quickwork.business.cta'), primary: true },
     { title: t('landing.quickwork.talent.title'), body: t('landing.quickwork.talent.body'), to: '/quickwork?tab=mine', cta: t('landing.quickwork.talent.cta'), primary: false },
   ];
   return (

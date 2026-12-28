@@ -3,7 +3,7 @@
 // clients pay talent directly and both confirm it.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Clock, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
+import { BriefcaseBusiness, Clock, Loader2, MapPin, Plus, Trash2, Wallet } from 'lucide-react';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
@@ -13,6 +13,7 @@ import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { BookButton, Bookings, useBookingsWaiting } from '@/components/quickwork/Booking';
+import { MyOffers, OfferOnTask, OffersOnTask, useTasksWithOffers } from '@/components/quickwork/Offers';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -20,7 +21,7 @@ import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryBu
 type Outputs = inferRouterOutputs<AppRouter>['quickwork'];
 type Inputs = inferRouterInputs<AppRouter>['quickwork'];
 type Card = Outputs['browseTalent']['items'][number];
-type Task = Outputs['myTasks'][number];
+type Task = Outputs['browseTasks']['items'][number];
 type Window = { day: (typeof DAYS)[number]; from: string; to: string };
 type Tab = 'talent' | 'post' | 'mine' | 'tasks' | 'bookings';
 
@@ -38,6 +39,7 @@ function quickworkError(error: { message?: string; data?: { code?: string } | nu
   if (!error) return null;
   const message = error.message ?? '';
   if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
+  if (message === 'QW_OFFER_CONTACT') return t('booking.error.QW_OFFER_CONTACT');
   if (message === 'QW_TASK_MIN') return t('quickwork.error.QW_TASK_MIN');
   if (message === 'QW_TOO_MANY_TASKS') return t('quickwork.error.QW_TOO_MANY_TASKS');
   if (['QW_NEEDS_PROFILE', 'QW_NEEDS_VETTING', 'PLEDGE_REQUIRED'].includes(message)) return t(`quickwork.standing.${message}` as CopyKey);
@@ -418,6 +420,7 @@ function PostTask() {
   const utils = trpc.useUtils();
   const mine = trpc.quickwork.myTasks.useQuery();
   const close = trpc.quickwork.closeTask.useMutation({ onSuccess: () => void utils.quickwork.myTasks.invalidate() });
+  const reopen = trpc.quickwork.reopenTask.useMutation({ onSuccess: () => { void utils.quickwork.myTasks.invalidate(); void utils.offers.onMyTasks.invalidate(); } });
   const create = trpc.quickwork.createTask.useMutation({
     onSuccess: () => {
       void utils.quickwork.myTasks.invalidate();
@@ -526,7 +529,7 @@ function PostTask() {
       </section>
       <section aria-labelledby="qw-my-tasks">
         <h2 id="qw-my-tasks" className="font-display text-2xl text-ink">{t('quickwork.task.mine')}</h2>
-        <ErrorText error={close.error ?? mine.error} />
+        <ErrorText error={close.error ?? reopen.error ?? mine.error} />
         {mine.isPending && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>}
         {mine.data && mine.data.length === 0 && <p className="mt-4 text-sm text-ink/65">{t('quickwork.task.none')}</p>}
         <ul className="mt-4 space-y-4">
@@ -534,10 +537,15 @@ function PostTask() {
             <li key={task.id}>
               <TaskSummary
                 task={task}
-                action={task.status === 'open' && (
-                  <button type="button" className={secondaryButton} aria-disabled={close.isPending} onClick={() => !close.isPending && close.mutate({ id: task.id })}>
-                    {t('quickwork.task.close')}
-                  </button>
+                action={task.canReopen ? (
+                  <button type="button" className={secondaryButton} aria-disabled={reopen.isPending} onClick={() => !reopen.isPending && reopen.mutate({ id: task.id })}>{t('offer.task.reopen')}</button>
+                ) : task.status === 'open' && (
+                  <div className="space-y-4 border-t border-rule pt-4">
+                    <OffersOnTask task={task} />
+                    <button type="button" className={secondaryButton} aria-disabled={close.isPending} onClick={() => !close.isPending && close.mutate({ id: task.id })}>
+                      {t('quickwork.task.close')}
+                    </button>
+                  </div>
                 )}
               />
             </li>
@@ -558,6 +566,7 @@ function OpenTasks() {
   const data = tasks.data;
   return (
     <section aria-labelledby="qw-tasks">
+      <MyOffers />
       <h2 id="qw-tasks" className="sr-only">{t('quickwork.tasks.heading')}</h2>
       <Filters value={filters} onChange={setFilters} />
       <ErrorText error={tasks.error} />
@@ -566,7 +575,7 @@ function OpenTasks() {
       {data && data.total > 0 && (
         <>
           <p role="status" className="mt-6 text-sm text-ink/65">{data.total === 1 ? t('quickwork.tasks.count.one') : t('quickwork.tasks.count', { count: data.total })}</p>
-          <ul className="mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} /></li>)}</ul>
+          <ul className="mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} action={<OfferOnTask task={task} />} /></li>)}</ul>
           {data.page * data.pageSize < data.total && (
             <button type="button" className={`${secondaryButton} mt-6`} onClick={() => setFilters({ ...filters, page: (filters.page ?? 1) + 1 })}>{t('quickwork.more')}</button>
           )}
@@ -576,32 +585,67 @@ function OpenTasks() {
   );
 }
 
+/** The first screen: what someone came to do, before any list or form. */
+function ChooseSide() {
+  const sides = [
+    { side: 'client', to: '/quickwork?tab=talent', Icon: BriefcaseBusiness },
+    { side: 'talent', to: '/quickwork?tab=tasks', Icon: Wallet },
+  ] as const;
+  return (
+    <section aria-labelledby="qw-choose">
+      <h2 id="qw-choose" className="font-display text-2xl text-ink">{t('quickwork.choose.title')}</h2>
+      <ul className="mt-4 grid max-w-2xl gap-3 sm:grid-cols-2">
+        {sides.map(({ side, to, Icon }) => (
+          <li key={side}>
+            <Link to={to} className="flex h-full items-start gap-4 rounded-2xl bg-white p-5 transition-colors hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
+              <Icon className="mt-0.5 h-6 w-6 shrink-0 text-copper-deep" aria-hidden="true" />
+              <span>
+                <span className="block text-lg font-semibold text-ink">{t(`quickwork.choose.${side}` as CopyKey)}</span>
+                <span className="mt-1 block leading-relaxed text-ink/80">{t(`quickwork.choose.${side}.body` as CopyKey)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PilotNote() {
+  return (
+    <section aria-labelledby="qw-pilot" className="mt-6 max-w-2xl border-l-2 border-[#A8541F] pl-4">
+      <h2 id="qw-pilot" className="font-medium text-ink">{t('quickwork.pilot.title')}</h2>
+      <p className="mt-1 text-sm leading-relaxed text-ink/80">{t('quickwork.pilot.body')}</p>
+    </section>
+  );
+}
+
 const TABS: Tab[] = ['talent', 'post', 'bookings', 'mine', 'tasks'];
 
 export default function QuickWork() {
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'talent') as Tab;
+  const tab = TABS.find((value) => value === params.get('tab')) ?? null;
   const waiting = useBookingsWaiting();
+  const withOffers = useTasksWithOffers();
   return (
     <PageShell>
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
-      {/* Members with work in hand go straight to it; the explanation is for people choosing. */}
+      {/* The first screen is one question. Members with work in hand go straight to it. */}
+      {tab === null && <div className="mt-6"><ChooseSide /></div>}
       {(tab === 'talent' || tab === 'post') && (
         <>
           <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
-          <section aria-labelledby="qw-pilot" className="mt-6 max-w-2xl border-l-2 border-[#A8541F] pl-4">
-            <h2 id="qw-pilot" className="font-medium text-ink">{t('quickwork.pilot.title')}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink/80">{t('quickwork.pilot.body')}</p>
-          </section>
+          <PilotNote />
         </>
       )}
       <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
-          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
+          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: tab !== null })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : value === 'post' && withOffers > 0 ? `${t('quickwork.tab.post')} (${withOffers})` : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
         ))}
       </nav>
       <div className="mt-8">
+        {tab === null && <PilotNote />}
         {tab === 'talent' && <FindTalent />}
         {tab === 'post' && <PostTask />}
         {tab === 'mine' && <MyAvailability />}

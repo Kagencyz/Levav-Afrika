@@ -40,7 +40,7 @@ async function person(key: string, opts: { talent?: 'vetted' | 'pending'; pledge
     );
     talentId = t.rows[0]!.id;
   }
-  if (opts.pledged) await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
+  if (opts.pledged ?? !opts.talent) await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   return { userId: id, email, accessLevel: opts.accessLevel ?? 'standard', talentId };
 }
 

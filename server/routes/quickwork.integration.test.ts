@@ -32,7 +32,7 @@ async function person(key: string, opts: { talent?: 'vetted' | 'pending'; pledge
   if (opts.talent) {
     await admin!.query(`insert into public.talents (user_id, name, phone, vetting_status) values ($1, $2, '+260 977 000111', $3)`, [id, `Talent ${key}`, opts.talent]);
   }
-  if (opts.pledged) await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
+  if (opts.pledged ?? !opts.talent) await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   return { userId: id, email, accessLevel: 'standard' };
 }
 const as = (who: Person | null) => quickworkRouter.createCaller({ user: who, session: {} });

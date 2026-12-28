@@ -1537,6 +1537,61 @@ export const quickworkBookings = pgTable(
 ).enableRLS();
 
 /** Insert-only history of every booking change (PDR-0033 §5). */
+export const quickworkOfferStatusEnum = pgEnum('quickwork_offer_status', ['sent', 'withdrawn']);
+
+/** A QuickOffer: one talent's price and start for one posted task (PDR-0063). Only the client and that talent see it. */
+export const quickworkOffers = pgTable(
+  'quickwork_offers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    taskId: uuid('task_id').notNull().references(() => quickworkTasks.id, { onDelete: 'cascade' }),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    talentUserId: uuid('talent_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** For the whole task, never a rate. */
+    priceNgwee: integer('price_ngwee').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    message: varchar('message', { length: 600 }).notNull(),
+    status: quickworkOfferStatusEnum('status').notNull().default('sent'),
+    /** The request the client sent from this offer. Changing the offer clears it. */
+    bookingId: uuid('booking_id').references(() => quickworkBookings.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('quickwork_offers_one_each').on(table.taskId, table.talentUserId),
+    index('quickwork_offers_talent_idx').on(table.talentUserId, table.updatedAt),
+    index('quickwork_offers_booking_idx').on(table.bookingId),
+    check('quickwork_offers_price_min', sql`${table.priceNgwee} >= 100000`),
+    ...servicePolicies('quickwork_offers'),
+  ],
+).enableRLS();
+
+export const quickworkNoticeKindEnum = pgEnum('quickwork_notice_kind', ['offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'payment_settled', 'no_show', 'no_show_withdrawn']);
+
+/** What happened on QuickWork that a member should hear about (PDR-0064). Written with the step itself. */
+export const quickworkNotices = pgTable(
+  'quickwork_notices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** Whose step caused it, so one person cannot use up everyone's emails. */
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    kind: quickworkNoticeKindEnum('kind').notNull(),
+    taskId: uuid('task_id').references(() => quickworkTasks.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id').references(() => quickworkBookings.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+    /** When Levav decided to email it. Also what the daily limits count. */
+    emailedAt: timestamp('emailed_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('quickwork_notices_user_idx').on(table.userId, table.createdAt),
+    index('quickwork_notices_emailed_idx').on(table.emailedAt),
+    check('quickwork_notices_about_something', sql`${table.taskId} is not null or ${table.bookingId} is not null`),
+    ...servicePolicies('quickwork_notices'),
+  ],
+).enableRLS();
+
 export const quickworkBookingEvents = pgTable(
   'quickwork_booking_events',
   {

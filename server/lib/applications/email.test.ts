@@ -57,7 +57,7 @@ describe('settings', () => {
     vi.stubEnv('APPLICATION_SENDING', 'off'); expect(sendingEnabled()).toBe(false);
   });
   it('keeps a safe daily total and respects employers who said stop', () => {
-    vi.stubEnv('APPLICATION_EMAILS_PER_DAY', 'lots'); expect(emailsPerDay()).toBe(60);
+    vi.stubEnv('APPLICATION_EMAILS_PER_DAY', 'lots'); expect(emailsPerDay()).toBe(45);
     vi.stubEnv('APPLICATION_EMAIL_STOP', 'hr@one.com, @two.co.zm');
     expect([employerStopped('HR@one.com'), employerStopped('jobs@one.com'), employerStopped('any@two.co.zm'), employerStopped('any@nottwo.co.zm')]).toEqual([true, false, true, false]);
   });

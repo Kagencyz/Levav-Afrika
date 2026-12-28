@@ -39,8 +39,8 @@ async function person(key: string, opts: { talent?: boolean; phone?: string } = 
   if (opts.talent) {
     const t = await admin!.query<{ id: string }>(`insert into public.talents (user_id, name, phone, vetting_status) values ($1, $2, $3, 'vetted') returning id`, [id, `${key} Phiri`, opts.phone ?? '0977000111']);
     talentId = t.rows[0]!.id;
-    await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   }
+  await admin!.query(`insert into public.pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   return { userId: id, email, accessLevel: 'standard', talentId };
 }
 

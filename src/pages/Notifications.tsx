@@ -2,8 +2,9 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { Loader2 } from 'lucide-react';
+import { useTasksWithOffers } from '@/components/quickwork/Offers';
 import { trpc } from '@/providers/trpc';
-import { t } from '@/copy';
+import { t, type CopyKey } from '@/copy';
 import { useWaiting } from '@/components/Bell';
 import { EmployerLogo } from '@/components/jobs/EmployerLogo';
 import { PageShell, StateMessage, errorMessage, formatDate, locationLabel, primaryButton } from '@/components/jobs/jobUi';
@@ -25,7 +26,18 @@ export default function Notifications() {
     markSeen.mutate({ alertIds: fresh });
   }, [data, markSeen]);
 
+  const withOffers = useTasksWithOffers();
+  const updates = trpc.notices.list.useQuery();
+  const seeUpdates = trpc.notices.markSeen.useMutation({ onSuccess: () => void utils.notices.unseen.invalidate() });
+  const updatesSent = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = updates.data?.filter((notice) => !notice.seenAt && !updatesSent.current.has(notice.id)).map((notice) => notice.id) ?? [];
+    if (fresh.length === 0) return;
+    for (const id of fresh) updatesSent.current.add(id);
+    seeUpdates.mutate({ ids: fresh });
+  }, [updates.data, seeUpdates]);
   const people = [
+    withOffers > 0 && { to: '/quickwork?tab=post', text: withOffers === 1 ? t('offer.now.one') : t('offer.now', { count: withOffers }) },
     bookings > 0 && { to: '/quickwork?tab=bookings', text: t('workspace.now.booking.title', { count: bookings }) },
     data && data.requests > 0 && { to: '/profile/create#requests', text: t('workspace.now.requests.title', { count: data.requests }) },
   ].filter((item): item is { to: string; text: string } => Boolean(item));
@@ -44,6 +56,21 @@ export default function Notifications() {
               <h2 id="alerts-people" className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('alerts.people')}</h2>
               <ul className="mt-3 space-y-2">
                 {people.map((item) => <li key={item.to}><Link to={item.to} className="flex min-h-14 items-center rounded-2xl bg-malachite px-5 py-3 font-medium text-paper hover:bg-[#0A4738] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">{item.text}</Link></li>)}
+              </ul>
+            </section>
+          )}
+          {updates.data && updates.data.length > 0 && (
+            <section aria-labelledby="alerts-quickwork" className="mt-10">
+              <h2 id="alerts-quickwork" className="font-display text-2xl font-semibold tracking-[-0.025em]">{t('notice.section')}</h2>
+              <ul className="mt-4 divide-y divide-rule rounded-2xl bg-white px-5">
+                {updates.data.map((notice) => (
+                  <li key={notice.id}>
+                    <Link to={`/quickwork?tab=${notice.tab}`} className="block py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
+                      <span className={`block break-words ${notice.seenAt ? 'text-ink' : 'font-semibold text-ink'}`}>{t(`notice.${notice.kind}.line` as CopyKey, { title: notice.title })}</span>
+                      <span className="mt-1 block text-sm text-ink-muted">{formatDate(notice.createdAt)}{!notice.seenAt && <span className="ml-3 font-semibold text-copper-deep">{t('alerts.new')}</span>}</span>
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </section>
           )}

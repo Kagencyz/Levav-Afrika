@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pledgeBeforeProfile, pledgeRequiredFor, safeNext } from './pledgeGate';
+import { agreedWork, pledgeFirst, pledgeRequiredFor, safeNext } from './pledgeGate';
 
 describe('pledge gate', () => {
   it('asks for the pledge everywhere except the pledge, sign-in and company pages', () => {
@@ -12,9 +12,17 @@ describe('pledge gate', () => {
     expect(pledgeRequiredFor('/how-we-use-ai')).toBe(false);
     expect(pledgeRequiredFor('/pledgex')).toBe(true);
     expect(pledgeRequiredFor('/profile/create')).toBe(true);
-    expect(pledgeBeforeProfile('/profile/create')).toBe(true);
-    expect(pledgeBeforeProfile('/profile')).toBe(false);
-    expect(pledgeBeforeProfile('/dashboard')).toBe(false);
+    expect(pledgeFirst('/profile/create')).toBe(true);
+    expect(pledgeFirst('/profile')).toBe(false);
+    expect(pledgeFirst('/quickwork')).toBe(true);
+    expect(pledgeFirst('/quickworker')).toBe(false);
+    expect(pledgeFirst('/dashboard')).toBe(false);
+  });
+
+  it('never stands between a person and work they agreed to', () => {
+    expect(agreedWork('/quickwork', '?tab=bookings')).toBe(true);
+    for (const search of ['', '?tab=talent', '?tab=post', '?tab=bookingsx']) expect(agreedWork('/quickwork', search)).toBe(false);
+    expect(agreedWork('/dashboard', '?tab=bookings')).toBe(false);
   });
 
   it('returns only to a page on this site', () => {

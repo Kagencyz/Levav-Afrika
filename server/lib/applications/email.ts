@@ -5,7 +5,7 @@
  *   RESEND_API_KEY              sending access for levavtalent.com. Unset: one-tap sending is hidden.
  *   APPLICATION_SENDING         "on" opens sending to members. Anything else keeps it closed: an admin can then
  *                               still send a test to their own address, so the first real email is never the first email.
- *   APPLICATION_EMAILS_PER_DAY  all members together, default 60. The free plan allows 100 a day and
+ *   APPLICATION_EMAILS_PER_DAY  all members together, default 45. The free plan allows 100 a day and
  *                               sign-up emails use the same allowance, so some must stay free.
  *   APPLICATION_EMAIL_STOP      comma-separated addresses or domains that asked not to receive any.
  */
@@ -20,7 +20,7 @@ export const sendingEnabled = () => emailReady() && process.env.APPLICATION_SEND
 
 export function emailsPerDay(): number {
   const value = Number(process.env.APPLICATION_EMAILS_PER_DAY);
-  return Number.isInteger(value) && value > 0 ? value : 60;
+  return Number.isInteger(value) && value > 0 ? value : 45;
 }
 
 /** This employer asked us not to send applications. */

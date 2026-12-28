@@ -20,13 +20,13 @@ type Unit = 'hour' | 'day' | 'job';
 
 const wholeKwacha = new Intl.NumberFormat('en-ZM', { maximumFractionDigits: 0 });
 const kwachaNgwee = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
-const rateLabel = (ngwee: number, unit: Unit) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
-const when = (at: Date | string) =>
+export const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
+export const rateLabel = (ngwee: number, unit: Unit) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
+export const when = (at: Date | string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lusaka', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
 
 /** Approved copy for a server code; anything unexpected gets the generic line. */
-function codeText(prefix: 'phone' | 'booking', error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
+export function codeText(prefix: 'phone' | 'booking', error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
   if (!error) return null;
   if (prefix === 'booking' && error.data?.code === 'CONFLICT' && error.message?.startsWith('QW_BOOKING_')) return t('booking.error.conflict');
   const key = `${prefix}.error.${error.message}`;
@@ -39,7 +39,7 @@ function codeText(prefix: 'phone' | 'booking', error: { message?: string; data?:
   return t(`${prefix}.error.generic` as CopyKey);
 }
 
-function Alert({ text }: { text: string | null }) {
+export function Alert({ text }: { text: string | null }) {
   return text ? <p role="alert" className="mt-3 text-sm font-medium text-[#8A4316]">{text}</p> : null;
 }
 
@@ -105,7 +105,7 @@ export function PhoneCheck({ onVerified }: { onVerified?: () => void }) {
 // ── The agreement (PDR-0041) ─────────────────────────────────────────────────
 
 /** Exactly what both people sign, with the amounts worked out. Used before signing and afterwards. */
-function AgreementTerms({ priceNgwee, signedDeposit }: { priceNgwee: number | null; signedDeposit?: number }) {
+export function AgreementTerms({ priceNgwee, signedDeposit }: { priceNgwee: number | null; signedDeposit?: number }) {
   const deposit = signedDeposit ?? (priceNgwee ? depositFor(priceNgwee) : null);
   const rows = priceNgwee && deposit ? ([['total', priceNgwee], ['deposit', deposit], ['balance', priceNgwee - deposit]] as const) : [];
   return (
@@ -131,7 +131,7 @@ function AgreementTerms({ priceNgwee, signedDeposit }: { priceNgwee: number | nu
   );
 }
 
-function SignatureField({ id, value, onChange, missing }: { id: string; value: string; onChange: (value: string) => void; missing: boolean }) {
+export function SignatureField({ id, value, onChange, missing }: { id: string; value: string; onChange: (value: string) => void; missing: boolean }) {
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-ink">{t('agreement.sign.label')}</label>
@@ -142,7 +142,7 @@ function SignatureField({ id, value, onChange, missing }: { id: string; value: s
 }
 
 /** The whole price in kwacha, when the rate alone settles it. A day rate does not, so the client types it. */
-const wholePrice = (ngwee: number, unit: Unit, hours: number) => (unit === 'day' || !hours ? '' : String((unit === 'hour' ? ngwee * hours : ngwee) / 100));
+export const wholePrice = (ngwee: number, unit: Unit, hours: number) => (unit === 'day' || !hours ? '' : String((unit === 'hour' ? ngwee * hours : ngwee) / 100));
 
 // ── Booking form (the agreement) ─────────────────────────────────────────────
 

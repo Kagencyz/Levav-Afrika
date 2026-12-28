@@ -225,6 +225,13 @@
       "when": 1798437532080,
       "tag": "0031_auth_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798484777240,
+      "tag": "0032_quickoffer_and_notices",
+      "breakpoints": true
     }
   ]
 }

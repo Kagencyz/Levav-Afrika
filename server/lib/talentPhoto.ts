@@ -55,6 +55,15 @@ export async function processPhoto(input: Uint8Array): Promise<ProcessedPhoto> {
   return { image, sha256: createHash('sha256').update(image).digest('hex'), bytes: image.byteLength };
 }
 
+/** Checked by Levav, pledged and an adult: may take QuickWork, with or without a card. */
+export function quickworkEligible(talentId: string): SQL {
+  return sql`exists (
+    select 1 from talents t where t.id = ${talentId}::uuid and t.vetting_status = 'vetted'
+      and exists (select 1 from pledge_signatures p where p.user_id = t.user_id and p.version = ${PLEDGE_VERSION})
+      and exists (select 1 from age_confirmations c where c.user_id = t.user_id)
+  )`;
+}
+
 /** The talent has a live QuickWork card, which any signed-in member can see (PDR-0033). */
 export function quickworkCardLive(talentId: string, today: string): SQL {
   return sql`exists (
