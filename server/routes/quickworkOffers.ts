@@ -10,7 +10,8 @@ import { db } from '../../db/connection.js';
 import { careerRoles, quickworkBookings, quickworkOffers, quickworkTasks, talents } from '../../db/schema.js';
 import { confirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
-import { bookableStart, emailAboutOffer, hasContact } from '../lib/quickOffer.js';
+import { emailNotice, tell } from '../lib/quickworkNotices.js';
+import { bookableStart, refuseContact } from '../lib/quickOffer.js';
 import { MIN_PRICE_KWACHA } from '../lib/quickworkAgreement.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
@@ -69,7 +70,7 @@ export const quickworkOffersRouter = router({
     if (input.price < MIN_PRICE_KWACHA) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_PRICE_MIN' });
     const startsAt = new Date(`${input.date}T${input.time}:00+02:00`);
     if (!bookableStart(startsAt)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_BOOK_TIME' });
-    if (hasContact(input.message)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_OFFER_CONTACT' });
+    refuseContact(input.message);
     const saved = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-offers:${ctx.user.userId}`}))`);
       // Locked, so offers cannot pass the limit together or arrive as the client closes the task.
@@ -103,10 +104,12 @@ export const quickworkOffersRouter = router({
         .values({ taskId: task.id, talentId, talentUserId: ctx.user.userId, ...values })
         .onConflictDoUpdate({ target: [quickworkOffers.taskId, quickworkOffers.talentUserId], set: { ...values, bookingId: null } })
         .returning({ id: quickworkOffers.id });
-      return { id: row!.id, changed: mine?.status === 'sent' };
+      const changed = mine?.status === 'sent';
+      const notice = changed ? null : await tell(tx, { userId: task.clientUserId, actorUserId: ctx.user.userId, kind: 'offer_received', taskId: task.id });
+      return { id: row!.id, changed, notice };
     });
-    if (!saved.changed) emailAboutOffer(saved.id, 'client');
-    return saved;
+    emailNotice(saved.notice);
+    return { id: saved.id, changed: saved.changed };
   }),
 
   withdraw: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) =>

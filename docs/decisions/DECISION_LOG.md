@@ -1175,7 +1175,21 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Choosing is signing.** The client signs the same agreement (version 1, unchanged), with the work from the task and the price and start from the offer, all read by the server. If the offer changed while the page was open, the signature is refused. The talent then signs in Bookings as they always have. Nothing is agreed before both sign.
 5. One person at a time for one task, whether chosen from an offer or booked directly from it. The task closes when the talent signs. If they say no, or either cancels before that, the client can choose someone else. After an agreement is cancelled the client can open the task again.
 6. Phone numbers, emails and links are refused in a message; numbers are exchanged once both have signed (PDR-0036 §5). Known limits: a number in words, letters used as digits and a bare @name get through. If a client takes back a no-show report after giving the task to someone else, both records stand, because the first work did take place. Sending an offer shows that client the talent's name, role and approved photo while the task is open.
-7. Two emails, neither carrying words a member typed: the client hears that offers have started (at most once a day for a task) and the talent that theirs was chosen. Ten a day in all, at most six of them to clients and three because of one talent, so there is room to tell talent they were chosen. They go after the reply, so its speed says nothing about other offers. `QUICKOFFER_EMAILS=off` stops them. The daily limit for applications goes from 60 to 50, which leaves 15 of the 100 for sign-up emails.
+7. Emails and other notices follow PDR-0064.
 8. The word is never "bid".
 
 **Not built yet.** Questions on a task, reviews with proof of work, a public QuickWork page.
+
+## PDR-0064 — QuickWork: pledge first, notices for every step, numbers hidden until both sign
+
+**State:** Direction from the owner, 28 Dec 2026: "the pledge needs to be on the quick works. That's the first thing they fill out before the quick work will open, and also the quick offer as well"; "Notifications needs to be prompted to them, and numbers needs to be hidden only at the point of when one has been hired." Release and migration await his approval. · **Migration:** 0032, shared with PDR-0063 (two new empty tables in all) · **Changes:** PDR-0032 §1 for QuickWork clients only.
+
+**Decision.**
+1. **The pledge comes before QuickWork, for clients as well as talent.** The page sends anyone who has not signed to the pledge and brings them back. The server asks again before showing talent, posting or reopening a task, booking, choosing or sending an offer. It never asks in the middle of agreed work, so a new pledge version cannot trap a payment, a cancellation or an answer to a booking. Employers who only post jobs still sign nothing.
+2. The wording is the owner's and is written from a worker's side. It is unchanged; a version for clients would be his to write.
+3. **QuickWork opens with a choice**, get work done or earn, before any list or form (owner's Airtasker reference, 28 Dec 2026).
+4. **Every step tells the other person.** A notice is written in the same transaction as the step, so one cannot exist without the other. It appears on screen within a minute wherever the member is on Levav, in the bell, and on the notifications page.
+5. **Emails** use the Levav look and carry no words a member typed. Checking in and taking back a no-show report are shown on Levav only. Limits in any 24 hours: 15 in all, 5 of them about new offers, 6 caused by one person, 6 to one person, one a task for new offers. Applications go from 60 to 45, which with 25 job alerts leaves 15 of the free 100 for sign-up emails. `QUICKWORK_EMAILS=off` stops them. Past a limit the notice still shows on Levav.
+6. **Hired means both have signed.** Until then neither number leaves the server. Numbers, emails and links are refused in tasks, talent cards, offers, the client's signature and a reason for declining. The limits listed in PDR-0063 §6 still apply.
+
+**Not built.** Notices on a locked phone (web push) and SMS, which needs a paid provider. Payment through Lenco needs its own decision and a new agreement version, because version 1 says Levav does not receive, hold or pay out money.

@@ -6,14 +6,16 @@ const OPEN_PATHS = ['/pledge', '/auth', '/about', '/contact', '/how-we-use-ai'];
 
 /** Setting up a talent profile always starts with the pledge, even before someone is talent. */
 const PROFILE_PATH = '/profile/create';
+/** QuickWork opens only after the pledge, for clients as well as talent (PDR-0064). */
+const PLEDGE_FIRST = [PROFILE_PATH, '/quickwork'];
 
 export function pledgeRequiredFor(pathname: string): boolean {
   return !OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-/** True for the profile builder: the pledge comes first there for everyone. */
-export function pledgeBeforeProfile(pathname: string): boolean {
-  return pathname === PROFILE_PATH || pathname.startsWith(`${PROFILE_PATH}/`);
+/** Pages where the pledge comes first for everyone, not only for talent. */
+export function pledgeFirst(pathname: string): boolean {
+  return PLEDGE_FIRST.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 const FALLBACK = '/dashboard';

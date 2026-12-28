@@ -1,5 +1,5 @@
 {
-  "id": "95050f8b-e52d-4471-8ea7-9044cbc64ef7",
+  "id": "93b22fde-4cff-478f-91d7-aa0cae2ba885",
   "prevId": "3087d53a-b5fe-42b2-ad4e-f33c7d562cc9",
   "version": "7",
   "dialect": "postgresql",
@@ -7394,6 +7394,200 @@
       },
       "isRLSEnabled": true
     },
+    "public.quickwork_notices": {
+      "name": "quickwork_notices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "quickwork_notice_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailed_at": {
+          "name": "emailed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "quickwork_notices_user_idx": {
+          "name": "quickwork_notices_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "quickwork_notices_emailed_idx": {
+          "name": "quickwork_notices_emailed_idx",
+          "columns": [
+            {
+              "expression": "emailed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "quickwork_notices_user_id_users_id_fk": {
+          "name": "quickwork_notices_user_id_users_id_fk",
+          "tableFrom": "quickwork_notices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "quickwork_notices_actor_user_id_users_id_fk": {
+          "name": "quickwork_notices_actor_user_id_users_id_fk",
+          "tableFrom": "quickwork_notices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "actor_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "quickwork_notices_task_id_quickwork_tasks_id_fk": {
+          "name": "quickwork_notices_task_id_quickwork_tasks_id_fk",
+          "tableFrom": "quickwork_notices",
+          "tableTo": "quickwork_tasks",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "quickwork_notices_booking_id_quickwork_bookings_id_fk": {
+          "name": "quickwork_notices_booking_id_quickwork_bookings_id_fk",
+          "tableFrom": "quickwork_notices",
+          "tableTo": "quickwork_bookings",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "quickwork_notices_service_select": {
+          "name": "quickwork_notices_service_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "levav_app"
+          ],
+          "using": "true"
+        },
+        "quickwork_notices_service_insert": {
+          "name": "quickwork_notices_service_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "levav_app"
+          ],
+          "withCheck": "true"
+        },
+        "quickwork_notices_service_update": {
+          "name": "quickwork_notices_service_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "levav_app"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "quickwork_notices_about_something": {
+          "name": "quickwork_notices_about_something",
+          "value": "\"quickwork_notices\".\"task_id\" is not null or \"quickwork_notices\".\"booking_id\" is not null"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.quickwork_offers": {
       "name": "quickwork_offers",
       "schema": "",
@@ -7452,18 +7646,6 @@
         "booking_id": {
           "name": "booking_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_emailed_at": {
-          "name": "client_emailed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "talent_emailed_at": {
-          "name": "talent_emailed_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -9771,6 +9953,26 @@
       "values": [
         "active",
         "paused"
+      ]
+    },
+    "public.quickwork_notice_kind": {
+      "name": "quickwork_notice_kind",
+      "schema": "public",
+      "values": [
+        "offer_received",
+        "offer_chosen",
+        "booking_requested",
+        "booking_accepted",
+        "booking_declined",
+        "booking_cancelled",
+        "deposit_sent",
+        "deposit_received",
+        "work_started",
+        "work_done",
+        "work_accepted",
+        "payment_confirmed",
+        "no_show",
+        "no_show_withdrawn"
       ]
     },
     "public.quickwork_offer_status": {

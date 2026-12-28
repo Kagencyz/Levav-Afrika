@@ -3,7 +3,7 @@
 // clients pay talent directly and both confirm it.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Clock, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
+import { BriefcaseBusiness, Clock, Loader2, MapPin, Plus, Trash2, Wallet } from 'lucide-react';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
@@ -39,6 +39,7 @@ function quickworkError(error: { message?: string; data?: { code?: string } | nu
   if (!error) return null;
   const message = error.message ?? '';
   if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
+  if (message === 'QW_OFFER_CONTACT') return t('booking.error.QW_OFFER_CONTACT');
   if (message === 'QW_TASK_MIN') return t('quickwork.error.QW_TASK_MIN');
   if (message === 'QW_TOO_MANY_TASKS') return t('quickwork.error.QW_TOO_MANY_TASKS');
   if (['QW_NEEDS_PROFILE', 'QW_NEEDS_VETTING', 'PLEDGE_REQUIRED'].includes(message)) return t(`quickwork.standing.${message}` as CopyKey);
@@ -584,33 +585,67 @@ function OpenTasks() {
   );
 }
 
+/** The first screen: what someone came to do, before any list or form. */
+function ChooseSide() {
+  const sides = [
+    { side: 'client', to: '/quickwork?tab=talent', Icon: BriefcaseBusiness },
+    { side: 'talent', to: '/quickwork?tab=tasks', Icon: Wallet },
+  ] as const;
+  return (
+    <section aria-labelledby="qw-choose">
+      <h2 id="qw-choose" className="font-display text-2xl text-ink">{t('quickwork.choose.title')}</h2>
+      <ul className="mt-4 grid max-w-2xl gap-3 sm:grid-cols-2">
+        {sides.map(({ side, to, Icon }) => (
+          <li key={side}>
+            <Link to={to} className="flex h-full items-start gap-4 rounded-2xl bg-white p-5 transition-colors hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
+              <Icon className="mt-0.5 h-6 w-6 shrink-0 text-copper-deep" aria-hidden="true" />
+              <span>
+                <span className="block text-lg font-semibold text-ink">{t(`quickwork.choose.${side}` as CopyKey)}</span>
+                <span className="mt-1 block leading-relaxed text-ink/80">{t(`quickwork.choose.${side}.body` as CopyKey)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PilotNote() {
+  return (
+    <section aria-labelledby="qw-pilot" className="mt-6 max-w-2xl border-l-2 border-[#A8541F] pl-4">
+      <h2 id="qw-pilot" className="font-medium text-ink">{t('quickwork.pilot.title')}</h2>
+      <p className="mt-1 text-sm leading-relaxed text-ink/80">{t('quickwork.pilot.body')}</p>
+    </section>
+  );
+}
+
 const TABS: Tab[] = ['talent', 'post', 'bookings', 'mine', 'tasks'];
 
 export default function QuickWork() {
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'talent') as Tab;
+  const tab = TABS.find((value) => value === params.get('tab')) ?? null;
   const waiting = useBookingsWaiting();
   const withOffers = useTasksWithOffers();
   return (
     <PageShell>
       <p className="label-mono text-copper-deep">{t('quickwork.tagline')}</p>
       <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">{t('quickwork.title')}</h1>
-      {/* Members with work in hand go straight to it; the explanation is for people choosing. */}
+      {/* The first screen is one question. Members with work in hand go straight to it. */}
+      {tab === null && <div className="mt-6"><ChooseSide /></div>}
       {(tab === 'talent' || tab === 'post') && (
         <>
           <p className="mt-3 max-w-2xl text-lg text-ink/80">{t('quickwork.intro')}</p>
-          <section aria-labelledby="qw-pilot" className="mt-6 max-w-2xl border-l-2 border-[#A8541F] pl-4">
-            <h2 id="qw-pilot" className="font-medium text-ink">{t('quickwork.pilot.title')}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink/80">{t('quickwork.pilot.body')}</p>
-          </section>
+          <PilotNote />
         </>
       )}
       <nav aria-label={t('quickwork.title')} className="mt-8 flex flex-wrap gap-2">
         {TABS.map((value) => (
-          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: true })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : value === 'post' && withOffers > 0 ? `${t('quickwork.tab.post')} (${withOffers})` : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
+          <Chip key={value} active={tab === value} onClick={() => setParams({ tab: value }, { replace: tab !== null })}>{value === 'bookings' && waiting > 0 ? t('quickwork.tab.bookingsWaiting', { count: waiting }) : value === 'post' && withOffers > 0 ? `${t('quickwork.tab.post')} (${withOffers})` : t(`quickwork.tab.${value}` as CopyKey)}</Chip>
         ))}
       </nav>
       <div className="mt-8">
+        {tab === null && <PilotNote />}
         {tab === 'talent' && <FindTalent />}
         {tab === 'post' && <PostTask />}
         {tab === 'mine' && <MyAvailability />}

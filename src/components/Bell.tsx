@@ -3,14 +3,17 @@ import { Link } from 'react-router';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import { useBookingsWaiting } from '@/components/quickwork/Booking';
+import { useQuickworkNotices } from '@/components/QuickworkPrompt';
 
 /** What is waiting for the member: people first, then new matches. */
 export function useWaiting() {
   const alerts = trpc.alerts.summary.useQuery(undefined, { staleTime: 5 * 60_000, refetchOnWindowFocus: true, retry: false });
   const bookings = useBookingsWaiting();
+  const updates = useQuickworkNotices().data?.count ?? 0;
   const requests = alerts.data?.requests ?? 0;
   const newMatches = alerts.data?.newMatches ?? 0;
-  return { bookings, requests, newMatches, total: bookings + requests + newMatches };
+  // A booking that waits usually has a notice too, so the larger of the two, not both.
+  return { bookings, requests, newMatches, total: Math.max(bookings, updates) + requests + newMatches };
 }
 
 export function Bell() {

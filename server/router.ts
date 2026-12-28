@@ -20,6 +20,7 @@ import { certificatesRouter } from './routes/certificates.js';
 import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
+import { quickworkNoticesRouter } from './routes/quickworkNotices.js';
 import { quickworkOffersRouter } from './routes/quickworkOffers.js';
 import { alertsRouter } from './routes/alerts.js';
 import { jobAlertsRouter } from './routes/jobAlerts.js';
@@ -55,6 +56,7 @@ export const appRouter = router({
   phone: phoneRouter,
   booking: quickworkBookingRouter,
   offers: quickworkOffersRouter,
+  notices: quickworkNoticesRouter,
   // Levav 28 practice (PDR-0023): the person confirms their own level.
   levav28: levav28Router,
   // PDR-0046: new-match alerts and cover letter polish.

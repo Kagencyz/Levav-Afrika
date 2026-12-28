@@ -21,7 +21,9 @@ import { normaliseZambianMobile } from '../lib/payments/money.js';
 import { AGREEMENT_VERSION, MIN_PRICE_KWACHA, cleanSignature, depositFor, isSignature } from '../lib/quickworkAgreement.js';
 import { notify, smsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
-import { bookableStart, emailAboutOffer, taskTaken } from '../lib/quickOffer.js';
+import { emailNotice, tell, type NoticeKind } from '../lib/quickworkNotices.js';
+import { requirePledge } from '../lib/requirePledge.js';
+import { bookableStart, refuseContact, taskTaken } from '../lib/quickOffer.js';
 import { quickworkCardLive, quickworkEligible } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
 import { verifiedPhone } from './phone.js';
@@ -99,11 +101,13 @@ async function move(
   from: Status[],
   change: (row: typeof quickworkBookings.$inferSelect, now: Date) => Partial<typeof quickworkBookings.$inferInsert> | string,
   event: string,
+  /** What the other person hears about this step. */
+  tells: NoticeKind | ((row: typeof quickworkBookings.$inferSelect) => NoticeKind) | null,
   checkCounterpart = true,
   detail: (row: typeof quickworkBookings.$inferSelect) => Record<string, unknown> = () => ({}),
   also: (tx: Tx, row: typeof quickworkBookings.$inferSelect) => Promise<unknown> = async () => undefined,
 ) {
-  return db.transaction(async (tx) => {
+  const moved = await db.transaction(async (tx) => {
     const [row] = await tx.select().from(quickworkBookings).where(eq(quickworkBookings.id, id)).for('update').limit(1);
     const isClient = row?.clientUserId === userId;
     const isTalent = row?.talentUserId === userId;
@@ -123,8 +127,12 @@ async function move(
     const [updated] = await tx.update(quickworkBookings).set({ ...set, updatedAt: now }).where(eq(quickworkBookings.id, id)).returning();
     await record(tx, id, userId, event, { from: row.status, to: updated!.status, ...detail(updated!) });
     await also(tx, updated!);
-    return updated!;
+    const kind = typeof tells === 'function' ? tells(updated!) : tells;
+    const notice = kind && await tell(tx, { userId: isClient ? row.talentUserId : row.clientUserId, actorUserId: userId, kind, bookingId: id });
+    return { row: updated!, notice };
   });
+  emailNotice(moved.notice);
+  return moved.row;
 }
 
 const takeOfferBack = (tx: Tx, bookingId: string) =>
@@ -253,6 +261,9 @@ interface Work {
 /** Sends one signed request to one talent. `workFor` settles what is being signed, inside the same transaction. */
 async function requestBooking(clientUserId: string, input: { signedName: string; agreementVersion: string; phone?: string }, workFor: (tx: Tx) => Promise<Work>) {
   await requireAdult(clientUserId);
+  await requirePledge(clientUserId);
+  // The talent sees this name before they sign.
+  refuseContact(input.signedName);
   if (input.agreementVersion !== AGREEMENT_VERSION) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TERMS_CHANGED' });
   const checkedPhone = await verifiedPhone(clientUserId);
   // The pilot does not wait for an SMS provider: until one is connected, a number the client gives is
@@ -332,14 +343,18 @@ async function requestBooking(clientUserId: string, input: { signedName: string;
       .returning();
     await record(tx, row!.id, clientUserId, 'requested', signedDetail(row!, 'client'));
     if (work.offerId) await tx.update(quickworkOffers).set({ bookingId: row!.id }).where(eq(quickworkOffers.id, work.offerId));
-    return { row: row!, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
+    const notice = await tell(tx, { userId: talent.userId, actorUserId: clientUserId, kind: work.offerId ? 'offer_chosen' : 'booking_requested', bookingId: row!.id });
+    return { row: row!, notice, talentPhone: textTalent ? nationalPhone(talent.phone) : null };
   });
+  emailNotice(created.notice);
   await notify(created.talentPhone, SMS_TEXT.bookingRequested);
   return { id: created.row.id };
 }
 
 export const quickworkBookingRouter = router({
   create: authedProcedure.input(bookingInput).mutation(async ({ ctx, input }) => {
+    // The talent reads this before anyone has signed.
+    refuseContact(input.title, input.details, input.doneMeans, input.town);
     const { id } = await requestBooking(ctx.user.userId, input, async () => ({
       talentId: input.talentId, taskId: input.taskId ?? null, title: input.title, details: input.details, doneMeans: input.doneMeans,
       startsAt: lusakaInstant(input.date, input.time), hours: input.hours, province: input.province ?? null, town: input.town || null,
@@ -379,7 +394,6 @@ export const quickworkBookingRouter = router({
           priceNgwee: offer.priceNgwee, offerId: offer.id,
         };
       });
-      emailAboutOffer(input.offerId, 'talent');
       return { id };
     }),
 
@@ -424,6 +438,7 @@ export const quickworkBookingRouter = router({
     .input(idInput.extend({ accept: z.boolean(), note: text(0, 200).optional(), signedName: signature.optional(), agreementVersion: z.string().max(40).optional() }))
     .mutation(async ({ ctx, input }) => {
       await requireAdult(ctx.user.userId);
+      refuseContact(input.note);
       const row = await move(ctx.user.userId, input.id, 'talent', ['requested'], (current, now) => {
         if (current.startsAt.getTime() <= now.getTime()) return 'QW_BOOKING_EXPIRED';
         // Accepting is signing: the booking becomes an agreement only with both names on it.
@@ -434,7 +449,7 @@ export const quickworkBookingRouter = router({
         return input.accept
           ? { status: 'accepted', respondedAt: now, ...(current.agreementVersion ? { talentSignedName: input.signedName, talentSignedAt: now } : {}) }
           : { status: 'declined', respondedAt: now, declineNote: input.note || null };
-      }, input.accept ? 'accepted' : 'declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}), async (tx, row) => {
+      }, input.accept ? 'accepted' : 'declined', input.accept ? 'booking_accepted' : 'booking_declined', true, (row) => (input.accept ? signedDetail(row, 'talent') : {}), async (tx, row) => {
         // Saying no takes the offer back too; the talent can send another.
         if (!input.accept) await takeOfferBack(tx, row.id);
         // Both have signed, so the task has its person.
@@ -458,7 +473,7 @@ export const quickworkBookingRouter = router({
       const late = current.status === 'accepted' && current.startsAt.getTime() - now.getTime() < FREE_CANCEL_HOURS * HOUR
         && !timeLapsed(current) && !waitingOnOther(current, current.clientUserId === ctx.user.userId ? 'client' : 'talent');
       return { status: 'cancelled', cancelledAt: now, cancelledByUserId: ctx.user.userId, cancelledLate: late };
-    }, 'cancelled', false, (row) => (row.depositPaidAt && !row.depositReceivedAt ? { depositDisputed: true } : {}), async (tx, row) => {
+    }, 'cancelled', 'booking_cancelled', false, (row) => (row.depositPaidAt && !row.depositReceivedAt ? { depositDisputed: true } : {}), async (tx, row) => {
       // A talent who cancels is no longer offering to do this work.
       if (row.cancelledByUserId === row.talentUserId) await takeOfferBack(tx, row.id);
     });
@@ -473,7 +488,7 @@ export const quickworkBookingRouter = router({
       const isClient = current.clientUserId === ctx.user.userId;
       if (isClient ? current.depositPaidAt : current.depositReceivedAt) return 'QW_ALREADY_CONFIRMED';
       return isClient ? { depositPaidAt: now } : { depositReceivedAt: now };
-    }, 'deposit_confirmed', true, (row) => (timeLapsed(row) ? { confirmedAfterStart: true, markedSentBeforeStart: Boolean(row.depositPaidAt && row.depositPaidAt < row.startsAt) } : {}));
+    }, 'deposit_confirmed', (row) => (row.clientUserId === ctx.user.userId ? 'deposit_sent' : 'deposit_received'), true, (row) => (timeLapsed(row) ? { confirmedAfterStart: true, markedSentBeforeStart: Boolean(row.depositPaidAt && row.depositPaidAt < row.startsAt) } : {}));
     return { status: row.status };
   }),
 
@@ -485,14 +500,14 @@ export const quickworkBookingRouter = router({
       if (now.getTime() < startsAt - CHECK_IN_EARLY_HOURS * HOUR) return 'QW_CHECKIN_TOO_EARLY';
       if (now.getTime() > lastCheckIn(current)) return 'QW_CHECKIN_TOO_LATE';
       return { status: 'started', startedAt: now };
-    }, 'started');
+    }, 'started', 'work_started');
     return { status: row.status };
   }),
 
   confirmArrival: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'client', ['started', 'done'], (current, now) =>
-      current.arrivalConfirmedAt ? 'QW_ALREADY_CONFIRMED' : { arrivalConfirmedAt: now }, 'arrival_confirmed');
+      current.arrivalConfirmedAt ? 'QW_ALREADY_CONFIRMED' : { arrivalConfirmedAt: now }, 'arrival_confirmed', null);
     return { status: row.status };
   }),
 
@@ -504,7 +519,7 @@ export const quickworkBookingRouter = router({
         : depositOutstanding(current) ? 'QW_DEPOSIT_FIRST'
         : current.status === 'accepted' && timeLapsed(current) ? 'QW_TIME_LAPSED'
         : now.getTime() < noShowFrom(current) ? 'QW_NO_SHOW_TOO_EARLY'
-        : now.getTime() > noShowUntil(current) ? 'QW_NO_SHOW_TOO_LATE' : { status: 'no_show', noShowAt: now }, 'no_show', true, (row) => (row.startedAt ? { disputed: true } : {}));
+        : now.getTime() > noShowUntil(current) ? 'QW_NO_SHOW_TOO_LATE' : { status: 'no_show', noShowAt: now }, 'no_show', 'no_show', true, (row) => (row.startedAt ? { disputed: true } : {}));
     return { status: row.status };
   }),
 
@@ -512,19 +527,19 @@ export const quickworkBookingRouter = router({
   withdrawNoShow: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     const row = await move(ctx.user.userId, input.id, 'client', ['no_show'], (current, now) =>
-      current.startedAt ? { status: current.doneAt ? 'done' : 'started', noShowAt: null, arrivalConfirmedAt: now } : 'QW_NO_SHOW_FINAL', 'no_show_withdrawn');
+      current.startedAt ? { status: current.doneAt ? 'done' : 'started', noShowAt: null, arrivalConfirmedAt: now } : 'QW_NO_SHOW_FINAL', 'no_show_withdrawn', 'no_show_withdrawn');
     return { status: row.status };
   }),
 
   done: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
-    const row = await move(ctx.user.userId, input.id, 'talent', ['started'], (_current, now) => ({ status: 'done', doneAt: now }), 'done');
+    const row = await move(ctx.user.userId, input.id, 'talent', ['started'], (_current, now) => ({ status: 'done', doneAt: now }), 'done', 'work_done');
     return { status: row.status };
   }),
 
   complete: authedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
-    const row = await move(ctx.user.userId, input.id, 'client', ['started', 'done'], (_current, now) => ({ status: 'completed', completedAt: now }), 'completed');
+    const row = await move(ctx.user.userId, input.id, 'client', ['started', 'done'], (_current, now) => ({ status: 'completed', completedAt: now }), 'completed', 'work_accepted');
     return { status: row.status };
   }),
 
@@ -538,7 +553,7 @@ export const quickworkBookingRouter = router({
       const talentReceivedAt = isClient ? current.talentReceivedAt : now;
       const both = Boolean(clientPaidAt && talentReceivedAt);
       return { clientPaidAt, talentReceivedAt, ...(both ? { status: 'paid' as const, paidAt: now } : {}) };
-    }, 'payment_confirmed');
+    }, 'payment_confirmed', 'payment_confirmed');
     return { status: row.status };
   }),
 });

@@ -41,7 +41,7 @@ export const pledgeRouter = router({
       version: PLEDGE_VERSION,
       /**
        * Talent must sign. Anyone else is asked only when they start a talent profile
-       * (the server refuses a new profile without it); employers and clients never are.
+       * or open QuickWork (the server refuses both without it); employers never are.
        */
       required: talent,
       signed: Boolean(current),

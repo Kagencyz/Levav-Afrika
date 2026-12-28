@@ -13,7 +13,8 @@ import { JOB_CATEGORIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
-import { taskTaken } from '../lib/quickOffer.js';
+import { refuseContact, taskTaken } from '../lib/quickOffer.js';
+import { requirePledge } from '../lib/requirePledge.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { authedProcedure, router } from '../trpc.js';
 
@@ -160,6 +161,7 @@ export const quickworkRouter = router({
   saveListing: authedProcedure.input(listingInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     const talentId = await requireQuickworkTalent(ctx.user.userId);
+    refuseContact(input.offer, input.town, ...input.skills);
     const values = {
       offer: input.offer,
       category: input.category,
@@ -206,6 +208,7 @@ export const quickworkRouter = router({
    * still vetted, and not past their end date. No contact details, no earnings.
    */
   browseTalent: authedProcedure.input(browseInput).query(async ({ ctx, input }) => {
+    await requirePledge(ctx.user.userId);
     const filters: SQL[] = [
       eq(quickworkAvailability.status, 'active'),
       eq(talents.vettingStatus, 'vetted'),
@@ -252,6 +255,8 @@ export const quickworkRouter = router({
     // Checked before the transaction opens: the gate reads on the pool, and taking a second
     // connection from inside a transaction can exhaust the pool and stall concurrent requests.
     await requireAdult(ctx.user.userId);
+    await requirePledge(ctx.user.userId);
+    refuseContact(input.title, input.details, input.doneMeans, input.town);
     if (belowMinimum(input.budget, input.budgetUnit, input.hours)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TASK_MIN' });
     return db.transaction(async (tx) => {
       // Serialised per member, so parallel requests cannot pass the cap together.
@@ -298,6 +303,7 @@ export const quickworkRouter = router({
   /** Puts a closed task back up, for example when an agreement was cancelled and the work still needs someone. */
   reopenTask: authedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
+    await requirePledge(ctx.user.userId);
     return db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
       const [task] = await tx.select({ id: quickworkTasks.id, startsOn: quickworkTasks.startsOn, taken: sql<boolean>`${taskTaken(quickworkTasks.id)}` }).from(quickworkTasks)

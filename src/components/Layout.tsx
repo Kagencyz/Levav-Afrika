@@ -6,6 +6,7 @@ import OfflineBanner from './OfflineBanner';
 import SyncQueue from './SyncQueue';
 import RouteLoadingBar from './RouteLoadingBar';
 import PledgeGate from './PledgeGate';
+import QuickworkPrompt from './QuickworkPrompt';
 import { SmoothScroll } from './motion/SmoothScroll';
 
 export default function Layout() {
@@ -50,6 +51,8 @@ export default function Layout() {
 
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
+
+      <QuickworkPrompt />
 
       {/* Floating sync queue panel */}
       <SyncQueue />

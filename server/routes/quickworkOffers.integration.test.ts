@@ -16,6 +16,7 @@ import { photoForViewer } from '../lib/talentPhotoServe.js';
 import { setSmsSender } from '../lib/sms/index.js';
 import { quickworkRouter } from './quickwork.js';
 import { quickworkBookingRouter } from './quickworkBooking.js';
+import { quickworkNoticesRouter } from './quickworkNotices.js';
 import { quickworkOffersRouter } from './quickworkOffers.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard'; talentId?: string };
@@ -29,8 +30,8 @@ async function person(opts: { talent?: boolean; vetted?: boolean; pledged?: bool
   let talentId: string | undefined;
   if (opts.talent) {
     talentId = (await admin!.query<{ id: string }>(`insert into talents (user_id, name, phone, vetting_status) values ($1, $2, '0977000111', $3) returning id`, [id, `Talent${n} Phiri`, opts.vetted === false ? 'pending' : 'vetted'])).rows[0]!.id;
-    if (opts.pledged !== false) await admin!.query(`insert into pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   }
+  if (opts.pledged !== false) await admin!.query(`insert into pledge_signatures (user_id, version, signed_name) values ($1, $2, 'Test Person')`, [id, PLEDGE_VERSION]);
   // The test database confirms everyone's age as they are created.
   if (opts.adult === false) await admin!.query(`delete from age_confirmations where user_id = $1`, [id]);
   return { userId: id, email, accessLevel: 'standard', talentId };
@@ -39,6 +40,7 @@ const session = () => ({ setToken: () => {}, clearToken: () => {} });
 const ctx = (who: Person | null) => ({ user: who, session: session() }) as never;
 const qw = (who: Person | null) => quickworkRouter.createCaller(ctx(who));
 const offers = (who: Person | null) => quickworkOffersRouter.createCaller(ctx(who));
+const notices = (who: Person | null) => quickworkNoticesRouter.createCaller(ctx(who));
 const booking = (who: Person | null) => quickworkBookingRouter.createCaller(ctx(who));
 const lusaka = (days: number) => new Date(Date.now() + days * 86_400_000 + 2 * 3_600_000).toISOString().slice(0, 10);
 const task = { title: 'Balance the books', details: 'One month of sales and stock for a small shop.', doneMeans: 'A balanced ledger', category: 'accounting-finance' as const, province: 'Lusaka' as const, remote: false, startsOn: lusaka(5), hours: 8, budget: 1500, budgetUnit: 'job' as const };
@@ -165,8 +167,78 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     expect(await photoForViewer(mary.talentId!, viewer(client))).toBeNull();
   });
 
+  it('opens to nobody who has not signed the pledge, client or talent (PDR-0064)', async () => {
+    const newcomer = await person({ pledged: false });
+    const refused = { code: 'FORBIDDEN', message: 'PLEDGE_REQUIRED' };
+    await expect(qw(newcomer).browseTalent({})).rejects.toMatchObject(refused);
+    await expect(qw(newcomer).createTask(task)).rejects.toMatchObject(refused);
+    await expect(booking(newcomer).create({ talentId: john.talentId!, title: task.title, details: task.details, doneMeans: task.doneMeans, date: lusaka(6), time: '09:00', hours: 8, province: 'Lusaka', remote: false, price: 1500, ...signed })).rejects.toMatchObject(refused);
+    // A task from before the rule: its owner signs the pledge before choosing anyone.
+    await offers(mary).send(offer(taskId));
+    const row = (await offers(client).onMyTasks())[0]!;
+    await admin!.query(`delete from pledge_signatures where user_id = $1`, [client.userId]);
+    await expect(booking(client).chooseOffer(choose(row))).rejects.toMatchObject(refused);
+  });
+
+  it('keeps numbers off everything a stranger can read before both have signed', async () => {
+    const withNumber = 'Please call 0977 123 456 first.';
+    const refused = { message: 'QW_OFFER_CONTACT' };
+    await expect(qw(client).createTask({ ...task, details: withNumber })).rejects.toMatchObject(refused);
+    await expect(qw(client).createTask({ ...task, town: '0977123456' })).rejects.toMatchObject(refused);
+    await expect(qw(john).saveListing({ offer: withNumber, category: 'accounting-finance', skills: [], windows: [{ day: 'sat', from: '08:00', to: '17:00' }], rate: 200, rateUnit: 'hour', province: 'Lusaka', onSite: true, remote: false } as never)).rejects.toMatchObject(refused);
+    await offers(mary).send(offer(taskId));
+    const row = (await offers(client).onMyTasks())[0]!;
+    await expect(booking(client).chooseOffer({ ...choose(row), signedName: 'Client 0966111222' })).rejects.toMatchObject(refused);
+    const { id } = await booking(client).chooseOffer(choose(row));
+    const seen = async () => JSON.stringify([await booking(client).mine(), await booking(mary).mine(), await offers(client).onMyTasks(), await offers(mary).mine(), await notices(client).list(), await notices(mary).list()]);
+    expect(await seen()).not.toMatch(/966111222|977000111/);
+    await expect(booking(mary).respond({ id, accept: false, note: withNumber })).rejects.toMatchObject(refused);
+    await booking(mary).respond({ id, accept: true, signedName: 'Mary Phiri', agreementVersion: AGREEMENT_VERSION });
+    expect((await booking(client).mine()).asClient[0]!.otherPhone).toBeTruthy();
+    expect((await booking(mary).mine()).asTalent[0]!.otherPhone).toBeTruthy();
+  });
+
+  it('tells the other person about every step, once, and nobody else', async () => {
+    const kinds = async (who: Person) => (await notices(who).list()).map((notice) => notice.kind).reverse();
+    const { id: offerId } = await offers(mary).send(offer(taskId));
+    await offers(mary).send(offer(taskId, 1800));
+    await offers(john).send(offer(taskId));
+    // The first is still unread, so the second offer adds nothing.
+    expect(await kinds(client)).toEqual(['offer_received']);
+    await notices(client).markSeen({ ids: (await notices(client).list()).map((notice) => notice.id) });
+    await offers(mary).withdraw({ id: offerId });
+    await offers(mary).send(offer(taskId));
+    expect(await notices(client).unseen()).toMatchObject({ count: 0 });
+    const row = (await offers(client).onMyTasks()).find((item) => item.priceNgwee === 150_000 && item.id === offerId)!;
+    const { id } = await booking(client).chooseOffer(choose(row));
+    expect(await notices(mary).unseen()).toMatchObject({ count: 1, latest: [{ kind: 'offer_chosen', title: task.title, tab: 'bookings' }] });
+    // Somebody else cannot read or clear it.
+    const [mine] = await notices(mary).list();
+    await notices(john).markSeen({ ids: [mine!.id] });
+    expect(await notices(mary).unseen()).toMatchObject({ count: 1 });
+    expect(await kinds(john)).toEqual([]);
+    await booking(mary).respond({ id, accept: true, signedName: 'Mary Phiri', agreementVersion: AGREEMENT_VERSION });
+    await booking(client).confirmDeposit({ id });
+    await booking(mary).confirmDeposit({ id });
+    // A signed start cannot be changed, so the test steps past the lock on its own connection.
+    const past = await admin!.connect();
+    try { await past.query(`set session_replication_role = replica`); await past.query(`update quickwork_bookings set starts_at = now() where id = $1`, [id]); }
+    finally { await past.query(`set session_replication_role = default`); past.release(); }
+    await booking(mary).start({ id });
+    await booking(mary).done({ id });
+    await booking(client).complete({ id });
+    await booking(client).confirmPaid({ id });
+    await booking(mary).confirmPaid({ id });
+    expect(await kinds(client)).toEqual(['offer_received', 'booking_accepted', 'deposit_received', 'work_started', 'work_done', 'payment_confirmed']);
+    expect(await kinds(mary)).toEqual(['offer_chosen', 'deposit_sent', 'work_accepted', 'payment_confirmed']);
+    // A step that is refused tells nobody.
+    await expect(booking(mary).done({ id })).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await kinds(client)).toHaveLength(6);
+    await expect(notices(null).list()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
   it('emails each side once, within the daily limit, and never loses an offer over an email', async () => {
-    await admin!.query(`update quickwork_offers set client_emailed_at = null, talent_emailed_at = null`);
+    await admin!.query(`update quickwork_notices set emailed_at = null`);
     vi.stubEnv('RESEND_API_KEY', 'test');
     const posted: { to: string[] }[] = [];
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => { posted.push(JSON.parse(init.body)); return new Response('{"id":"x"}', { status: 200 }); });
@@ -177,14 +249,14 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     const [first] = await offers(client).onMyTasks();
     await booking(client).chooseOffer(choose(first!));
     await vi.waitFor(() => expect(posted.map((mail) => mail.to[0])).toEqual([client.email, mary.email]));
-    await admin!.query(`update quickwork_offers set client_emailed_at = now(), talent_emailed_at = now()`);
+    for (let i = 0; i < 15; i += 1) await admin!.query(`insert into quickwork_notices (user_id, kind, task_id, emailed_at) values ($1, 'offer_received', $2, now())`, [mary.userId, taskId]);
     for (let i = 0; i < 5; i += 1) { const t = (await qw(await person()).createTask(task)).id; await offers(await person({ talent: true })).send(offer(t)); }
     await new Promise((resolve) => setTimeout(resolve, 200));
     // The day's allowance is used up, so these offers arrive without an email.
     expect(posted).toHaveLength(2);
     const before = posted.length;
     vi.stubGlobal('fetch', async () => { throw new Error('down'); });
-    await admin!.query(`update quickwork_offers set client_emailed_at = null, talent_emailed_at = null`);
+    await admin!.query(`update quickwork_notices set emailed_at = null`);
     const t = (await qw(client).createTask(task)).id;
     await offers(john).send(offer(t));
     expect(await offers(client).onMyTasks()).toHaveLength(3);
@@ -192,7 +264,7 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
   });
 
   it('keeps room to tell a talent they were chosen, however many tasks one person answers', async () => {
-    await admin!.query(`update quickwork_offers set client_emailed_at = null, talent_emailed_at = null`);
+    await admin!.query(`update quickwork_notices set emailed_at = null`);
     vi.stubEnv('RESEND_API_KEY', 'test');
     const to: string[] = [];
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => { to.push(JSON.parse(init.body).to[0]); return new Response('{"id":"x"}', { status: 200 }); });

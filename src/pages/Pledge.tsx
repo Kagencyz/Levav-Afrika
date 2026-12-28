@@ -76,6 +76,7 @@ export default function Pledge() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNext(params.get('next'));
+  const forQuickwork = /^\/quickwork(?:[/?#]|$)/.test(next);
   const utils = trpc.useUtils();
   const status = trpc.pledge.status.useQuery(undefined, { retry: 1 });
   const sign = trpc.pledge.sign.useMutation({
@@ -184,7 +185,7 @@ export default function Pledge() {
         <div className="mt-8 max-w-xl border-t border-ink pt-6">
           <p className="text-lg font-semibold text-ink">
             {/* Talent who already have a profile are not setting one up. */}
-            {status.data.required ? t('pledge.preamble.existing') : t('pledge.preamble')}
+            {forQuickwork ? t('notice.pledge.why') : status.data.required ? t('pledge.preamble.existing') : t('pledge.preamble')}
           </p>
           <p className="mt-2 text-base leading-relaxed text-ink/80">{t('pledge.preamble.how', { count: TOTAL })}</p>
           <p className="mt-4 text-base font-medium text-ink">{t('pledge.lead')}</p>

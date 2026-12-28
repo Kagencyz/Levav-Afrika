@@ -1,13 +1,13 @@
 // PDR-0032: talent sign the current Levav Pledge before anything else, and
-// anyone setting up a talent profile signs it first. Employers and QuickWork
-// clients are never asked. This is a product step, not access
-// control: it records a commitment, it does not protect data.
+// anyone setting up a talent profile or opening QuickWork signs it first
+// (PDR-0064). Employers posting jobs are never asked. For QuickWork the server
+// asks again (server/lib/requirePledge.ts).
 import { Navigate, useLocation } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
-import { pledgeBeforeProfile, pledgeRequiredFor } from '@/lib/pledgeGate';
+import { pledgeFirst, pledgeRequiredFor } from '@/lib/pledgeGate';
 
 export default function PledgeGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -24,8 +24,8 @@ export default function PledgeGate({ children }: { children: React.ReactNode }) 
       </div>
     );
   }
-  // Talent must sign; anyone starting a talent profile signs first.
-  if (!status.data.signed && (status.data.required || pledgeBeforeProfile(location.pathname))) {
+  // Talent must sign; anyone starting a talent profile or opening QuickWork signs first.
+  if (!status.data.signed && (status.data.required || pledgeFirst(location.pathname))) {
     const next = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to={`/pledge?next=${encodeURIComponent(next)}`} replace />;
   }
