@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { confirmMail, digestMail } from './mail.js';
 
@@ -17,11 +18,22 @@ describe('job alert emails', () => {
     const mail = digestMail('mutinta@example.com', token, alert, [job], 1);
     expect(mail.subject).toBe('1 new job: ICT, Lusaka');
     expect(mail.html).toContain('IT Officer &lt;b&gt; Bcc: x@y.z');
-    expect(mail.html).toContain('A &amp; B Ltd, Lusaka');
+    expect(mail.html).toContain('A &amp; B Ltd');
+    expect(mail.html).not.toContain('<b>');
     expect(mail.text).toContain('Closes 6 January 2027');
     expect(mail.html).toContain('/opportunities?field=ict&amp;province=Lusaka');
     expect(mail.headers['List-Unsubscribe']).toBe(`<https://www.levavtalent.com/api/job-alerts/stop/${'b'.repeat(43)}>`);
     for (const body of [mail.html, mail.text]) expect(body).toContain('Change or stop this alert');
+  });
+  it('carries the Levav cover, and an employer’s own logo where we keep one (PDR-0062)', () => {
+    const mail = digestMail('mutinta@example.com', token, alert, [job, { ...job, employerName: 'Bank of Zambia' }], 2);
+    expect(mail.html).toContain('https://www.levavtalent.com/email/cover.jpg');
+    expect(mail.html).toContain('https://www.levavtalent.com/employers/bank-of-zambia.png');
+    for (const [, file] of mail.html.matchAll(/src="https:\/\/www\.levavtalent\.com\/([^"]+)"/g)) expect(existsSync(`public/${file}`), file).toBe(true);
+    // Gmail cuts off long emails.
+    const full = digestMail('mutinta@example.com', token, alert, Array.from({ length: 20 }, () => job), 78);
+    expect(full.html.length).toBeLessThan(90_000);
+    expect(full.html).toContain('Showing the newest 20 of 78.');
   });
   it('counts every job when only some are listed', () => {
     const mail = digestMail('mutinta@example.com', token, { ...alert, category: null, province: null }, [job], 14);

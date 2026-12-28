@@ -1155,3 +1155,9 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 8. **Paid placement is always marked** "Featured", on the front page too. "No outside ads" is the claim; "no ads" would not be true.
 
 **Needs the owner.** Private code repository, two-step sign-in on his accounts, leaked-password check in Supabase.
+
+## PDR-0062 — Job alert emails look like Levav
+
+**State:** Direction from the owner, 28 Dec 2026, on the first real alert: "can we brand it atleast make it look premium if possible add the hero cover". Release awaits his approval. · **Migration:** none
+
+**Decision.** Both job alert emails carry the logo, a cover picture in the site's own panel shape, one card for each job and a dark footer. Every word is live text, so the email reads fully with pictures off. Employer logos come only from the files Levav keeps; others get initials. Applications to employers stay plain, because they are a person's own letter.

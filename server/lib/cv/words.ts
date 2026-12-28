@@ -1,5 +1,7 @@
 /** The few words the server writes on a CV, in an application email or for a shared link. words.test.ts holds them to the copy dictionary. */
 export const WORDS = {
+  'global.brand': 'Levav',
+  'global.tagline': 'Prove what you can do.',
   'seo.job.title': '{title} at {employer} · Levav',
   'seo.job.description': '{title} at {employer}, {place}. See what the job needs and how to apply on Levav.',
   'cv.section.summary': 'Profile',
@@ -57,6 +59,10 @@ export const WORDS = {
   'jobAlerts.mail.confirm.ignore': 'If this was not you, do nothing and no jobs will be sent. To make sure nobody can use the form to email you again, open the link and press “This was not me”.',
   'jobAlerts.mail.subject.one': '1 new job: {what}',
   'jobAlerts.mail.subject': '{count} new jobs: {what}',
+  'jobAlerts.mail.heading': '{count} new jobs for you',
+  'jobAlerts.mail.heading.one': '1 new job for you',
+  'jobAlerts.mail.more': 'Showing the newest {shown} of {count}.',
+  'jobAlerts.mail.view': 'View job',
   'jobAlerts.mail.closes': 'Closes {date}',
   'jobAlerts.mail.all': 'See all matching jobs on Levav',
   'jobAlerts.mail.pay': 'Never pay to apply for a job.',
