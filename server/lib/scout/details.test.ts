@@ -24,25 +24,27 @@ describe('full job details (PDR-0065)', () => {
     return `${full.description}\n${full.requirements ?? ''}`.includes(line);
   };
   it('keeps real lines from Zambian adverts', () => {
-    for (const line of ['Teach K-12 and K12 classes', 'Teach Form 5 pupils', 'Drive a K2 truck', 'Manage a budget of USD 2 million', 'Look after a loan book of K5 million', 'Bank K50,000 in cash each day', 'Collect school fees and issue receipts', 'Process salaries for 300 staff', 'Drive staff to field sites across Zambia', 'Manage our LinkedIn page', 'Visit building sites'])
+    for (const line of ['Teach K-12 and K12 classes', 'Teach Form 5 pupils', 'Drive a K2 truck', 'Manage a budget of USD 2 million', 'Look after a loan book of K5 million', 'Bank K50,000 in cash each day', 'Collect school fees and issue receipts', 'Process salaries for 300 staff', 'Drive staff to field sites across Zambia', 'Manage our LinkedIn page', 'Pay suppliers on time', 'Load vehicles of 3,500 kg gross weight', 'Visit building sites'])
       expect(kept('duties', line, line), line).toBe(true);
-    for (const line of ['A valid Zambian driving licence, Class C1', 'NQF level 6', 'Zambian nationality', 'Free 08:00-17:00', '2 (two) referees'])
+    for (const line of ['A valid Zambian driving licence, Class C1', 'NQF level 6', 'Zambian nationality', 'Free 08:00-17:00', '2 (two) referees', 'Knowledge of deposit and payment systems', 'Experience in billing medical fees', 'Earned a diploma after 2015'])
       expect(kept('requirements', line, line), line).toBe(true);
+    for (const line of ['Medical fees covered by the employer', 'Training fees paid by the company']) expect(kept('offered', line, line), line).toBe(true);
     expect(kept('offered', '30 days of notice', 'Thirty days notice')).toBe(true);
     expect(kept('howToApply', 'Apply before Friday with a CV', 'Apply before Friday')).toBe(true);
   });
   it('drops contact details, requests for money, pay and invented numbers in words', () => {
-    for (const line of ['Send your CV to hr (at) evil-jobs.com', 'Register at evil-jobs.com/apply', 'Call 0977/123/456', 'Call 0977 123 456', 'Write to hr@evil.com', 'Send the 200 registration fee by mobile money first', 'Pay a deposit to confirm your place'])
+    for (const line of ['Send your CV to hr (at) evil-jobs.com', 'Register at evil-jobs.com/apply', 'Call 0977/123/456', 'Call 0977 123 456', 'Write to hr@evil.com', 'Send the 200 registration fee by mobile money first', 'Pay a deposit to confirm your place', 'Buy the application form for ZMW 200', 'A fee of 200 is needed before the interview'])
       expect(kept('howToApply', line, line), line).toBe(false);
-    for (const line of ['A salary of 5,000 a month', 'Kwacha 5,000 a month', 'K5,000 per month', 'Gross pay ZMW 7,500']) expect(kept('offered', line, line), line).toBe(false);
+    for (const line of ['A salary of 5,000 a month', 'Kwacha 5,000 a month', 'K5,000 per month', 'Gross pay ZMW 7,500', '5,000 per month', 'Pays 5000 per month']) expect(kept('offered', line, line), line).toBe(false);
+    for (const line of ['Send the 200 registration fee by mobile money first', 'A salary of 5,000 a month']) expect(kept('duties', line, line), line).toBe(false);
     expect(kept('requirements', 'At least seven years of experience', 'Experience is needed')).toBe(false);
     expect(kept('duties', 'Lead sixty-five staff', 'Lead sixty staff')).toBe(false);
   });
   it('hides a job board by its whole name and address, never by an everyday word', () => {
     expect(carrierNames('Go Zambia Jobs', 'https://gozambiajobs.com/jobs/1', 'Acme', true)).toEqual(['gozambiajobscom', 'gozambiajobs']);
     expect(carrierNames('United Nations in Zambia', 'https://zambia.un.org/en/jobs/1', 'UNDP', false)).not.toContain('zambia');
-    for (const url of ['https://apply.workable.com/x/j/1', 'https://careers.acme.com/1', 'https://sites.google.com/x', 'https://www.linkedin.com/jobs/1'])
-      expect(carrierNames('LinkedIn', url, 'Acme', true).some((name) => ['apply', 'careers', 'sites', 'linkedin'].includes(name)), url).toBe(false);
+    for (const url of ['https://apply.workable.com/x/j/1', 'https://careers.acme.com/1', 'https://sites.google.com/x', 'https://www.linkedin.com/jobs/1', 'https://recruitment.gov.zm/1'])
+      expect(carrierNames('LinkedIn', url, 'Acme', true).some((name) => ['apply', 'careers', 'sites', 'linkedin', 'recruitment'].includes(name)), url).toBe(false);
   });
   it('changes nothing when the advert is about other work, or says too little', () => {
     expect(compose(details({ found: false }), page, [])).toBeNull();

@@ -277,12 +277,14 @@ function WaitingQueue() {
 function FullDetails() {
   const [on, setOn] = useState(false);
   const { data, dataUpdatedAt } = trpc.scout.detailsLeft.useQuery(undefined, { refetchInterval: on ? 10_000 : false });
-  const start = trpc.scout.fillDetails.useMutation({ onError: () => setOn(false) });
+  const utils = trpc.useUtils();
+  // Only a count taken after the start says anything about it.
+  const start = trpc.scout.fillDetails.useMutation({ onSuccess: () => utils.scout.detailsLeft.invalidate(), onError: () => setOn(false) });
   const { mutate, isPending } = start;
   const run = useRef({ at: 0, left: -1, still: 0 });
   // Runs on every answer, changed or not, so it always notices when a run has ended.
   useEffect(() => {
-    if (!on || !data || isPending) return;
+    if (!on || !data || isPending || dataUpdatedAt < run.current.at + 1000) return;
     if (data.limited || data.left === 0) return setOn(false);
     if (data.working || Date.now() - run.current.at < 30_000) return;
     // Two starts in a row that changed nothing: stop, rather than claim to be working.

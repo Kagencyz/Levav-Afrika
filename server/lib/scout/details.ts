@@ -67,12 +67,22 @@ export function figuresFrom(page: string): (line: string) => boolean {
 }
 
 const MONEY = /(?:\b(?:K|ZMW|ZK|USD|kwacha)|US\$|\$)\s?\d|\b\d[\d,.]*\s?(?:kwacha|zmw)\b/i;
-const PAY_WORD = /\b(?:salary|salaries|wages?|stipend|remuneration|gross|net pay|basic pay|paid|earn\w*)\b/i;
+const PAY_WORD = /\b(?:salary|salaries|wages?|stipend|remuneration|gross (?:pay|salary)|net pay|basic pay|pays?|paid|earn(?:ings)?)\b/i;
 const PERIOD = /\b(?:(?:a|per|each|every) (?:hour|day|week|month|year|annum)|hourly|daily|weekly|monthly|annually|p\/?m)\b/i;
+const AMOUNT = /\d{1,3}(?:,\d{3})+|\d{3,}/;
+type Section = 'overview' | 'duties' | 'requirements' | 'offered' | 'apply';
 /** What the job pays. A budget, a loan book or cash handled is part of the work, and stays. */
-const isPay = (line: string, duty: boolean) => (MONEY.test(line) && (PAY_WORD.test(line) || (!duty && PERIOD.test(line)))) || (!duty && PAY_WORD.test(line) && /\d{3}/.test(line));
+function isPay(line: string, section: Section): boolean {
+  const [word, period, amount] = [PAY_WORD.test(line), PERIOD.test(line), MONEY.test(line) || AMOUNT.test(line)];
+  if (section === 'duties') return word && amount && (MONEY.test(line) || period);
+  return amount && ((MONEY.test(line) && (word || period)) || (word && !/\bkgs?\b/i.test(line)) || (section === 'offered' && period));
+}
 /** An honest employer never charges to apply, and Levav never passes on a request to. */
-const ASKS_FOR_MONEY = /\b(?:pay|send|deposit|transfer|bring)\b[^.]{0,80}\b(?:fees?|deposit|mobile money|airtel money|mtn momo|payment)\b|\b(?:registration|application|processing|interview|training|uniform|medical) fees?\b/i;
+function asksForMoney(line: string, section: Section): boolean {
+  if (section === 'apply') return MONEY.test(line) || /\bfees?\b|\bmobile money\b|\bdeposit\b/i.test(line);
+  if (/\b(?:pay|send|deposit|transfer|bring|buy)\b[^.]{0,60}\b(?:registration|application|processing|interview|joining) (?:fees?|forms?)\b/i.test(line)) return true;
+  return section !== 'duties' && /^(?:please |you (?:must|should|need to|will) |applicants? (?:must|should) )?(?:pay|send|deposit|transfer|bring)\b[^.]{0,80}\b(?:fees?|deposit|mobile money|airtel money|mtn momo|payment)\b/i.test(line);
+}
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
@@ -82,7 +92,7 @@ const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 export function carrierNames(sourceName: string | null, sourceUrl: string, employerName: string, fromBoard: boolean): string[] {
   const host = new URL(sourceUrl).hostname.replace(/^www\./, '');
   const site = siteOf(host).split('.')[0]!;
-  const names = [siteOf(host), ...(site.length >= 8 && /job|career|vacanc|recruit/.test(site) ? [site] : []), ...(fromBoard && sourceName && sourceName.trim().includes(' ') ? [sourceName] : [])];
+  const names = [siteOf(host), ...(site.length >= 8 && /job|careers?in|vacanc/.test(site) ? [site] : []), ...(fromBoard && sourceName && sourceName.trim().includes(' ') ? [sourceName] : [])];
   const employer = squash(employerName);
   return [...new Set(names.map(squash))].filter((name) => name.length >= 6 && !employer.includes(name) && !(employer.length >= 6 && name.includes(employer)));
 }
@@ -92,21 +102,21 @@ export function compose(details: Details, page: string, carriers: string[]): { d
   if (!details.found) return null;
   const known = figuresFrom(page);
   let dropped = 0;
-  const keep = (line: string, duty = false) => {
+  const keep = (line: string, section: Section) => {
     const text = squash(line);
     // Pay is only ever added by an admin (PDR-0028), where Levav found an advert is not shown (PDR-0055), and
     // numbers, addresses and links wait behind the apply button, for people who have confirmed their age.
-    const good = text.length > 1 && known(line) && !isPay(line, duty) && !/\[[^\]]*removed\]/i.test(line) && !hasContact(line) && !(ASKS_FOR_MONEY.test(line) && !duty) && !carriers.some((name) => text.includes(name));
+    const good = text.length > 1 && known(line) && !isPay(line, section) && !/\[[^\]]*removed\]/i.test(line) && !hasContact(line) && !asksForMoney(line, section) && !carriers.some((name) => text.includes(name));
     if (!good) dropped += 1;
     return good;
   };
-  const list = (items: string[], duty = false) => [...new Set(items.map((item) => item.replace(/^[-•*\s]+/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s+/g, ' ').trim()))].filter((item) => keep(item, duty)).map((item) => `- ${item}`).join('\n');
+  const list = (items: string[], section: Section) => [...new Set(items.map((item) => item.replace(/^[-•*\s]+/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s+/g, ' ').trim()))].filter((item) => keep(item, section)).map((item) => `- ${item}`).join('\n');
   // Sentence by sentence, so one bad figure does not cost the whole introduction.
-  const overview = details.overview.split(/\n+/).map((paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((sentence) => keep(sentence)).join(' ').trim()).filter(Boolean).join('\n\n');
-  const section = (title: string, items: string[], duty = false) => { const text = list(items, duty); return text ? `${title}:\n${text}` : ''; };
-  const description = [overview, section(word('job.details.duties'), details.duties, true), section(word('job.details.offered'), details.offered), section(word('job.details.apply'), details.howToApply)].filter(Boolean).join('\n\n').slice(0, 12_000);
+  const overview = details.overview.split(/\n+/).map((paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((sentence) => keep(sentence, 'overview')).join(' ').trim()).filter(Boolean).join('\n\n');
+  const part = (title: string, items: string[], section: Section) => { const text = list(items, section); return text ? `${title}:\n${text}` : ''; };
+  const description = [overview, part(word('job.details.duties'), details.duties, 'duties'), part(word('job.details.offered'), details.offered, 'offered'), part(word('job.details.apply'), details.howToApply, 'apply')].filter(Boolean).join('\n\n').slice(0, 12_000);
   if (description.length < 80) return null;
-  return { description, requirements: list(details.requirements).slice(0, 8000) || null, dropped };
+  return { description, requirements: list(details.requirements, 'requirements').slice(0, 8000) || null, dropped };
 }
 
 /** The one document the advert points to for the full job description, if it is not on the advert's own site. */
