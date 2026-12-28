@@ -247,6 +247,11 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     }
     expect(await notices(john).unseen()).toMatchObject({ count: 10 });
     expect((await booking(john).mine()).asTalent).toHaveLength(8);
+    // Cancelling work that both signed is always announced.
+    const { id } = await booking(client).create({ talentId: john.talentId!, title: 'Signed work', details: task.details, doneMeans: task.doneMeans, date: lusaka(6), time: '09:00', hours: 8, province: 'Lusaka', remote: false, price: 1500, ...signed });
+    await booking(john).respond({ id, accept: true, signedName: 'John Phiri', agreementVersion: AGREEMENT_VERSION });
+    await booking(client).cancel({ id });
+    expect((await notices(john).unseen()).latest[0]).toMatchObject({ kind: 'booking_cancelled', title: 'Signed work' });
   });
 
   it('emails each side once, within the daily limit, and never loses an offer over an email', async () => {

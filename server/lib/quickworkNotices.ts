@@ -39,7 +39,9 @@ export async function tell(tx: Tx, notice: { userId: string; actorUserId: string
   if (notice.kind === 'booking_requested' || notice.kind === 'booking_cancelled') {
     // Asking and cancelling over and over must not bury what matters. Bookings still lists them all.
     const [today] = await tx.select({ n: sql<number>`count(*)::int` }).from(quickworkNotices)
-      .where(and(eq(quickworkNotices.userId, notice.userId), eq(quickworkNotices.actorUserId, notice.actorUserId), eq(quickworkNotices.kind, notice.kind), sql`${quickworkNotices.createdAt} > now() - interval '1 day'`));
+      .where(and(eq(quickworkNotices.userId, notice.userId), eq(quickworkNotices.actorUserId, notice.actorUserId), eq(quickworkNotices.kind, notice.kind), sql`${quickworkNotices.createdAt} > now() - interval '1 day'`,
+        // Never for work that both have signed: somebody may be about to travel.
+        sql`exists (select 1 from quickwork_bookings b where b.id = ${notice.bookingId} and b.talent_signed_at is null)`));
     if (today && today.n >= REPEATS_PER_DAY) return null;
   }
   const [row] = await tx.insert(quickworkNotices).values(notice).returning({ id: quickworkNotices.id });
