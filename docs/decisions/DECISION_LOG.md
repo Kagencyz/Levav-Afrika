@@ -1127,3 +1127,29 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Known limit.** Strangers can use up the 10 daily starts between them; signed-in members are not affected.
 
 **Not built.** Alerts from a member's own profile matches, several fields in one alert, and WhatsApp.
+
+## PDR-0060 — Levav is introduced by what makes it different
+
+**State:** Direction from the owner, 28 Dec 2026, on seeing Google call Levav a job board: "I feel that we are under selling it". Wording and release await his approval. · **Migration:** none
+
+**Decision.**
+1. Search engines and shared links are told what Levav does for a person first (ready, seen, hired), then jobs. Each public page has its own title and description, written into the page at build time.
+2. The About page leads with Levav 28, the Levav ID and QuickWork; jobs come last. The Workforce Readiness Index is named as new and not measuring anyone yet.
+3. Search engines get a site map with every open job, one address for each page (www), and are asked to leave out sign-in and personal pages.
+
+**Not built.** Public pages for Levav 28 and QuickWork that can be read without signing in.
+
+## PDR-0061 — Security first
+
+**State:** Direction from the owner, 28 Dec 2026: "Let's protect the site and people's data securely security must be a top priority". Release awaits his approval. · **Migration:** 0031 (one small table; browser roles lose unused rights on the career lists)
+
+**Decision.**
+1. **Password guessing is limited on the server.** Eight tries in 15 minutes for one person from one place, 50 for one account, 100 from one network. Confirmation emails: five an hour for one address, 30 for one network. Counts are kept under one-way codes, never an email or an address.
+2. **Admin rights are checked on every request**, not once every seven days.
+3. **The site refuses outside code.** Only Levav's own scripts run, other sites cannot show Levav inside theirs, and company logos are the only thing loaded from elsewhere. This is also what keeps the site free of ads.
+4. **New passwords need eight characters.** Existing ones keep working.
+5. **Limits count the real visitor.** An address a visitor writes for themselves is ignored.
+6. Private answers are never stored by anything between Levav and the person.
+7. Packages with known problems are updated. `zod` 3 stays for now: its problem needs very large requests, which the host refuses.
+
+**Needs the owner.** Private code repository, two-step sign-in on his accounts, leaked-password check in Supabase.

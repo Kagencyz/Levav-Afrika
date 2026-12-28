@@ -23,6 +23,9 @@ vi.mock('../../db/connection.js', () => ({
   },
 }));
 
+const limits = vi.hoisted(() => ({ countAttempt: vi.fn(), forgiveSignIn: vi.fn(), uncountAttempt: vi.fn() }));
+vi.mock('../lib/authLimit.js', () => ({ ...limits, signInLimits: () => [], confirmationLimits: () => [] }));
+
 import { authRouter } from './auth.js';
 
 const profile = {
@@ -41,6 +44,23 @@ describe('Supabase-backed authentication', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.profileLimit.mockResolvedValue([profile]);
+    limits.countAttempt.mockResolvedValue(0);
+  });
+
+  it('stops before the password is tried once there have been too many tries (PDR-0061)', async () => {
+    limits.countAttempt.mockResolvedValue(421);
+    const { caller } = createCaller();
+    await expect(caller.login({ email: profile.email, password: 'right-password' })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'SIGN_IN_WAIT 8' });
+    await expect(caller.register({ email: profile.email, password: 'safe-password', name: profile.name })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    await expect(caller.resendConfirmation({ email: profile.email })).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    expect(mocks.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.signUp).not.toHaveBeenCalled();
+    expect(mocks.resend).not.toHaveBeenCalled();
+  });
+
+  it('asks new accounts for eight characters', async () => {
+    const { caller } = createCaller();
+    await expect(caller.register({ email: profile.email, password: 'seven77', name: profile.name })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
   it('requires confirmation without issuing an app session when signup has no Supabase session', async () => {

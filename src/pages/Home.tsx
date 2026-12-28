@@ -325,6 +325,8 @@ function Rules() {
     { title: t('landing.trust.fresh.title'), body: t('landing.trust.fresh.body', { days: LISTING_LIFETIME_DAYS }) },
     { title: t('landing.trust.pay.title'), body: t('landing.trust.pay.body') },
     { title: t('landing.trust.verified.title'), body: t('landing.trust.verified.body') },
+    { title: t('landing.trust.ads.title'), body: t('landing.trust.ads.body') },
+    { title: t('landing.trust.private.title'), body: t('landing.trust.private.body') },
   ];
   return (
     <section aria-labelledby="rules-heading">

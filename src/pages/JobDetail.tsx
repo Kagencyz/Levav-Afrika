@@ -12,6 +12,7 @@ import {
   Share2,
   ShieldAlert,
 } from 'lucide-react';
+import { setHead } from '@/lib/pageHead';
 import { trpc } from '@/providers/trpc';
 import { useOwnTalentProfile } from '@/hooks/useOwnTalentProfile';
 import { useAuth } from '@/hooks/useAuth';
@@ -77,6 +78,17 @@ export default function JobDetail() {
 
   const data = job.data;
 
+  // Every job, wherever the advert came from, tells search engines and shared links which job it is (PDR-0060).
+  const missing = !isUuid || job.error?.data?.code === 'NOT_FOUND';
+  useEffect(() => {
+    if (missing) {
+      setHead({ title: t('seo.jobs.title'), description: t('seo.jobs.description'), path: '/opportunities', index: false });
+    } else if (data) {
+      const words = { title: data.title, employer: data.employerName, place: data.city ?? data.province ?? data.country };
+      setHead({ title: t('seo.job.title', words), description: t('seo.job.description', words), path: `/jobs/${data.id}`, index: data.isOpen });
+    }
+  }, [data, missing]);
+
   // Google for Jobs structured data, only for jobs Levav hosts itself.
   useEffect(() => {
     if (!data?.isOpen || data.source !== 'employer') return;
@@ -115,15 +127,10 @@ export default function JobDetail() {
       directApply: data.applyMethod === 'levav',
     });
     document.head.appendChild(script);
-    const previousTitle = document.title;
-    document.title = `${data.title} · ${data.employerName} · Levav`;
-    return () => {
-      script.remove();
-      document.title = previousTitle;
-    };
+    return () => script.remove();
   }, [data]);
 
-  if (!isUuid || job.error?.data?.code === 'NOT_FOUND') {
+  if (missing) {
     return (
       <PageShell narrow>
         <StateMessage

@@ -50,7 +50,7 @@ Existing §1 keys (`auth.signup.*`, `auth.login.*`, `auth.verify.title/body/rate
 | `auth.placeholder.email` | you@example.com |
 | `auth.placeholder.password` | Enter your password |
 | `auth.placeholder.confirmpassword` | Enter your password again |
-| `auth.password.requirement` | At least 6 characters. |
+| `auth.password.requirement` | At least 8 characters. |
 
 ## 17.3 Auth — validation
 
@@ -194,6 +194,7 @@ The three shipped strings collapse to **two keys**. `Too many attempts. Please w
 |---|---|
 | `auth.throttle.message` | Too many sign-in attempts. For your security, wait {seconds} seconds before trying again. |
 | `auth.throttle.action` | Wait {seconds}s |
+| `auth.throttle.wait` | Too many tries. To protect this account, wait {minutes} min and try again. |
 
 `auth.throttle.message` replaces both sentence forms. `auth.throttle.action` is the countdown on the disabled button and stays terse because it sits inside a control.
 

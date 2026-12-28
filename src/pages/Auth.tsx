@@ -137,7 +137,7 @@ export default function Auth() {
     const password = formData.password;
     if (!password) {
       newErrors.password = t('auth.validation.password.required');
-    } else if (password.length < 6) {
+    } else if (mode === 'signup' && password.length < 8) {
       newErrors.password = t('auth.validation.password.tooshort');
     }
 
@@ -237,6 +237,8 @@ export default function Auth() {
         setErrors({ email: t('auth.error.duplicate') });
       } else if (/invalid email or password/i.test(rawMessage)) {
         setErrors({ password: t('auth.error.credentials') });
+      } else if (/^SIGN_IN_WAIT \d+$/.test(rawMessage)) {
+        setErrors({ password: t('auth.throttle.wait', { minutes: rawMessage.split(' ')[1]! }) });
       } else if (/confirmation email limit reached/i.test(rawMessage)) {
         toast.error(t('auth.error.ratelimited'));
       } else {
@@ -434,7 +436,7 @@ export default function Auth() {
                       if (errors.password) setErrors((prev) => { const n = { ...prev }; delete n.password; return n; });
                     }}
                     placeholder={t('auth.placeholder.password')}
-                    minLength={6}
+                    minLength={mode === 'signup' ? 8 : undefined}
                     maxLength={MAX_PASSWORD_LENGTH}
                     aria-invalid={!!errors.password}
  aria-describedby={errors.password ? 'auth-password-error' : undefined}
@@ -471,7 +473,7 @@ export default function Auth() {
                         if (errors.confirmPassword) setErrors((prev) => { const n = { ...prev }; delete n.confirmPassword; return n; });
                       }}
                       placeholder={t('auth.placeholder.confirmpassword')}
-                      minLength={6}
+                      minLength={mode === 'signup' ? 8 : undefined}
                       maxLength={MAX_PASSWORD_LENGTH}
                       aria-invalid={!!errors.confirmPassword}
  aria-describedby={errors.confirmPassword ? 'auth-confirmpassword-error' : undefined}

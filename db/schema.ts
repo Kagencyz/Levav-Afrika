@@ -1850,3 +1850,17 @@ export const jobAlertEmails = pgTable(
     ...servicePolicies('job_alert_emails'),
   ],
 ).enableRLS();
+
+/** How often someone tried to sign in or asked for a confirmation email (PDR-0061). Keys are one-way codes. */
+export const authAttempts = pgTable(
+  'auth_attempts',
+  {
+    key: varchar('key', { length: 64 }).primaryKey(),
+    count: integer('count').notNull(),
+    windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('auth_attempts_count_sane', sql`${table.count} >= 0`),
+    ...servicePolicies('auth_attempts'),
+  ],
+).enableRLS();

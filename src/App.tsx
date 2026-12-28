@@ -31,6 +31,7 @@ import Pledge from '@/pages/Pledge';
 import QuickWork from '@/pages/QuickWork';
 import PracticeWeek from '@/pages/PracticeWeek';
 import AdminJobs from '@/pages/AdminJobs';
+import PageHead from '@/components/PageHead';
 import NewVersion from '@/components/NewVersion';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -51,6 +52,8 @@ function AnimatedRoutes() {
   const location = useLocation();
 
   return (
+    <>
+    <PageHead />
     <Routes location={location}>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
@@ -165,6 +168,7 @@ function AnimatedRoutes() {
       {/* Catch-all 404 route */}
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   );
 }
 
