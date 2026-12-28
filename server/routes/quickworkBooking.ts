@@ -23,7 +23,7 @@ import { notify, smsSender } from '../lib/sms/index.js';
 import { SMS_TEXT } from '../lib/sms/messages.js';
 import { emailNotice, tell, type NoticeKind } from '../lib/quickworkNotices.js';
 import { requirePledge } from '../lib/requirePledge.js';
-import { bookableStart, refuseContact, taskTaken } from '../lib/quickOffer.js';
+import { bookableStart, hasContact, refuseContact, taskTaken } from '../lib/quickOffer.js';
 import { quickworkCardLive, quickworkEligible } from '../lib/talentPhoto.js';
 import { authedProcedure, router } from '../trpc.js';
 import { verifiedPhone } from './phone.js';
@@ -75,7 +75,12 @@ const bookingInput = z
 
 const idInput = z.object({ id: z.string().uuid() });
 const lusakaInstant = (date: string, clock: string) => new Date(`${date}T${clock}:00+02:00`);
-const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'A Levav member';
+const NO_NAME = 'A Levav member';
+/** The talent reads this before signing, so a name with a number or address in it is not shown. */
+const firstName = (name: string | null | undefined) => {
+  const first = (name ?? '').trim().split(/\s+/)[0] ?? '';
+  return !first || hasContact(name ?? '') || /\d{4}/.test(first) ? NO_NAME : first;
+};
 
 function nationalPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -553,7 +558,7 @@ export const quickworkBookingRouter = router({
       const talentReceivedAt = isClient ? current.talentReceivedAt : now;
       const both = Boolean(clientPaidAt && talentReceivedAt);
       return { clientPaidAt, talentReceivedAt, ...(both ? { status: 'paid' as const, paidAt: now } : {}) };
-    }, 'payment_confirmed', 'payment_confirmed');
+    }, 'payment_confirmed', (row) => (row.status === 'paid' ? 'payment_settled' : 'payment_confirmed'));
     return { status: row.status };
   }),
 });

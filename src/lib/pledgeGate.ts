@@ -18,6 +18,11 @@ export function pledgeFirst(pathname: string): boolean {
   return PLEDGE_FIRST.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
+/** Work somebody already agreed to stays open to them, so the pledge never stands between a person and a payment or a cancellation. */
+export function agreedWork(pathname: string, search: string): boolean {
+  return pathname === '/quickwork' && new URLSearchParams(search).get('tab') === 'bookings';
+}
+
 const FALLBACK = '/dashboard';
 const PROBE_ORIGIN = 'https://levav.invalid';
 

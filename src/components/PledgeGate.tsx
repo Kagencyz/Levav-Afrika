@@ -7,12 +7,12 @@ import { Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
-import { pledgeFirst, pledgeRequiredFor } from '@/lib/pledgeGate';
+import { agreedWork, pledgeFirst, pledgeRequiredFor } from '@/lib/pledgeGate';
 
 export default function PledgeGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
-  const required = isAuthenticated && pledgeRequiredFor(location.pathname);
+  const required = isAuthenticated && pledgeRequiredFor(location.pathname) && !agreedWork(location.pathname, location.search);
   const status = trpc.pledge.status.useQuery(undefined, { enabled: required, staleTime: 60_000, retry: 1 });
 
   if (!required || status.isError) return <>{children}</>;

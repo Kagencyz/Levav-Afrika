@@ -1,7 +1,7 @@
 -- QuickOffer and QuickWork notices: production deploy of 0032_quickoffer_and_notices (PDR-0063, PDR-0064).
 -- Adds two empty tables; changes no existing row. Run only with owner approval, BEFORE the server release.
 BEGIN;
-CREATE TYPE "public"."quickwork_notice_kind" AS ENUM('offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'no_show', 'no_show_withdrawn');
+CREATE TYPE "public"."quickwork_notice_kind" AS ENUM('offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'payment_settled', 'no_show', 'no_show_withdrawn');
 CREATE TYPE "public"."quickwork_offer_status" AS ENUM('sent', 'withdrawn');
 CREATE TABLE "quickwork_notices" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

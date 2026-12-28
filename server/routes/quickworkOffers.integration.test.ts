@@ -189,9 +189,11 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await offers(mary).send(offer(taskId));
     const row = (await offers(client).onMyTasks())[0]!;
     await expect(booking(client).chooseOffer({ ...choose(row), signedName: 'Client 0966111222' })).rejects.toMatchObject(refused);
+    await admin!.query(`update users set name = 'Call0977123456 Banda' where id = $1`, [client.userId]);
     const { id } = await booking(client).chooseOffer(choose(row));
+    expect((await booking(mary).mine()).asTalent[0]!.otherName).toBe('A Levav member');
     const seen = async () => JSON.stringify([await booking(client).mine(), await booking(mary).mine(), await offers(client).onMyTasks(), await offers(mary).mine(), await notices(client).list(), await notices(mary).list()]);
-    expect(await seen()).not.toMatch(/966111222|977000111/);
+    expect(await seen()).not.toMatch(/966111222|977000111|0977123456/);
     await expect(booking(mary).respond({ id, accept: false, note: withNumber })).rejects.toMatchObject(refused);
     await booking(mary).respond({ id, accept: true, signedName: 'Mary Phiri', agreementVersion: AGREEMENT_VERSION });
     expect((await booking(client).mine()).asClient[0]!.otherPhone).toBeTruthy();
@@ -229,12 +231,22 @@ describe.runIf(enabled)('QuickOffer (PDR-0063)', () => {
     await booking(client).complete({ id });
     await booking(client).confirmPaid({ id });
     await booking(mary).confirmPaid({ id });
-    expect(await kinds(client)).toEqual(['offer_received', 'booking_accepted', 'deposit_received', 'work_started', 'work_done', 'payment_confirmed']);
+    expect(await kinds(client)).toEqual(['offer_received', 'booking_accepted', 'deposit_received', 'work_started', 'work_done', 'payment_settled']);
     expect(await kinds(mary)).toEqual(['offer_chosen', 'deposit_sent', 'work_accepted', 'payment_confirmed']);
     // A step that is refused tells nobody.
     await expect(booking(mary).done({ id })).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await kinds(client)).toHaveLength(6);
     await expect(notices(null).list()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('does not let one person bury another in notices', async () => {
+    await qw(john).saveListing({ offer: 'Bookkeeping', category: 'accounting-finance', skills: [], windows: [{ day: 'sat', from: '08:00', to: '17:00' }], rate: 200, rateUnit: 'hour', province: 'Lusaka', onSite: true, remote: false } as never);
+    for (let i = 0; i < 8; i += 1) {
+      const { id } = await booking(client).create({ talentId: john.talentId!, title: task.title, details: task.details, doneMeans: task.doneMeans, date: lusaka(6), time: '09:00', hours: 8, province: 'Lusaka', remote: false, price: 1500, ...signed });
+      await booking(client).cancel({ id });
+    }
+    expect(await notices(john).unseen()).toMatchObject({ count: 10 });
+    expect((await booking(john).mine()).asTalent).toHaveLength(8);
   });
 
   it('emails each side once, within the daily limit, and never loses an offer over an email', async () => {

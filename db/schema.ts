@@ -1566,7 +1566,7 @@ export const quickworkOffers = pgTable(
   ],
 ).enableRLS();
 
-export const quickworkNoticeKindEnum = pgEnum('quickwork_notice_kind', ['offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'no_show', 'no_show_withdrawn']);
+export const quickworkNoticeKindEnum = pgEnum('quickwork_notice_kind', ['offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'payment_settled', 'no_show', 'no_show_withdrawn']);
 
 /** What happened on QuickWork that a member should hear about (PDR-0064). Written with the step itself. */
 export const quickworkNotices = pgTable(

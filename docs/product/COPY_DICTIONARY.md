@@ -2867,6 +2867,10 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `notice.payment_confirmed.heading` | A payment was confirmed |
 | `notice.payment_confirmed.body` | The other person confirmed the balance for a QuickWork booking. Open Bookings to confirm your side. |
 | `notice.payment_confirmed.action` | Open the booking |
+| `notice.payment_settled.line` | “{title}” is paid and finished |
+| `notice.payment_settled.heading` | This work is paid and finished |
+| `notice.payment_settled.body` | You have both confirmed the balance, so this QuickWork booking is complete. The record stays in your Bookings. |
+| `notice.payment_settled.action` | See the record |
 | `notice.no_show.line` | “{title}”: the client says you did not come |
 | `notice.no_show.heading` | The client says you did not come |
 | `notice.no_show.body` | The client reported that you did not come for a QuickWork booking. Open Bookings to see the record and what happens to any down payment. |

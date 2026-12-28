@@ -1,5 +1,5 @@
 {
-  "id": "93b22fde-4cff-478f-91d7-aa0cae2ba885",
+  "id": "696077e9-c04e-4003-b70f-304dc7db5664",
   "prevId": "3087d53a-b5fe-42b2-ad4e-f33c7d562cc9",
   "version": "7",
   "dialect": "postgresql",
@@ -9971,6 +9971,7 @@
         "work_done",
         "work_accepted",
         "payment_confirmed",
+        "payment_settled",
         "no_show",
         "no_show_withdrawn"
       ]

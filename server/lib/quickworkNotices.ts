@@ -21,6 +21,8 @@ export const OFFER_EMAILS_PER_DAY = 5;
 /** So nobody can use up everyone's emails, or fill one person's inbox. */
 const PER_ACTOR = 6;
 const PER_RECIPIENT = 6;
+/** Booking requests, and cancellations, one person can announce to another in a day. */
+const REPEATS_PER_DAY = 5;
 /** Shown on Levav only: the two are usually standing next to each other. */
 const NO_EMAIL: readonly NoticeKind[] = ['work_started', 'no_show_withdrawn'];
 
@@ -33,6 +35,12 @@ export async function tell(tx: Tx, notice: { userId: string; actorUserId: string
       .where(and(eq(quickworkNotices.userId, notice.userId), eq(quickworkNotices.taskId, notice.taskId!), eq(quickworkNotices.kind, 'offer_received'),
         or(isNull(quickworkNotices.seenAt), and(eq(quickworkNotices.actorUserId, notice.actorUserId), sql`${quickworkNotices.createdAt} > now() - interval '1 day'`)))).limit(1);
     if (told) return null;
+  }
+  if (notice.kind === 'booking_requested' || notice.kind === 'booking_cancelled') {
+    // Asking and cancelling over and over must not bury what matters. Bookings still lists them all.
+    const [today] = await tx.select({ n: sql<number>`count(*)::int` }).from(quickworkNotices)
+      .where(and(eq(quickworkNotices.userId, notice.userId), eq(quickworkNotices.actorUserId, notice.actorUserId), eq(quickworkNotices.kind, notice.kind), sql`${quickworkNotices.createdAt} > now() - interval '1 day'`));
+    if (today && today.n >= REPEATS_PER_DAY) return null;
   }
   const [row] = await tx.insert(quickworkNotices).values(notice).returning({ id: quickworkNotices.id });
   return row!.id;
