@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carrierNames, compose, documentIsAbout, detailsSchema, downloadAddress, employerDocument, figuresFrom } from './details.js';
+import { carrierNames, compose, documentIsAbout, detailsSchema, downloadAddress, employerDocument, figuresFrom, isRemark } from './details.js';
 
 const page = 'Customer Success Agent. Salary K5,000. Applicants need a diploma and three (3) years of experience. Help up to 40 customers daily by phone. Contract of 2 years. Apply by 30 December 2026 on GoZambiaJobs.';
 const details = (over: object) => detailsSchema.parse({ found: true, overview: 'The agent helps customers in Lusaka and brings new people to the service. It reports to the sales manager.', duties: [], requirements: [], offered: [], howToApply: [], ...over });
@@ -54,6 +54,12 @@ describe('full job details (PDR-0065)', () => {
     const known = figuresFrom('Five posts, 1,200 hectares, 08:00 hours');
     expect(['5 posts', '1200 hectares', '8 hours'].every(known)).toBe(true);
     expect(known('6 posts')).toBe(false);
+  });
+  it('drops remarks on what the advert leaves out, and keeps real facts that sound like them', () => {
+    for (const line of ['The advert gives no further detail about the employer, the purpose of the role, or who it reports to.', 'The advert does not state how long the appointment lasts.', 'No deadline is stated in the advert', 'No deadline or subject line is stated in the advert', 'A salary figure is stated in the advert.', 'Apply as directed in the advert; no documents, subject line or deadline are specified', 'Detailed job descriptions exist but are not included in the advert text.'])
+      expect(isRemark(line), line).toBe(true);
+    for (const line of ['No accommodation is provided', 'Transport is not provided', 'Level Field Consulting is advertising for a Workshop Manager.', 'Write the title as stated in the advert', 'Two years of experience in advertising', 'Salary increases are stated in the contract', 'This post has been advertised again.', 'Submit a CV through the application link given in the advert'])
+      expect(isRemark(line), line).toBe(false);
   });
   it('offers one document from outside the advert’s own site, and never a guess', () => {
     const at = 'https://board.example/jobs/1'; const drive = 'https://drive.google.com/file/d/1f0w-JbgTSPsj1PnUR_XfhSC/view?usp=drive_link';

@@ -49,6 +49,7 @@ Rules:
 - "found": false if the text does not advertise the job named by the user, else true. If the text lists several jobs, write only about the one named, and include what the advert says applies to all of them.
 - "overview": one to three short paragraphs: what the employer does if the advert says so, what the job is for, where it is, who it reports to, and how long it lasts.
 - "duties": what the person will do. "requirements": everything the applicant must have or be. "offered": benefits and conditions, without any pay figure. "howToApply": what to send, what to write in the subject line, the deadline, and any warnings, such as only shortlisted people being contacted. Contact details have been removed from the text on purpose: write "by email" or "by phone" and never a placeholder.
+- Never comment on the advert itself or on what it leaves out: no "the advert does not say", "no deadline is stated" or "a salary is stated". If something is missing, say nothing about it.
 - Never mention a website, job board or app that carries the advert, an "apply" button on it, or that this text is a summary.
 Answer with JSON only: {"found":true,"overview":"...","duties":["..."],"requirements":["..."],"offered":["..."],"howToApply":["..."]}.`;
 
@@ -83,6 +84,10 @@ function asksForMoney(line: string, section: Section): boolean {
   if (/\b(?:pay|send|deposit|transfer|bring|buy)\b[^.]{0,60}\b(?:registration|application|processing|interview|joining) (?:fees?|forms?)\b/i.test(line)) return true;
   return section !== 'duties' && /^(?:please |you (?:must|should|need to|will) |applicants? (?:must|should) )?(?:pay|send|deposit|transfer|bring)\b[^.]{0,80}\b(?:fees?|deposit|mobile money|airtel money|mtn momo|payment)\b/i.test(line);
 }
+const ABOUT_ADVERT = /\badvert(?:isement)?(?:'s)?(?: text)? (?:does not|doesn't|did not|gives? no|states? no|provides? no|has no|includes? no)\b/i;
+const LEFT_OUT = /\bno\b.*\b(?:is|are) (?:stated|given|specified|provided|mentioned|included)\b|\bnot (?:stated|given|specified|provided|mentioned|included)\b|\b(?:salary|pay)\b.*\bis stated\b/i;
+/** A remark on what the advert leaves out tells a job seeker nothing. "No housing is provided" is a fact, and stays. */
+export const isRemark = (line: string) => ABOUT_ADVERT.test(line) || (/\badvert(?:isement)?\b/i.test(line) && LEFT_OUT.test(line));
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
@@ -106,7 +111,7 @@ export function compose(details: Details, page: string, carriers: string[]): { d
     const text = squash(line);
     // Pay is only ever added by an admin (PDR-0028), where Levav found an advert is not shown (PDR-0055), and
     // numbers, addresses and links wait behind the apply button, for people who have confirmed their age.
-    const good = text.length > 1 && known(line) && !isPay(line, section) && !/\[[^\]]*removed\]/i.test(line) && !hasContact(line) && !asksForMoney(line, section) && !carriers.some((name) => text.includes(name));
+    const good = text.length > 1 && known(line) && !isPay(line, section) && !/\[[^\]]*removed\]/i.test(line) && !hasContact(line) && !asksForMoney(line, section) && !isRemark(line) && !carriers.some((name) => text.includes(name));
     if (!good) dropped += 1;
     return good;
   };

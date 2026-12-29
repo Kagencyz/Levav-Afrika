@@ -1206,7 +1206,8 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 3. **Nothing invented.** A line with a figure that is not in the advert is dropped, in digits or in words. Pay is still added only by an admin. The description and the requirements are judged apart, and neither is replaced by less. Phone numbers, emails, links and any request for money are dropped, because this text is public. A job board's full name and web address are dropped, never an everyday word. Known limits: an address spaced out letter by letter, and a request for money worded in an unusual way; the job page itself says never to pay.
 4. **The employer's own document.** If the advert links exactly one outside its own site, Levav reads it where that site allows. The job page links to it, for members who can see how to apply, only if Levav read it and it names the job and the employer, or an admin has opened it and chosen to show it.
 5. **Cost.** One read a job, tried at most three times, inside a ceiling of 200 reads a day for each admin and for the automatic run, which always leaves 60 for new adverts. The server function may now run for 300 seconds, the limit on the current plan.
-6. A fuller advert also shows more often that an employer wants certificates or a reference. Those jobs leave one-tap sending, as PDR-0052 intends.
+6. **No remarks on the advert (29 Dec 2026).** The first night's reading of the live text found 15 jobs with lines such as "No deadline is stated in the advert". They tell a job seeker nothing, so the reader is told not to write them and the server drops them. "No accommodation is provided" is a fact, and stays.
+7. A fuller advert also shows more often that an employer wants certificates or a reference. Those jobs leave one-tap sending, as PDR-0052 intends.
 
 ## PDR-0066 — Fast first load and liquid scrolling
 

@@ -26,4 +26,10 @@ const pool = new Pool({
   connectionTimeoutMillis: 8000,
 });
 
+// The database may close a connection that is sitting idle. The pool replaces it on the next query, but
+// without this listener Node treats the event as fatal and stops the whole server, mid-request.
+pool.on('error', (error: Error & { code?: string }) => {
+  console.error(JSON.stringify({ msg: 'db.idle_connection_lost', code: error.code ?? error.name }));
+});
+
 export const db = drizzle(pool, { schema });
