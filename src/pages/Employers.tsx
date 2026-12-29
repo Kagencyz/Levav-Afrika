@@ -123,7 +123,7 @@ function Hero() {
         </Link>
       </div>
       </div>
-      <div className="aspect-square overflow-hidden rounded-[1.75rem]"><Photo picture={PICTURES.meeting} eager sizes="(min-width: 1024px) 520px, 92vw" /></div>
+      <div className="flow-frame aspect-square overflow-hidden rounded-[1.75rem]"><Photo picture={PICTURES.meeting} eager sizes="(min-width: 1024px) 520px, 92vw" /></div>
     </section>
   );
 }
@@ -137,7 +137,7 @@ function Offer() {
   ];
   return (
     <section className={`${shell} pb-16 sm:pb-24`}>
-      <ul className="grid border-b border-rule md:grid-cols-2 md:gap-x-12">
+      <ul className="flow-list grid border-b border-rule md:grid-cols-2 md:gap-x-12">
         {points.map((point, index) => (
           <li key={point.title} className="border-t border-rule py-7">
             <p className="label-mono text-ink-muted">{String(index + 1).padStart(2, '0')}</p>

@@ -571,9 +571,3 @@ export function Bookings() {
     </div>
   );
 }
-
-/** How many bookings are waiting on the signed-in member, for the tab label. */
-export function useBookingsWaiting() {
-  const mine = trpc.booking.mine.useQuery(undefined, { staleTime: 60_000 });
-  return mine.data?.waitingForMe ?? 0;
-}

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { ArrowLeft, Home, AlertCircle } from 'lucide-react';
 import { t } from '@/copy';
 

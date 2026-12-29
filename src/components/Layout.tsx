@@ -5,13 +5,18 @@ import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
 import SyncQueue from './SyncQueue';
 import RouteLoadingBar from './RouteLoadingBar';
+import { useRef } from 'react';
+import PageSlot from './PageSlot';
 import PledgeGate from './PledgeGate';
 import QuickworkPrompt from './QuickworkPrompt';
 import { SmoothScroll } from './motion/SmoothScroll';
 
 export default function Layout() {
   const location = useLocation();
-
+  // The first page is already on screen (vite.config.ts), so only later ones rise into place.
+  const first = useRef(location.pathname);
+  const moved = useRef(false);
+  if (location.pathname !== first.current) moved.current = true;
 
   return (
     <div className="relative min-h-screen bg-paper text-ink font-body">
@@ -37,10 +42,12 @@ export default function Layout() {
       <main className="relative z-10 pt-[72px] pb-20 md:pb-0 flex-1 min-h-0 pb-safe">
         {/* Entrance only, in CSS: no exit gating, so navigation can never wait
             on an animation (see a8266d9 for why AnimatePresence was removed). */}
-        <div key={location.pathname} className="page-enter">
-          <PledgeGate>
-            <Outlet />
-          </PledgeGate>
+        <div key={location.pathname} className={moved.current ? 'page-enter' : undefined}>
+          <PageSlot>
+            <PledgeGate>
+              <Outlet />
+            </PledgeGate>
+          </PageSlot>
         </div>
       </main>
 

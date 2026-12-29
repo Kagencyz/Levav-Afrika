@@ -1207,3 +1207,19 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **The employer's own document.** If the advert links exactly one outside its own site, Levav reads it where that site allows. The job page links to it, for members who can see how to apply, only if Levav read it and it names the job and the employer, or an admin has opened it and chosen to show it.
 5. **Cost.** One read a job, tried at most three times, inside a ceiling of 200 reads a day for each admin and for the automatic run, which always leaves 60 for new adverts. The server function may now run for 300 seconds, the limit on the current plan.
 6. A fuller advert also shows more often that an employer wants certificates or a reference. Those jobs leave one-tap sending, as PDR-0052 intends.
+
+## PDR-0066 — Fast first load and liquid scrolling
+
+**State:** Direction from the owner, 29 Dec 2026: "Now make scrolling feel liquid add animations" and "Let page load very fast". Release awaits his approval. · **Migration:** none
+
+**Context.** The database is in Ireland (eu-west-1) and the server ran in Washington (iad1), so every query crossed the Atlantic. Every visitor downloaded one 379 kB file holding all 31 pages, the admin desk included, and browsers were told to check every file again on each visit.
+
+**Decision.**
+1. **The server runs in Dublin** (`dub1`), beside the database.
+2. **Each page is its own file.** A page's file is fetched when its link is touched, and the jobs pages once the phone is idle, never on 2G or with data saving on. Files with a hash in their name are kept for a day by the browser and for as long as needed by the service worker, which keeps only good answers. A missing file answers 404, not the app; a day, not a year, because Vercel gives that 404 the same lifetime and a rollback would bring the file back.
+3. **The first words are in the page itself**, drawn before any script runs, with the same classes as the real page so nothing jumps.
+4. Laptop menus, the animation engine and laptop scrolling are fetched only where or when they are used. Inter and Inter Tight are cut to the weights Levav uses.
+5. **After a release**, an open tab whose file has gone reloads once by itself, and only once for each file. If that fails too, the page says so and offers a way to try again. If the laptop menus cannot be fetched, the phone menu takes their place.
+6. **Liquid scrolling follows the finger.** Cards, lists and pictures settle as they come up, and pictures drift inside their frames. It runs in CSS outside the page's scripts. Phones keep their own scrolling: Levav never takes it over. Text never fades and headings stay still. Older browsers, and people who asked for less movement, get a still page.
+
+**Measured** on a simulated slow phone (90 kB/s, 300 ms delay, processor slowed four times), before and after: first words on the home page 5.8 s to 2.2 s; home page usable 5.7 s to 4.6 s; jobs 5.5 s to 4.4 s; a shared job 5.9 s to 4.9 s. The move to Dublin is not in these numbers.

@@ -2,7 +2,7 @@ import { Bell as BellIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
-import { useBookingsWaiting } from '@/components/quickwork/Booking';
+import { useBookingsWaiting } from '@/hooks/useQuickworkWaiting';
 import { useQuickworkNotices } from '@/components/QuickworkPrompt';
 
 /** What is waiting for the member: people first, then new matches. */

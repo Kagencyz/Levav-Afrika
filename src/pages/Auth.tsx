@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Link, useSearchParams, useNavigate } from 'react-router';
 import { safeNext } from '@/lib/pledgeGate';
 import { Eye, EyeOff, ArrowRight, Loader2, MailCheck } from 'lucide-react';
