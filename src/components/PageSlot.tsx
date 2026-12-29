@@ -1,5 +1,6 @@
 import { Component, Suspense, type ReactNode } from 'react';
 import { t } from '@/copy';
+import { forgetFailures } from '@/lib/lazyPage';
 
 /** Where a page goes: quiet while its file arrives, and a way forward if it cannot be fetched. */
 class PageProblem extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -8,6 +9,9 @@ class PageProblem extends Component<{ children: ReactNode }, { failed: boolean }
     // Only a file that could not be fetched is handled here. Any other fault is a bug and stays visible.
     if (!(error instanceof Error && /dynamically imported module|module script|Loading chunk/i.test(error.message))) throw error;
     return { failed: true };
+  }
+  componentWillUnmount() {
+    if (this.state.failed) forgetFailures();
   }
   render() {
     if (!this.state.failed) return this.props.children;

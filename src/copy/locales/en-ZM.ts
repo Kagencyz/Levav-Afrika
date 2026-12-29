@@ -2355,6 +2355,7 @@ export const enZM = {
   "page.failed.title": "This page did not load",
   "page.failed.body": "Your connection may have dropped. Nothing you saved is lost.",
   "page.failed.action": "Try again",
+  "page.noscript": "Levav needs JavaScript. Turn it on in your browser settings, then open this page again.",
   "auth.talent.signin.title": "Welcome back",
   "auth.talent.signin.subtitle": "Sign in to continue.",
   "auth.talent.signup.title": "Join Levav",

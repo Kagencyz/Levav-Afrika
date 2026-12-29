@@ -1,7 +1,6 @@
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { m as motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase, Target } from 'lucide-react';
 import { Bell } from '@/components/Bell';
 import { t, type CopyKey } from '@/copy';
@@ -10,13 +9,16 @@ import { employerLinks, isGroupActive, talentLinks } from '@/lib/navLinks';
 import { useDesktop } from '@/hooks/useDesktop';
 import { page } from '@/lib/lazyPage';
 
-export const DesktopNav = page<{ part: 'links' | 'account' }>(() => import('@/components/DesktopNav'));
+export const DesktopNav = page<{ part: 'links' | 'account' }>(() => import('@/components/DesktopNav'), { optional: true });
 
 export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const desktop = useDesktop();
+  // If the laptop menus cannot be fetched, the phone menu does their job at any width.
+  const [plain, setPlain] = useState(false);
+  useEffect(() => { if (desktop) DesktopNav.preload().then(() => setPlain(false), () => setPlain(true)); }, [desktop]);
   const { user, isAuthenticated, logout } = useAuth();
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -70,7 +72,7 @@ export default function Navbar() {
           {desktop && <Suspense fallback={null}><DesktopNav part="account" /></Suspense>}
 
           {/* Mobile: Hamburger only — visible on mobile only */}
-          <div className="flex md:hidden items-center">
+          <div className={`flex items-center ${plain ? '' : 'md:hidden'}`}>
             {isAuthenticated && <Bell />}
             <button
               ref={menuTriggerRef}
@@ -87,28 +89,18 @@ export default function Navbar() {
       </nav>
 
       {/* Mobile Menu Overlay */}
-      <AnimatePresence>
         {mobileOpen && (
-          <motion.div
+          <div
             id="mobile-menu"
             role="dialog"
             aria-modal="true"
             aria-label={t('nav.menu.label')}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[60] bg-paper overflow-y-auto md:hidden"
+            className={`menu-open fixed inset-0 z-[60] bg-paper overflow-y-auto ${plain ? '' : 'md:hidden'}`}
           >
             <div className="flex flex-col min-h-full pt-[88px] pb-8">
               {/* Link list — left-aligned rows with dividers */}
               <div className="flex-1 px-6">
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ delay: 0.03, duration: 0.3, ease: [0.19, 1, 0.22, 1] }}
-                >
+                <div className="menu-row" style={{ animationDelay: '30ms' }}>
                   <Link
                     to="/"
                     onClick={() => setMobileOpen(false)}
@@ -118,15 +110,10 @@ export default function Navbar() {
                   >
                     {t('nav.home')}
                   </Link>
-                </motion.div>
+                </div>
 
                 {/* For Talent group */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ delay: 0.08, duration: 0.3 }}
-                >
+                <div className="menu-row" style={{ animationDelay: '80ms' }}>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
                     {t('nav.forTalent')}
                   </p>
@@ -145,15 +132,10 @@ export default function Navbar() {
                       </Link>
                     );
                   })}
-                </motion.div>
+                </div>
 
                 {/* For Employers group */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ delay: 0.13, duration: 0.3 }}
-                >
+                <div className="menu-row" style={{ animationDelay: '130ms' }}>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/65 pt-5 pb-1.5">
                     {t('nav.forEmployers')}
                   </p>
@@ -172,14 +154,9 @@ export default function Navbar() {
                       </Link>
                     );
                   })}
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ delay: 0.18, duration: 0.3 }}
-                >
+                <div className="menu-row" style={{ animationDelay: '180ms' }}>
                   <Link
                     to="/about"
                     onClick={() => setMobileOpen(false)}
@@ -189,7 +166,7 @@ export default function Navbar() {
                   >
                     {t('nav.about')}
                   </Link>
-                </motion.div>
+                </div>
 
                 {isAuthenticated && (
                   <div className="mt-2">
@@ -215,13 +192,7 @@ export default function Navbar() {
               </div>
 
               {/* Pinned bottom action — one secondary link, one primary button */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ delay: 0.26, duration: 0.3 }}
-                className="px-6 pt-4 bottom-nav-safe-pad"
-              >
+              <div className="menu-row px-6 pt-4 bottom-nav-safe-pad" style={{ animationDelay: '260ms' }}>
                 {isAuthenticated ? (
                   <>
                     <button
@@ -260,11 +231,10 @@ export default function Navbar() {
                     </Link>
                   </>
                 )}
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </>
   );
 }

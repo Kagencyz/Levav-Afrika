@@ -18,8 +18,8 @@ html, body, #root {
   min-height: 100dvh;
 }
 /* Only the page itself scrolls. "hidden" would make body and #root scrollers of their own, and movement
-   tied to scrolling would follow them, which never move. */
-html { overflow-x: hidden; }
+   tied to scrolling would follow them, which never move. html stays free of it too, so that a menu that
+   locks the page by setting it on body locks the page itself. */
 body, #root { overflow-x: clip; }
 
 /* 3. Force GPU compositing on form containers to prevent flicker */
@@ -564,9 +564,10 @@ html.lenis body {
 }
 
 /* PDR-0066: liquid scrolling. Movement follows the finger, forwards and back, and runs outside the page's
-   scripts, so it costs a cheap phone almost nothing. Text never fades: it is readable at every moment.
+   scripts, so it costs a cheap phone almost nothing. Text never fades, and headings stay still, so nothing covers
+   the words beneath it.
    A browser that cannot do this, or a person who asked for less movement, gets a still page. */
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* Starts just above the phone's bottom bar, where it can be seen. */
     .flow, .flow-list > * {
@@ -596,6 +597,11 @@ html.lenis body {
 @keyframes flow-in { from { translate: 0 4.5rem; scale: 0.95; } }
 @keyframes flow-frame { from { translate: 0 3rem; scale: 0.94; border-radius: 7rem; } }
 @keyframes flow-drift { from { scale: 1.16; translate: 0 -5%; } to { scale: 1.16; translate: 0 5%; } }
+
+/* The phone menu, in CSS so that it opens before the animation engine has arrived. */
+.menu-open { animation: menu-open 0.2s ease-out both; }
+.menu-row { animation: page-enter 0.3s cubic-bezier(0.19, 1, 0.22, 1) both; }
+@keyframes menu-open { from { opacity: 0; } }
 
 @keyframes slide-fill {
   from { transform: scaleX(0); }

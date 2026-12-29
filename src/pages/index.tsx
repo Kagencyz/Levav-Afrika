@@ -5,6 +5,9 @@
 import { matchPath } from 'react-router';
 import { page } from '@/lib/lazyPage';
 
+/** These pages start hidden and are brought in by the animation engine, so they wait for it. */
+const withMotion = <T,>(file: Promise<T>): Promise<T> => Promise.all([file, import('@/lib/motionEngine')]).then(([loaded]) => loaded);
+
 export const Home = page(() => import('./Home'));
 export const TalentDirectory = page(() => import('./TalentDirectory'));
 export const TalentProfile = page(() => import('./TalentProfile'));
@@ -19,9 +22,9 @@ export const JobDetail = page(() => import('./JobDetail'));
 export const About = page(() => import('./About'));
 export const HowWeUseAi = page(() => import('./HowWeUseAi'));
 export const Contact = page(() => import('./Contact'));
-export const Auth = page(() => import('./Auth'));
+export const Auth = page(() => withMotion(import('./Auth')));
 export const Dashboard = page(() => import('./Dashboard'));
-export const Welcome = page(() => import('./Welcome'));
+export const Welcome = page(() => withMotion(import('./Welcome')));
 export const ProfileCreate = page(() => import('./ProfileCreate'));
 export const JobApply = page(() => import('./JobApply'));
 export const EmployerJobs = page(() => import('./EmployerJobs'));
@@ -35,7 +38,7 @@ export const Pledge = page(() => import('./Pledge'));
 export const QuickWork = page(() => import('./QuickWork'));
 export const PracticeWeek = page(() => import('./PracticeWeek'));
 export const AdminJobs = page(() => import('./AdminJobs'));
-export const NotFound = page(() => import('./NotFound'));
+export const NotFound = page(() => withMotion(import('./NotFound')));
 
 const ROUTES = [
   ['/', Home],

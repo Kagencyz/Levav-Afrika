@@ -22,10 +22,12 @@ const pageHeads = () => ({
     const link = (file: string, kind: string) => `<link rel="${kind}" crossorigin href="/${file}"${kind === 'preload' ? ' as="font" type="font/woff2"' : ''}>`;
     const fonts = files.filter((file) => /inter(?:-tight)?-latin-(?!ext)[\w-]+\.woff2$/.test(file.fileName)).map((file) => link(file.fileName, 'preload'));
     const built = readFileSync('dist/index.html', 'utf8');
-    if (fonts.length !== 2 || !built.includes('<div id="root"></div>')) throw new Error('The page shell changed: check vite.config.ts');
-    const shell = built.replace('</title>', `</title>\n    ${fonts.join('\n    ')}`).replace('<div id="root"></div>', `<div id="root">${firstScreen(null)}</div>`);
+    if (fonts.length !== 2 || !built.includes('%NOSCRIPT%') || !built.includes('<div id="root"></div>')) throw new Error('The page shell changed: check vite.config.ts');
+    const shell = built.replace('%NOSCRIPT%', enZM['page.noscript']).replace('</title>', `</title>\n    ${fonts.join('\n    ')}`).replace('<div id="root"></div>', `<div id="root">${firstScreen(null)}</div>`);
     // Every other page starts from this one. It names no address, so no page claims to be the home page.
     writeFileSync('dist/app.html', withoutAddress(writeHead(shell, { title: enZM['seo.home.title'], description: enZM['seo.home.description'], path: '/', index: true })));
+    // Sign-in fills the screen and has no header, so its first screen is empty.
+    writeFileSync('dist/auth.html', readFileSync('dist/app.html', 'utf8').replace(firstScreen(null), ''));
     // Most people arrive on a job from a shared link, so a job's page asks for its own file at once too.
     const job = scripts('JobDetail').filter((file) => !shell.includes(`/${file}`)).map((file) => link(file, 'modulepreload'));
     writeFileSync('dist/job.html', readFileSync('dist/app.html', 'utf8').replace('</head>', `  ${job.join('\n    ')}\n  </head>`));
