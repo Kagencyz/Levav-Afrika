@@ -16,8 +16,11 @@ input, select, textarea {
    open/close, which is exactly the kind of disruption that can dismiss it. */
 html, body, #root {
   min-height: 100dvh;
-  overflow-x: hidden;
 }
+/* Only the page itself scrolls. "hidden" would make body and #root scrollers of their own, and movement
+   tied to scrolling would follow them, which never move. */
+html { overflow-x: hidden; }
+body, #root { overflow-x: clip; }
 
 /* 3. Force GPU compositing on form containers to prevent flicker */
 form, .form-container, .glass-card {
@@ -123,7 +126,6 @@ html.lenis body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -560,6 +562,40 @@ html.lenis body {
   mask-image: linear-gradient(to right, transparent, #000 14%), linear-gradient(to bottom, transparent, #000 14%);
   mask-composite: intersect;
 }
+
+/* PDR-0066: liquid scrolling. Movement follows the finger, forwards and back, and runs outside the page's
+   scripts, so it costs a cheap phone almost nothing. Text never fades: it is readable at every moment.
+   A browser that cannot do this, or a person who asked for less movement, gets a still page. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Starts just above the phone's bottom bar, where it can be seen. */
+    .flow, .flow-list > * {
+      transform-origin: 50% 0;
+      animation: flow-in linear(0, 0.42 22%, 0.75 42%, 0.95 62%, 1.015 78%, 1) both;
+      animation-timeline: view();
+      animation-range: entry 4rem entry 21rem;
+    }
+    /* Side by side, the next one arrives a moment later. */
+    @media (min-width: 768px) {
+      .flow-list > :nth-child(even) { animation-range: entry 0rem entry 22rem; }
+      .flow-list > :nth-child(3n) { animation-range: entry 0rem entry 26rem; }
+    }
+    .flow-frame {
+      view-timeline: --frame block;
+      animation: flow-frame ease-out both;
+      animation-timeline: --frame;
+      animation-range: entry 4rem entry 26rem;
+    }
+    .flow-frame > img {
+      animation: flow-drift linear both;
+      animation-timeline: --frame;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes flow-in { from { translate: 0 4.5rem; scale: 0.95; } }
+@keyframes flow-frame { from { translate: 0 3rem; scale: 0.94; border-radius: 7rem; } }
+@keyframes flow-drift { from { scale: 1.16; translate: 0 -5%; } to { scale: 1.16; translate: 0 5%; } }
 
 @keyframes slide-fill {
   from { transform: scaleX(0); }

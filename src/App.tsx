@@ -1,39 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
+import { LazyMotion } from 'framer-motion';
 import { TRPCProvider } from '@/providers/trpc';
 import Layout from '@/components/Layout';
-import Home from '@/pages/Home';
-import TalentDirectory from '@/pages/TalentDirectory';
-import TalentProfile from '@/pages/TalentProfile';
-import TalentRequests from '@/pages/TalentRequests';
-import CvBuilder from '@/pages/CvBuilder';
-import CoverLetter from '@/pages/CoverLetter';
-import EmployerCv from '@/pages/EmployerCv';
-import Readiness from '@/pages/Readiness';
-import Employers from '@/pages/Employers';
-import Opportunities from '@/pages/Opportunities';
-import JobDetail from '@/pages/JobDetail';
-import About from '@/pages/About';
-import HowWeUseAi from '@/pages/HowWeUseAi';
-import Contact from '@/pages/Contact';
-import Auth from '@/pages/Auth';
-import Dashboard from '@/pages/Dashboard';
-import Welcome from '@/pages/Welcome';
-import ProfileCreate from '@/pages/ProfileCreate';
-import JobApply from '@/pages/JobApply';
-import EmployerJobs from '@/pages/EmployerJobs';
-import MyJobs from '@/pages/MyJobs';
-import Matches from '@/pages/Matches';
-import JobAlerts from '@/pages/JobAlerts';
-import JobAlertManage from '@/pages/JobAlertManage';
-import Notifications from '@/pages/Notifications';
-import ApplyToMatches from '@/pages/ApplyToMatches';
-import Pledge from '@/pages/Pledge';
-import QuickWork from '@/pages/QuickWork';
-import PracticeWeek from '@/pages/PracticeWeek';
-import AdminJobs from '@/pages/AdminJobs';
+import { Home, TalentDirectory, TalentProfile, TalentRequests, CvBuilder, CoverLetter, EmployerCv, Readiness, Employers, Opportunities, JobDetail, About, HowWeUseAi, Contact, Auth, Dashboard, Welcome, ProfileCreate, JobApply, EmployerJobs, MyJobs, Matches, JobAlerts, JobAlertManage, Notifications, ApplyToMatches, Pledge, QuickWork, PracticeWeek, AdminJobs, NotFound } from '@/pages';
 import PageHead from '@/components/PageHead';
+import PageSlot from '@/components/PageSlot';
 import NewVersion from '@/components/NewVersion';
-import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { RETIRED_ROUTES } from '@/lib/retiredRoutes';
 
@@ -164,27 +136,25 @@ function AnimatedRoutes() {
             ))}
           </Route>
       {/* Sign-in fills the screen: no menus to lead a person away from the form. */}
-      <Route path="/auth" element={<Auth />} />
+      <Route path="/auth" element={<PageSlot><Auth /></PageSlot>} />
       {/* Catch-all 404 route */}
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<PageSlot><NotFound /></PageSlot>} />
     </Routes>
     </>
   );
 }
 
-export default function App() {
-  // Preserve old bookmarked hash URLs while moving the public site to clean
-  // browser paths. Vercel's SPA rewrite serves index.html for direct visits.
-  if (window.location.hash.startsWith('#/')) {
-    window.history.replaceState(null, '', window.location.hash.slice(1));
-  }
+const engine = () => import('@/lib/motionEngine').then((file) => file.default);
 
+export default function App() {
   return (
     <TRPCProvider>
-      <BrowserRouter>
-        <NewVersion />
-        <AnimatedRoutes />
-      </BrowserRouter>
+      <LazyMotion features={engine}>
+        <BrowserRouter>
+          <NewVersion />
+          <AnimatedRoutes />
+        </BrowserRouter>
+      </LazyMotion>
     </TRPCProvider>
   );
 }

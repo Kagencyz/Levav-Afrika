@@ -24,7 +24,7 @@ import { formatDate } from '@/components/jobs/jobUi';
 import { reasonText } from '@/components/jobs/matchUi';
 import { Photo } from '@/components/brand/Photo';
 import { PICTURES } from '@/assets/people';
-import { useBookingsWaiting } from '@/components/quickwork/Booking';
+import { useBookingsWaiting } from '@/hooks/useQuickworkWaiting';
 
 /* The member's workspace. Every figure is a count of their own rows from
    dashboard.summary; every link goes to a working page (PDR-0025). No
@@ -211,7 +211,7 @@ function MatchesPanel({ vetted }: { vetted: boolean }) {
       {todo.length === 0 ? (
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">{t('matches.dashboard.none')}</p>
       ) : (
-        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ul className="flow-list mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {todo.slice(0, 3).map(({ job, reasons }) => (
             <li key={job.id}>
               <Link to={`/jobs/${job.id}`} className="group flex h-full flex-col rounded-[1.5rem] bg-white p-6 transition-shadow duration-300 hover:shadow-[0_16px_36px_-22px_rgba(20,18,15,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">

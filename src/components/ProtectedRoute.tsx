@@ -1,5 +1,4 @@
 import { Navigate, useLocation } from 'react-router';
-import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 
@@ -18,14 +17,12 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+        <div
           className="flex flex-col items-center gap-4"
         >
           <Loader2 className="h-8 w-8 animate-spin text-[#8A4316]" />
           <p className="text-sm text-[#5E584F]">Loading...</p>
-        </motion.div>
+        </div>
       </div>
     );
   }

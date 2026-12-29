@@ -32,7 +32,7 @@ export default function About() {
 
       <section aria-labelledby="about-today" className="mt-16 border-t border-ink pt-5">
         <h2 id="about-today" className="label-mono text-ink-muted">{t('about.today.label')}</h2>
-        <ul className="mt-6 border-b border-rule">
+        <ul className="flow-list mt-6 border-b border-rule">
           {TODAY.map((item) => (
             <li key={item.key} className="border-t border-rule">
               <Link

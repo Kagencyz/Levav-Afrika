@@ -2908,3 +2908,11 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `job.details.admin.shown` | Members can see this document. |
 | `job.details.admin.show` | Show it to members |
 | `job.details.admin.hide` | Hide it from members |
+
+## 51. Page loading (PDR-0066)
+
+| Key | Copy |
+|---|---|
+| `page.failed.title` | This page did not load |
+| `page.failed.body` | Your connection may have dropped. Nothing you saved is lost. |
+| `page.failed.action` | Try again |

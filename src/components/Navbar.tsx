@@ -1,51 +1,22 @@
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ChevronDown, LayoutDashboard, ShieldCheck, LogOut, Bookmark, Briefcase, Target } from 'lucide-react';
 import { Bell } from '@/components/Bell';
 import { t, type CopyKey } from '@/copy';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { employerLinks, isGroupActive, talentLinks } from '@/lib/navLinks';
+import { useDesktop } from '@/hooks/useDesktop';
+import { page } from '@/lib/lazyPage';
 
-/**
- * Grouped by audience. Every destination is a working page (PDR-0025): the
- * prototype surfaces (Feed, Learn, Impact) are not linked
- * until they are built, and the notification bell, which only ever showed
- * sample notifications, was removed rather than presented as working.
- */
-const talentLinks: { label: CopyKey; path: string }[] = [
-  { label: 'nav.findJobs', path: '/opportunities' },
-  { label: 'nav.quickwork', path: '/quickwork' },
-  { label: 'nav.beFound', path: '/profile/create' },
-  { label: 'nav.cvBuilder', path: '/cv' },
-  { label: 'practice.nav', path: '/levav28' },
-  { label: 'wri.entry', path: '/wri' },
-];
-
-const employerLinks: { label: CopyKey; path: string }[] = [
-  { label: 'nav.hiring', path: '/employers' },
-  { label: 'landing.cta.employer', path: '/employer/jobs' },
-  { label: 'nav.browseTalent', path: '/talent' },
-];
-
-function isGroupActive(pathname: string, links: { path: string }[]) {
-  return links.some((l) => pathname === l.path || pathname.startsWith(`${l.path}/`));
-}
+export const DesktopNav = page<{ part: 'links' | 'account' }>(() => import('@/components/DesktopNav'));
 
 export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [talentMenuOpen, setTalentMenuOpen] = useState(false);
-  const [employerMenuOpen, setEmployerMenuOpen] = useState(false);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const desktop = useDesktop();
   const { user, isAuthenticated, logout } = useAuth();
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -81,37 +52,6 @@ export default function Navbar() {
     wasMobileOpen.current = mobileOpen;
   }, [mobileOpen]);
 
-  const navLinkClass = (active: boolean) =>
-    `relative px-3 py-2 text-sm font-medium transition-colors duration-200 rounded-md font-body ${
-      active ? 'text-copper-deep' : 'text-ink-muted hover:text-ink'
-    }`;
-
-  // Fully controlled dropdowns (rather than Radix's own onSelect-driven
-  // open/close) -- under concurrent rendering, closing the menu and firing
-  // navigate() from the same Radix-internal event occasionally raced: the
-  // URL updated but the route content and the menu's own closed state never
-  // committed, leaving the previous page stuck on screen until a reload.
-  // Closing the menu as its own explicit state update, then navigating on
-  // the next tick once that's committed, removes the race entirely.
-  const closeAllMenus = () => {
-    setTalentMenuOpen(false);
-    setEmployerMenuOpen(false);
-    setAccountMenuOpen(false);
-  };
-
-  const handleNavigate = (path: string) => {
-    closeAllMenus();
-    setTimeout(() => navigate(path), 0);
-  };
-
-  const NavIndicator = () => (
-    <motion.div
-      layoutId="navbar-indicator"
-      className="absolute bottom-0 left-3 right-3 h-[2px] bg-copper rounded-full"
-      transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-    />
-  );
-
   return (
     <>
       <nav className="fixed top-0 left-0 right-0 z-[70] h-[72px] bg-paper/95 backdrop-blur-md border-b border-rule">
@@ -125,143 +65,9 @@ export default function Navbar() {
             <LevavLogo variant="compact" decorative className="h-7 w-auto sm:h-8" />
           </Link>
 
-          {/* Desktop Nav Links — hidden on mobile, flex on md+ */}
-          <div className="hidden md:flex items-center gap-1">
-            <Link to="/" className={navLinkClass(isHome)}>
-              {t('nav.home')}
-              {isHome && <NavIndicator />}
-            </Link>
+          {desktop && <Suspense fallback={null}><DesktopNav part="links" /></Suspense>}
 
-            <DropdownMenu open={talentMenuOpen} onOpenChange={setTalentMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={`${navLinkClass(isTalentGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
-                >
-                  {t('nav.forTalent')}
-                  <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
-                  {isTalentGroupActive && <NavIndicator />}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="bg-paper text-ink border-rule shadow-lg min-w-[190px] p-1.5"
-              >
-                {talentLinks.map((link) => (
-                  <DropdownMenuItem
-                    key={link.path}
-                    onSelect={() => handleNavigate(link.path)}
-                    className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
-                    }`}
-                  >
-                    {t(link.label)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu open={employerMenuOpen} onOpenChange={setEmployerMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={`${navLinkClass(isEmployerGroupActive)} inline-flex items-center gap-1 data-[state=open]:text-ink`}
-                >
-                  {t('nav.forEmployers')}
-                  <ChevronDown size={14} className="transition-transform data-[state=open]:rotate-180" />
-                  {isEmployerGroupActive && <NavIndicator />}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="bg-paper text-ink border-rule shadow-lg min-w-[190px] p-1.5"
-              >
-                {employerLinks.map((link) => (
-                  <DropdownMenuItem
-                    key={link.path}
-                    onSelect={() => handleNavigate(link.path)}
-                    className={`font-body cursor-pointer ${
-                      location.pathname.startsWith(link.path) ? 'text-copper-deep' : 'text-ink/80'
-                    }`}
-                  >
-                    {t(link.label)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Link to="/about" className={navLinkClass(isAboutActive)}>
-              {t('nav.about')}
-              {isAboutActive && <NavIndicator />}
-            </Link>
-          </div>
-
-          {/* Right Side: Bell + Auth — hidden on mobile, flex on md+ */}
-          <div className="hidden md:flex items-center gap-3">
-            {isAuthenticated && <Bell />}
-            {isAuthenticated && user ? (
-              <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors font-body rounded-full">
-                    <div className="w-7 h-7 rounded-full bg-malachite flex items-center justify-center text-xs font-bold text-paper">
-                      {user.firstName?.[0]}{user.lastName?.[0]}
-                    </div>
-                    <span>{user.firstName}</span>
-                    <ChevronDown size={14} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-paper text-ink border-rule shadow-lg min-w-[200px] p-1.5">
-                  <DropdownMenuItem onSelect={() => handleNavigate('/dashboard')} className="font-body cursor-pointer text-ink/80">
-                    <LayoutDashboard size={15} className="mr-1" />
-                    {t('nav.dashboard')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => handleNavigate('/matches')} className="font-body cursor-pointer text-ink/80">
-                    <Target size={15} className="mr-1" />
-                    {t('matches.nav')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => handleNavigate('/my-jobs')} className="font-body cursor-pointer text-ink/80">
-                    <Bookmark size={15} className="mr-1" />
-                    {t('jobs.nav.mine')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => handleNavigate('/employer/jobs')} className="font-body cursor-pointer text-ink/80">
-                    <Briefcase size={15} className="mr-1" />
-                    {t('jobs.nav.employer')}
-                  </DropdownMenuItem>
-                  {user.role === 'admin' && (
-                    <DropdownMenuItem onSelect={() => handleNavigate('/admin/jobs')} className="font-body cursor-pointer text-ink/80">
-                      <ShieldCheck size={15} className="mr-1" />
-                      {t('jobs.admin.title')}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator className="bg-rule" />
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      closeAllMenus();
-                      logout();
-                      setTimeout(() => navigate('/'), 0);
-                    }}
-                    className="font-body cursor-pointer text-ink/80"
-                  >
-                    <LogOut size={15} className="mr-1" />
-                    {t('nav.signOut')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <>
-                <Link
-                  to="/auth"
-                  className="text-sm font-medium text-ink-muted hover:text-ink transition-colors font-body"
-                >
-                  {t('nav.signIn')}
-                </Link>
-                <Link
-                  to="/auth?mode=signup"
-                  className="btn-copper text-sm font-body"
-                >
-                  {t('nav.getStarted')}
-                </Link>
-              </>
-            )}
-          </div>
+          {desktop && <Suspense fallback={null}><DesktopNav part="account" /></Suspense>}
 
           {/* Mobile: Hamburger only — visible on mobile only */}
           <div className="flex md:hidden items-center">

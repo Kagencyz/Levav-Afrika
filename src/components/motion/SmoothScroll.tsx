@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 
 /**
  * Inertial scrolling on mouse and trackpad devices only. Touch devices keep
@@ -15,17 +15,21 @@ export function SmoothScroll() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!fine || reduced) return;
 
-    const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
-    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
-    let frame = requestAnimationFrame(function raf(time) {
-      lenis.raf(time);
-      frame = requestAnimationFrame(raf);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      lenis.destroy();
-      delete (window as unknown as { __lenis?: Lenis }).__lenis;
-    };
+    let frame = 0;
+    let stop = () => {};
+    let gone = false;
+    // Phones never download this.
+    void import('lenis').then(({ default: Smooth }) => {
+      if (gone) return;
+      const lenis = new Smooth({ lerp: 0.085, wheelMultiplier: 0.9 });
+      (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
+      frame = requestAnimationFrame(function raf(time) {
+        lenis.raf(time);
+        frame = requestAnimationFrame(raf);
+      });
+      stop = () => { cancelAnimationFrame(frame); lenis.destroy(); delete (window as unknown as { __lenis?: Lenis }).__lenis; };
+    }).catch(() => undefined);
+    return () => { gone = true; stop(); };
   }, []);
 
   // New page starts at the top, without a smooth glide from the old position.

@@ -14,8 +14,9 @@ import { trpc } from '@/providers/trpc';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
-import { BookButton, Bookings, useBookingsWaiting } from '@/components/quickwork/Booking';
-import { MyOffers, OfferOnTask, OffersOnTask, useTasksWithOffers } from '@/components/quickwork/Offers';
+import { BookButton, Bookings } from '@/components/quickwork/Booking';
+import { useBookingsWaiting, useTasksWithOffers } from '@/hooks/useQuickworkWaiting';
+import { MyOffers, OfferOnTask, OffersOnTask } from '@/components/quickwork/Offers';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
@@ -180,7 +181,7 @@ function FindTalent() {
       ) : data ? (
         <>
           <p role="status" className="mt-6 text-sm text-ink/65">{data.total === 1 ? t('quickwork.count.one') : t('quickwork.count', { count: data.total })}</p>
-          <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <ul className="flow-list mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
             {data.items.map((card) => <li key={card.id}><TalentCard card={card} /></li>)}
           </ul>
           {data.page * data.pageSize < data.total && (
@@ -577,7 +578,7 @@ function OpenTasks() {
       {data && data.total > 0 && (
         <>
           <p role="status" className="mt-6 text-sm text-ink/65">{data.total === 1 ? t('quickwork.tasks.count.one') : t('quickwork.tasks.count', { count: data.total })}</p>
-          <ul className="mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} action={<OfferOnTask task={task} />} /></li>)}</ul>
+          <ul className="flow-list mt-4 space-y-4">{data.items.map((task) => <li key={task.id}><TaskSummary task={task} action={<OfferOnTask task={task} />} /></li>)}</ul>
           {data.page * data.pageSize < data.total && (
             <button type="button" className={`${secondaryButton} mt-6`} onClick={() => setFilters({ ...filters, page: (filters.page ?? 1) + 1 })}>{t('quickwork.more')}</button>
           )}

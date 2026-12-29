@@ -98,7 +98,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
   return (
     <section className={`${shell} py-16 sm:py-24`} aria-labelledby="latest-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 id="latest-heading" className={heading}>{t('landing.latest.title')}</h2>
+        <h2 id="latest-heading" className={`${heading} flow`}>{t('landing.latest.title')}</h2>
         <span className="flex flex-wrap gap-x-6">
           <Link to="/job-alerts" className={textLink}>{t('jobAlerts.entry')}</Link>
           <Link to="/opportunities" className={textLink}>{t('landing.latest.all')}</Link>
@@ -111,7 +111,7 @@ function LatestJobs({ data, loading }: { data: SearchData | undefined; loading: 
       )}
       {!loading && jobs.length === 0 && <p className="mt-8 max-w-xl text-lg text-ink-muted">{t('landing.latest.empty')}</p>}
       {jobs.length > 0 && (
-        <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="flow-list mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {jobs.map((job) => (
             <li key={job.id}>
               <Link to={`/jobs/${job.id}`} className="group flex h-full flex-col rounded-[1.5rem] bg-white p-6 transition-shadow duration-300 hover:shadow-[0_18px_40px_-24px_rgba(20,18,15,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper">
@@ -154,13 +154,13 @@ function QuickWork() {
   return (
     <section id="quickwork" aria-labelledby="quickwork-heading" className="scroll-mt-20 bg-white">
       <div className={`${shell} grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-2 lg:gap-16`}>
-        <div className="aspect-[4/3] overflow-hidden rounded-[1.75rem] lg:aspect-auto lg:min-h-[34rem]">
+        <div className="flow-frame aspect-[4/3] overflow-hidden rounded-[1.75rem] lg:aspect-auto lg:min-h-[34rem]">
           <Photo picture={PICTURES.team} sizes="(min-width: 1024px) 560px, 92vw" />
         </div>
         <div className="lg:py-4">
-          <h2 id="quickwork-heading" className={heading}>{t('landing.quickwork.title')}</h2>
+          <h2 id="quickwork-heading" className={`${heading} flow`}>{t('landing.quickwork.title')}</h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-muted">{t('landing.quickwork.body')}</p>
-          <div className="mt-8 divide-y divide-rule border-t border-rule">
+          <div className="flow-list mt-8 divide-y divide-rule border-t border-rule">
             {sides.map((side) => (
               <div key={side.title} className="py-7">
                 <h3 className="font-display text-2xl font-semibold tracking-[-0.025em]">{side.title}</h3>
@@ -181,10 +181,10 @@ function Why() {
   return (
     <section aria-labelledby="why-heading" className={`${shell} grid grid-cols-1 gap-10 pb-16 sm:pb-24 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16`}>
       <div>
-        <h2 id="why-heading" className="text-balance font-display text-[clamp(2.5rem,5.8vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.why.title')}</h2>
+        <h2 id="why-heading" className="flow text-balance font-display text-[clamp(2.5rem,5.8vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.why.title')}</h2>
         <p className="mt-7 max-w-xl text-xl leading-relaxed text-ink-muted">{t('story.why.body')}</p>
       </div>
-      <div className="aspect-square overflow-hidden rounded-[1.75rem]">
+      <div className="flow-frame aspect-square overflow-hidden rounded-[1.75rem]">
         <Photo picture={PICTURES.meeting} sizes="(min-width: 1024px) 500px, 92vw" />
       </div>
     </section>
@@ -234,18 +234,18 @@ function PracticeStory() {
       <div className={`${shell} py-16 sm:py-24`}>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <div>
-            <h2 id="l28-heading" className="text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.28.title')}</h2>
+            <h2 id="l28-heading" className="flow text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.28.title')}</h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">{t('story.28.body')}</p>
             <p className="mt-4 max-w-xl text-lg leading-relaxed sm:text-xl">{t('story.28.why')}</p>
             <Link to="/levav28" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-semibold text-paper transition-colors hover:bg-[#2B2721] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">{t('story.28.action')}</Link>
           </div>
-          <TryOne />
+          <div className="flow"><TryOne /></div>
         </div>
         <div className="mt-12 grid grid-cols-1 items-center gap-10 sm:mt-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div className="mx-auto w-full max-w-md lg:max-w-none">
           <Photo picture={PICTURES.desk} sizes="(min-width: 1024px) 480px, 92vw" className="fade-into-ground" />
         </div>
-        <ol className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:gap-y-14">
+        <ol className="flow-list grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:gap-y-14">
           {([1, 2, 3, 4] as const).map((n) => (
             <li key={n}>
               <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-[1.75rem]">{t(`story.28.step.${n}.title` as CopyKey)}</h3>
@@ -265,7 +265,7 @@ function LevavId() {
     <section id="levav-id" aria-labelledby="id-heading" className={`${shell} scroll-mt-20 py-16 sm:py-24`}>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div>
-          <h2 id="id-heading" className="text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.id.title')}</h2>
+          <h2 id="id-heading" className="flow text-balance font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{t('story.id.title')}</h2>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t('story.id.body')}</p>
           <div className="mt-9 grid gap-8 sm:grid-cols-2">
             <div>
@@ -279,7 +279,7 @@ function LevavId() {
           </div>
           <Link to="/profile/create" className="btn-copper mt-9">{t('story.id.action')}</Link>
         </div>
-        <figure className="mx-auto w-full max-w-xl">
+        <figure className="flow mx-auto w-full max-w-xl">
           <LevavIdCard name={t('id.card.sample.name')} headline={t('id.card.sample.headline')} place={t('id.card.sample.place')} checked />
           <figcaption className="mt-3 text-sm text-ink-muted">{t('id.card.sample.note')}</figcaption>
         </figure>
@@ -301,12 +301,12 @@ function BehindTheScenes() {
     <section aria-labelledby="behind-heading" className="bg-ink text-paper">
       <div className={`${shell} grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
         <div>
-          <h2 id="behind-heading" className={heading}>{t('story.behind.title')}</h2>
-          <div className="mt-8 aspect-[4/5] max-w-sm overflow-hidden rounded-[1.75rem]">
+          <h2 id="behind-heading" className={`${heading} flow`}>{t('story.behind.title')}</h2>
+          <div className="flow-frame mt-8 aspect-[4/5] max-w-sm overflow-hidden rounded-[1.75rem]">
             <Photo picture={PICTURES.tablet} sizes="(min-width: 1024px) 400px, 92vw" />
           </div>
         </div>
-        <ol className="self-center">
+        <ol className="flow-list self-center">
           {([1, 2, 3, 4] as const).map((n) => (
             <li key={n} className="border-t border-paper/25 py-7 first:border-t-0 first:pt-0 last:pb-0">
               <h3 className="font-display text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{t(`story.behind.${n}.title` as CopyKey)}</h3>
@@ -331,8 +331,8 @@ function Rules() {
   return (
     <section aria-labelledby="rules-heading">
       <div className={`${shell} grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
-        <h2 id="rules-heading" className={heading}>{t('landing.trust.title')}</h2>
-        <dl className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+        <h2 id="rules-heading" className={`${heading} flow self-start`}>{t('landing.trust.title')}</h2>
+        <dl className="flow-list grid gap-x-10 gap-y-9 sm:grid-cols-2">
           {rules.map((rule) => (
             <div key={rule.title}>
               <dt className="font-display text-xl font-semibold tracking-[-0.02em]">{rule.title}</dt>
@@ -357,7 +357,7 @@ function Doors() {
 
 function Door({ className, picture, title, body, to, action }: { className: string; picture: ReactNode; title: string; body: string; to: string; action: string }) {
   return (
-    <article className={`flex flex-col overflow-hidden rounded-[1.75rem] text-paper ${className}`}>
+    <article className={`flow flex flex-col overflow-hidden rounded-[1.75rem] text-paper ${className}`}>
       <div className="aspect-[16/10] overflow-hidden">{picture}</div>
       <div className="flex flex-1 flex-col items-start p-6 sm:p-9">
         <h2 className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{title}</h2>

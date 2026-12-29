@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Bookmark, Briefcase, Handshake, Home, User, type LucideIcon } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { t } from '@/copy';
 import type { CopyKey } from '@/copy';
 

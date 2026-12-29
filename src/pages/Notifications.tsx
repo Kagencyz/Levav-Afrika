@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { Loader2 } from 'lucide-react';
-import { useTasksWithOffers } from '@/components/quickwork/Offers';
+import { useTasksWithOffers } from '@/hooks/useQuickworkWaiting';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { useWaiting } from '@/components/Bell';

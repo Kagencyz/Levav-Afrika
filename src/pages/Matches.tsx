@@ -53,7 +53,7 @@ export default function Matches() {
                   : t('matches.count', { count: data.total })}
             </p>
             <Link to="/matches/apply" className={`${primaryButton} mt-4`}>{t('applyMany.entry')} <ArrowRight size={16} aria-hidden="true" /></Link>
-            <ul className="mt-6 space-y-5">
+            <ul className="flow-list mt-6 space-y-5">
               {data.matches.map((match) => (
                 <li key={match.job.id}><MatchCard match={match} /></li>
               ))}

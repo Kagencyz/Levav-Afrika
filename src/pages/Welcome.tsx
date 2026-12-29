@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BriefcaseBusiness, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
 import { toast } from 'sonner';

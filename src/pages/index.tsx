@@ -1,0 +1,77 @@
+/**
+ * Every page is its own file, fetched when it is needed (PDR-0066). Opening a job must not cost someone the
+ * admin desk and the CV builder in mobile data.
+ */
+import { matchPath } from 'react-router';
+import { page } from '@/lib/lazyPage';
+
+export const Home = page(() => import('./Home'));
+export const TalentDirectory = page(() => import('./TalentDirectory'));
+export const TalentProfile = page(() => import('./TalentProfile'));
+export const TalentRequests = page(() => import('./TalentRequests'));
+export const CvBuilder = page(() => import('./CvBuilder'));
+export const CoverLetter = page(() => import('./CoverLetter'));
+export const EmployerCv = page(() => import('./EmployerCv'));
+export const Readiness = page(() => import('./Readiness'));
+export const Employers = page(() => import('./Employers'));
+export const Opportunities = page(() => import('./Opportunities'));
+export const JobDetail = page(() => import('./JobDetail'));
+export const About = page(() => import('./About'));
+export const HowWeUseAi = page(() => import('./HowWeUseAi'));
+export const Contact = page(() => import('./Contact'));
+export const Auth = page(() => import('./Auth'));
+export const Dashboard = page(() => import('./Dashboard'));
+export const Welcome = page(() => import('./Welcome'));
+export const ProfileCreate = page(() => import('./ProfileCreate'));
+export const JobApply = page(() => import('./JobApply'));
+export const EmployerJobs = page(() => import('./EmployerJobs'));
+export const MyJobs = page(() => import('./MyJobs'));
+export const Matches = page(() => import('./Matches'));
+export const JobAlerts = page(() => import('./JobAlerts'));
+export const JobAlertManage = page(() => import('./JobAlertManage'));
+export const Notifications = page(() => import('./Notifications'));
+export const ApplyToMatches = page(() => import('./ApplyToMatches'));
+export const Pledge = page(() => import('./Pledge'));
+export const QuickWork = page(() => import('./QuickWork'));
+export const PracticeWeek = page(() => import('./PracticeWeek'));
+export const AdminJobs = page(() => import('./AdminJobs'));
+export const NotFound = page(() => import('./NotFound'));
+
+const ROUTES = [
+  ['/', Home],
+  ['/talent', TalentDirectory],
+  ['/talent/requests', TalentRequests],
+  ['/talent/:id', TalentProfile],
+  ['/talent/:id/cv', EmployerCv],
+  ['/cv', CvBuilder],
+  ['/cv/cover-letter', CoverLetter],
+  ['/wri', Readiness],
+  ['/employers', Employers],
+  ['/opportunities', Opportunities],
+  ['/jobs/:id', JobDetail],
+  ['/job-alerts', JobAlerts],
+  ['/job-alerts/manage', JobAlertManage],
+  ['/about', About],
+  ['/how-we-use-ai', HowWeUseAi],
+  ['/contact', Contact],
+  ['/welcome', Welcome],
+  ['/profile/create', ProfileCreate],
+  ['/apply/:jobId', JobApply],
+  ['/dashboard', Dashboard],
+  ['/quickwork', QuickWork],
+  ['/levav28', PracticeWeek],
+  ['/pledge', Pledge],
+  ['/matches', Matches],
+  ['/notifications', Notifications],
+  ['/matches/apply', ApplyToMatches],
+  ['/my-jobs', MyJobs],
+  ['/admin/jobs', AdminJobs],
+  ['/employer/jobs', EmployerJobs],
+  ['/auth', Auth],
+] as const;
+
+/** Fetches a page's file ahead of time. Does nothing for an address Levav does not have. */
+export function preloadPath(pathname: string): Promise<unknown> {
+  const route = ROUTES.find(([path]) => matchPath(path, pathname));
+  return route ? route[1].preload() : Promise.resolve();
+}

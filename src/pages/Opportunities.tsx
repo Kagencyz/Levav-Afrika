@@ -311,7 +311,7 @@ export default function Opportunities() {
               action={activeCount > 0 ? <button type="button" className={secondaryButton} onClick={clear}>{t('jobs.search.clear')}</button> : undefined}
             />
           ) : (
-            <div className="grid gap-3">
+            <div className="flow-list grid gap-3">
               {data.items.map((job) => <JobCard key={job.id} job={job} />)}
             </div>
           )}
