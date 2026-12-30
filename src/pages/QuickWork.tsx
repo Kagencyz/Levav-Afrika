@@ -16,6 +16,8 @@ import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { PhotoUpload } from '@/components/profile/PhotoUpload';
 import { BookButton, Bookings } from '@/components/quickwork/Booking';
 import { useBookingsWaiting, useTasksWithOffers } from '@/hooks/useQuickworkWaiting';
+import { CardSamples, RatingLine, ShowcaseButton } from '@/components/quickwork/Showcase';
+import { WorkSamples } from '@/components/quickwork/WorkSamples';
 import { MyOffers, OfferOnTask, OffersOnTask } from '@/components/quickwork/Offers';
 import { t, type CopyKey } from '@/copy';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
@@ -108,7 +110,7 @@ function TalentCard({ card }: { card: Card }) {
       <div className="h-2 rounded-t-2xl bg-[#0E5A47]" aria-hidden="true" />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start gap-4">
-          <PersonPhoto name={card.name} photoUrl={card.photoUrl} />
+          <PersonPhoto name={card.name} photoUrl={card.photoUrl} size="xl" />
           <div className="min-w-0">
             <h3 className="break-words font-display text-lg leading-tight text-ink">{card.name}</h3>
             <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]">
@@ -116,15 +118,17 @@ function TalentCard({ card }: { card: Card }) {
               {t('quickwork.card.verified')}
             </p>
             {card.roleName && <p className="text-sm text-ink/65">{card.roleName}</p>}
+            <RatingLine standing={card.standing} />
           </div>
         </div>
         <p className="mt-4 text-base text-ink">{card.offer}</p>
+        <CardSamples samples={card.samples} />
         {card.skills.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('quickwork.listing.skills')}>
             {card.skills.map((skill) => <li key={skill} className="rounded-full border border-rule px-3 py-1 text-xs text-ink/80">{skill}</li>)}
           </ul>
         )}
-        <dl className="mt-4 grid grid-cols-3 divide-x divide-rule rounded-xl bg-ink/[0.03] py-3 text-center">
+        <dl className="mt-4 grid grid-cols-2 divide-x divide-rule rounded-xl bg-ink/[0.03] py-3 text-center">
           <div className="px-2">
             <dt className="sr-only">{t('quickwork.listing.rate')}</dt>
             <dd className="text-sm font-semibold text-ink">{rateLabel(card.rateNgwee, card.rateUnit)}</dd>
@@ -132,10 +136,6 @@ function TalentCard({ card }: { card: Card }) {
           <div className="px-2">
             <dt className="sr-only">{t('quickwork.listing.where')}</dt>
             <dd className="text-sm text-ink">{[card.onSite && t('quickwork.card.onSite'), card.remote && t('quickwork.card.remote')].filter(Boolean).join(' · ')}</dd>
-          </div>
-          <div className="px-2">
-            <dt className="sr-only">{t('quickwork.card.new')}</dt>
-            <dd className="text-sm text-ink">{t('quickwork.card.new')}</dd>
           </div>
         </dl>
         <div className="mt-4 space-y-1 text-sm text-ink/80">
@@ -157,6 +157,7 @@ function TalentCard({ card }: { card: Card }) {
           {card.minHours && card.maxHours && <p className="pl-6 text-ink/65">{t('quickwork.card.hours', { min: card.minHours, max: card.maxHours })}</p>}
         </div>
         <div className="mt-auto">
+          <ShowcaseButton talentId={card.talentId} name={card.name} className="mt-5 w-full" />
           <BookButton card={card} />
         </div>
       </div>
@@ -217,6 +218,7 @@ function MyAvailability() {
   return (
     <div className="max-w-2xl space-y-8">
       <PhotoUpload />
+      <WorkSamples />
       <ListingForm listing={mine.data.listing} onSaved={() => void utils.quickwork.myListing.invalidate()} />
     </div>
   );

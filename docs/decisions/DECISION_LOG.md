@@ -1224,3 +1224,22 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Liquid scrolling follows the finger.** Cards, lists and pictures settle as they come up, and pictures drift inside their frames. It runs in CSS outside the page's scripts. Phones keep their own scrolling: Levav never takes it over. Text never fades and headings stay still. Older browsers, and people who asked for less movement, get a still page.
 
 **Measured** on a simulated slow phone (90 kB/s, 300 ms delay, processor slowed four times), before and after: first words on the home page 5.8 s to 2.2 s; home page usable 5.7 s to 4.6 s; jobs 5.5 s to 4.4 s; a shared job 5.9 s to 4.9 s. The move to Dublin is not in these numbers.
+
+## PDR-0067 — Work, faces and reviews on QuickWork
+
+**State:** Direction APPROVED (owner, 30 Dec 2026: “can people now add, like their portfolios to showcase, their works? And also … should add the talents face and also ratings”). Migration 0034 and release wait for the owner's approval. · **Requirements:** QW-006, QW-007, PROF-001, WRI-001, SEC-004, AFR-002 · **Builds on:** PDR-0033 §4 and §6, PDR-0035, PDR-0036 §3
+
+1. **Faces.** The approved photo (PDR-0035) is larger on QuickWork cards and QuickOffers. Nobody's photo is shown before Levav has approved it; initials stand in.
+2. **Work.** A talent adds up to six photos of finished work, each with a title and a short description. Every photo is made again on the server, which drops its location and camera details, and an admin checks it before anyone else sees it. It is always labelled as added by the member, never as verified (PROF-001).
+3. **No links or numbers in work.** A link to an outside portfolio would give away contact details before hiring, so the words are refused and the admin checks the picture.
+4. **Who sees it.** Exactly the members who can already see that person's photo. Anyone else gets the same 404.
+5. **Reviews.** Only the client of a booking that both people confirmed as paid can review it, once. The questions are those of PDR-0033 §6. The answers cannot be changed afterwards, and the database grants enforce that.
+6. **The rating** is the average of quality, communication and initiative, worked out from the reviews each time and never stored. Each client counts once, however many bookings they made. It always appears with the number of reviews, and nobody without a review has a rating.
+7. **Fairness to the talent.** They can reply once in public and can ask Levav to check a review. It stays up until an admin decides, with a reason. An admin can keep or remove a review but never edit one, and can never decide a review of themselves. The client hears the reason only if the review is taken down, because otherwise it would tell them the talent had asked.
+8. **Privacy.** Other members see the answers, comment, hours and date. They do not see who the client was or what the work was called.
+9. **WRI is untouched.** Neither work photos nor reviews feed it.
+
+**Changes PDR-0033 §6.** Talent do not review clients yet, so a review shows at once instead of waiting for both sides. Uploaded proof of a particular booking is not built.
+
+**Known limits.** Levav does not hold the money, so two people who know each other could mark a booking as paid and review it; counting each client once limits this, and payments through Lenco will close it. A talent who never confirms the balance keeps the review from opening. An admin who is also a talent can approve their own work photo, as with their own face photo, because Levav has one admin today and the photo is never shown as verified. A reported review that involves the only admin waits until there is a second one. A client cannot report a reply. An approved work photo can be removed by its owner, but there is no admin button for that yet.
+

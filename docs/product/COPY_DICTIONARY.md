@@ -2095,7 +2095,6 @@ QuickWork pages: talent cards, availability and tasks. "Capable and available. N
 | `bookings.action.complete` | Confirm work is complete |
 | `bookings.action.paidClient` | I've paid the balance |
 | `bookings.action.paidTalent` | I've received the balance |
-| `bookings.reviewsSoon` | Reviews for paid bookings open soon. |
 | `booking.error.QW_BOOKING_EXPIRED` | The start time has passed, so this request can no longer be accepted or cancelled. |
 | `booking.error.QW_ALREADY_CONFIRMED` | You have already confirmed this. |
 | `booking.error.QW_CANCEL_TOO_LATE` | The start time has passed, so this booking can no longer be cancelled. |
@@ -2869,7 +2868,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `notice.payment_confirmed.action` | Open the booking |
 | `notice.payment_settled.line` | “{title}” is paid and finished |
 | `notice.payment_settled.heading` | This work is paid and finished |
-| `notice.payment_settled.body` | You have both confirmed the balance, so this QuickWork booking is complete. The record stays in your Bookings. |
+| `notice.payment_settled.body` | You have both confirmed the balance, so this QuickWork booking is complete. The record stays in your Bookings, where the client can now leave a review. |
 | `notice.payment_settled.action` | See the record |
 | `notice.no_show.line` | “{title}”: the client says you did not come |
 | `notice.no_show.heading` | The client says you did not come |
@@ -2879,6 +2878,10 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `notice.no_show_withdrawn.heading` | The client took back their report |
 | `notice.no_show_withdrawn.body` | The client confirmed that you came after all. The booking carries on. |
 | `notice.no_show_withdrawn.action` | Open the booking |
+| `notice.review_received.line` | “{title}”: the client left a review |
+| `notice.review_received.heading` | You have a new review |
+| `notice.review_received.body` | The client of a paid QuickWork booking has reviewed your work. Open Bookings to read it and reply. |
+| `notice.review_received.action` | Read the review |
 | `notice.section` | QuickWork |
 | `notice.open` | Open |
 | `notice.many` | {count} new QuickWork updates |
@@ -2917,3 +2920,142 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `page.failed.body` | Your connection may have dropped. Nothing you saved is lost. |
 | `page.failed.action` | Try again |
 | `page.noscript` | Levav needs JavaScript. Turn it on in your browser settings, then open this page again. |
+
+## 52. Work and reviews on QuickWork (PDR-0067)
+
+| Key | Copy |
+|---|---|
+| `work.heading` | Your work |
+| `work.body` | Show clients what you have done. Add up to {max} photos of finished work, such as a garment, a website, a repaired engine or an event. |
+| `work.rules` | Only work that you did yourself. Ask before you show other people or a client’s private information. |
+| `work.noLinks` | Leave out phone numbers, emails and links, in the words and in the photo. |
+| `work.check` | Levav checks each photo before clients see it. |
+| `work.title` | What is it? |
+| `work.title.help` | For example: school uniforms for 40 pupils |
+| `work.about` | What did you do? (optional) |
+| `work.photo` | Choose a photo |
+| `work.photo.another` | Choose another photo |
+| `work.photo.chosen` | The photo you chose |
+| `work.photo.missing` | Choose a photo first. |
+| `work.title.missing` | Say what the work is. |
+| `work.add` | Add this work |
+| `work.adding` | Adding… |
+| `work.added` | Added. Clients see it once Levav has checked it. |
+| `work.full` | You have added {max}, the most there can be. Remove one to add another. |
+| `work.status.pending` | Waiting for Levav to check it |
+| `work.status.approved` | Shown to clients |
+| `work.status.rejected` | Not approved: {note} |
+| `work.remove` | Remove |
+| `work.remove.label` | Remove {title} |
+| `work.remove.confirm` | Remove “{title}”? The photo is deleted. |
+| `work.remove.yes` | Yes, remove it |
+| `work.remove.no` | Keep it |
+| `work.preview` | See what clients see |
+| `work.load.error` | We could not load this. Check your connection and try again. |
+| `work.error.WORK_NOT_AN_IMAGE` | We could not read that photo. Try a JPG or PNG photo. |
+| `work.error.WORK_TOO_SMALL` | That photo is too small. Choose one at least 300 pixels on each side. |
+| `work.error.WORK_TOO_LARGE` | That photo is too large. Choose another. |
+| `work.error.WORK_FULL` | You already have the most there can be. Remove one to add another. |
+| `work.error.WORK_DAILY` | You have added many photos today. Try again tomorrow. |
+| `work.error.QW_OFFER_CONTACT` | Take out the phone number, email or link. Clients get your number once you have both signed. |
+| `work.error.generic` | We could not save that. Check your connection and try again. |
+| `show.open` | See work and reviews |
+| `show.heading` | {name}’s work and reviews |
+| `show.intro` | Reviews come only from clients with a signed Levav booking that both people marked as paid. |
+| `show.work` | Work |
+| `show.work.note` | Added by {name}. Levav checks that the photos are suitable, not who did the work. |
+| `show.work.none` | {name} has not added any work yet. |
+| `show.reviews` | Reviews |
+| `show.reviews.none` | No reviews yet. |
+| `show.card.samples` | Photos of work |
+| `rating.line` | {rating} out of 5 |
+| `rating.count` | {count} reviews |
+| `rating.count.one` | 1 review |
+| `rating.none` | No reviews yet |
+| `show.reviews.latest` | Showing the latest {shown} of {count}. |
+| `rating.jobs` | {count} paid bookings |
+| `rating.jobs.one` | 1 paid booking |
+| `rating.how` | The average for quality, communication and initiative. Each client counts once. |
+| `review.meta` | {hours} hours of work, {date} |
+| `review.meta.one` | 1 hour of work, {date} |
+| `review.reply.from` | {name} replied |
+| `review.again.yes` | Would book again |
+| `review.again.no` | Would not book again |
+| `review.give` | Review this work |
+| `review.give.why` | Say what you saw. It helps the next client choose, and it helps {name} get more work. |
+| `review.give.public` | Members who can see {name}’s card will read this, without your name. {name} will know it is from you. You cannot change it after sending. |
+| `review.start` | Did they start on time? |
+| `review.start.on_time` | On time |
+| `review.start.little_late` | A little late |
+| `review.start.late` | Late |
+| `review.completion` | Was the work finished as agreed? |
+| `review.completion.fully` | Fully |
+| `review.completion.mostly` | Mostly |
+| `review.completion.partly` | Partly |
+| `review.completion.not_done` | Not done |
+| `review.quality` | Quality |
+| `review.quality.1` | Most of it had to be redone |
+| `review.quality.2` | Below what we agreed |
+| `review.quality.3` | What we agreed |
+| `review.quality.4` | Better than we agreed |
+| `review.quality.5` | Excellent |
+| `review.communication` | Communication |
+| `review.communication.1` | I could not reach them |
+| `review.communication.2` | I had to keep asking |
+| `review.communication.3` | They answered when I asked |
+| `review.communication.4` | They kept me informed |
+| `review.communication.5` | They raised problems early, without excuses |
+| `review.initiative` | Initiative |
+| `review.initiative.1` | Waited to be told everything |
+| `review.initiative.2` | Needed a lot of direction |
+| `review.initiative.3` | Worked well once we agreed |
+| `review.initiative.4` | Solved small problems alone |
+| `review.initiative.5` | Saw what was needed before I did |
+| `review.points` | {points} out of 5: {meaning} |
+| `review.again` | Would you book them again? |
+| `review.yes` | Yes |
+| `review.no` | No |
+| `review.comment` | Anything else? (optional) |
+| `review.comment.help` | Leave out names, phone numbers and private details. |
+| `review.missing` | Answer every question first. Only the comment is optional. |
+| `review.missing.one` | Choose an answer. |
+| `review.done` | Your review is sent. Thank you. |
+| `review.short` | Write at least {min} characters. |
+| `review.send` | Send review |
+| `review.sending` | Sending… |
+| `review.cancel` | Not now |
+| `review.sent` | Your review |
+| `review.received` | The client’s review |
+| `review.reply` | Reply |
+| `review.reply.label` | Your reply. Everyone who sees the review will see it. Leave out the client’s name and private details. You can reply once and cannot change it. |
+| `review.reply.send` | Send reply |
+| `review.report` | Ask Levav to check it |
+| `review.report.label` | What is untrue or unfair about it? Only Levav reads this. |
+| `review.report.send` | Send to Levav |
+| `review.reported` | Levav is checking this review. It stays up until we have decided. |
+| `review.kept` | Levav checked this review and kept it: {note} |
+| `review.removed` | Levav took this review down: {note} |
+| `review.error.REVIEW_NOT_PAID` | Reviews open once you have both confirmed the balance. |
+| `review.error.REVIEW_DONE` | You have already reviewed this work. |
+| `review.error.REVIEW_UNAVAILABLE` | This review cannot be changed now. |
+| `review.error.QW_OFFER_CONTACT` | Take out the phone number, email or link. |
+| `review.error.generic` | We could not save that. Check your connection and try again. |
+| `showcase.admin.work` | Work to check |
+| `showcase.admin.work.body` | Approve a photo if it plainly shows work, matches its words, and has no phone number, email, web address, private document or unsuitable content. |
+| `showcase.admin.work.empty` | No work is waiting. |
+| `showcase.admin.note` | Reason, shown to the person |
+| `showcase.admin.approve` | Approve |
+| `showcase.admin.reject` | Reject |
+| `showcase.admin.reviews` | Reviews to check |
+| `showcase.admin.reviews.body` | The talent says these are untrue or unfair. Compare them with the booking. A bad review is not a reason to take one down; a false, abusive or private one is. |
+| `showcase.admin.reviews.empty` | No reviews are waiting. |
+| `showcase.admin.client` | Client: {email} |
+| `showcase.admin.times` | Booked for {start}. Checked in: {checked}. |
+| `showcase.admin.notCheckedIn` | no check-in |
+| `showcase.admin.reason` | {name} says: {note} |
+| `showcase.admin.decision` | Your reason. The talent reads it, and so does the client if you take the review down. |
+| `showcase.admin.keep` | Keep it up |
+| `showcase.admin.remove` | Take it down |
+| `showcase.admin.own` | You are part of this booking, so another admin has to decide it. |
+| `showcase.admin.saved` | Saved. |
+| `showcase.admin.error` | That did not save. It may already be decided. Reload and look again. |

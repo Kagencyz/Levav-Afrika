@@ -15,6 +15,7 @@ import {
   pgRole,
   index,
   integer,
+  smallint,
   boolean,
   date,
   type AnyPgColumn,
@@ -1573,7 +1574,7 @@ export const quickworkOffers = pgTable(
   ],
 ).enableRLS();
 
-export const quickworkNoticeKindEnum = pgEnum('quickwork_notice_kind', ['offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'payment_settled', 'no_show', 'no_show_withdrawn']);
+export const quickworkNoticeKindEnum = pgEnum('quickwork_notice_kind', ['offer_received', 'offer_chosen', 'booking_requested', 'booking_accepted', 'booking_declined', 'booking_cancelled', 'deposit_sent', 'deposit_received', 'work_started', 'work_done', 'work_accepted', 'payment_confirmed', 'payment_settled', 'no_show', 'no_show_withdrawn', 'review_received']);
 
 /** What happened on QuickWork that a member should hear about (PDR-0064). Written with the step itself. */
 export const quickworkNotices = pgTable(
@@ -1613,6 +1614,80 @@ export const quickworkBookingEvents = pgTable(
     index('quickwork_booking_events_booking_idx').on(table.bookingId, table.at),
     // Insert-only: no update policy, matching the grants.
     ...servicePolicies('quickwork_booking_events').slice(0, 2),
+  ],
+).enableRLS();
+
+export const workSampleStatusEnum = pgEnum('work_sample_status', ['pending', 'approved', 'rejected', 'removed']);
+
+/**
+ * A picture of work a talent has done (PDR-0067). Self-declared: always labelled as added by the member, never
+ * as verified, and never read by WRI. Always re-made on the server, and shown to others only once an admin has
+ * approved it. Removing one clears both pictures.
+ */
+export const quickworkWorkSamples = pgTable(
+  'quickwork_work_samples',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 80 }).notNull(),
+    about: varchar('about', { length: 300 }),
+    image: bytea('image'),
+    /** Small square for cards, so a list of talent stays light on mobile data. */
+    thumb: bytea('thumb'),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    status: workSampleStatusEnum('status').notNull().default('pending'),
+    reviewNote: varchar('review_note', { length: 200 }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('quickwork_work_samples_talent_idx').on(table.talentId, table.createdAt),
+    index('quickwork_work_samples_status_idx').on(table.status, table.createdAt),
+    check('quickwork_work_samples_size', sql`${table.image} IS NULL OR octet_length(${table.image}) <= 700000`),
+    check('quickwork_work_samples_thumb_size', sql`${table.thumb} IS NULL OR octet_length(${table.thumb}) <= 80000`),
+    check('quickwork_work_samples_pictures', sql`${table.status} = 'removed' OR (${table.image} IS NOT NULL AND ${table.thumb} IS NOT NULL)`),
+    ...servicePolicies('quickwork_work_samples'),
+  ],
+).enableRLS();
+
+export const reviewStartEnum = pgEnum('quickwork_review_start', ['on_time', 'little_late', 'late']);
+export const reviewCompletionEnum = pgEnum('quickwork_review_completion', ['fully', 'mostly', 'partly', 'not_done']);
+export const reviewStatusEnum = pgEnum('quickwork_review_status', ['shown', 'removed']);
+
+/**
+ * The client's closing review of one paid booking (PDR-0033 §6, PDR-0067). One for each booking. The client's
+ * answers can never be changed: the grants allow updates only to the talent's reply and to Levav's check of it.
+ */
+export const quickworkReviews = pgTable(
+  'quickwork_reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    bookingId: uuid('booking_id').notNull().references(() => quickworkBookings.id, { onDelete: 'cascade' }),
+    clientUserId: uuid('client_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    talentId: uuid('talent_id').notNull().references(() => talents.id, { onDelete: 'cascade' }),
+    startedOn: reviewStartEnum('started_on').notNull(),
+    completion: reviewCompletionEnum('completion').notNull(),
+    quality: smallint('quality').notNull(),
+    communication: smallint('communication').notNull(),
+    initiative: smallint('initiative').notNull(),
+    bookAgain: boolean('book_again').notNull(),
+    comment: varchar('comment', { length: 600 }),
+    status: reviewStatusEnum('status').notNull().default('shown'),
+    reply: varchar('reply', { length: 400 }),
+    repliedAt: timestamp('replied_at', { withTimezone: true }),
+    reportNote: varchar('report_note', { length: 400 }),
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decisionNote: varchar('decision_note', { length: 200 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('quickwork_reviews_one_each').on(table.bookingId),
+    index('quickwork_reviews_talent_idx').on(table.talentId, table.createdAt),
+    check('quickwork_reviews_points', sql`${table.quality} BETWEEN 1 AND 5 AND ${table.communication} BETWEEN 1 AND 5 AND ${table.initiative} BETWEEN 1 AND 5`),
+    ...servicePolicies('quickwork_reviews'),
   ],
 ).enableRLS();
 

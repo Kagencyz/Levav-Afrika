@@ -14,6 +14,7 @@ import { emailNotice, tell } from '../lib/quickworkNotices.js';
 import { bookableStart, refuseContact } from '../lib/quickOffer.js';
 import { MIN_PRICE_KWACHA } from '../lib/quickworkAgreement.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
+import { cardSamples, standingOf, withUrls } from '../lib/quickworkShowcase.js';
 import { authedProcedure, router } from '../trpc.js';
 import { MAX_OPEN_TASKS, isoDate, kwacha, requireQuickworkTalent, text, time, toNgwee } from './quickwork.js';
 
@@ -151,6 +152,8 @@ export const quickworkOffersRouter = router({
         roleName: careerRoles.name,
         completed,
         photoSha: approvedPhotoSha(talents.id),
+        standing: standingOf(talents.id),
+        samples: cardSamples(talents.id),
       })
       .from(quickworkOffers)
       .innerJoin(quickworkTasks, eq(quickworkTasks.id, quickworkOffers.taskId))
@@ -161,6 +164,6 @@ export const quickworkOffersRouter = router({
       .orderBy(desc(completed), quickworkOffers.createdAt)
       // Every offer there can be: both limits are enforced when a task is posted and an offer is sent.
       .limit(MAX_OPEN_TASKS * MAX_PER_TASK);
-    return rows.map(({ photoSha, ...row }) => ({ ...shape(row), photoUrl: photoUrlOrNull(row.talentId, photoSha) }));
+    return rows.map(({ photoSha, samples, ...row }) => ({ ...shape(row), samples: withUrls(samples), photoUrl: photoUrlOrNull(row.talentId, photoSha) }));
   }),
 });

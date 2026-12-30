@@ -13,7 +13,7 @@ import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import {
-  phoneVerifications, quickworkAvailability, quickworkBookingEvents, quickworkBookings, quickworkOffers, quickworkTasks, talents, users,
+  phoneVerifications, quickworkAvailability, quickworkBookingEvents, quickworkBookings, quickworkOffers, quickworkReviews, quickworkTasks, talents, users,
 } from '../../db/schema.js';
 import { ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
@@ -44,6 +44,7 @@ const MAX_REQUEST_SMS_PER_TALENT_DAY = 10;
 const LIVE: Status[] = ['accepted', 'started', 'done', 'completed', 'paid'];
 
 type Status = (typeof quickworkBookings.$inferSelect)['status'];
+type Review = typeof quickworkReviews.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const signature = shortText(120).refine(isSignature, 'Not a name').transform(cleanSignature);
@@ -91,7 +92,7 @@ function nationalPhone(raw: string | null | undefined): string | null {
   }
 }
 
-async function record(tx: Tx, bookingId: string, actorUserId: string, event: string, detail?: Record<string, unknown>) {
+export async function record(tx: Tx, bookingId: string, actorUserId: string, event: string, detail?: Record<string, unknown>) {
   await tx.insert(quickworkBookingEvents).values({ bookingId, actorUserId, event, detail: detail ?? null });
 }
 
@@ -187,7 +188,7 @@ function depositAfterEnding(row: typeof quickworkBookings.$inferSelect): 'return
   return before >= FREE_CANCEL_HOURS * HOUR || before <= 0 ? 'return' : 'keep';
 }
 
-function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent', names: { client: string; talent: string }, phones: { client: string | null; clientChecked: boolean; talent: string | null; talentChecked: boolean }) {
+function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'talent', names: { client: string; talent: string }, phones: { client: string | null; clientChecked: boolean; talent: string | null; talentChecked: boolean }, review: Review | null) {
   const now = Date.now();
   const startsAt = row.startsAt.getTime();
   const live = LIVE.includes(row.status) || moneyUnsettled(row);
@@ -240,6 +241,12 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
     clientPaidAt: row.clientPaidAt,
     talentReceivedAt: row.talentReceivedAt,
     paidAt: row.paidAt,
+    review: review && {
+      startedOn: review.startedOn, completion: review.completion, quality: review.quality, communication: review.communication, initiative: review.initiative,
+      bookAgain: review.bookAgain, comment: review.comment, createdAt: review.createdAt, reply: review.reply, removed: review.status === 'removed', decisionNote: review.status === 'removed' || role === 'talent' ? review.decisionNote : null,
+      // Only the talent hears that they asked Levav to look at it.
+      reported: role === 'talent' && Boolean(review.reportedAt), decided: role === 'talent' && Boolean(review.decidedAt),
+    },
     /** What the caller can do now; the server checks every one of these again. */
     can: {
       respond: role === 'talent' && row.status === 'requested' && startsAt > now,
@@ -254,6 +261,9 @@ function view(row: typeof quickworkBookings.$inferSelect, role: 'client' | 'tale
       done: role === 'talent' && row.status === 'started',
       complete: role === 'client' && (row.status === 'done' || row.status === 'started'),
       confirmPaid: row.status === 'completed' && (role === 'client' ? !row.clientPaidAt : !row.talentReceivedAt),
+      review: role === 'client' && row.status === 'paid' && !review,
+      reply: role === 'talent' && review?.status === 'shown' && !review.reply,
+      report: role === 'talent' && review?.status === 'shown' && !review.reportedAt,
     },
   };
 }
@@ -407,6 +417,7 @@ export const quickworkBookingRouter = router({
     const rows = await db
       .select({
         booking: quickworkBookings,
+        review: quickworkReviews,
         clientName: users.name,
         talentName: talents.name,
         talentPhone: talents.phone,
@@ -417,6 +428,7 @@ export const quickworkBookingRouter = router({
       .innerJoin(users, eq(users.id, quickworkBookings.clientUserId))
       .innerJoin(talents, eq(talents.id, quickworkBookings.talentId))
       .leftJoin(phoneVerifications, eq(phoneVerifications.userId, quickworkBookings.clientUserId))
+      .leftJoin(quickworkReviews, eq(quickworkReviews.bookingId, quickworkBookings.id))
       .leftJoin(talentCheck, eq(talentCheck.userId, quickworkBookings.talentUserId))
       .where(or(
         and(eq(quickworkBookings.clientUserId, ctx.user.userId), confirmedAdult(talents.userId)),
@@ -430,6 +442,7 @@ export const quickworkBookingRouter = router({
         row.booking.clientUserId === ctx.user.userId ? 'client' : 'talent',
         { client: firstName(row.clientName), talent: row.talentName },
         { client: row.clientPhone ?? row.booking.clientPhone, clientChecked: Boolean(row.clientPhone), talent: nationalPhone(row.talentPhone), talentChecked: Boolean(row.talentCheckedPhone) && row.talentCheckedPhone === nationalPhone(row.talentPhone) },
+        row.review,
       ),
     );
     return {
