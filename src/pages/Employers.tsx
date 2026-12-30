@@ -133,7 +133,7 @@ function Offer() {
     { title: t('employers.post.title'), body: t('employers.post.body') },
     { title: t('employers.applicants.title'), body: t('employers.applicants.body') },
     { title: t('employers.search.title'), body: t('employers.search.body') },
-    { title: t('employers.hires.title'), body: t('employers.hires.body') },
+    { title: t('employers.quickwork.title'), body: t('employers.quickwork.body') },
   ];
   return (
     <section className={`${shell} pb-16 sm:pb-24`}>
