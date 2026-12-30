@@ -140,7 +140,7 @@ export function ShowcaseButton({ talentId, name, className = '', label }: { tale
           className="max-h-[92vh] overflow-y-auto bg-paper px-4 pt-6 sm:mx-auto sm:max-w-3xl sm:rounded-t-2xl sm:px-8"
           onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
         >
-          <SheetHeader className="p-0 text-left">
+          <SheetHeader className="p-0 pr-14 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('show.heading', { name })}</SheetTitle>
             <SheetDescription className="text-sm text-ink/80">{t('show.intro')}</SheetDescription>
           </SheetHeader>

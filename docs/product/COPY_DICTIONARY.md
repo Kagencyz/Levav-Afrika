@@ -3018,6 +3018,9 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `review.comment` | Anything else? (optional) |
 | `review.comment.help` | Leave out names, phone numbers and private details. |
 | `review.missing` | Answer every question first. Only the comment is optional. |
+| `review.missing.one` | Choose an answer. |
+| `review.done` | Your review is sent. Thank you. |
+| `review.short` | Write at least {min} characters. |
 | `review.send` | Send review |
 | `review.sending` | Sending… |
 | `review.cancel` | Not now |
@@ -3053,5 +3056,6 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `showcase.admin.decision` | Your reason. The talent reads it, and so does the client if you take the review down. |
 | `showcase.admin.keep` | Keep it up |
 | `showcase.admin.remove` | Take it down |
-| `showcase.admin.own` | This review is about you, so another admin has to decide it. |
+| `showcase.admin.own` | You are part of this booking, so another admin has to decide it. |
+| `showcase.admin.saved` | Saved. |
 | `showcase.admin.error` | That did not save. It may already be decided. Reload and look again. |

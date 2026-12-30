@@ -75,7 +75,7 @@ export function OfferOnTask({ task }: { task: Task }) {
       <Alert text={errorText(withdraw.error)} />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" className={sheetClass} onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}>
-          <SheetHeader className="p-0 text-left">
+          <SheetHeader className="p-0 pr-14 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('offer.heading')}</SheetTitle>
             <SheetDescription className="text-base text-ink/80">{task.title}</SheetDescription>
           </SheetHeader>
@@ -225,7 +225,7 @@ function OfferCard({ task, offer, locked }: { task: Task; offer: Offer; locked: 
           // Once someone is chosen their button is gone, so focus goes to the list that says who.
           onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current ?? document.getElementById(`of-list-${task.id}`))?.focus(); }}
         >
-          <SheetHeader className="p-0 text-left">
+          <SheetHeader className="p-0 pr-14 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('booking.agreement.heading', { name: offer.name })}</SheetTitle>
             <SheetDescription className="text-base text-ink/80">{t('offer.mine.line', { amount: money(offer.priceNgwee), date: when(offer.startsAt) })}</SheetDescription>
           </SheetHeader>

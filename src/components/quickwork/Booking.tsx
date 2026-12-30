@@ -167,7 +167,7 @@ export function BookButton({ card }: { card: Card }) {
           // Opened from state, not a SheetTrigger, so return focus to the Book button ourselves.
           onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
         >
-          <SheetHeader className="p-0 text-left">
+          <SheetHeader className="p-0 pr-14 text-left">
             <SheetTitle className="font-display text-2xl text-ink">{t('booking.heading', { name: card.name })}</SheetTitle>
             <SheetDescription className="text-sm text-ink/80">{card.offer}</SheetDescription>
           </SheetHeader>

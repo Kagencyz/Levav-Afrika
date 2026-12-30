@@ -27,8 +27,9 @@ export function WorkSamples() {
   const picker = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
-  const clear = () => { setTitle(''); setAbout(''); setPicture(null); setAttempted(false); };
-  const add = trpc.showcase.add.useMutation({ onSuccess: () => { clear(); void utils.showcase.mine.invalidate(); requestAnimationFrame(() => status.current?.focus()); } });
+  const clear = () => { setTitle(''); setAbout(''); setPicture(null); setAttempted(false); setUnreadable(false); };
+  const add = trpc.showcase.add.useMutation({ onSuccess: () => { clear(); void utils.showcase.mine.invalidate(); } });
+  useEffect(() => { if (add.isSuccess) status.current?.focus(); }, [add.isSuccess]);
   const remove = trpc.showcase.remove.useMutation({ onSuccess: () => { setRemoving(null); add.reset(); heading.current?.focus(); }, onSettled: () => { void utils.showcase.mine.invalidate(); } });
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url); }, [picture]);
 
@@ -61,7 +62,6 @@ export function WorkSamples() {
     add.mutate({ title: title.trim(), about: about.trim() || undefined, mimeType: 'image/jpeg', base64: picture.base64 });
   }
 
-  const failed = add.error ?? remove.error;
   const max = mine.data?.max ?? 0;
   const full = Boolean(mine.data && mine.data.samples.length >= max);
   return (
@@ -92,6 +92,7 @@ export function WorkSamples() {
                           <button type="button" className={primaryButton} aria-disabled={remove.isPending} onClick={() => !remove.isPending && remove.mutate({ id: sample.id })}>{t('work.remove.yes')}</button>
                           <button type="button" autoFocus className={secondaryButton} onClick={() => { setRemoving(null); requestAnimationFrame(() => document.getElementById(`work-rm-${sample.id}`)?.focus()); }}>{t('work.remove.no')}</button>
                         </div>
+                        {remove.error && <p role="alert" className={`mt-2 ${wrong}`}>{errorText(remove.error)}</p>}
                       </div>
                     ) : (
                       <button id={`work-rm-${sample.id}`} type="button" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-[#8A4316] underline underline-offset-4" aria-label={t('work.remove.label', { title: sample.title })} onClick={() => { remove.reset(); setRemoving(sample.id); }}>{t('work.remove')}</button>
@@ -131,7 +132,7 @@ export function WorkSamples() {
               </button>
             </form>
           )}
-          {failed && (isAgeRequired(failed) ? <div className="mt-4"><AgeConfirmation onConfirmed={() => { add.reset(); remove.reset(); }} /></div> : <p role="alert" className={`mt-4 ${wrong}`}>{errorText(failed)}</p>)}
+          {add.error && (isAgeRequired(add.error) ? <div className="mt-4"><AgeConfirmation onConfirmed={() => add.reset()} /></div> : <p role="alert" className={`mt-4 ${wrong}`}>{errorText(add.error)}</p>)}
           {me.data && <ShowcaseButton talentId={me.data.id} name={me.data.name} label={t('work.preview')} className="mt-5" />}
         </>
       )}

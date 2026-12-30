@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StateMessage, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { when } from '@/components/quickwork/Booking';
 import { ReviewBody, WorkPicture } from '@/components/quickwork/Showcase';
@@ -20,13 +20,15 @@ export function AdminShowcase() {
 function WorkQueue() {
   const utils = trpc.useUtils();
   const queue = trpc.showcase.adminQueue.useQuery();
-  const decide = trpc.showcase.adminReview.useMutation({ onSettled: () => void utils.showcase.adminQueue.invalidate() });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const decide = trpc.showcase.adminReview.useMutation({ onSuccess: () => heading.current?.focus(), onSettled: () => void utils.showcase.adminQueue.invalidate() });
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [note, setNote] = useState('');
   return (
     <section aria-labelledby="admin-work">
-      <h2 id="admin-work" className="font-display text-2xl text-ink">{t('showcase.admin.work')}</h2>
+      <h2 id="admin-work" ref={heading} tabIndex={-1} className="scroll-mt-24 focus:outline-none font-display text-2xl text-ink">{t('showcase.admin.work')}</h2>
       <p className="mt-2 text-sm text-ink/80">{t('showcase.admin.work.body')}</p>
+      <p role="status" className={decide.isSuccess ? 'mt-3 text-sm font-medium text-[#0E5A47]' : 'sr-only'}>{decide.isSuccess && t('showcase.admin.saved')}</p>
       {decide.error && <p role="alert" className={wrong}>{t('showcase.admin.error')}</p>}
       {queue.isPending && <p role="status" className="mt-6 text-sm text-ink/65">{t('quickwork.loading')}</p>}
       {queue.isError && <p role="alert" className={wrong}>{t('work.load.error')}</p>}
@@ -65,12 +67,15 @@ function WorkQueue() {
 function ReviewQueue() {
   const utils = trpc.useUtils();
   const queue = trpc.reviews.adminReported.useQuery();
-  const decide = trpc.reviews.adminDecide.useMutation({ onSettled: () => void utils.reviews.adminReported.invalidate() });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [short, setShort] = useState<string | null>(null);
+  const decide = trpc.reviews.adminDecide.useMutation({ onSuccess: () => heading.current?.focus(), onSettled: () => void utils.reviews.adminReported.invalidate() });
   const [notes, setNotes] = useState<Record<string, string>>({});
   return (
     <section aria-labelledby="admin-reviews">
-      <h2 id="admin-reviews" className="font-display text-2xl text-ink">{t('showcase.admin.reviews')}</h2>
+      <h2 id="admin-reviews" ref={heading} tabIndex={-1} className="scroll-mt-24 focus:outline-none font-display text-2xl text-ink">{t('showcase.admin.reviews')}</h2>
       <p className="mt-2 text-sm text-ink/80">{t('showcase.admin.reviews.body')}</p>
+      <p role="status" className={decide.isSuccess ? 'mt-3 text-sm font-medium text-[#0E5A47]' : 'sr-only'}>{decide.isSuccess && t('showcase.admin.saved')}</p>
       {decide.error && <p role="alert" className={wrong}>{t(decide.error.message === 'REVIEW_OWN' ? 'showcase.admin.own' : 'showcase.admin.error')}</p>}
       {queue.isPending && <p role="status" className="mt-6 text-sm text-ink/65">{t('quickwork.loading')}</p>}
       {queue.isError && <p role="alert" className={wrong}>{t('work.load.error')}</p>}
@@ -78,7 +83,7 @@ function ReviewQueue() {
       <ul className="mt-6 grid gap-4 lg:grid-cols-2">
         {queue.data?.map((row) => {
           const note = (notes[row.id] ?? '').trim();
-          const choose = (decision: 'keep' | 'remove') => () => { if (!decide.isPending && note.length >= 5) decide.mutate({ id: row.id, decision, note }); };
+          const choose = (decision: 'keep' | 'remove') => () => { setShort(note.length < 5 ? row.id : null); if (!decide.isPending && note.length >= 5) decide.mutate({ id: row.id, decision, note }); };
           return (
             <li key={row.id} className="rounded-2xl border border-rule p-5">
               <h3 className="break-words font-display text-lg text-ink">{row.title}</h3>
@@ -89,9 +94,10 @@ function ReviewQueue() {
               <label className="mt-4 block text-sm text-ink">{t('showcase.admin.decision')}
                 <input maxLength={200} className={`${fieldClass} mt-1`} value={notes[row.id] ?? ''} onChange={(event) => setNotes({ ...notes, [row.id]: event.target.value })} />
               </label>
+              {short === row.id && note.length < 5 && <p role="alert" className={wrong}>{t('review.short', { min: 5 })}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className={primaryButton} aria-disabled={decide.isPending || note.length < 5} onClick={choose('keep')}>{t('showcase.admin.keep')}</button>
-                <button type="button" className={secondaryButton} aria-disabled={decide.isPending || note.length < 5} onClick={choose('remove')}>{t('showcase.admin.remove')}</button>
+                <button type="button" className={primaryButton} aria-disabled={decide.isPending} onClick={choose('keep')}>{t('showcase.admin.keep')}</button>
+                <button type="button" className={secondaryButton} aria-disabled={decide.isPending} onClick={choose('remove')}>{t('showcase.admin.remove')}</button>
               </div>
             </li>
           );
