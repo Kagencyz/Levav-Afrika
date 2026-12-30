@@ -28,6 +28,7 @@ function WorkQueue() {
       <h2 id="admin-work" className="font-display text-2xl text-ink">{t('showcase.admin.work')}</h2>
       <p className="mt-2 text-sm text-ink/80">{t('showcase.admin.work.body')}</p>
       {decide.error && <p role="alert" className={wrong}>{t('showcase.admin.error')}</p>}
+      {queue.isPending && <p role="status" className="mt-6 text-sm text-ink/65">{t('quickwork.loading')}</p>}
       {queue.isError && <p role="alert" className={wrong}>{t('work.load.error')}</p>}
       {queue.data?.length === 0 && <div className="mt-6"><StateMessage title={t('showcase.admin.work.empty')} /></div>}
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -70,7 +71,8 @@ function ReviewQueue() {
     <section aria-labelledby="admin-reviews">
       <h2 id="admin-reviews" className="font-display text-2xl text-ink">{t('showcase.admin.reviews')}</h2>
       <p className="mt-2 text-sm text-ink/80">{t('showcase.admin.reviews.body')}</p>
-      {decide.error && <p role="alert" className={wrong}>{t('showcase.admin.error')}</p>}
+      {decide.error && <p role="alert" className={wrong}>{t(decide.error.message === 'REVIEW_OWN' ? 'showcase.admin.own' : 'showcase.admin.error')}</p>}
+      {queue.isPending && <p role="status" className="mt-6 text-sm text-ink/65">{t('quickwork.loading')}</p>}
       {queue.isError && <p role="alert" className={wrong}>{t('work.load.error')}</p>}
       {queue.data?.length === 0 && <div className="mt-6"><StateMessage title={t('showcase.admin.reviews.empty')} /></div>}
       <ul className="mt-6 grid gap-4 lg:grid-cols-2">

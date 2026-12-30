@@ -2,7 +2,7 @@ CREATE TYPE "public"."quickwork_review_completion" AS ENUM('fully', 'mostly', 'p
 CREATE TYPE "public"."quickwork_review_start" AS ENUM('on_time', 'little_late', 'late');--> statement-breakpoint
 CREATE TYPE "public"."quickwork_review_status" AS ENUM('shown', 'removed');--> statement-breakpoint
 CREATE TYPE "public"."work_sample_status" AS ENUM('pending', 'approved', 'rejected', 'removed');--> statement-breakpoint
-ALTER TYPE "public"."quickwork_notice_kind" ADD VALUE 'review_received';--> statement-breakpoint
+ALTER TYPE "public"."quickwork_notice_kind" ADD VALUE IF NOT EXISTS 'review_received';--> statement-breakpoint
 CREATE TABLE "quickwork_reviews" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"booking_id" uuid NOT NULL,

@@ -67,6 +67,7 @@ export interface Standing { jobs: number; reviews: number; rating: number | null
 /**
  * Paid bookings, reviews and the rating, worked out from the rows each time and never stored. The rating is the
  * average of the three 1–5 answers, and each client counts once however many bookings they made (PDR-0033 §8).
+ * In a query on one table alone, pass the id itself: a column would be written without its table's name.
  */
 export const standingOf = (talentId: unknown) => sql<Standing>`(select jsonb_build_object(
   'jobs', (select count(*) from quickwork_bookings past where past.talent_id = ${talentId} and past.status = 'paid'),

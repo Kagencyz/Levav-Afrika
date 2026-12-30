@@ -154,6 +154,8 @@ describe.runIf(enabled)('QuickWork work and reviews against Postgres as levav_ap
     await reviews(second).give({ bookingId: await booking(second, talent), ...answers, communication: 5, initiative: 5 });
     expect((await card()).standing).toEqual({ jobs: 3, reviews: 3, rating: 3.8 });
 
+    expect((await show(second).ofTalent({ talentId: talent.talentId })).standing).toEqual((await card()).standing);
+
     const { rows } = await admin!.query(`select kind from public.quickwork_notices where user_id = $1 and booking_id = $2`, [talent.userId, paid]);
     expect(rows).toEqual([{ kind: 'review_received' }]);
     const seen = JSON.stringify(await show(second).ofTalent({ talentId: talent.talentId }));
@@ -175,6 +177,7 @@ describe.runIf(enabled)('QuickWork work and reviews against Postgres as levav_ap
     await expect(reviews(talent).adminReported()).rejects.toMatchObject({ code: 'FORBIDDEN' });
     const row = (await reviews(boss).adminReported()).find((one) => one.comment === 'Did not finish')!;
     await expect(reviews(talent).adminDecide({ id: row.id, decision: 'remove', note: 'I say so' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(reviews({ ...talent, accessLevel: 'admin' }).adminDecide({ id: row.id, decision: 'remove', note: 'About myself' })).rejects.toMatchObject({ message: 'REVIEW_OWN' });
     const before = (await card()).standing;
     await reviews(boss).adminDecide({ id: row.id, decision: 'remove', note: 'The client accepted the work.' });
     await expect(reviews(boss).adminDecide({ id: row.id, decision: 'keep', note: 'Changed my mind' })).rejects.toMatchObject({ code: 'CONFLICT' });

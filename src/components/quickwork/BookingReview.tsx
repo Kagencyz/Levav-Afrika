@@ -66,7 +66,8 @@ function ReviewForm({ booking, onClose }: { booking: Booking; onClose: () => voi
   const [points, setPoints] = useState<Record<Scale, number>>({ quality: 0, communication: 0, initiative: 0 });
   const [again, setAgain] = useState<'yes' | 'no' | ''>('');
   const [comment, setComment] = useState('');
-  const [missing, setMissing] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const incomplete = !startedOn || !completion || !again || SCALES.some((scale) => points[scale] === 0);
   const commentId = useId();
   const name = booking.otherName.split(' ')[0] ?? booking.otherName;
   return (
@@ -77,8 +78,7 @@ function ReviewForm({ booking, onClose }: { booking: Booking; onClose: () => voi
       onSubmit={(event) => {
         event.preventDefault();
         if (give.isPending) return;
-        const incomplete = !startedOn || !completion || !again || SCALES.some((scale) => points[scale] === 0);
-        setMissing(incomplete);
+        setAttempted(true);
         if (!startedOn || !completion || !again || incomplete) return;
         give.mutate({ bookingId: booking.id, startedOn, completion, ...points, bookAgain: again === 'yes', comment: comment.trim() || undefined });
       }}
@@ -94,7 +94,7 @@ function ReviewForm({ booking, onClose }: { booking: Booking; onClose: () => voi
         <p id={`${commentId}-help`} className="mt-1 text-xs text-ink/65">{t('review.comment.help')}</p>
       </div>
       <p className="text-sm text-ink/80">{t('review.give.public', { name })}</p>
-      {missing && <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('review.missing')}</p>}
+      {attempted && incomplete && <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('review.missing')}</p>}
       <Failure error={give.error} reset={give.reset} />
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={primaryButton} aria-disabled={give.isPending}>{give.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t(give.isPending ? 'review.sending' : 'review.send')}</button>

@@ -74,7 +74,12 @@ export function ReviewBody({ review }: { review: ReviewAnswers }) {
 function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) {
   const showcase = trpc.showcase.ofTalent.useQuery({ talentId });
   if (showcase.isPending) return <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
-  if (showcase.isError) return <p role="alert" className="mt-6 text-sm font-medium text-[#8A4316]">{t('work.load.error')}</p>;
+  if (showcase.isError) return (
+    <div className="mt-6 pb-8">
+      <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('work.load.error')}</p>
+      <button type="button" className={`${secondaryButton} mt-3`} onClick={() => void showcase.refetch()}>{t('photo.retry')}</button>
+    </div>
+  );
   const { samples, reviews, standing } = showcase.data;
   return (
     <div className="space-y-10 pb-8">
@@ -102,6 +107,8 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
       <section aria-labelledby="show-reviews">
         <h3 id="show-reviews" className="font-display text-xl text-ink">{t('show.reviews')}</h3>
         {reviews.length === 0 ? <p className="mt-2 text-sm text-ink/80">{t('show.reviews.none')}</p> : (
+          <>
+          {standing.reviews > reviews.length && <p className="mt-1 text-sm text-ink/80">{t('show.reviews.latest', { shown: reviews.length, count: standing.reviews })}</p>}
           <ul className="mt-2 divide-y divide-rule">
             {reviews.map((review) => (
               <li key={review.id} className="py-5">
@@ -111,6 +118,7 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
               </li>
             ))}
           </ul>
+          </>
         )}
       </section>
     </div>

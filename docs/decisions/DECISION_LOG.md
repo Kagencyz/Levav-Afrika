@@ -1235,11 +1235,11 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 4. **Who sees it.** Exactly the members who can already see that person's photo. Anyone else gets the same 404.
 5. **Reviews.** Only the client of a booking that both people confirmed as paid can review it, once. The questions are those of PDR-0033 §6. The answers cannot be changed afterwards, and the database grants enforce that.
 6. **The rating** is the average of quality, communication and initiative, worked out from the reviews each time and never stored. Each client counts once, however many bookings they made. It always appears with the number of reviews, and nobody without a review has a rating.
-7. **Fairness to the talent.** They can reply once in public and can ask Levav to check a review. It stays up until an admin decides, with a reason. An admin can keep or remove a review but never edit one.
+7. **Fairness to the talent.** They can reply once in public and can ask Levav to check a review. It stays up until an admin decides, with a reason. An admin can keep or remove a review but never edit one, and can never decide a review of themselves. The client hears the reason only if the review is taken down, because otherwise it would tell them the talent had asked.
 8. **Privacy.** Other members see the answers, comment, hours and date. They do not see who the client was or what the work was called.
 9. **WRI is untouched.** Neither work photos nor reviews feed it.
 
 **Changes PDR-0033 §6.** Talent do not review clients yet, so a review shows at once instead of waiting for both sides. Uploaded proof of a particular booking is not built.
 
-**Known limits.** Levav does not hold the money, so two people who know each other could mark a booking as paid and review it; counting each client once limits this, and payments through Lenco will close it. A talent who never confirms the balance keeps the review from opening. An approved work photo can be removed by its owner, but there is no admin button for that yet.
+**Known limits.** Levav does not hold the money, so two people who know each other could mark a booking as paid and review it; counting each client once limits this, and payments through Lenco will close it. A talent who never confirms the balance keeps the review from opening. An admin who is also a talent can approve their own work photo, as with their own face photo, because Levav has one admin today and the photo is never shown as verified. A client cannot report a reply. An approved work photo can be removed by its owner, but there is no admin button for that yet.
 

@@ -3,7 +3,7 @@
  * else sees them, and reviews that only the client of a paid booking can write, once. Neither one feeds WRI.
  */
 import { TRPCError } from '@trpc/server';
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { quickworkBookings, quickworkReviews, quickworkWorkSamples, talents, users } from '../../db/schema.js';
@@ -93,7 +93,7 @@ export const quickworkShowcaseRouter = router({
   /** One talent's approved work and reviews, for members who can already see that person. */
   ofTalent: authedProcedure.input(z.object({ talentId: z.string().uuid() })).query(async ({ ctx, input }) => {
     await requirePledge(ctx.user.userId);
-    const [talent] = await db.select({ userId: talents.userId, name: talents.name, standing: standingOf(talents.id) }).from(talents).where(eq(talents.id, input.talentId)).limit(1);
+    const [talent] = await db.select({ userId: talents.userId, name: talents.name, standing: standingOf(sql`${input.talentId}::uuid`) }).from(talents).where(eq(talents.id, input.talentId)).limit(1);
     if (!talent || (talent.userId !== ctx.user.userId && !(await canSeeTalent(input.talentId, ctx.user.userId)))) throw new TRPCError({ code: 'NOT_FOUND' });
     const [samples, reviews] = await Promise.all([
       db.select({ id: quickworkWorkSamples.id, title: quickworkWorkSamples.title, about: quickworkWorkSamples.about, sha256: quickworkWorkSamples.sha256 })
@@ -211,15 +211,19 @@ export const quickworkReviewsRouter = router({
       .orderBy(asc(quickworkReviews.reportedAt))
       .limit(100)),
 
-  /** Keep it up, or take it down with a reason both people can read. The answers themselves are never changed. */
+  /** Keep it up, or take it down. The talent reads the reason; the client reads it only when the review comes down. Nobody decides their own. */
   adminDecide: adminProcedure
     .input(z.object({ id: z.string().uuid(), decision: z.enum(['keep', 'remove']), note: text(5, 200) }))
     .mutation(async ({ ctx, input }) => {
+      const [own] = await db.select({ id: quickworkReviews.id }).from(quickworkReviews)
+        .innerJoin(quickworkBookings, eq(quickworkBookings.id, quickworkReviews.bookingId))
+        .where(and(eq(quickworkReviews.id, input.id), or(eq(quickworkBookings.talentUserId, ctx.user.userId), eq(quickworkBookings.clientUserId, ctx.user.userId)))).limit(1);
+      if (own) throw new TRPCError({ code: 'FORBIDDEN', message: 'REVIEW_OWN' });
       const [row] = await db.update(quickworkReviews)
         .set({ status: input.decision === 'keep' ? 'shown' : 'removed', decisionNote: input.note, decidedAt: new Date(), decidedBy: ctx.user.userId })
         .where(and(eq(quickworkReviews.id, input.id), isNotNull(quickworkReviews.reportedAt), isNull(quickworkReviews.decidedAt)))
-        .returning({ status: quickworkReviews.status, bookingId: quickworkReviews.bookingId });
+        .returning({ status: quickworkReviews.status });
       if (!row) throw new TRPCError({ code: 'CONFLICT', message: 'REVIEW_DECIDED' });
-      return { status: row.status };
+      return row;
     }),
 });
