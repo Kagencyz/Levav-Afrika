@@ -12,6 +12,7 @@ import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { StateMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+import { BookingReview } from '@/components/quickwork/BookingReview';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 type Booking = inferRouterOutputs<AppRouter>['booking']['mine']['asClient'][number];
@@ -158,7 +159,7 @@ export function BookButton({ card }: { card: Card }) {
   if (card.isMine) return <p className="mt-5 text-center text-sm text-ink/65">{t('booking.ownCard')}</p>;
   return (
     <>
-      <button ref={trigger} type="button" className={`${primaryButton} mt-5 w-full`} onClick={() => setOpen(true)}>{t('booking.book', { name: card.name.split(' ')[0] ?? card.name })}</button>
+      <button ref={trigger} type="button" className={`${primaryButton} mt-2 w-full`} onClick={() => setOpen(true)}>{t('booking.book', { name: card.name.split(' ')[0] ?? card.name })}</button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
@@ -439,7 +440,6 @@ function BookingCard({ booking }: { booking: Booking }) {
         {booking.clientPaidAt && <li>{t('bookings.paidClient')}</li>}
         {booking.talentReceivedAt && <li>{t('bookings.paidTalent')}</li>}
       </ul>
-      {booking.status === 'paid' && <p className="mt-2 text-sm text-ink/80">{t('bookings.reviewsSoon')}</p>}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {can.respond && !declining && !signing && (
@@ -544,6 +544,7 @@ function BookingCard({ booking }: { booking: Booking }) {
       ) : (
         <Alert text={codeText('booking', error)} />
       )}
+      <BookingReview booking={booking} />
     </article>
   );
 }

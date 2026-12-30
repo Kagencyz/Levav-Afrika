@@ -17,6 +17,7 @@ import { pledgeRouter } from './routes/pledge.js';
 import { paymentsRouter } from './routes/payments.js';
 import { quickworkRouter } from './routes/quickwork.js';
 import { certificatesRouter } from './routes/certificates.js';
+import { quickworkReviewsRouter, quickworkShowcaseRouter } from './routes/quickworkShowcase.js';
 import { photoRouter } from './routes/photo.js';
 import { phoneRouter } from './routes/phone.js';
 import { quickworkBookingRouter } from './routes/quickworkBooking.js';
@@ -57,6 +58,9 @@ export const appRouter = router({
   booking: quickworkBookingRouter,
   offers: quickworkOffersRouter,
   notices: quickworkNoticesRouter,
+  // PDR-0067: pictures of work, and reviews of paid bookings.
+  showcase: quickworkShowcaseRouter,
+  reviews: quickworkReviewsRouter,
   // Levav 28 practice (PDR-0023): the person confirms their own level.
   levav28: levav28Router,
   // PDR-0046: new-match alerts and cover letter polish.

@@ -14,6 +14,7 @@ import { hasAtMostTwoDecimals } from '../lib/kwacha.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 import { refuseContact, taskTaken } from '../lib/quickOffer.js';
+import { cardSamples, standingOf, withUrls } from '../lib/quickworkShowcase.js';
 import { requirePledge } from '../lib/requirePledge.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 import { authedProcedure, router } from '../trpc.js';
@@ -229,6 +230,8 @@ export const quickworkRouter = router({
           name: talents.name,
           roleName: careerRoles.name,
           photoSha: approvedPhotoSha(talents.id),
+          standing: standingOf(talents.id),
+          samples: cardSamples(talents.id),
           isMine: sql<boolean>`${talents.userId} = ${ctx.user.userId}`,
         })
         .from(quickworkAvailability)
@@ -244,9 +247,8 @@ export const quickworkRouter = router({
       total: Number(total),
       page: input.page,
       pageSize: PAGE_SIZE,
-      // Reviews arrive with bookings (PDR-0033 §6); until then every card is new on QuickWork.
       // Every card here is live, so an approved photo is visible to any signed-in member (PDR-0035).
-      items: rows.map(({ status: _status, photoSha, ...row }) => ({ ...row, photoUrl: photoUrlOrNull(row.talentId, photoSha), verified: true as const, completedJobs: 0, reviews: [] as never[] })),
+      items: rows.map(({ status: _status, photoSha, samples, ...row }) => ({ ...row, samples: withUrls(samples), photoUrl: photoUrlOrNull(row.talentId, photoSha), verified: true as const })),
     };
   }),
 

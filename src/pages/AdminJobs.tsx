@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AdminCertificates } from '@/components/admin/AdminCertificates';
 import { AdminSending } from '@/components/admin/AdminSending';
 import { AdminPhotos } from '@/components/admin/AdminPhotos';
+import { AdminShowcase } from '@/components/admin/AdminShowcase';
 import { JobForm } from '@/components/jobs/JobForm';
 import { AdminOverview } from '@/components/admin/AdminOverview';
 import { ShareKit } from '@/components/admin/ShareKit';
@@ -42,6 +43,8 @@ export default function AdminJobs() {
   const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
   const certQueue = trpc.certificates.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const photoQueue = trpc.photo.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const workQueue = trpc.showcase.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const reportedReviews = trpc.reviews.adminReported.useQuery(undefined, { enabled: isAdmin });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
   const [tab, setTab] = useState('overview');
@@ -88,7 +91,7 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
-            <TabsTrigger className="min-h-11" value="photos">{t('photo.admin.tab', { count: photoQueue.data?.length ?? 0 })}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="photos">{t('photo.admin.tab', { count: (photoQueue.data?.length ?? 0) + (workQueue.data?.length ?? 0) + (reportedReviews.data?.length ?? 0) })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="certificates">{t('cert.admin.tab', { count: certQueue.data?.length ?? 0 })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
@@ -108,6 +111,7 @@ export default function AdminJobs() {
 
           <TabsContent value="photos" className="mt-6">
             <AdminPhotos />
+            <AdminShowcase />
           </TabsContent>
 
           <TabsContent value="overview" className="mt-6">

@@ -11,6 +11,7 @@ import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { CardSamples, RatingLine, ShowcaseButton } from '@/components/quickwork/Showcase';
 import { AgreementTerms, Alert, PhoneCheck, SignatureField, codeText, money, rateLabel, when, wholePrice } from '@/components/quickwork/Booking';
 import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
@@ -201,14 +202,17 @@ function OfferCard({ task, offer, locked }: { task: Task; offer: Offer; locked: 
   return (
     <article aria-label={offer.name} className={`rounded-2xl border p-4 ${offer.state === 'chosen' ? 'border-[#0E5A47] bg-[#D8EDE3]' : 'border-rule bg-white'}`}>
       <div className="flex items-start gap-3">
-        <PersonPhoto name={offer.name} photoUrl={offer.photoUrl} />
+        <PersonPhoto name={offer.name} photoUrl={offer.photoUrl} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 font-display text-lg leading-tight text-ink"><span className="break-words">{offer.name}</span><span className="inline-flex items-center gap-1 font-sans text-sm font-medium text-[#0E5A47]"><CheckedSeal size={20} />{t('quickwork.card.verified')}</span></p>
-          <p className="mt-1 text-sm text-ink/80">{[offer.roleName, offer.completed === 0 ? t('offer.completed.none') : offer.completed === 1 ? t('offer.completed.one') : t('offer.completed', { count: offer.completed })].filter(Boolean).join(' · ')}</p>
+          {offer.roleName && <p className="text-sm text-ink/65">{offer.roleName}</p>}
+          <RatingLine standing={offer.standing} />
         </div>
       </div>
       <p className="mt-3 whitespace-pre-line break-words text-base text-ink">{offer.message}</p>
+      <CardSamples samples={offer.samples} />
       <p className="mt-3 font-medium text-ink">{t('offer.mine.line', { amount: money(offer.priceNgwee), date: when(offer.startsAt) })}</p>
+      <ShowcaseButton talentId={offer.talentId} name={offer.name} className="mt-4 w-full sm:mr-2 sm:w-auto" />
       {offer.state === 'chosen'
         ? <Link to="/quickwork?tab=bookings" className={bookingsLink}>{t('offer.openBookings')}</Link>
         : offer.state === 'closed' ? <p className="mt-2 text-sm text-ink/80">{t('offer.lapsed.over')}</p>

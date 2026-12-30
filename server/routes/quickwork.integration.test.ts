@@ -122,7 +122,7 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
     const mine = (items: Array<{ offer: string }>) => items.filter((item) => item.offer.endsWith(tag));
     const cards = await as(stranger).browseTalent({ category: 'accounting-finance' });
     const card = mine(cards.items)[0]!;
-    expect(card).toMatchObject({ name: 'Talent ready', verified: true, completedJobs: 0, rateNgwee: 17500 });
+    expect(card).toMatchObject({ name: 'Talent ready', verified: true, standing: { jobs: 0, reviews: 0, rating: null }, samples: [], rateNgwee: 17500 });
     const json = JSON.stringify(cards);
     expect(json).not.toContain('+260');
     expect(json).not.toContain(ready.email);

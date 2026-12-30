@@ -1,5 +1,5 @@
 import { env } from './lib/env.js';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { desc } from 'drizzle-orm';
 import { cors } from 'hono/cors';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
@@ -24,6 +24,7 @@ import { publiclyVisible } from './lib/jobsQuery.js';
 import { PUBLIC_PAGES, SITE } from './lib/publicPages.js';
 import { certificateFor } from './lib/certificateImage.js';
 import { photoForViewer } from './lib/talentPhotoServe.js';
+import { sampleForViewer } from './lib/quickworkShowcase.js';
 
 export const app = new Hono();
 
@@ -110,7 +111,17 @@ app.post('/api/webhooks/lenco', async (c) => {
 // Same 404 for every refusal. The ?v= version makes a matching URL safe to cache for a year.
 app.get('/api/talent-photo/:talentId', async (c) => {
   const { user } = await createContext(c.req.raw);
-  const photo = await photoForViewer(c.req.param('talentId'), user ? { userId: user.userId, accessLevel: user.accessLevel } : null);
+  return memberPicture(c, await photoForViewer(c.req.param('talentId'), user ? { userId: user.userId, accessLevel: user.accessLevel } : null));
+});
+
+// PDR-0067: a picture of a talent's work, under the same rules as their photo.
+app.get('/api/work-sample/:id', async (c) => {
+  const { user } = await createContext(c.req.raw);
+  const size = c.req.query('size') === 'thumb' ? 'thumb' : 'full';
+  return memberPicture(c, await sampleForViewer(c.req.param('id'), size, user ? { userId: user.userId, accessLevel: user.accessLevel } : null), size);
+});
+
+function memberPicture(c: Context, photo: { image: Buffer; sha256: string } | null, size = '') {
   const headers: Record<string, string> = {
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; sandbox",
@@ -118,13 +129,13 @@ app.get('/api/talent-photo/:talentId', async (c) => {
     Vary: 'Cookie',
   };
   if (!photo) return c.body(null, 404, { ...headers, 'Cache-Control': 'no-store' });
-  const etag = `"${photo.sha256.slice(0, 32)}"`;
+  const etag = `"${photo.sha256.slice(0, 32)}${size}"`;
   const current = c.req.query('v') === photo.sha256.slice(0, 16);
   headers['Cache-Control'] = current ? 'private, max-age=31536000, immutable' : 'private, no-cache';
   headers.ETag = etag;
   if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
   return c.body(new Uint8Array(photo.image), 200, { ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(photo.image.byteLength) });
-});
+}
 
 // PDR-0054: a certificate waiting to be looked at, for its owner and admins only. Never kept by the browser.
 app.get('/api/certificate/:educationId', async (c) => {
