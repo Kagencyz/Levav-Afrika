@@ -161,6 +161,8 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
     const find = async (work?: string, category: 'other' | 'ict' = 'other') => (await as(client).browseTalent({ category, work })).items.filter((item) => item.isMine === false && item.categoryDetail === 'Wedding_tailoring 100%').length;
     expect(await find()).toBe(1);
     expect(await find('TAILORING wedding')).toBe(1);
+    expect(await find('tailoring, wedding')).toBe(1);
+    expect(await find('[')).toBe(0);
     expect(await find('tailoring plumbing')).toBe(0);
     // % and _ are letters here, not wildcards.
     expect(await find('100%')).toBe(1);

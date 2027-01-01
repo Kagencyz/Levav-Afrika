@@ -1245,7 +1245,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 ## PDR-0068 — "Other" work is named
 
-**State:** Direction APPROVED (owner, 1 Jan 2027: "you should be able to let people type in. So we have at least specifics"). Migration 0035 and release wait for the owner's approval. · **Requirements:** QW-006, LANG-005
+**State:** Direction APPROVED (owner, 1 Jan 2027: "you should be able to let people type in. So we have at least specifics"). Migration 0035 and release wait for the owner's approval. · **Requirements:** QW-001, QW-002, QW-004, LANG-005
 
 1. Choosing **Other** as the type of work on a QuickWork card or task opens a box, and the person must say what the work is, in up to 60 characters. Contact details are refused there as everywhere else.
 2. Cards and tasks show those words instead of "Other". Cards now show the type of work too.

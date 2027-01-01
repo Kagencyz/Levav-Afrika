@@ -1340,7 +1340,6 @@ export const quickworkAvailability = pgTable(
   (table) => [
     uniqueIndex('quickwork_availability_talent_unique').on(table.talentId),
     index('quickwork_availability_browse_idx').on(table.status, table.category, table.province),
-    check('quickwork_availability_detail', sql`${table.categoryDetail} IS NULL OR ${table.category} = 'other'`),
     check('quickwork_availability_rate_positive', sql`${table.rateNgwee} > 0`),
     check('quickwork_availability_mode', sql`${table.onSite} OR ${table.remote}`),
     check('quickwork_availability_hours', sql`(${table.minHours} IS NULL OR ${table.minHours} > 0) AND (${table.maxHours} IS NULL OR ${table.minHours} IS NULL OR ${table.maxHours} >= ${table.minHours})`),
@@ -1374,7 +1373,6 @@ export const quickworkTasks = pgTable(
   (table) => [
     index('quickwork_tasks_browse_idx').on(table.status, table.startsOn),
     index('quickwork_tasks_client_idx').on(table.clientUserId, table.createdAt),
-    check('quickwork_tasks_detail', sql`${table.categoryDetail} IS NULL OR ${table.category} = 'other'`),
     check('quickwork_tasks_budget_positive', sql`${table.budgetNgwee} > 0`),
     check('quickwork_tasks_hours', sql`${table.hours} BETWEEN 1 AND 744`),
     check('quickwork_tasks_place', sql`${table.remote} OR ${table.province} IS NOT NULL`),

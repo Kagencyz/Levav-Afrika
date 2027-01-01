@@ -40,7 +40,7 @@ const rateLabel = (ngwee: number, unit: (typeof UNITS)[number]) => t(`quickwork.
 const windowLabel = (window: { day: string; from: string; to: string }) => `${t(`quickwork.day.${window.day}` as CopyKey)} ${window.from}–${window.to}`;
 
 /** The type of work, or the person's own words for it when the type is "other". */
-const kindOf = (row: { category: string; categoryDetail: string | null }) => row.categoryDetail || label('jobs.category', row.category);
+const kindOf = (row: { category: string; categoryDetail: string | null }) => (row.category === 'other' && row.categoryDetail) || label('jobs.category', row.category);
 
 /** Only approved copy reaches the member. */
 function quickworkError(error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
@@ -104,7 +104,7 @@ function Filters({ value, onChange }: { value: Inputs['browseTalent']; onChange:
       {value.category === 'other' && (
         <label className="block text-sm text-ink sm:order-last sm:col-span-3">
           <span className="font-medium">{t('quickwork.filter.work')}</span>
-          <input type="search" enterKeyHint="search" maxLength={60} aria-describedby="qw-work-help" className={`${fieldClass} mt-1`} value={work} onChange={(event) => setWork(event.target.value)} />
+          <input type="text" enterKeyHint="search" maxLength={60} aria-describedby="qw-work-help" className={`${fieldClass} mt-1`} value={work} onChange={(event) => setWork(event.target.value)} />
           <span id="qw-work-help" className="mt-1 block text-ink/65">{t('quickwork.filter.work.help')}</span>
         </label>
       )}

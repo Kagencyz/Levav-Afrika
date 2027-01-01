@@ -1,5 +1,5 @@
 {
-  "id": "4ec82b4b-0876-423f-b9c0-52c62c8bac45",
+  "id": "48a9e61c-9d48-4401-b2fd-7168ef64da3a",
   "prevId": "38fc9cae-51dc-46c6-a33f-3484b8357b6b",
   "version": "7",
   "dialect": "postgresql",
@@ -6864,10 +6864,6 @@
         }
       },
       "checkConstraints": {
-        "quickwork_availability_detail": {
-          "name": "quickwork_availability_detail",
-          "value": "\"quickwork_availability\".\"category_detail\" IS NULL OR \"quickwork_availability\".\"category\" = 'other'"
-        },
         "quickwork_availability_rate_positive": {
           "name": "quickwork_availability_rate_positive",
           "value": "\"quickwork_availability\".\"rate_ngwee\" > 0"
@@ -8328,10 +8324,6 @@
         }
       },
       "checkConstraints": {
-        "quickwork_tasks_detail": {
-          "name": "quickwork_tasks_detail",
-          "value": "\"quickwork_tasks\".\"category_detail\" IS NULL OR \"quickwork_tasks\".\"category\" = 'other'"
-        },
         "quickwork_tasks_budget_positive": {
           "name": "quickwork_tasks_budget_positive",
           "value": "\"quickwork_tasks\".\"budget_ngwee\" > 0"

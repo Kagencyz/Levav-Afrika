@@ -163,7 +163,7 @@ const browseInput = z.object({
  */
 function workFilters(input: { category?: string; work?: string }, category: PgColumn, words: SQL): SQL[] {
   if (!input.category) return [];
-  const typed = input.category === 'other' ? (input.work ?? '').split(/\s+/).filter(Boolean) : [];
+  const typed = input.category === 'other' ? (input.work ?? '').split(/[\s,;]+/).filter(Boolean) : [];
   if (typed.length === 0) return [eq(category, input.category)];
   return typed.map((word) => sql`${words} ilike ${`%${word.replace(/[\\%_]/g, (match) => `\\${match}`)}%`}`);
 }
@@ -238,7 +238,7 @@ export const quickworkRouter = router({
       sql`exists (select 1 from pledge_signatures p where p.user_id = ${quickworkAvailability.userId} and p.version = ${PLEDGE_VERSION})`,
       or(isNull(quickworkAvailability.availableUntil), gte(quickworkAvailability.availableUntil, today()))!,
     ];
-    filters.push(...workFilters(input, quickworkAvailability.category, sql`concat_ws(' ', ${quickworkAvailability.categoryDetail}, ${quickworkAvailability.offer}, ${quickworkAvailability.skills}::text)`));
+    filters.push(...workFilters(input, quickworkAvailability.category, sql`concat_ws(' ', ${quickworkAvailability.categoryDetail}, ${quickworkAvailability.offer}, (select string_agg(skill, ' ') from jsonb_array_elements_text(${quickworkAvailability.skills}) skill))`));
     if (input.province) filters.push(or(eq(quickworkAvailability.province, input.province), eq(quickworkAvailability.remote, true))!);
     if (input.remote) filters.push(eq(quickworkAvailability.remote, true));
     filters.push(confirmedAdult(talents.userId));
