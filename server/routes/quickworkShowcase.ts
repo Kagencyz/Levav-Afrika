@@ -6,13 +6,15 @@ import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
-import { quickworkBookings, quickworkReviews, quickworkWorkSamples, talents, users } from '../../db/schema.js';
-import { requireAdult } from '../lib/ageGate.js';
+import { quickworkAvailability, quickworkBookings, quickworkReviews, quickworkWorkSamples, talents, users } from '../../db/schema.js';
+import { lusakaToday } from '../lib/lusakaDate.js';
+import { quickworkCardLive } from '../lib/talentPhoto.js';
+import { isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { refuseContact } from '../lib/quickOffer.js';
 import { emailNotice, tell } from '../lib/quickworkNotices.js';
 import { MAX_SAMPLES, SampleError, processSample, sampleUrls, standingOf } from '../lib/quickworkShowcase.js';
 import { requirePledge } from '../lib/requirePledge.js';
-import { PHOTO_MAX_UPLOAD_BYTES, PHOTO_MIME_TYPES } from '../lib/talentPhoto.js';
+import { PHOTO_MAX_UPLOAD_BYTES, PHOTO_MIME_TYPES, approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 import { canSeeTalent } from '../lib/talentPhotoServe.js';
 import { adminProcedure, authedProcedure, router } from '../trpc.js';
 import { shortText, text } from './quickwork.js';
@@ -32,6 +34,19 @@ const sampleColumns = {
   id: quickworkWorkSamples.id, title: quickworkWorkSamples.title, about: quickworkWorkSamples.about, sha256: quickworkWorkSamples.sha256,
   status: quickworkWorkSamples.status, reviewNote: quickworkWorkSamples.reviewNote, createdAt: quickworkWorkSamples.createdAt,
 };
+const cardColumns = {
+  offer: quickworkAvailability.offer, category: quickworkAvailability.category, categoryDetail: quickworkAvailability.categoryDetail,
+  rateNgwee: quickworkAvailability.rateNgwee, rateUnit: quickworkAvailability.rateUnit, province: quickworkAvailability.province,
+  town: quickworkAvailability.town, onSite: quickworkAvailability.onSite, remote: quickworkAvailability.remote,
+  status: quickworkAvailability.status, availableUntil: quickworkAvailability.availableUntil,
+};
+/** In the order the person can put it right. */
+function whyHidden(card: { status: string; availableUntil: string | null } | undefined, adult: boolean) {
+  if (!card) return 'none' as const;
+  if (card.status !== 'active') return 'paused' as const;
+  if (card.availableUntil && card.availableUntil < lusakaToday()) return 'ended' as const;
+  return adult ? 'other' as const : 'age' as const;
+}
 const present = <T extends { id: string; sha256: string }>({ sha256, ...row }: T) => ({ ...row, ...sampleUrls(row.id, sha256) });
 
 export const quickworkShowcaseRouter = router({
@@ -90,12 +105,21 @@ export const quickworkShowcaseRouter = router({
     return { removed: true as const };
   }),
 
-  /** One talent's approved work and reviews, for members who can already see that person. */
+  /**
+   * What a client sees of one talent: face, offer, approved work and reviews, for members who can already see that
+   * person. The offer itself is shown only while the card is live, except to its owner, whose preview this also is.
+   */
   ofTalent: authedProcedure.input(z.object({ talentId: z.string().uuid() })).query(async ({ ctx, input }) => {
     await requirePledge(ctx.user.userId);
-    const [talent] = await db.select({ userId: talents.userId, name: talents.name, standing: standingOf(sql`${input.talentId}::uuid`) }).from(talents).where(eq(talents.id, input.talentId)).limit(1);
+    const id = sql`${input.talentId}::uuid`;
+    const [talent] = await db.select({
+      userId: talents.userId, name: talents.name, vettingStatus: talents.vettingStatus, photoSha: approvedPhotoSha(id),
+      standing: standingOf(id), live: sql<boolean>`${quickworkCardLive(input.talentId, lusakaToday())}`,
+    }).from(talents).where(eq(talents.id, input.talentId)).limit(1);
     if (!talent || (talent.userId !== ctx.user.userId && !(await canSeeTalent(input.talentId, ctx.user.userId)))) throw new TRPCError({ code: 'NOT_FOUND' });
-    const [samples, reviews] = await Promise.all([
+    const isMine = talent.userId === ctx.user.userId;
+    const [cards, samples, reviews] = await Promise.all([
+      talent.live || isMine ? db.select(cardColumns).from(quickworkAvailability).where(eq(quickworkAvailability.talentId, input.talentId)).limit(1) : [],
       db.select({ id: quickworkWorkSamples.id, title: quickworkWorkSamples.title, about: quickworkWorkSamples.about, sha256: quickworkWorkSamples.sha256 })
         .from(quickworkWorkSamples)
         .where(and(eq(quickworkWorkSamples.talentId, input.talentId), eq(quickworkWorkSamples.status, 'approved')))
@@ -112,7 +136,14 @@ export const quickworkShowcaseRouter = router({
         .orderBy(desc(quickworkReviews.createdAt))
         .limit(30),
     ]);
-    return { name: talent.name, standing: talent.standing, samples: samples.map(present), reviews };
+    const [own] = cards;
+    const card = own && (({ status: _status, availableUntil: _until, ...shown }) => shown)(own);
+    return {
+      name: talent.name, photoUrl: photoUrlOrNull(input.talentId, talent.photoSha), verified: talent.vettingStatus === 'vetted', card: card ?? null,
+      /** Only the owner is told that their card is not in Find talent, and the reason that is true. */
+      hidden: isMine && !talent.live ? whyHidden(own, await isConfirmedAdult(ctx.user.userId)) : null,
+      standing: talent.standing, samples: samples.map(present), reviews,
+    };
   }),
 
   adminQueue: adminProcedure.query(async () => {

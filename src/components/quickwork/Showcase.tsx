@@ -5,6 +5,9 @@ import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { formatDate, secondaryButton } from '@/components/jobs/jobUi';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
+import { PersonPhoto } from '@/components/profile/PersonPhoto';
+import { kindOf, rateLabel } from '@/lib/quickworkText';
 import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
 
@@ -72,20 +75,37 @@ export function ReviewBody({ review }: { review: ReviewAnswers }) {
 }
 
 function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) {
-  const showcase = trpc.showcase.ofTalent.useQuery({ talentId });
-  if (showcase.isPending) return <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
+  // Always asked again on opening, so a talent who has just paused or saved their card is not told the old state.
+  const showcase = trpc.showcase.ofTalent.useQuery({ talentId }, { staleTime: 0 });
+  if (showcase.isPending || (showcase.data?.hidden && showcase.isFetching)) return <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
   if (showcase.isError) return (
     <div className="mt-6 pb-8">
       <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('work.load.error')}</p>
       <button type="button" className={`${secondaryButton} mt-3`} onClick={() => void showcase.refetch()}>{t('photo.retry')}</button>
     </div>
   );
-  const { samples, reviews, standing } = showcase.data;
+  const { samples, reviews, standing, card, hidden } = showcase.data;
+  const place = card && [...new Set([card.town, card.province])].filter(Boolean).join(', ');
   return (
     <div className="space-y-10 pb-8">
-      <div>
-        <RatingLine standing={standing} />
-        {standing.rating !== null && <p className="mt-1 text-xs text-ink/65">{t('rating.how')}</p>}
+      <div className="mt-3">
+        {hidden && <p className="mb-5 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{t(`show.hidden.${hidden}` as CopyKey)}{['none', 'paused', 'ended'].includes(hidden) && ` ${t('show.hidden.still')}`}</p>}
+        <div className="flex items-start gap-4">
+          <PersonPhoto name={showcase.data.name} photoUrl={showcase.data.photoUrl} size="xl" />
+          <div className="min-w-0">
+            {showcase.data.verified && <p className="inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]"><CheckedSeal size={22} />{t('quickwork.card.verified')}</p>}
+            {card && <p className="mt-1 break-words text-sm font-medium text-ink/80">{kindOf(card)}</p>}
+            <RatingLine standing={standing} />
+          </div>
+        </div>
+        {standing.rating !== null && <p className="mt-2 text-xs text-ink/65">{t('rating.how')}</p>}
+        {card && (
+          <>
+            <p className="mt-4 break-words text-base text-ink">{card.offer}</p>
+            <p className="mt-2 text-sm font-semibold text-ink">{rateLabel(card.rateNgwee, card.rateUnit)}</p>
+            <p className="mt-1 text-sm text-ink/80">{[place, card.onSite && t('quickwork.card.onSite'), card.remote && t('quickwork.card.remote')].filter(Boolean).join(' · ')}</p>
+          </>
+        )}
       </div>
       <section aria-labelledby="show-work">
         <h3 id="show-work" className="font-display text-xl text-ink">{t('show.work')}</h3>
@@ -106,6 +126,7 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
       </section>
       <section aria-labelledby="show-reviews">
         <h3 id="show-reviews" className="font-display text-xl text-ink">{t('show.reviews')}</h3>
+        <p className="mt-1 text-sm text-ink/80">{t('show.intro')}</p>
         {reviews.length === 0 ? <p className="mt-2 text-sm text-ink/80">{t('show.reviews.none')}</p> : (
           <>
           {standing.reviews > reviews.length && <p className="mt-1 text-sm text-ink/80">{t('show.reviews.latest', { shown: reviews.length, count: standing.reviews })}</p>}
@@ -141,8 +162,8 @@ export function ShowcaseButton({ talentId, name, className = '', label }: { tale
           onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
         >
           <SheetHeader className="p-0 pr-14 text-left">
-            <SheetTitle className="font-display text-2xl text-ink">{t('show.heading', { name })}</SheetTitle>
-            <SheetDescription className="text-sm text-ink/80">{t('show.intro')}</SheetDescription>
+            <SheetTitle className="font-display text-2xl text-ink">{name}</SheetTitle>
+            <SheetDescription className="sr-only">{t('show.heading', { name })}</SheetDescription>
           </SheetHeader>
           <ShowcaseBody talentId={talentId} first={first} />
         </SheetContent>

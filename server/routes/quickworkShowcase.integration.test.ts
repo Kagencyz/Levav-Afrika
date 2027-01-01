@@ -23,7 +23,7 @@ import { sampleForViewer } from '../lib/quickworkShowcase.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
 
 type Person = { userId: string; email: string; accessLevel: 'standard' | 'admin' };
-const admin = enabled ? new Pool({ connectionString: process.env.JOBS_IT_ADMIN_URL }) : null;
+const admin = enabled ? new Pool({ connectionString: process.env.JOBS_IT_ADMIN_URL, max: 1 }) : null;
 const app = enabled ? new Pool({ connectionString: process.env.JOBS_IT_DATABASE_URL }) : null;
 const tag = crypto.randomUUID().slice(0, 6);
 
@@ -101,6 +101,7 @@ describe.runIf(enabled)('QuickWork work and reviews against Postgres as levav_ap
     await qw(talent).setListingStatus({ status: 'paused' });
     expect(await sampleForViewer(added.id, 'full', client)).toBeNull();
     await expect(show(client).ofTalent({ talentId: talent.talentId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await show(talent).ofTalent({ talentId: talent.talentId })).toMatchObject({ hidden: 'paused', card: { offer: `Tailoring ${tag}` } });
     await qw(talent).setListingStatus({ status: 'active' });
 
     await expect(show(hidden).remove({ id: added.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -193,8 +194,37 @@ describe.runIf(enabled)('QuickWork work and reviews against Postgres as levav_ap
 
   it('does not show a talent nobody can see, or anything to a member without the pledge', async () => {
     await expect(show(client).ofTalent({ talentId: hidden.talentId })).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    expect((await show(hidden).ofTalent({ talentId: hidden.talentId })).standing.rating).toBeNull();
+    expect(await show(hidden).ofTalent({ talentId: hidden.talentId })).toMatchObject({ hidden: 'none', card: null, photoUrl: null, standing: { rating: null } });
+    expect(await show(client).ofTalent({ talentId: talent.talentId })).toMatchObject({ hidden: null, verified: true, card: { offer: `Tailoring ${tag}`, rateNgwee: 10000 } });
     await expect(show(await person('nopledge', { pledged: false })).ofTalent({ talentId: talent.talentId })).rejects.toMatchObject({ message: 'PLEDGE_REQUIRED' });
     await expect(show(null).ofTalent({ talentId: talent.talentId })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('tells the owner the true reason their card is not in Find talent', async () => {
+    const mine = async () => (await show(talent).ofTalent({ talentId: talent.talentId })).hidden;
+    const set = (change: string) => admin!.query(`update public.quickwork_availability set ${change} where talent_id = $1`, [talent.talentId]);
+    expect(await mine()).toBeNull();
+    await set(`available_until = current_date - 2`);
+    expect(await mine()).toBe('ended');
+    await set(`available_until = null`);
+    await admin!.query(`create temp table if not exists kept as select * from public.age_confirmations where user_id = '${talent.userId}'`);
+    await admin!.query(`delete from public.age_confirmations where user_id = $1`, [talent.userId]);
+    expect(await mine()).toBe('age');
+    await admin!.query(`insert into public.age_confirmations select * from kept`);
+    await admin!.query(`update public.talents set vetting_status = 'pending' where id = $1`, [talent.talentId]);
+    expect(await mine()).toBe('other');
+    await admin!.query(`update public.talents set vetting_status = 'vetted' where id = $1`, [talent.talentId]);
+    expect(await mine()).toBeNull();
+  });
+
+  it('never shows a paused offer to a client who can see the person through a QuickOffer', async () => {
+    await qw(talent).setListingStatus({ status: 'paused' });
+    const { rows } = await admin!.query<{ id: string }>(
+      `insert into public.quickwork_tasks (client_user_id, title, details, done_means, category, province, starts_on, hours, budget_ngwee, budget_unit)
+       values ($1, 'A task', 'Details of the task', 'It is done', 'administration', 'Lusaka', current_date + 7, 4, 500000, 'job') returning id`, [second.userId]);
+    await admin!.query(`insert into public.quickwork_offers (task_id, talent_id, talent_user_id, price_ngwee, starts_at, message) values ($1, $2, $3, 400000, now() + interval '7 days', 'I can do this work')`, [rows[0]!.id, talent.talentId, talent.userId]);
+    expect(await show(second).ofTalent({ talentId: talent.talentId })).toMatchObject({ card: null, hidden: null, verified: true });
+    expect((await show(talent).ofTalent({ talentId: talent.talentId })).hidden).toBe('paused');
+    await qw(talent).setListingStatus({ status: 'active' });
   });
 });
