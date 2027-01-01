@@ -1,3 +1,4 @@
+import { LegalLink } from '@/components/LegalPage';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { LevavLogo } from '@/components/brand/LevavLogo';
 import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -524,6 +525,11 @@ export default function Auth() {
                 )}
                 {!isLoading && !isRateLimited && <ArrowRight size={16} aria-hidden="true" />}
               </button>
+              {mode === 'signup' && (
+                <p className="text-sm leading-relaxed text-ink-muted">
+                  {t('legal.agree.before')} <LegalLink to="/terms">{t('legal.terms')}</LegalLink>{t('legal.agree.middle')} <LegalLink to="/privacy">{t('legal.privacy')}</LegalLink>{t('legal.agree.after')}
+                </p>
+              )}
             </motion.form>
           </AnimatePresence>
           )}

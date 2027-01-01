@@ -436,6 +436,9 @@ export const jobsRouter = router({
   myMatches: authedProcedure.query(({ ctx }) => findMatches(ctx.user.userId)),
 
   /** PDR-0071: whether AI may read this member's work beside open jobs, and how many jobs are waiting to be read. */
+  /** Whether this visitor could use matching by AI, so the AI page describes only what is open to them. */
+  aiMatchOpen: publicProcedure.query(({ ctx }) => aiMatchingOpen(ctx.user?.accessLevel ?? 'standard')),
+
   aiMatchStatus: authedProcedure.query(({ ctx }) => aiMatchStatus(ctx.user.userId, ctx.user.accessLevel)),
 
   aiMatchChoose: authedProcedure.input(z.discriminatedUnion('on', [
