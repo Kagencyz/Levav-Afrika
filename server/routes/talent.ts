@@ -20,8 +20,8 @@ import {
   users,
 } from '../../db/schema.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
-import { adminProcedure, authedProcedure, router } from '../trpc.js';
-import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
+import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
+import { employerMembership, requireVerifiedEmployer, talentForUser } from '../lib/access.js';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
@@ -448,9 +448,11 @@ export const talentRouter = router({
 
   // ── PDR-0072: describe who you need ──
 
-  briefStatus: authedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
-    return { available: briefOpen(ctx.user.accessLevel) };
+  /** `open` is for the page that explains how Levav uses AI: true only once every verified employer has it. */
+  briefStatus: publicProcedure.query(async ({ ctx }) => {
+    const open = briefOpen('standard');
+    if (!ctx.user || !briefOpen(ctx.user.accessLevel)) return { available: false, open };
+    return { available: ctx.user.accessLevel === 'admin' || (await employerMembership(ctx.user.userId))?.verificationStatus === 'verified', open };
   }),
 
   /** AI turns the employer's words into a list for them to check. It is sent nobody's profile, and nothing is stored. */
@@ -466,9 +468,9 @@ export const talentRouter = router({
     }
   }),
 
-  /** Compares the checked list with every profile this employer may already see. No AI, and everyone stays in search. */
+  /** Compares the checked list with every profile this employer may already see. No AI. A mutation, so the list is never in a web address or its logs. */
   matchBrief: authedProcedure.input(needsSchema.refine((needs) => needs.titles.length + needs.needs.length > 0, 'EMPTY_LIST').refine((needs) => [...needs.titles, ...needs.needs.flatMap((need) => [need.words, ...need.also])].every(isFair), 'UNFAIR_WORDS'))
-    .query(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input }) => {
       if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
       if (!briefOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
       const rows = await db.select({ ...employerCardColumns, bio: talents.bio, photoSha: approvedPhotoSha(talents.id) }).from(talents)

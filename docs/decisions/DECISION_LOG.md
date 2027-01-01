@@ -1300,10 +1300,10 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **State:** Direction APPROVED (owner, 1 Jan 2027: "the employer can actually describe who it's looking for without segregating"; "we only give the client what they are looking for", not 50 CVs). Migration 0038 and release wait for the owner's approval. · **Requirements:** EMP-003, AI-003, AI-007, WRI-002, SEC-004
 
 1. **AI reads the request, never the person.** The employer writes what they need. AI turns it into titles, needs, years, level and province. No profile is sent to an AI service, so no talent is judged by AI and no new consent is needed.
-2. **The employer confirms.** The list is shown back and anything can be removed (PDR-0016). Each need must be the employer's own words; other ways of saying it only widen what counts as an answer.
-3. **Code matches, with proof.** Each person shown comes with the words in their own profile that answer each need, and what was not found. Two plain bands, no score. WRI, Levav 28, QuickWork, photo and name are never inputs.
+2. **The employer confirms.** Everything that can decide a match, including other names that count, is shown back and can be removed (PDR-0016). Each need must be the employer's own words; other ways of saying it only widen what counts as an answer.
+3. **Code matches, with proof.** Each person shown comes with the words in their own profile that answer each need, and what was not found. A sentence that says they lack it, or that someone else did it, is not an answer. Sentences about their own age, family, faith or health are never matched or shown. Two plain bands, no score. WRI, Levav 28, QuickWork, photo and name are never inputs.
 4. **Only those who fit, and nobody hidden.** At most 12 people, and "nobody fits yet" when nobody does. Everyone stays in the search below. It shows only profiles the employer could already open: checked, open to employers, adult.
 5. **Work only.** Words about age, sex, marriage, children, faith, tribe, looks or disability are taken out before AI reads the request, the employer is told which, and the server refuses them in the list too. Languages stay, because a job can need one.
 6. **Two steps.** `EMPLOYER_AI=admin`, then `on`. Twenty descriptions a day for each person, inside the shared Claude budget. Nothing the employer writes is stored.
 
-**Known limits.** The word check can miss a phrase. Years are counted from the years on a profile. Matching applicants to a job the same way comes next.
+**Known limits.** The word check can miss a phrase. Years are counted from the years of jobs like this one on a profile. Matching applicants to a job the same way comes next.

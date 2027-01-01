@@ -103,7 +103,7 @@ const PERSONAL = [
   String.raw`${ME}(?:hiv|epileptic|diabetic|asthmatic|disabled|deaf|blind|pregnant|physically challenged)(?:[\s-]+(?:positive|negative))?${ENDS}`, String.raw`${ME}(?:living with|on arvs?)\b`, String.raw`\bi (?:live with|suffer(?:ed)? from|was diagnosed|use a wheelchair)\b`,
   String.raw`\bi have\s+(?:an?\s+)?(?:\w+\s+)?(?:hiv|aids|epilepsy|diabetes|asthma|sickle cell|albinism|disabilit\w+)(?=\s*(?:$|[.,;]|and\b))`,
 ].map((one) => new RegExp(one, 'i'));
-const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
+export const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
 
 /** What leaves Levav about a person. */
 export function workSummary(person: {
@@ -165,7 +165,7 @@ export type Reading = { jobId: string; fit: 'strong' | 'possible'; cv: string; j
 const GENERAL = new Set(['management', 'communication', 'communication skills', 'good communication', 'teamwork', 'team work', 'excel', 'microsoft excel', 'microsoft word', 'microsoft office', 'ms office', 'computer literacy', 'computer literate', 'computer skills',
   'customer service', 'leadership', 'time management', 'hard working', 'english', 'organisation', 'administration', 'experience', 'problem solving', 'work under pressure']);
 const SMALL = new Set('the and for with from into over under that this our your their his her its are was were has have had will can all any per via who which not but out off since held before after during while where when then than also very more most been being'.split(' '));
-export const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
+const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
 
 /** One sentence, skill or title each, so a quote can never be stitched together from two of them. */
 export const pieces = (fields: string[]): string[] => fields.flatMap((field) => field.replace(/([.!?;])\s+/g, '$1\u0001').replace(/\s+[-•*]\s+/g, '\u0001').split('\u0001')).map((part) => part.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);

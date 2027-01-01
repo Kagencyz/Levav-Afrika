@@ -175,11 +175,14 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
     const message = (promise: Promise<unknown>) => promise.then(() => null, (error: { message: string }) => error.message);
     try {
       vi.stubEnv('EMPLOYER_AI', 'admin');
-      expect(await employer.briefStatus()).toEqual({ available: false });
+      expect(await employer.briefStatus()).toEqual({ available: false, open: false });
+      expect(await as(null).briefStatus()).toEqual({ available: false, open: false });
       expect(await message(employer.readBrief({ text }))).toBe('AI_UNAVAILABLE');
-      expect(await as(people.admin!).briefStatus()).toEqual({ available: true });
+      expect(await as(people.admin!).briefStatus()).toEqual({ available: true, open: false });
       vi.stubEnv('EMPLOYER_AI', 'on');
       const list = { titles: ['Electrician'], needs: [{ words: 'PLC', also: [], must: true }], years: null, level: null, province: null };
+      expect(await employer.briefStatus()).toEqual({ available: true, open: true });
+      expect(await as(people.pendingEmployer!).briefStatus()).toEqual({ available: false, open: true });
       for (const who of ['pendingEmployer', 'stranger'] as const) {
         expect(await message(as(people[who]!).readBrief({ text }))).toBe('VERIFIED_EMPLOYER_ONLY');
         expect(await message(as(people[who]!).matchBrief(list))).toBe('VERIFIED_EMPLOYER_ONLY');
@@ -188,7 +191,7 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
       expect(provider).not.toHaveBeenCalled();
 
       const read = await employer.readBrief({ text });
-      expect(read.leftOut.sort()).toEqual(['man', 'young']);
+      expect(read.leftOut.sort().map((one) => one.toLowerCase())).toEqual(['man', 'young']);
       expect(read.needs).toMatchObject({ titles: ['Electrician'], years: 5, province: 'Copperbelt' });
       const sent = provider.mock.calls[0]![1].body;
       expect(sent).not.toMatch(/young man|Mwila|Banda|Solwezi|Kansanshi/);
