@@ -43,8 +43,8 @@ const fromOtherWeeks = (userId: string, weekId?: string) => and(eq(levav28CoachT
 export const hasEarlierTalks = (db: Db, userId: string, exceptWeekId?: string): Promise<boolean> => withVerifiedUser(db, userId, async (tx) =>
   (await tx.select({ id: levav28CoachTurns.id }).from(levav28CoachTurns).where(fromOtherWeeks(userId, exceptWeekId)).limit(1)).length > 0);
 
-/** The newest talks from other weeks, each with the situation it was about. At most this many exchanges. */
-const TALKS_MAX = 150;
+/** The newest talks from other weeks, each with the situation it was about. At most this many exchanges: 200 whole talks, or about ten months of finishing a week every week. */
+const TALKS_MAX = 600;
 export const earlierTalks = (db: Db, userId: string, exceptWeekId?: string) => withVerifiedUser(db, userId, async (tx) => {
   const rows = await tx.select({
     weekId: levav28CoachTurns.weekId, day: levav28CoachTurns.day, step: levav28CoachTurns.step, said: levav28CoachTurns.said, reply: levav28CoachTurns.reply,

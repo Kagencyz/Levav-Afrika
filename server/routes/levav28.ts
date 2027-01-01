@@ -239,7 +239,7 @@ export const levav28Router = router({
   /** Whether the page that explains AI should describe the coach to this visitor. */
   coachOpen: publicProcedure.query(({ ctx }) => coachEnabled(ctx.user?.accessLevel ?? 'standard')),
 
-  /** Talks from weeks before the one on the page, so what Levav keeps can always be read again. */
+  /** Talks from weeks before the one on the page, newest first, so what Levav keeps can be read again. */
   earlierTalks: authedProcedure.input(z.object({ exceptWeekId: weekId.optional() }).strict()).query(({ ctx, input }) => earlierTalks(db, ctx.user.userId, input.exceptWeekId)),
 
   /**
@@ -273,24 +273,24 @@ export const levav28Router = router({
       const chosen = day.content.options.find((o) => o.id === day.answer)!;
       const config = levav28AiConfig();
       const step = input.step as CoachStep;
-      let reply;
       try {
-        ({ reply } = await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, async (options) => {
+        await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, async (options) => {
           // Looked at again once this request has its turn: a copy of it may have been answered in between.
           if ((await dayTurns()).length !== turns.length) throw movedOn();
-          return askCoach(step, {
-          setting: week.setting, position: SENIORITY_BRIEF[week.seniority], from: day.content.from, stimulus: day.content.stimulus,
-          options: day.content.options.map((o) => o.text), chosen: chosen.text, feedback: chosen.feedback,
-          earlier: turns.map((turn) => ({ said: withoutNames(turn.said ?? '', names), reply: turn.reply })), said: withoutNames(said, names),
+          const { reply } = await askCoach(step, {
+            setting: week.setting, position: SENIORITY_BRIEF[week.seniority], from: day.content.from, stimulus: day.content.stimulus,
+            options: day.content.options.map((o) => o.text), chosen: chosen.text, feedback: chosen.feedback,
+            earlier: turns.map((turn) => ({ said: withoutNames(turn.said ?? '', names), reply: turn.reply })), said: withoutNames(said, names),
           }, { ...options, maxTokens: LEVAV28_MAX_OUTPUT_TOKENS });
-        }, (error) => error instanceof TRPCError));
+          if (reply.kind === 'unrelated') throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_COACH_UNRELATED' });
+          // Saved before the turn is given up, so no copy can start in between.
+          await saveCoachTurn(db, userId, { weekId: week.id, day: input.day, step, said, reply, model: config.model });
+        }, (error) => error instanceof TRPCError);
       } catch (error) {
         const why = fallbackFor(error);
         if (!why) throw error;
         throw new TRPCError(why === 'limit' && (error as AiLimitError).limit !== 'busy' ? { code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_COACH_LIMIT' } : { code: 'BAD_GATEWAY', message: 'LEVAV28_COACH_FAILED' });
       }
-      if (reply.kind === 'unrelated') throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_COACH_UNRELATED' });
-      await saveCoachTurn(db, userId, { weekId: week.id, day: input.day, step, said, reply, model: config.model });
       return currentView(userId, week.id);
     }),
 });

@@ -20,14 +20,23 @@ export const COACH_TEXT_MAX = 800;
  * business. This is a net for the common ways of saying them, not a proof: the prompt is the first rule.
  */
 const JUDGES: readonly RegExp[] = [
-  /\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s?(?:\/\s?(?:5|10|100)|out of (?:10|ten|100|a hundred))\b/i,
-  /\b(?:score[ds]?|scoring|graded|your grade|grade of|[a-f][+-]? grade|marks? out of|full marks|readiness|WRI)\b/i,
+  // "8 out of 10 bags" is a count; "8 out of 10" is a mark.
+  /\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s?out of (?:10|ten|100|a hundred)\b(?!\s+[a-z]+s\b)/i,
+  /\b(?:give|gave|that is|that's|that was|scored?|worth|a)\b[^.]{0,15}\b\d+(?:\.\d+)?\s?\/\s?(?:5|10|100)\b/i,
+  /\b(?:score[ds]?|scoring|graded|your grade|[a-f][+-]? grade|marks? out of|full marks|readiness|WRI)\b/i,
+  /\ba (?:clear|solid|strong|good) [A-F]\b/,
   /\bgive (?:you|that|this|it)\b[^.]{0,20}\d\s?(?:%|per\s?cent)/i,
-  /\b(?:correct|right|best|wrong|ideal|perfect|strongest|weakest)(?: possible)? (?:choice|answer|option|decision|response|pick)\b|\b(?:options?|choices?|answers?|other two|others|decision)\b[^.]{0,15}\b(?:was|were|is|are) (?:correct|right|wrong|best)\b|\b(?:chose|picked|decided|answered) (?:correctly|wrongly|right|wrong)\b|\byou were (?:right|wrong)\b/i,
+  // Only what is said about the person's own decision. "What is the right answer for the customer?" is a fair question.
+  /\b(?:that|this|it|yours?|you (?:made|chose|picked|took|gave))\b[^.?]{0,25}\b(?:correct|right|best|better|wrong|ideal|perfect|strongest|weakest)(?: possible)? (?:choice|answer|option|decision|response|pick|call)\b/i,
+  /\b(?:other (?:two|options?|choices?|answers?)|option (?:one|two|three|[123abc]))\b[^.?]{0,20}\b(?:wrong|worse|weaker|correct|right|better|best|mistake)\b/i,
+  /\b(?:chose|picked|decided|answered) (?:correctly|wrongly|right|wrong|well|badly|poorly)\b|\byou were (?:right|wrong)\b|\byou (?:passed|failed)\b/i,
   /\b(?:employers?|recruiters?|interviewers?|hiring managers?|any (?:manager|boss|company))\b[^.]{0,20}\b(?:will|would|want|likes?|love|prefer|look for|expect|notice|hire|reject)\b|\bhire you\b/i,
-  /\bready for (?:a |the |this |more |that )?(?:promotion|role|job|senior|management|leadership)|\bpromot(?:ed|ion)\b|\byou (?:passed|failed)\b/i,
+  /\bimpress (?:an? |any |most )?(?:employers?|recruiters?|interviewers?)\b|\b(?:in|at) (?:an? |your next )?(?:job )?interviews?\b/i,
+  /\byou\b[^.?]{0,20}\bready for (?:a |the |more |senior )*(?:promotion|role|job|management|leadership|responsibility)\b|\byou\b[^.?]{0,20}\b(?:be|get|deserve|earn)\b[^.?]{0,8}\bpromot(?:ed|ion)\b/i,
 ];
-const line = (max: number, min = 10) => plain(max, min).refine((text) => !JUDGES.some((pattern) => pattern.test(text)), 'must not score, grade, say which choice was correct, or predict hiring');
+/** True when the text rates the person or their decision. */
+export const judges = (text: string) => JUDGES.some((pattern) => pattern.test(text));
+const line = (max: number, min = 10) => plain(max, min).refine((text) => !judges(text), 'must not score, grade, say which choice was correct, or predict hiring');
 
 const question = { kind: z.literal('question'), reply: line(360), question: line(220).refine((text) => text.endsWith('?'), 'must end with a question mark') };
 const scene = { kind: z.literal('scene'), says: line(280), question: line(220).refine((text) => text.endsWith('?'), 'must end with a question mark') };

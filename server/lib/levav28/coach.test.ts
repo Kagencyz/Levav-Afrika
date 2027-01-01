@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AiConfig } from '../ai/kimi.js';
-import { askCoach, coachReplySchema, keepable, type CoachMaterial } from './coach.js';
+import { FRAMES } from './frames.js';
+import { PACKS } from './packs.js';
+import { askCoach, coachReplySchema, judges, keepable, type CoachMaterial } from './coach.js';
 
 const config: AiConfig = { enabled: true, provider: 'anthropic', apiKey: 'x', baseUrl: 'https://ai.test/v1', model: 'claude-sonnet-5-6' };
 const material: CoachMaterial = {
@@ -42,13 +44,20 @@ describe('the Levav 28 coach', () => {
 
   it.each([
     'That was the correct choice.', 'You picked the best answer of the three.', 'The other two options were wrong.', 'That is an eight out of ten answer.', 'I would give that 80%, a solid B grade.',
-    'An employer would be impressed by this answer.', 'Any manager would hire you for that.', 'Employers want people who answer like this.', 'You are not ready for promotion.', 'You were right to tell her at once.',
+    'An employer would be impressed by this answer.', 'Any manager would hire you for that.', 'Employers want people who answer like this.', 'You are not ready for promotion.', 'You were right to tell her at once.', 'You made the right call.', 'You chose well.', 'That was the better option.', 'Option two was a mistake.', 'That would impress an employer.', 'Your answer is strong, a clear A.', 'You would do well in an interview.', 'I would give that 8/10.',
   ])('refuses the verdict: %s', (reply) => { expect(coachReplySchema.safeParse({ ...good, reply }).success).toBe(false); });
 
   it.each([
     'There were 36 out of 40 shirts in the bag.', 'You counted 12 out of 15 boxes before lunch.', 'About 80% of the stock was there, and you said so.', 'Your employer needs the number by noon.',
+    'The promotion ends on Friday, so stock matters.', 'You counted 8 out of 10 bags before lunch.', 'She needs the materials ready for the job tomorrow.', 'What would be the right answer for the customer?', 'The best option for her is an early call.', 'The delivery is due on 5/10 at noon.',
     'That is a fair reason, and it leaves one person waiting.', 'Bwalya made the decision to wait for the supplier.',
   ])('lets ordinary work talk through: %s', (reply) => { expect(coachReplySchema.safeParse({ ...good, reply }).success).toBe(true); });
+
+  it('never trips over Levav’s own situations, which the coach has to be able to repeat', () => {
+    const packs = Object.values(PACKS).flatMap((pack) => pack.events.flatMap((event) => [event.stimulus, ...event.options.map((option) => option.text)]));
+    expect(packs.length).toBeGreaterThan(50);
+    expect([...packs, ...FRAMES.map((frame) => frame.situation)].filter(judges)).toEqual([]);
+  });
 
   it('points to help when the model declines to answer, and does not ask it again', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'I cannot help with that.' }], stop_reason: 'refusal', usage: { input_tokens: 10, output_tokens: 5 } })));
