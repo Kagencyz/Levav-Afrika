@@ -166,6 +166,52 @@ describe.runIf(enabled)('talent router against Postgres as levav_app', () => {
     expect(JSON.stringify(view)).not.toContain(people.mwila!.email);
   });
 
+  it('matches a description against checked profiles only, and sends AI nobody’s profile (PDR-0072)', async () => {
+    const reply = { titles: ['Electrician'], needs: [{ words: 'PLC', also: [], must: true }, { words: 'welding', also: [], must: false }], years: 5, level: null, province: 'Copperbelt' };
+    const provider = vi.fn(async (_url: string, _init: { body: string }) => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } }), { status: 200 }));
+    vi.stubGlobal('fetch', provider); vi.stubEnv('ANTHROPIC_API_KEY', 'test'); vi.stubEnv('ANTHROPIC_BASE_URL', '');
+    const text = 'A young man, electrician in Kitwe with PLC. 5 years of experience. welding helps.';
+    const employer = as(people.verifiedEmployer!);
+    const message = (promise: Promise<unknown>) => promise.then(() => null, (error: { message: string }) => error.message);
+    try {
+      vi.stubEnv('EMPLOYER_AI', 'admin');
+      expect(await employer.briefStatus()).toEqual({ available: false });
+      expect(await message(employer.readBrief({ text }))).toBe('AI_UNAVAILABLE');
+      expect(await as(people.admin!).briefStatus()).toEqual({ available: true });
+      vi.stubEnv('EMPLOYER_AI', 'on');
+      const list = { titles: ['Electrician'], needs: [{ words: 'PLC', also: [], must: true }], years: null, level: null, province: null };
+      for (const who of ['pendingEmployer', 'stranger'] as const) {
+        expect(await message(as(people[who]!).readBrief({ text }))).toBe('VERIFIED_EMPLOYER_ONLY');
+        expect(await message(as(people[who]!).matchBrief(list))).toBe('VERIFIED_EMPLOYER_ONLY');
+      }
+      await expect(as(null).matchBrief(list)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(provider).not.toHaveBeenCalled();
+
+      const read = await employer.readBrief({ text });
+      expect(read.leftOut.sort()).toEqual(['man', 'young']);
+      expect(read.needs).toMatchObject({ titles: ['Electrician'], years: 5, province: 'Copperbelt' });
+      const sent = provider.mock.calls[0]![1].body;
+      expect(sent).not.toMatch(/young man|Mwila|Banda|Solwezi|Kansanshi/);
+
+      const found = await employer.matchBrief(read.needs);
+      const mine = found.people.find((one) => one.id === talentId)!;
+      expect(mine).toMatchObject({ fit: 'strong', missing: ['welding'], elsewhere: 'North-Western' });
+      expect(mine.met).toContainEqual({ need: 'PLC', says: 'PLC' });
+      for (const secret of ['phone', 'email', 'userId', 'weight', 'bio']) expect(Object.keys(mine)).not.toContain(secret);
+      expect(JSON.stringify(found)).not.toContain('977 555111');
+      expect(provider).toHaveBeenCalledTimes(1);
+
+      // The server holds the fairness rule, not the page.
+      await expect(employer.matchBrief({ ...list, needs: [{ words: 'female', also: [], must: true }] })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      await expect(employer.matchBrief({ ...list, titles: [], needs: [] })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      // Closed to employers means not compared at all.
+      await admin!.query(`update public.talents set open_to_employers = false where id = $1`, [talentId]);
+      expect((await employer.matchBrief(list)).people.map((one) => one.id)).not.toContain(talentId);
+      await admin!.query(`update public.talents set open_to_employers = true where id = $1`, [talentId]);
+    } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+  });
+
   it('releases contact details only after the person accepts', async () => {
     const request = await as(people.verifiedEmployer!).requestContact({
       talentId,

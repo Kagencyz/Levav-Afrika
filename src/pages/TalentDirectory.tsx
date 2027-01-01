@@ -6,6 +6,7 @@ import { Loader2, MapPin, Search } from 'lucide-react';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
 import { trpc } from '@/providers/trpc';
 import { PersonPhoto } from '@/components/profile/PersonPhoto';
+import { DescribeWho } from '@/components/talent/DescribeWho';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
@@ -150,6 +151,7 @@ export default function TalentDirectory() {
           <StateMessage title={t('talent.search.error')} body={errorMessage(search.error)} />
         ) : (
           <>
+            <DescribeWho />
             <form role="search" onSubmit={onSubmit} className="flex gap-2">
               <label htmlFor="ts-q" className="sr-only">{t('talent.search.placeholder')}</label>
               <input id="ts-q" type="search" className={fieldClass} placeholder={t('talent.search.placeholder')} value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} />

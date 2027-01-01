@@ -165,10 +165,10 @@ export type Reading = { jobId: string; fit: 'strong' | 'possible'; cv: string; j
 const GENERAL = new Set(['management', 'communication', 'communication skills', 'good communication', 'teamwork', 'team work', 'excel', 'microsoft excel', 'microsoft word', 'microsoft office', 'ms office', 'computer literacy', 'computer literate', 'computer skills',
   'customer service', 'leadership', 'time management', 'hard working', 'english', 'organisation', 'administration', 'experience', 'problem solving', 'work under pressure']);
 const SMALL = new Set('the and for with from into over under that this our your their his her its are was were has have had will can all any per via who which not but out off since held before after during while where when then than also very more most been being'.split(' '));
-const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
+export const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
 
 /** One sentence, skill or title each, so a quote can never be stitched together from two of them. */
-const pieces = (fields: string[]): string[] => fields.flatMap((field) => field.replace(/([.!?;])\s+/g, '$1\u0001').replace(/\s+[-•*]\s+/g, '\u0001').split('\u0001')).map((part) => part.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+export const pieces = (fields: string[]): string[] => fields.flatMap((field) => field.replace(/([.!?;])\s+/g, '$1\u0001').replace(/\s+[-•*]\s+/g, '\u0001').split('\u0001')).map((part) => part.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
 
 /**
  * The words the AI pointed to, as the source has them. Null unless they stand together in one piece and say something:
