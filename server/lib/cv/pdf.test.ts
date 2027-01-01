@@ -54,7 +54,7 @@ describe('the CV', () => {
           expect(pages.length, `${shape}, ${n}`).toBeLessThanOrEqual(3);
           // Text that runs over inside one paragraph starts on the page before, so only the first and last are checked.
           expect(pages[0], `${shape}, ${n}: first page`).toContain('day');
-          const name = drawn.findLastIndex((item, i) => item === cv.name && drawn[i - 1] === 'Yours faithfully,');
+          const name = drawn.lastIndexOf('Yours faithfully,') + 1;
           expect(drawn[name - 2] === 'PAGE' && pages.length > 1, `${shape}, ${n}: name alone`).toBe(false);
         }
       }
