@@ -2597,6 +2597,8 @@ export const enZM = {
   "brief.fit.strong": "Strong fit",
   "brief.fit.possible": "Worth a look",
   "brief.met": "{need}: “{says}”",
+  "brief.unsure": "{need}: ask them. Their profile says “{says}”",
+  "brief.unused": "We could not match {words} alone. Describe the work, for example “caring for children”.",
   "brief.missing": "Not on their profile: {words}. Ask them about it.",
   "brief.years": "About {count} years of this work on their profile",
   "brief.years.one": "About 1 year of this work on their profile",

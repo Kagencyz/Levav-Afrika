@@ -98,6 +98,7 @@ export function DescribeWho() {
               </>
             ) : <p role="status" className="text-ink/80">{t('brief.empty')}</p>}
             {(read.data?.leftOut.length ?? 0) > 0 && <p className="text-sm font-medium text-[#8A4316]">{t('brief.leftOut', { words: read.data!.leftOut.map((one) => `“${one}”`).join(', ') })}</p>}
+            {(read.data?.unused.length ?? 0) > 0 && <p className="text-sm text-ink/80">{t('brief.unused', { words: read.data!.unused.map((one) => `“${one}”`).join(', ') })}</p>}
             <button type="button" className={secondaryButton} onClick={again}>{t('brief.again')}</button>
           </div>
         )}
@@ -141,6 +142,7 @@ export function DescribeWho() {
                         {person.years === 0 ? t('brief.years.none') : person.years === 1 ? t('brief.years.one') : t('brief.years', { count: person.years })}
                       </li>
                     )}
+                    {person.unsure.map((one) => <li key={one.need} className="flex gap-2"><CircleHelp size={16} className="mt-0.5 shrink-0 text-[#8A4316]" aria-hidden="true" /><span className="min-w-0 break-words">{t('brief.unsure', one)}</span></li>)}
                     {person.otherLevel && <li className="flex gap-2 text-ink/75"><CircleHelp size={16} className="mt-0.5 shrink-0 text-[#8A4316]" aria-hidden="true" />{t('brief.level', { level: label('jobs.seniority', person.otherLevel) })}</li>}
                     {person.missing.length > 0 && <li className="flex gap-2 text-ink/75"><CircleHelp size={16} className="mt-0.5 shrink-0 text-[#8A4316]" aria-hidden="true" /><span className="min-w-0 break-words">{t('brief.missing', { words: person.missing.join(', ') })}</span></li>}
                   </ul>

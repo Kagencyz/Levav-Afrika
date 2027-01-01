@@ -23,17 +23,23 @@ describe('who fits what an employer needs', () => {
     expect(talentFit(needs, person({ experience: [{ title: 'Accounts Clerk', description: 'bank reconciliations', startYear: 2026, endYear: null, isCurrent: true }] }), 2027)).toMatchObject({ fit: 'possible', years: 1 });
   });
   it('leaves out someone who shares one small thing, or says they lack it', () => {
-    const cleaner = person({ headline: 'Cleaner', skills: ['Payroll'], experience: [{ title: 'Cleaner', description: 'I have no experience with Sage or bank reconciliations', startYear: 2015, endYear: 2020, isCurrent: false }] });
+    const cleaner = person({ headline: 'Cleaner', skills: ['Payroll'], experience: [{ title: 'Cleaner', description: 'I have no experience with Sage', startYear: 2015, endYear: 2020, isCurrent: false }] });
     expect(talentFit(needs, cleaner, 2027)).toBeNull();
   });
   const one = (words: string): Needs => ({ titles: [], needs: [{ words, also: [], must: true }], years: null, level: null, province: null });
   const does = (description: string) => person({ headline: null, skills: [], experience: [{ title: 'Worker', description, startYear: 2020, endYear: null, isCurrent: true }] });
-  it.each([['Sage', "I haven't used Sage"], ['Sage', "Our office didn't use Sage"], ['Sage', 'I am yet to use Sage'], ['Sage', 'I want to learn Sage'], ['Sage', 'Little knowledge of Sage, unfamiliar with Pastel'], ['Sage', 'My manager used Sage and I filed papers'], ['ACCA', 'I failed ACCA'], ['ACCA', 'ACCA (not completed)'], ['living', 'I am living with HIV.'], ['children', 'I am a married mother with two children.']])('does not take %s from "%s"', (need, text) => expect(talentFit(one(need), does(text), 2027)).toBeNull());
-  it.each([['forklift', 'Operated a forklift without supervision'], ['forklift', 'Drove a forklift for 9 years with no accidents'], ['payroll', 'Handled not only payroll but all VAT returns'], ['Sage', 'Payroll, VAT returns, no errors in audits, Sage'], ['salary', 'Paid salaries'], ['shop keeper', 'Shopkeeper in Kabwata']])('finds %s in "%s"', (need, text) => expect(talentFit(one(need), does(text), 2027)).toMatchObject({ fit: 'strong', met: [{ need, says: text }] }));
+  it.each([['Sage', "I haven't used Sage"], ['Sage', "Our office didn't use Sage"], ['Sage', 'No Sage'], ['Sage', 'No Sage experience'], ['Sage', 'Without Sage'], ['Sage', 'No licence, no Sage'], ['Sage', 'Sage: no experience'], ['Sage', 'I have zero Sage experience'], ['Sage', 'Sage experience: none'], ['Sage', 'I know nothing about Sage'], ['ACCA', 'I failed ACCA'], ['ACCA', 'ACCA (not completed)'],
+    ['living', 'I am living with HIV.'], ['children', 'I am a married mother with two children.'], ['children under five', 'As a mother of children under five I am patient'], ['two children', 'I have been blessed with two children'], ['Seventh Day', 'Seventh Day Adventist member'], ['sickle cell', 'Sickle cell warrior'], ['breastfeeding', 'Currently breastfeeding'], ['ARVs daily', 'I take ARVs daily']])('does not take %s from "%s"', (need, text) => expect(talentFit(one(need), does(text), 2027)).toBeNull());
+  it.each(['I am yet to use Sage', 'I want to learn Sage', 'I am learning Sage', 'Need training in Sage', 'Little knowledge of Sage, unfamiliar with Pastel', 'Our accountant used Sage', 'My manager used Sage and I filed papers', 'Sage - beginner, never used', 'Sage is something I have not used', 'I did not use Excel, Pastel or Sage', 'I have never worked with computers, Sage or Excel'])('shows "%s" as something to ask about, never as proof', (text) => {
+    expect(talentFit(one('Sage'), does(text), 2027)).toMatchObject({ fit: 'possible', met: [], unsure: [{ need: 'Sage', says: text }], missing: [] });
+  });
+  it('prefers a plain answer over a doubtful one', () => expect(talentFit(one('Sage'), does('I want to learn Sage Payroll. Posted invoices in Sage.'), 2027)).toMatchObject({ fit: 'strong', unsure: [] }));
+  it.each([['forklift', 'Operated a forklift without supervision'], ['forklift', 'Drove a forklift for 9 years with no accidents'], ['payroll', 'Handled not only payroll but all VAT returns'], ['Sage', 'Payroll, VAT returns, no errors in audits, Sage'], ['salary', 'Paid salaries'], ['Sage', 'Never missed a deadline using Sage'], ['Sage', 'I was able to use Sage daily'], ['Sage', 'Assisted my supervisor with Sage'], ['Sage', 'I taught my colleagues Sage'], ['shop keeper', 'Shopkeeper in Kabwata']])('finds %s in "%s"', (need, text) => expect(talentFit(one(need), does(text), 2027)).toMatchObject({ fit: 'strong', met: [{ need, says: text }] }));
   it('does not mistake a helper, a trainee or a hope for the title', () => {
     const title = (titles: string[], held: string, headline: string | null = null) => talentFit({ titles, needs: [], years: null, level: null, province: null }, person({ headline, skills: [], experience: [{ title: held, description: null, startYear: 2020, endYear: null, isCurrent: true }] }), 2027);
-    for (const [want, held] of [['Accountant', 'Assistant to the Accountant'], ['Manager', 'Assistant Manager'], ['Accountant', 'Accountant Trainee']] as const) expect(title([want], held)).toBeNull();
+    for (const [want, held] of [['Accountant', 'Assistant to the Accountant'], ['Manager', 'Assistant Manager'], ['Accountant', 'Accountant Trainee'], ['Accountant', 'Secretary to the Accountant'], ['Nurse', 'Student nurse'], ['Doctor', "Doctor's receptionist"], ['Nurse', 'Nurse aide'], ['Engineer', 'Engineer office cleaner'], ['Electrician', 'Electrician mate']] as const) expect(title([want], held)).toBeNull();
     expect(title(['Electrician'], 'Cleaner', 'Aspiring electrician')).toBeNull();
+    for (const [want, held] of [['Personal Assistant', 'Personal Assistant to the CEO'], ['Driver', 'Driver to the Managing Director'], ['Secretary', 'Secretary to the Board'], ['Nurse', 'Nurse, open to relocation'], ['Accountant', 'Accountant and ACCA student'], ['Teacher', 'Graduate teacher'], ['Teacher', 'Teacher Computer Studies'], ['Accounts Clerk', 'Accounts Clerk Grade 2'], ['Head of Finance', 'Head of Finance'], ['Operator', 'Driver/Operator'], ['Manager', 'Manager Stores']] as const) expect(title([want], held)?.fit, held).toBe('strong');
     expect(title(['Accounts Assistant'], 'Accounts Assistant')?.fit).toBe('strong');
     expect(title(['Accountant'], 'Senior Accountant')?.fit).toBe('strong');
   });
@@ -66,7 +72,8 @@ describe('what AI read from a description', () => {
     { words: 'bank reconciliations', also: ['bank recon', 'Bank recon', 'female'], must: true }, { words: 'ACCA', also: [], must: true }, { words: 'Payroll', also: [], must: false }, { words: 'payroll', also: [], must: true },
   ] };
   it('keeps only needs the employer wrote, and only fair words', () => {
-    expect(checkedNeeds(reply, brief)).toEqual({ titles: ['bookkeeper'], years: 2, level: null, province: 'Copperbelt', needs: [{ words: 'bank reconciliations', also: ['Bank recon'], must: true }, { words: 'Payroll', also: [], must: false }] });
-    expect(checkedNeeds({ ...reply, years: 9 }, brief).years).toBeNull();
+    expect(checkedNeeds(reply, brief).needs).toEqual({ titles: ['bookkeeper'], years: 2, level: null, province: 'Copperbelt', needs: [{ words: 'bank reconciliations', also: ['Bank recon'], must: true }, { words: 'Payroll', also: [], must: false }] });
+    expect(checkedNeeds({ ...reply, years: 9 }, brief).needs.years).toBeNull();
+    expect(checkedNeeds({ ...reply, needs: [{ words: 'children', also: [], must: true }, { words: 'care for children', also: [], must: true }] }, 'Nanny to care for children')).toMatchObject({ unused: ['children'], needs: { needs: [{ words: 'care for children' }] } });
   });
 });

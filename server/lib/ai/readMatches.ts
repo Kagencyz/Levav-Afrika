@@ -96,10 +96,13 @@ const PERSONAL = [
   String.raw`${ME}(?:${STATE}|engaged to be married|male|female)${ENDS}`, String.raw`^\W*(?:${STATE}\s*(?:$|[.,;]|(?:with|to)\b)|(?:male|female)\s*(?:$|[.,;]))`,
   String.raw`(?:^\W*|${ME})(?:(?:an?|the|single|married|proud)\s+)*(?:(?:mother|father|parent)\s+(?:of|to)\s+${NUM}|(?:husband|wife)\s+(?:of|to)\b)`,
   String.raw`\bi have\s+${NUM}(?:\s+\w+)?\s+(?:child|children|kids?|sons?|daughters?)(?=\s*(?:$|[.,;]|and\b))`, String.raw`\bmy (?:date of birth|age|tribe|religion|faith|nationality|disability|husband|wife|marriage|pregnancy|nrc|passport)\b`,
+  String.raw`^\W*(?:as|being) (?:an?|the) (?:\w+\s+)?(?:mother|father|parent|wife|husband|widow)\b`, String.raw`\bblessed with\s+(?:\w+\s+){1,3}(?:child|children|kids?|sons?|daughters?)\b`,
   // Faith, tribe and nationality
+  String.raw`^\W*(?:seventh[- ]day adventist|sda|[\w ]*church)\s+member\W*$`,
   String.raw`${ME}(?:\w+\s+){0,2}${FAITH}${ENDS}`, String.raw`^\W*(?:(?:devoted|committed|practising)\s+)?${FAITH}\W*$`, String.raw`\b${FAITH}\s+(?:lady|gentleman|man|woman|believer)\b`, String.raw`\bi (?:worship|fellowship|congregate)\b`, String.raw`${ME}member of\b.*\bchurch\b`,
   String.raw`${ME}zambian${ENDS}`, String.raw`\bby tribe\b`, String.raw`\bi (?:belong|am from|come from)\b.*\btribe\b`,
   // Health
+  String.raw`\bsickle cell (?:warrior|patient|survivor)\b`, String.raw`^\W*(?:i am\s+)?(?:currently\s+)?breastfeeding\W*$`, String.raw`\bi (?:take|am taking|use) (?:my )?(?:arvs?|medication|insulin)\b`,
   String.raw`${ME}(?:hiv|epileptic|diabetic|asthmatic|disabled|deaf|blind|pregnant|physically challenged)(?:[\s-]+(?:positive|negative))?${ENDS}`, String.raw`${ME}(?:living with|on arvs?)\b`, String.raw`\bi (?:live with|suffer(?:ed)? from|was diagnosed|use a wheelchair)\b`,
   String.raw`\bi have\s+(?:an?\s+)?(?:\w+\s+)?(?:hiv|aids|epilepsy|diabetes|asthma|sickle cell|albinism|disabilit\w+)(?=\s*(?:$|[.,;]|and\b))`,
 ].map((one) => new RegExp(one, 'i'));
@@ -168,7 +171,7 @@ const SMALL = new Set('the and for with from into over under that this our your 
 const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
 
 /** One sentence, skill or title each, so a quote can never be stitched together from two of them. */
-export const pieces = (fields: string[]): string[] => fields.flatMap((field) => field.replace(/([.!?;])\s+/g, '$1\u0001').replace(/\s+[-•*]\s+/g, '\u0001').split('\u0001')).map((part) => part.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+const pieces = (fields: string[]): string[] => fields.flatMap((field) => field.replace(/([.!?;])\s+/g, '$1\u0001').replace(/\s+[-•*]\s+/g, '\u0001').split('\u0001')).map((part) => part.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
 
 /**
  * The words the AI pointed to, as the source has them. Null unless they stand together in one piece and say something:
