@@ -1319,3 +1319,5 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. **The page can be zoomed.** Blocking it kept people with weak sight from reading.
 
 **Not settled, and not claimed on the site:** registration with the Data Protection Commissioner and permission to keep data outside Zambia (Data Protection Act 2021, sections 19, 70 and 71); the company registration number; licences for the people photographs; removal of an account by its owner without writing to us.
+
+**Kept in mind:** a bare "Chinese" in an employer's list is refused, because it can mean a person; "speaks Chinese" is kept. If text messages are ever switched on, the privacy page must name sending a phone number to that service.

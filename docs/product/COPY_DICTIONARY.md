@@ -719,7 +719,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | Key | Value |
 |---|---|
 | `jobs.search.title` | Find work in Zambia |
-| `jobs.search.subtitle` | Every listing comes down after {days} days, so what you see is current. |
+| `jobs.search.subtitle` | Every listing comes down on its closing date or after {days} days, whichever is first. |
 | `jobs.search.placeholder` | Job title, skill, employer or town |
 | `jobs.search.action` | Search |
 | `jobs.search.results` | {count} open jobs |
@@ -977,7 +977,7 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.fees.title` | You never pay to apply |
 | `landing.trust.fees.body` | Applying on Levav is free. If an employer asks you for a fee or deposit, do not pay it. |
 | `landing.trust.fresh.title` | Old jobs come down |
-| `landing.trust.fresh.body` | A job comes down on its closing date. If it gives none, it comes down after {days} days. |
+| `landing.trust.fresh.body` | Every job comes down on its closing date or after {days} days, whichever is first. |
 | `landing.trust.pay.title` | Pay as stated |
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
 | `landing.trust.ads.title` | No outside ads |
@@ -3204,7 +3204,6 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `legal.updated` | Last updated 1 January 2027 |
 | `legal.privacy` | Privacy and cookies |
 | `legal.terms` | Terms of use |
-| `legal.nav` | Legal |
 | `legal.agree.before` | By creating a Levav ID you agree to the |
 | `legal.agree.middle` | . We use your information as the |
 | `legal.agree.after` |  page explains. |
@@ -3214,11 +3213,11 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `privacy.who.title` | Who is responsible |
 | `privacy.who.body` | Levav Talent is a product of Créer Afrika, in Lusaka, Zambia. Our address is at the foot of this page, and you can reach us from the contact page. |
 | `privacy.keep.title` | What we keep |
-| `privacy.keep.body` | Your name, email and password, which is stored scrambled. What you add to your profile, CV and letters: work, studies, skills, phone number, photo and proof of study. Your job applications, QuickWork agreements and reviews, and your Levav 28 practice. For employers, the organisation and its jobs. We also keep a scrambled record of sign-in attempts, to stop people guessing passwords. |
+| `privacy.keep.body` | Your name, email and password, which is stored scrambled. What you add to your profile, CV and letters: work, studies, skills, phone number, photo and proof of study. The jobs you save and apply for, and messages from employers who ask to talk to you. Your QuickWork card, tasks, offers, agreements, work pictures and reviews. Your Levav 28 practice, any readiness records, your signed pledge and your confirmation that you are 18 or over. For employers, the organisation and its jobs. If you ask for job alerts without an account, your email address and what you asked for. We also keep a scrambled record of sign-in attempts, to stop people guessing passwords. |
 | `privacy.why.title` | Why we keep it |
 | `privacy.why.body` | To run your account, show you jobs, send what you ask us to send, keep agreements both sides can read again, and keep Levav safe. Only your name, email and password are needed to join. Some things you choose to do need more: an employer needs a CV, for example. We do not sell your information. |
 | `privacy.see.title` | Who sees it |
-| `privacy.see.body` | An employer you apply to gets your application, with your contact details. Verified employers can find your profile only when you open it to them and Levav has checked it, and they do not see your phone number or email until you agree. If you publish a QuickWork card, signed-in members can see the card. Levav staff see what they need to check profiles, jobs and problems. |
+| `privacy.see.body` | When you apply for a job, that employer sees your application, your contact details and your whole Levav profile, even if your profile is closed to other employers. Verified employers can find your profile only when you open it to them and Levav has checked it, and they do not see your phone number or email until you agree. On QuickWork, signed-in members can see a card you publish. If you send an offer, that client sees your name, photo, past work and reviews. Once you both sign an agreement, each of you sees the other’s phone number. Levav staff see what they need to check profiles, jobs and problems. |
 | `privacy.services.title` | Companies that help us run Levav |
 | `privacy.services.body` | We use other companies to host the site, store its data, send email, show employer logos and provide AI. A company that shows logos can see the internet address of your phone or computer when a logo loads. Ask us for their names and we will tell you. |
 | `privacy.where.title` | Where it is kept |
@@ -3228,7 +3227,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `privacy.cookies.title` | Cookies |
 | `privacy.cookies.body` | We use one cookie, which keeps you signed in for up to 7 days. Your browser also holds a few small notes, such as a draft you have not finished. We use no advertising or tracking cookies, so there is no cookie banner to click. |
 | `privacy.long.title` | How long we keep it |
-| `privacy.long.body` | We keep your information while you have an account. Sign-in records go within 90 days. If you stop a job alert, we delete your email address from it. An agreement or application that someone else relies on may be kept after you leave, where there is a good reason. |
+| `privacy.long.body` | We keep your information while you have an account. Our record of sign-in attempts goes within 90 days of your last sign-in from that place. If you stop a job alert, we delete your email address from it and keep only a scrambled code of it, so nobody can use the form to email you again and again. An agreement or application that someone else relies on may be kept after you leave, where there is a good reason. |
 | `privacy.rights.title` | Your rights |
 | `privacy.rights.body` | You can ask for a copy of what we hold, have it corrected or removed, object to how we use it, or take it elsewhere. Write to us from the email on your account. If our answer is not good enough, you can complain to the Data Protection Commissioner of Zambia. |
 | `privacy.children.title` | Under 18 |
