@@ -84,10 +84,10 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
     </div>
   );
   const { samples, reviews, standing, card, hidden } = showcase.data;
-  const place = card && [card.town, card.province].filter(Boolean).join(', ');
+  const place = card && [...new Set([card.town, card.province])].filter(Boolean).join(', ');
   return (
     <div className="space-y-10 pb-8">
-      <div className="mt-5">
+      <div className="mt-3">
         {hidden && <p className="mb-5 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{t(`show.hidden.${hidden}` as CopyKey)}</p>}
         <div className="flex items-start gap-4">
           <PersonPhoto name={showcase.data.name} photoUrl={showcase.data.photoUrl} size="xl" />
@@ -125,6 +125,7 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
       </section>
       <section aria-labelledby="show-reviews">
         <h3 id="show-reviews" className="font-display text-xl text-ink">{t('show.reviews')}</h3>
+        <p className="mt-1 text-sm text-ink/80">{t('show.intro')}</p>
         {reviews.length === 0 ? <p className="mt-2 text-sm text-ink/80">{t('show.reviews.none')}</p> : (
           <>
           {standing.reviews > reviews.length && <p className="mt-1 text-sm text-ink/80">{t('show.reviews.latest', { shown: reviews.length, count: standing.reviews })}</p>}
@@ -160,8 +161,8 @@ export function ShowcaseButton({ talentId, name, className = '', label }: { tale
           onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
         >
           <SheetHeader className="p-0 pr-14 text-left">
-            <SheetTitle className="font-display text-2xl text-ink">{t('show.heading', { name })}</SheetTitle>
-            <SheetDescription className="text-sm text-ink/80">{t('show.intro')}</SheetDescription>
+            <SheetTitle className="font-display text-2xl text-ink">{name}</SheetTitle>
+            <SheetDescription className="sr-only">{t('show.heading', { name })}</SheetDescription>
           </SheetHeader>
           <ShowcaseBody talentId={talentId} first={first} />
         </SheetContent>
