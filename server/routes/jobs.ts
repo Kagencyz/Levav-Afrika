@@ -20,7 +20,9 @@ import {
 import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
 import { cardColumns, onJobBoard, publiclyVisible } from '../lib/jobsQuery.js';
 import { startDetails } from '../lib/scout/details.js';
-import { findMatches } from '../lib/myMatches.js';
+import { aiMatchStatus, aiMatchingOn, chooseAiMatching, findMatches, readNextJobs } from '../lib/myMatches.js';
+import { aiMatchingOpen, matchAiConfig } from '../lib/ai/readMatches.js';
+import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
 import {
   EMPLOYER_SETTABLE_STATUSES,
   EMPLOYMENT_TYPES,
@@ -383,6 +385,9 @@ function fromDraft(row: { id: string; sourceName: string; pageUrl: string | null
   };
 }
 
+/** Reads for one member in any 24 hours, each of up to 90 jobs. */
+export const MATCH_READS_PER_DAY = 8;
+
 export const jobsRouter = router({
   /** Pricing and payee for Featured placement. Payee is null until configured. */
   meta: publicProcedure.query(() => ({
@@ -429,6 +434,39 @@ export const jobsRouter = router({
 
   /** PDR-0031: open jobs that fit the signed-in member's own profile, each with its reasons. */
   myMatches: authedProcedure.query(({ ctx }) => findMatches(ctx.user.userId)),
+
+  /** PDR-0071: whether AI may read this member's work beside open jobs, and how many jobs are waiting to be read. */
+  aiMatchStatus: authedProcedure.query(({ ctx }) => aiMatchStatus(ctx.user.userId, ctx.user.accessLevel)),
+
+  aiMatchChoose: authedProcedure.input(z.discriminatedUnion('on', [
+    /** `terms` names the wording the page showed. */
+    z.object({ on: z.literal(true), terms: z.literal(1) }).strict(), z.object({ on: z.literal(false) }).strict(),
+  ])).mutation(async ({ ctx, input }) => {
+    if (input.on) {
+      await requireAdult(ctx.user.userId);
+      if (!aiMatchingOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    }
+    await chooseAiMatching(ctx.user.userId, input.on);
+    return { on: input.on };
+  }),
+
+  /** Reads the next jobs for this member. Practical help only: nothing here reaches an employer. */
+  aiMatchRead: authedProcedure.mutation(async ({ ctx }) => {
+    const { userId } = ctx.user;
+    await requireAdult(userId);
+    if (!(await aiMatchingOn(userId))) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'MATCH_CONSENT' });
+    const config = matchAiConfig();
+    if (!aiMatchingOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    // Nothing waiting costs nothing and uses up no turn.
+    if ((await aiMatchStatus(userId, ctx.user.accessLevel)).unread === 0) return { read: 0, left: 0 };
+    try {
+      return await withAiGuard({ userId, feature: 'job_match', config, perDay: MATCH_READS_PER_DAY, oneAtATime: true }, (options) => readNextJobs(userId, { ...options, maxTokens: 1500 }));
+    } catch (error) {
+      if (error instanceof AiLimitError) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: error.limit === 'busy' || error.limit === 'minute' ? 'MATCH_BUSY' : 'MATCH_LIMIT' });
+      if (isAiFailure(error)) throw new TRPCError({ code: 'BAD_GATEWAY', message: 'MATCH_FAILED' });
+      throw error;
+    }
+  }),
 
   search: publicProcedure.input(searchInput).query(async ({ input }) => {
     const now = new Date();

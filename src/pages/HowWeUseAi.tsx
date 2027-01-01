@@ -4,7 +4,7 @@ import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
 import { PageShell, primaryButton } from '@/components/jobs/jobUi';
 
-const SECTIONS = ['week', 'coach', 'letter', 'cv', 'improve', 'jobs', 'removed', 'who'] as const;
+const SECTIONS = ['week', 'coach', 'letter', 'cv', 'improve', 'match', 'jobs', 'removed', 'who'] as const;
 
 export default function HowWeUseAi() {
   // Described only to people who can use it.
