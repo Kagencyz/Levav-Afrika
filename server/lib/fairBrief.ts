@@ -1,5 +1,5 @@
 // PDR-0072: an employer may describe the work and what it needs. Words about who the person is (age, sex, marriage,
-// children, faith, tribe, looks, health or disability) are taken out before anything is read or matched, and the employer
+// children, faith, tribe, nationality, looks, health or disability) are taken out before anything is read or matched, and the employer
 // is shown which. Each pattern needs the words to describe the person wanted, because "female ward", "girls aged 10 to 19"
 // and "Catholic school" are somebody's work.
 const r = String.raw;
@@ -13,6 +13,8 @@ const TRIBE = r`(?:bemba|tonga|lozi|ngoni|nyanja|chewa|lunda|luvale|kaonde|nseng
 const OLD = r`\s*(?:years?|yrs?)?\s*(?:old|of age)\b`;
 const HIRE = r`(?:want|need|require|prefer|seek|seeking|looking for|hire|hiring|recruit|recruiting|employ)`;
 const ADULT = r`(?:1[6-9]|[2-6]\d)`;
+const NATION = r`(?:zambian|malawian|zimbabwean|congolese|angolan|namibian|mozambican|tanzanian|kenyan|ugandan|rwandan|somali|ethiopian|ghanaian|nigerian|south african|botswanan|motswana|indian|chinese|lebanese|european|british|american|african|asian)`;
+const PAPERS = r`(?!\s+(?:registered|licen[cs]ed|certified|qualified|trained|law|tax|labour|market|languages?|history|accounting|standards?|curriculum|cuisine|food|kwacha))`;
 const UNFAIR = [
   // Age
   r`(?<=\b(?:someone|person|candidates?|applicants?|be)\s+)(?:between\s+)?${ADULT}\s*(?:-|–|to|and)\s*${ADULT}\b(?!\s*(?:%|km|hours|minutes|days|people|staff|tonn?e?s?|kg|degrees|°|litres|metres|units|items))(?:\s*(?:years?|yrs?)(?:\s*(?:old|of age))?)?${NOT_WORK_YEARS}`, r`\b${ADULT}\s*(?:-|–|to)\s*${ADULT}\s*(?:years?|yrs?)(?=\s*(?:$|[,.;]))`,
@@ -36,6 +38,10 @@ const UNFAIR = [
   r`\b(?:born[- ]again\s+)?(?:christian|muslim|catholic|hindu|jewish|jew|rastafarian|pentecostal|adventist|sda|jehovah['’]?s witness)s?\b${FAITH_WORK}`, r`\bborn[- ]again\b`, r`\bgod[- ]fearing\b`, r`\bchurch[- ]?going\b`, r`\b(?:must be|should be) saved\b`,
   // Tribe
   r`\b(?:must be|should be|preferably|prefer|no|only|from (?:the )?)\s+(?:an?\s+)?${TRIBE}s?\b(?!\s*(?:speak|language|(?:and|or|,)\s*\w+\s+(?:speak|language)|teacher|translat|interpret|and english))(?:\s+(?:tribe|people|by tribe))?`, r`\b${TRIBE}s?\s+(?:tribe|people only|by tribe|only|by birth)\b`, r`\b${TRIBE}\s+(?=(?:[\w-]+\s+)?(?:wanted|needed|preferred)\b)`, r`\b(?:any |same |my )?tribe\b`,
+  // Nationality: levav matches on talent and skill, never on where someone is from (owner, 1 Jan 2027)
+  r`\b(?:no|not|only)\s+(?:foreign(?:ers?|\s+(?:nationals?|people|applicants?))|expat(?:riate)?s?|immigrants?|refugees?|${NATION}s?)\b${PAPERS}`, r`\b(?:foreigners|expat(?:riate)?s?|non-${NATION}s?)\s+(?:need not|should not|must not|may not|cannot)\s+apply\b`,
+  r`\b(?:must be|should be|has to be|preferably|prefer)\s+(?:an?\s+)?(?:local\b(?=\s*(?:$|[,.;]))|${NATION}s?\b${PAPERS})(?:\s+(?:citizens?|nationals?|by birth))?`, r`\b${NATION}s?\s+(?:citizens?(?:hip)?|nationals?|nationality|only|by birth|preferred)\b(?:\s+only)?`, r`\b(?:citizens?|locals?|nationals?)\s+(?:only|preferred)\b`,
+  r`\b${NATION}\s+(?=${WANTED}\b)`, r`\b(?:nationality|citizenship)\s*:?\s*(?:must be\s+|is\s+)?${NATION}\b`, r`(?<=(?:^|[,;])\s*)${NATION}s?(?=\s*(?:$|[,.;]))`,
   // Looks, health and disability
   r`\b(?:attractive|beautiful|good[- ]looking|pretty|handsome|slim|light[- ]skinned|fair[- ]skinned)\b(?=\s*(?:$|[,.;]|(?:and|or)\b|(?:[\w-]+\s+)?${WANTED}\b))`, r`\b(?:able[- ]bodied|hiv[- ](?:negative|positive only)|no disabilit(?:y|ies)|without (?:a |any )?disabilit(?:y|ies)|(?:must |should )?not (?:be )?(?:disabled|deaf|blind|albino|epileptic))\b`, r`\bno (?:people|persons|one) with (?:an? |any )?disabilit(?:y|ies)\b`, r`\bno\s+(?:disabled|albinos?|epilep\w+|deaf|blind|hiv|wheelchair\w*)\b(?:\s+(?:people|persons|positive))*`,
 ].map((one) => new RegExp(one, 'giu'));
@@ -51,7 +57,7 @@ export function fairBrief(text: string): { text: string; leftOut: string[] } {
 const WHO = new Set(`mother father mum dad parent wife husband spouse married single divorced widow widowed widower unmarried child children kid kids son sons daughter daughters pregnant pregnancy family
 lady ladies woman women man men girl girls boy boys gentleman gentlemen guy female females male males gender sex young old youth youthful elderly age aged mature
 hiv aids arv arvs positive negative epilepsy epileptic wheelchair deaf blind disabled disability albino albinism diabetic diabetes asthma asthmatic able bodied healthy health condition
-church member christian christians muslim catholic hindu jewish jew adventist pentecostal god fearing born again saved believer religion religious faith prayer tribe tribal zambian nationality citizen attractive beautiful handsome pretty slim`.split(/\s+/));
+church member christian christians muslim catholic hindu jewish jew adventist pentecostal god fearing born again saved believer religion religious faith prayer tribe tribal zambian zambians foreign foreigner foreigners expatriate local locals nationality citizen attractive beautiful handsome pretty slim`.split(/\s+/));
 const FILLER = new Set('a an the of in with for to and or is be am i my has have no not must should living lives only user person people'.split(' '));
 /** For one item in the list: false when it is unfair, or when nothing but words about who a person is would be left to match. */
 export const isFair = (term: string) => fairBrief(term).leftOut.length === 0 && term.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).some((word) => word && !WHO.has(word) && !FILLER.has(word));
