@@ -15,8 +15,8 @@ const HIRE = r`(?:want|need|require|prefer|seek|seeking|looking for|hire|hiring|
 const ADULT = r`(?:1[6-9]|[2-6]\d)`;
 const UNFAIR = [
   // Age
-  r`(?<=\b(?:someone|person|candidates?|applicants?|be)\s+)(?:between\s+)?${ADULT}\s*(?:-|–|to|and)\s*${ADULT}\b(?!\s*(?:%|km|hours|minutes|days|people|staff))(?:\s*(?:years?|yrs?)(?:\s*(?:old|of age))?)?${NOT_WORK_YEARS}`, r`\b${ADULT}\s*(?:-|–|to)\s*${ADULT}\s*(?:years?|yrs?)(?=\s*(?:$|[,.;]))`,
-  r`\b${ADULT}\s*(?:years?\s*)?(?:and|or)\s+(?:below|under|younger)\b`, r`\b(?:not|no) (?:older|more) than\s+${ADULT}(?=\s*(?:$|[,.;]))`, r`\b(?:maximum|max)\s+${ADULT}\s*(?:years?|yrs?)?(?=\s*(?:$|[,.;]))`, r`\bno (?:old|elderly) (?:people|persons|men|women)\b`,
+  r`(?<=\b(?:someone|person|candidates?|applicants?|be)\s+)(?:between\s+)?${ADULT}\s*(?:-|–|to|and)\s*${ADULT}\b(?!\s*(?:%|km|hours|minutes|days|people|staff|tonn?e?s?|kg|degrees|°|litres|metres|units|items))(?:\s*(?:years?|yrs?)(?:\s*(?:old|of age))?)?${NOT_WORK_YEARS}`, r`\b${ADULT}\s*(?:-|–|to)\s*${ADULT}\s*(?:years?|yrs?)(?=\s*(?:$|[,.;]))`,
+  r`\b${ADULT}\s*(?:years?\s*)?(?:and|or)\s+(?:below|under|younger)\b`, r`\b(?:not|no) older than\s+${ADULT}(?=\s*(?:$|[,.;]))`, r`\b(?:maximum|max)\s+${ADULT}\s*(?:years?|yrs?)?(?=\s*(?:$|[,.;]))`, r`\bno (?:old|elderly) (?:people|persons|men|women)\b`,
   r`${GROUP}\b(?:between\s+)?\d{2}\s*(?:-|–|to|and)\s*\d{2}${OLD}`, r`\bbetween\s+${ADULT}\s*(?:-|–|to|and)\s*${ADULT}\s*(?:years?|yrs?)\b${NOT_WORK_YEARS}`,
   r`${GROUP}\bage[sd]?\b\s*(?:range|limit|group)?\s*:?\s*(?:must be\s+|should be\s+|(?:should|must) not (?:exceed|be over|be above)\s+|is\s+|of\s+)?(?:between|from|below|under|over|above)?\s*\d{2}\b(?!\s*\+?\s*(?:days?|debt\w*|credit\w*|receiv\w*|analysis))\+?(?:\s*(?:-|–|to|and)\s*\d{2})?(?:\s*(?:years?|yrs?)(?:\s*(?:old|of age))?)?`,
   r`${GROUP}\b(?:below|under|over|above|(?:not|no) (?:older|more) than|younger than|older than|maximum|at most|at least)?\s*\b\d{2}${OLD}`, r`\b(?:below|under|younger than|not older than|not above|not over) (?:the age of )?\d{2}\s*(?:years?|yrs?)\b${NOT_WORK_YEARS}`,

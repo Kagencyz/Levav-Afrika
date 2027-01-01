@@ -64,11 +64,11 @@ function place({ words }: Piece, key: string[]): [number, number] | null {
 
 /** Said right at the term: they do not have it. */
 const DENIED = /\b(?:no|without|zero|never(?: \w+)?|not (?:have|use|used|know|worked with|familiar with)|\w+n['’]t (?:\w+ )?|cannot(?: use)?|lack(?:s|ing)?(?: of)?|no (?:\w+ )?(?:experience|knowledge|skills?|training)(?: \w+)?|know(?:s)? nothing (?:about|of)|unfamiliar with|failed(?: my)?)\s*$/i;
-const DENIED_AFTER = /^\s*(?:experience|knowledge|skills?|exams?)?\s*[(:,–-]*\s*(?:no|none|nil|zero|never|not|failed|incomplete)\b/i;
+const DENIED_AFTER = /^\s*(?:experience|knowledge|skills?|exams?)?\s*[(:–-]*\s*(?:no|none|nil|zero|never|not|failed|incomplete)\b/i;
 /** Good work put in the negative. Taken out before looking for doubt. */
-const PRAISE = /\b(?:not only|(?:with )?no (?:\w+ )?(?:errors?|accidents?|incidents?|mistakes?|delays?|loss(?:es)?|complaints?|supervision|shortages?)|without (?:any |a )?(?:\w+ )?(?:supervision|errors?|accidents?|incidents?|mistakes?|delays?|loss(?:es)?|complaints?|shortages?|help)|never (?:missed|late|lost|failed)(?: an?)?(?: \w+)?|no(?:t)? less than|non-\w+)\b/gi;
+const PRAISE = /\b(?:not only|not just|no criminal record|no (?:prior |previous )?convictions?|(?:with )?no (?:\w+ )?(?:errors?|accidents?|incidents?|mistakes?|delays?|loss(?:es)?|complaints?|supervision|shortages?)|without (?:any |a )?(?:\w+ )?(?:supervision|errors?|accidents?|incidents?|mistakes?|delays?|loss(?:es)?|complaints?|shortages?|help)|never (?:missed|late|lost|failed)(?: an?)?(?: \w+)?|no(?:t)? less than|non-\w+)\b/gi;
 /** Anywhere in the sentence, these mean it may say the opposite: they want it, half have it, or someone else did it. */
-const DOUBT = /\b(?:no|not|never|without|cannot|\w+n['’]t|lack\w*|zero|none|nil|nothing|yet|unfamiliar|failed|rewrit\w*|resit\w*|incomplete|pending|in progress|ongoing|beginner|learn(?:ing)?(?! and development)|need(?:s|ing)?|want(?:s|ing)?|hop(?:e|es|ing)|wish\w*|would like|plan(?:s|ning)? to|aim(?:s|ing)? to|eager|willing|aspir\w+|interested|little|limited|some (?:knowledge|experience)|basic (?:knowledge|idea)|(?:our|their|the|my) \w+ (?:used|uses|did|does|ran|runs|handled|handles|kept|prepared))\b/i;
+const DOUBT = /\b(?:no|not|never|without|cannot|\w+n['’]t|lack\w*|zero|none|nil|nothing|yet|unfamiliar|failed|rewrit\w*|resit\w*|incomplete|pending|in progress|ongoing|beginner|learn(?:ing)?(?! and development)|student|stud(?:y|ying)|enrol\w*|registered for|(?:will|about to) (?:start|begin|write|sit|finish|complete)|(?:a)?waiting|attempt\w*|seek\w*|(?:part|level|stage|paper) (?:\d|one|two|three|i+)\b|only|hardly|barely|minimal|observ(?:ed|ing)|shadow\w*|needs? (?:training|to|help|more|some)|needing|want(?:s|ing)? (?:to|a|more)|hop(?:e|es|ing) (?:to|for)|wish\w*|would like|plan(?:s|ning)? to|aim(?:s|ing)? to|eager|willing|aspir\w+|interested (?:in|to)|little|limited|some (?:knowledge|experience)|basic (?:knowledge|idea)|(?:our|their|the|my) \w+ (?:used|uses|did|does|ran|runs|handled|handles|kept|prepared))\b/i;
 
 const MET = 2; const UNSURE = 1;
 interface Answer { sure: typeof MET | typeof UNSURE; says: string }
@@ -94,7 +94,7 @@ function quote(text: string, from: number, to: number): string {
 const LESSER = new Set(['assistant', 'assisting', 'aspiring', 'trainee', 'intern', 'apprentice', 'student', 'deputy', 'vice', 'helper', 'future']);
 /** After a title, a word for another worker: "nurse aide", "doctor's receptionist", "engineer office cleaner". */
 const WORKER = /(?:er|or|ist|ant|ee|ern|aide|aid|mate|man|woman|clerk|student|attachment|apprentice|secretary|helper)$/;
-const NOT_WORKER = new Set('computer customer water paper power order senior junior center letter career gender supplier silver border poor floor outdoor indoor restaurant plant tower river'.split(' '));
+const NOT_WORKER = new Set('human computer customer water paper power order senior junior center letter career gender supplier silver border poor floor outdoor indoor restaurant plant tower river'.split(' '));
 /** Held when it is the job itself. "Driver to the Managing Director" is a driver, and "Assistant to the Accountant" is not an accountant. */
 function holdsTitle(title: string, want: string[]): boolean {
   const joins = want.some((word) => ['to', 'of', 'for', 'at'].includes(word));
