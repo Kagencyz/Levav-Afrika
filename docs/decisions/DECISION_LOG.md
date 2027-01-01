@@ -1291,5 +1291,6 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Letters.** The first draft now drops what belongs to the advert ("2 positions"), prefers recent work that fits, turns a CV line into a sentence only when its grammar is certain and quotes it otherwise, and says "hold" only of studies that ended before this year. It still adds no fact. CV paragraphs show as one point a sentence.
 
 7. **Switched on in two steps.** `MATCH_AI=admin` opens it to admins on the live site so the owner can judge real readings; `on` opens it to everyone. Blank stops new readings and the use of old ones.
+8. **Say what it does, briefly** (owner, 1 Jan 2027: "we don't need all of these disclaimers"). The card says what matching does, where new matches show and that the person chooses. What is sent, and that the service is outside Zambia, stays in full on "How Levav uses AI", one tap below the button. Turning it on stays the person's own choice.
 
 **Known limits.** The quality of the picks has been tested with a stand-in only. An employer or school written another way, such as UNZA for University of Zambia, can still pass. Email job alerts are unchanged. Once many hundreds of jobs are open, a cheap first sort will be needed before the reading.

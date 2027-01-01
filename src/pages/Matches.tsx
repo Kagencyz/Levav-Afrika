@@ -16,7 +16,6 @@ export default function Matches() {
     <PageShell narrow>
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('matches.title')}</h1>
       <p className="mt-2 text-ink/65">{t('matches.subtitle')}</p>
-      <p className="mt-1 text-sm text-ink/65">{t('matches.basis')}</p>
 
       <AiMatching />
 
