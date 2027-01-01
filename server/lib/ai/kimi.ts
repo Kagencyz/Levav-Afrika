@@ -51,6 +51,14 @@ export class AiInvalidOutputError extends Error {
   }
 }
 
+/** The model itself declined. Asking again would only be declined again. */
+export class AiRefusedError extends AiInvalidOutputError {
+  constructor() {
+    super('The AI declined to answer.');
+    this.name = 'AiRefusedError';
+  }
+}
+
 export type AiProvider = 'kimi' | 'anthropic';
 
 export interface AiConfig {
@@ -403,6 +411,7 @@ export async function chatJson<S extends ZodTypeAny>(
       { ...options, timeoutMs: Math.min(options.timeoutMs ?? 40_000, Math.max(remaining, 5_000)) },
     ));
     addUsage(usage, response);
+    if (response.choices[0]?.finish_reason === 'refusal') throw Object.assign(new AiRefusedError(), { usage: { ...usage } });
     const text = response.choices[0]?.message.content ?? '';
     let problem: string;
     try {

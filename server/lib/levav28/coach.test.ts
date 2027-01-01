@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AiConfig } from '../ai/kimi.js';
 import { askCoach, coachReplySchema, keepable, type CoachMaterial } from './coach.js';
 
@@ -40,6 +40,22 @@ describe('the Levav 28 coach', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it.each([
+    'That was the correct choice.', 'You picked the best answer of the three.', 'The other two options were wrong.', 'That is an eight out of ten answer.', 'I would give that 80%, a solid B grade.',
+    'An employer would be impressed by this answer.', 'Any manager would hire you for that.', 'Employers want people who answer like this.', 'You are not ready for promotion.', 'You were right to tell her at once.',
+  ])('refuses the verdict: %s', (reply) => { expect(coachReplySchema.safeParse({ ...good, reply }).success).toBe(false); });
+
+  it.each([
+    'There were 36 out of 40 shirts in the bag.', 'You counted 12 out of 15 boxes before lunch.', 'About 80% of the stock was there, and you said so.', 'Your employer needs the number by noon.',
+    'That is a fair reason, and it leaves one person waiting.', 'Bwalya made the decision to wait for the supplier.',
+  ])('lets ordinary work talk through: %s', (reply) => { expect(coachReplySchema.safeParse({ ...good, reply }).success).toBe(true); });
+
+  it('points to help when the model declines to answer, and does not ask it again', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'I cannot help with that.' }], stop_reason: 'refusal', usage: { input_tokens: 10, output_tokens: 5 } })));
+    expect((await askCoach(1, material, { config, fetchImpl: fetchImpl as unknown as typeof fetch })).reply).toEqual({ kind: 'care' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('lets a teacher’s class be called by its grade', () => {
     expect(coachReplySchema.safeParse({ ...good, reply: 'The Grade 7 class would notice the change first.' }).success).toBe(true);
   });
@@ -53,5 +69,6 @@ describe('the Levav 28 coach', () => {
 
   it('keeps no phone number, email or NRC number', () => {
     expect(keepable('Call me on 0977123456 or a@b.com, NRC 123456/78/1')).not.toMatch(/0977|a@b|123456/);
+    expect(keepable('a@b.co '.repeat(114)).length).toBeLessThanOrEqual(1600);
   });
 });

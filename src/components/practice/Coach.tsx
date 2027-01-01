@@ -1,6 +1,6 @@
 // The Levav 28 coach (PDR-0069): a short talk about one decision. It shows only what the server returns.
 // Nothing here judges an answer, and nothing it shows is a score (PDR-0001).
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { trpc } from '@/providers/trpc';
@@ -55,6 +55,15 @@ function Reply({ reply, name }: { reply: Turn['reply']; name: string }) {
       </dl>
     </Line>
   );
+}
+
+function Talk({ turns, name, latest }: { turns: Turn[]; name: string; latest?: RefObject<HTMLDivElement | null> }) {
+  return turns.map((turn, i) => (
+    <div key={turn.step} className="space-y-5">
+      {turn.said && <Line who={t('coach.you')} mine><p>{turn.said}</p></Line>}
+      <div ref={i === turns.length - 1 ? latest : undefined} tabIndex={-1} className="scroll-mt-24 focus:outline-none"><Reply reply={turn.reply} name={name} /></div>
+    </div>
+  ));
 }
 
 export function Coach({ week, day, access, folded, onWeek, onTalking }: { week: Week; day: Day; access: CoachAccess; /** In the record of a finished week, where a saved talk starts closed. */ folded?: boolean; onWeek: (week: Week) => void; /** Told when an answer is being asked for, so the page can quieten its own main button. */ onTalking?: (talking: boolean) => void }) {
@@ -116,12 +125,7 @@ export function Coach({ week, day, access, folded, onWeek, onTalking }: { week: 
       <p className="mt-1 text-sm text-ink/75">{t('coach.label')}</p>
       <div className="mt-5 space-y-5">
         <Line who={t('coach.name')}><p className="font-medium">{t('coach.opening')}</p></Line>
-        {turns.map((turn, i) => (
-          <div key={turn.step} className="space-y-5">
-            {turn.said && <Line who={t('coach.you')} mine><p>{turn.said}</p></Line>}
-            <div ref={i === turns.length - 1 ? latest : undefined} tabIndex={-1} className="scroll-mt-24 focus:outline-none"><Reply reply={turn.reply} name={day.from.name} /></div>
-          </div>
-        ))}
+        <Talk turns={turns} name={day.from.name} latest={latest} />
       </div>
       {canSpeak && (
         <form onSubmit={submit} noValidate className="mt-6 space-y-5">
@@ -156,5 +160,29 @@ export function Coach({ week, day, access, folded, onWeek, onTalking }: { week: 
         </form>
       )}
     </section>
+  );
+}
+
+/** What Levav still keeps from weeks that are no longer on the page. */
+export function EarlierTalks({ exceptWeekId }: { exceptWeekId?: string }) {
+  const [open, setOpen] = useState(false);
+  const talks = trpc.levav28.earlierTalks.useQuery({ exceptWeekId }, { enabled: open, retry: 1 });
+  return (
+    <details className="mt-10 max-w-xl border-t border-rule pt-2" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md font-medium text-[#8A4316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8541F]">{t('coach.earlier')}</summary>
+      <Waiting show={open && talks.isPending}>{t('practice.loading')}</Waiting>
+      {talks.isError && <Problem>{t('global.error.generic.title')}</Problem>}
+      <ol className="divide-y divide-rule">
+        {talks.data?.map((talk) => (
+          <li key={talk.id} className="py-5">
+            <h3 className="text-base font-semibold text-ink">{t('coach.earlier.day', { week: talk.week, day: talk.day })}</h3>
+            <p className="mt-2 text-base leading-relaxed text-ink/75">{talk.stimulus}</p>
+            <p className="label-mono mt-4 text-ink-muted">{t('practice.chose')}</p>
+            <p className="mt-1 text-base text-ink">{talk.chosen}</p>
+            <div className="mt-5 space-y-5"><Talk turns={talk.turns} name={talk.name} /></div>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

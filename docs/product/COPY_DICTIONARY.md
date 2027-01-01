@@ -2160,7 +2160,7 @@ One simulated working week, written for the person's own work or chosen ready-ma
 | `practice.error.notWritten` | We could not write this part just now. Nothing is lost. Try again, or choose a ready-made week. |
 | `practice.error.notWritten.day` | We could not write the next day just now. Your answers are saved. Try again. |
 | `practice.ready.title` | Choose a ready-made week |
-| `practice.ready.body` | Written in advance for accounts, stores and general work. No AI is used. |
+| `practice.ready.body` | Written in advance by Levav, not by AI, for accounts, stores and general work. |
 | `practice.ready.general` | Any other work |
 | `practice.personal.next` | You have had your personal week for now. The next one opens on {date}. Until then, a ready-made week keeps you practising. |
 | `practice.fallback.week` | You have already had a personal week in the last 28 days, so here is a ready-made one. |
@@ -2400,9 +2400,9 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.title` | How Levav uses AI |
 | `ai.intro` | AI helps with writing and reading on Levav. It never scores you and never decides who gets a job. You can use Levav without it. |
 | `ai.week.title` | Levav 28 |
-| `ai.week.body` | AI writes your practice week from the work details you agree to send, your position, the decisions you make and the titles of your earlier weeks. Levav keeps the workplace, which may repeat some of what you typed, with your position and your decisions. Ready-made weeks use no AI. |
+| `ai.week.body` | AI writes your practice week from the work details you agree to send, your position, the decisions you make and the titles of your earlier weeks. Levav keeps the workplace, which may repeat some of what you typed, with your position and your decisions. Ready-made weeks are not written by AI. |
 | `ai.coach.title` | The Levav 28 coach |
-| `ai.coach.body` | The coach is AI. It reads the situation, your decision and what you type to it, and answers with questions and suggestions. It never scores you, and employers never see the conversation. Levav keeps the conversation so you can read it again, after taking out phone numbers, email addresses and NRC numbers. |
+| `ai.coach.body` | The coach is AI. It reads the workplace and the situation, your job title and position in it, the choices you had, your decision, what Levav told you about it, and what you type. The workplace may repeat some of what you told us about your work. It answers with questions and suggestions. It never scores you, and employers never see the conversation. Levav keeps the conversation so you can read it again, after taking out phone numbers, email addresses and NRC numbers. |
 | `ai.letter.title` | Cover letters |
 | `ai.letter.body` | When you press Polish with AI, it improves the wording of your letter. We check that it added no new numbers, names or qualifications. Levav sends a letter to an employer only when you press send, and keeps a copy of what you sent so you can read it again. |
 | `ai.cv.title` | Reading your CV |
@@ -3084,8 +3084,8 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `coach.invite` | Say why you chose that. The coach will question it, show you how {name} might answer, and leave you with one thing to try. |
 | `coach.start` | Talk it through |
 | `coach.label` | Practice: no score, and employers do not see it |
-| `coach.privacy` | The coach is AI, run by a service outside Zambia. It reads this situation, your decision and what you type. Levav keeps the conversation so you can read it again. Please leave out real people's names, health details and ID numbers. |
-| `coach.consent` | I agree to Levav sending what I type to the AI coach and keeping the conversation |
+| `coach.privacy` | The coach is AI, run by a service outside Zambia. It reads this workplace and situation, your job title and position, your decision and what you type. Levav keeps the conversation so you can read it again. Please leave out real people's names, health details and ID numbers. |
+| `coach.consent` | I agree to Levav sending these details and what I type to the AI coach, and keeping the conversation |
 | `coach.opening` | You have decided. What made you choose that, rather than the other two? |
 | `coach.name` | Coach |
 | `coach.you` | You |
@@ -3099,10 +3099,12 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `coach.send` | Send |
 | `coach.thinking` | The coach is thinking… |
 | `coach.show` | Read your talk with the coach |
-| `coach.care` | This sounds like more than practice, so the coach has stopped here. What you typed was not kept. You do not have to handle this alone. Talk to someone you trust. Lifeline Zambia listens free on 933, and children can call 116. If anyone is in danger now, call 999. |
+| `coach.care` | This sounds like more than practice, so the coach has stopped here. Your last message was not kept. You do not have to handle this alone. Talk to someone you trust. Lifeline Zambia listens free on 933, and children can call 116. If anyone is in danger now, call 999. |
 | `coach.error.short` | Write a few words first. |
 | `coach.error.consent` | Tick the box to agree first. |
 | `coach.error.failed` | The coach could not answer just now. What you wrote is still here. Try again. |
 | `coach.error.limit` | The coach has reached its limit for now. What you wrote is still here. Try again later, or carry on with your week. |
 | `coach.error.unrelated` | The coach could not use that as an answer. Say it another way, about this situation. |
 | `coach.error.movedOn` | This conversation has moved on. Here is where it stands. |
+| `coach.earlier` | Talks from earlier weeks |
+| `coach.earlier.day` | {week}, day {day} |

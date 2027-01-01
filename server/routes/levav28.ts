@@ -17,12 +17,12 @@ import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, SENIORITY_BRIEF, dayFrom
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
 import { COACH_STEPS, COACH_TEXT_MAX, askCoach, keepable, type CoachStep } from '../lib/levav28/coach.js';
-import { hasAgreedToCoach, loadCoachTurns, saveCoachTurn } from '../lib/levav28/coachStore.js';
+import { earlierTalks, hasAgreedToCoach, hasEarlierTalks, loadCoachTurns, saveCoachTurn } from '../lib/levav28/coachStore.js';
 import { drawFrame } from '../lib/levav28/frames.js';
 import { describeProfile, profileVersion, profileWork } from '../lib/levav28/profile.js';
 import { readyDay, readySetting } from '../lib/levav28/readyDays.js';
 import { GENERAL_WEEK, atWeekCap, earlierDays, loadWeek, mayWriteWeek, nextDay, nextPersonalWeek, recentPractice, saveAnswer, saveDay, saveWeek, weekView, type NewWeek } from '../lib/levav28/week.js';
-import { authedProcedure, router } from '../trpc.js';
+import { authedProcedure, publicProcedure, router } from '../trpc.js';
 
 /** AI pieces per person in any 24 hours: a workplace or a day that follows from earlier decisions (PDR-0048). */
 export const LEVAV28_CALLS_PER_DAY = 20;
@@ -121,7 +121,7 @@ export const levav28Router = router({
     const aiAvailable = generationEnabled();
     const { userId } = ctx.user;
     const [week, profile, opensAt] = await Promise.all([loadWeek(db, userId), aiAvailable ? profileWork(db, userId) : null, aiAvailable ? nextPersonalWeek(db, userId) : null]);
-    const coach = { available: coachEnabled(ctx.user.accessLevel), agreed: await hasAgreedToCoach(db, userId) };
+    const coach = { available: coachEnabled(ctx.user.accessLevel), agreed: await hasAgreedToCoach(db, userId), earlierTalks: await hasEarlierTalks(db, userId, week?.id) };
     return { aiAvailable, coach, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week, await loadCoachTurns(db, userId, week.id)) };
   }),
 
@@ -236,6 +236,12 @@ export const levav28Router = router({
       return currentView(userId, input.weekId);
     }),
 
+  /** Whether the page that explains AI should describe the coach to this visitor. */
+  coachOpen: publicProcedure.query(({ ctx }) => coachEnabled(ctx.user?.accessLevel ?? 'standard')),
+
+  /** Talks from weeks before the one on the page, so what Levav keeps can always be read again. */
+  earlierTalks: authedProcedure.input(z.object({ exceptWeekId: weekId.optional() }).strict()).query(({ ctx, input }) => earlierTalks(db, ctx.user.userId, input.exceptWeekId)),
+
   /**
    * One exchange with the coach about a decision already made. Practice only: it returns words, never a
    * score, and writes no evidence. Nothing is kept when the coach cannot answer, so the person can send again.
@@ -243,7 +249,8 @@ export const levav28Router = router({
   coachSay: authedProcedure
     .input(z.object({
       weekId, day: z.number().int().min(1).max(5), step: z.number().int().min(1).max(COACH_STEPS),
-      text: z.string().trim().min(3).max(COACH_TEXT_MAX),
+      // No control characters: Postgres refuses NUL, and the AI would already have been paid for.
+      text: z.string().trim().min(3).max(COACH_TEXT_MAX).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/),
       /** Needed the first time, for the wording the page showed. */
       terms: z.literal(1).optional(),
     }).strict())
@@ -266,7 +273,7 @@ export const levav28Router = router({
       const step = input.step as CoachStep;
       let reply;
       try {
-        ({ reply } = await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY }, (options) => askCoach(step, {
+        ({ reply } = await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, (options) => askCoach(step, {
           setting: week.setting, position: SENIORITY_BRIEF[week.seniority], from: day.content.from, stimulus: day.content.stimulus,
           options: day.content.options.map((o) => o.text), chosen: chosen.text, feedback: chosen.feedback,
           earlier: turns.map((turn) => ({ said: withoutNames(turn.said ?? '', names), reply: turn.reply })), said: withoutNames(said, names),
@@ -274,7 +281,7 @@ export const levav28Router = router({
       } catch (error) {
         const why = fallbackFor(error);
         if (!why) throw error;
-        throw new TRPCError(why === 'limit' ? { code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_COACH_LIMIT' } : { code: 'BAD_GATEWAY', message: 'LEVAV28_COACH_FAILED' });
+        throw new TRPCError(why === 'limit' && (error as AiLimitError).limit !== 'busy' ? { code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_COACH_LIMIT' } : { code: 'BAD_GATEWAY', message: 'LEVAV28_COACH_FAILED' });
       }
       if (reply.kind === 'unrelated') throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_COACH_UNRELATED' });
       await saveCoachTurn(db, userId, { weekId: week.id, day: input.day, step, said, reply, model: config.model });

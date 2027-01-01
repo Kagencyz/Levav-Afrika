@@ -2,7 +2,7 @@
 // say what they would tell the other person, and leave with one thing to try. It is practice. The coach never
 // scores, never changes a readiness value and never sees how Levav's rules rate the choice (L28-002, L28-004).
 import { z } from 'zod';
-import { chatJson, redactContact, type CallOptions, type Usage } from '../ai/kimi.js';
+import { AiRefusedError, chatJson, redactContact, type CallOptions, type Usage } from '../ai/kimi.js';
 import { plain } from './generate.js';
 import type { Setting } from './generate.js';
 
@@ -15,9 +15,19 @@ export const COACH_STEPS = 3;
 export type CoachStep = 1 | 2 | 3;
 export const COACH_TEXT_MAX = 800;
 
-/** The coach talks about the decision. Grades, predictions about hiring and readiness are not its business. */
-const JUDGES = /\b\d+(?:\.\d+)?\s?(?:\/|out of)\s?\d+\b|\b(?:score[ds]?|scoring|graded|your grade|marks? out|readiness|WRI|employers? (?:will|would) (?:hire|reject|see)|you (?:passed|failed))\b/i;
-const line = (max: number, min = 10) => plain(max, min).refine((text) => !JUDGES.test(text), 'must not score, grade or predict hiring');
+/**
+ * The coach talks about the decision. Scores, a correct answer, readiness and what an employer will think are not its
+ * business. This is a net for the common ways of saying them, not a proof: the prompt is the first rule.
+ */
+const JUDGES: readonly RegExp[] = [
+  /\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s?(?:\/\s?(?:5|10|100)|out of (?:10|ten|100|a hundred))\b/i,
+  /\b(?:score[ds]?|scoring|graded|your grade|grade of|[a-f][+-]? grade|marks? out of|full marks|readiness|WRI)\b/i,
+  /\bgive (?:you|that|this|it)\b[^.]{0,20}\d\s?(?:%|per\s?cent)/i,
+  /\b(?:correct|right|best|wrong|ideal|perfect|strongest|weakest)(?: possible)? (?:choice|answer|option|decision|response|pick)\b|\b(?:options?|choices?|answers?|other two|others|decision)\b[^.]{0,15}\b(?:was|were|is|are) (?:correct|right|wrong|best)\b|\b(?:chose|picked|decided|answered) (?:correctly|wrongly|right|wrong)\b|\byou were (?:right|wrong)\b/i,
+  /\b(?:employers?|recruiters?|interviewers?|hiring managers?|any (?:manager|boss|company))\b[^.]{0,20}\b(?:will|would|want|likes?|love|prefer|look for|expect|notice|hire|reject)\b|\bhire you\b/i,
+  /\bready for (?:a |the |this |more |that )?(?:promotion|role|job|senior|management|leadership)|\bpromot(?:ed|ion)\b|\byou (?:passed|failed)\b/i,
+];
+const line = (max: number, min = 10) => plain(max, min).refine((text) => !JUDGES.some((pattern) => pattern.test(text)), 'must not score, grade, say which choice was correct, or predict hiring');
 
 const question = { kind: z.literal('question'), reply: line(360), question: line(220).refine((text) => text.endsWith('?'), 'must end with a question mark') };
 const scene = { kind: z.literal('scene'), says: line(280), question: line(220).refine((text) => text.endsWith('?'), 'must end with a question mark') };
@@ -85,7 +95,7 @@ export interface CoachMaterial {
 }
 
 export async function askCoach(step: CoachStep, m: CoachMaterial, options: CallOptions = {}): Promise<{ reply: CoachReply | { kind: 'unrelated' }; usage: Usage }> {
-  const { data, usage } = await chatJson(SCHEMAS[step], [
+  const asked = chatJson(SCHEMAS[step], [
     { role: 'system', content: SYSTEM(step) },
     {
       role: 'user',
@@ -96,8 +106,17 @@ export async function askCoach(step: CoachStep, m: CoachMaterial, options: CallO
       }),
     },
   ], { reasoningEffort: 'low', timeoutMs: 25_000, budgetMs: 45_000, ...options });
-  return { reply: data, usage };
+  try {
+    const { data, usage } = await asked;
+    return { reply: data, usage };
+  } catch (error) {
+    // A model that declines to speak has usually met something serious. Pointing to help is the safe mistake.
+    if (error instanceof AiRefusedError) return { reply: { kind: 'care' }, usage: error.usage };
+    throw error;
+  }
 }
 
+/** The column's own limit. Taking details out can make a text longer. */
+const KEPT_MAX = 1600;
 /** What may be kept of something typed: no phone number, email address or NRC number. */
-export const keepable = (typed: string) => redactContact(typed);
+export const keepable = (typed: string) => redactContact(typed).slice(0, KEPT_MAX);

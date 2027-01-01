@@ -20,7 +20,7 @@ export type AiFeature = (typeof aiUsage.$inferInsert)['feature'];
 const maxRequests = (feature?: AiFeature) => (feature === 'levav28_coach' ? 2 : MAX_REQUESTS);
 /** The most one piece could cost, set aside until its real cost is known. */
 export const pieceCeilingUsd = (model: string, feature?: AiFeature) => maxRequests(feature) * requestCeilingUsd(model);
-export type AiLimit = 'day' | 'minute' | 'budget';
+export type AiLimit = 'day' | 'minute' | 'budget' | 'busy';
 export class AiLimitError extends Error {
   constructor(readonly limit: AiLimit) {
     super(`AI limit reached: ${limit}`);
@@ -28,7 +28,7 @@ export class AiLimitError extends Error {
   }
 }
 
-interface Work { userId: string; feature: AiFeature; config: AiConfig; perDay: number }
+interface Work { userId: string; feature: AiFeature; config: AiConfig; perDay: number; /** Refuses a second piece while this person's first is still being written. */ oneAtATime?: boolean }
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const ago = (ms: number) => gte(aiUsage.createdAt, new Date(Date.now() - ms));
 
@@ -45,7 +45,7 @@ async function claudeCommittedUsd(tx: Tx): Promise<number> {
   return rows.reduce((sum, row) => sum + Number(row.spent) / 1_000_000 + Math.max(0, Number(row.open)) * pieceCeilingUsd(row.model, row.feature), 0);
 }
 
-async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLimit | Date> {
+async function reserve({ userId, feature, config, perDay, oneAtATime }: Work): Promise<AiLimit | Date> {
   return db.transaction(async (tx) => {
     // Always the person first, then the shared budget, so two requests can never wait on each other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`ai:${userId}`}))`);
@@ -56,6 +56,11 @@ async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLim
     ];
     if (Number(day?.total ?? 0) >= perDay) return 'day';
     if (Number(minute?.total ?? 0) >= AI_PER_MINUTE) return 'minute';
+    if (oneAtATime) {
+      const [open] = await tx.select({ n: sql<string>`count(*) filter (where ${aiUsage.outcome} = 'started') - count(*) filter (where ${aiUsage.outcome} <> 'started')` })
+        .from(aiUsage).where(and(eq(aiUsage.userId, userId), eq(aiUsage.feature, feature), ago(60_000)));
+      if (Number(open?.n ?? 0) > 0) return 'busy';
+    }
     if (config.provider === 'anthropic') {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ai:claude-budget'))`);
       if ((await claudeCommittedUsd(tx)) + pieceCeilingUsd(config.model, feature) > CLAUDE_USD_PER_DAY) return 'budget';

@@ -67,7 +67,7 @@ describe.runIf(enabled)('Levav 28 coach (database)', () => {
     let week = await decided(me);
     const before = week.days[0]!.answer;
     expect(week.days[0]!.coach).toEqual({ turns: [], finished: false });
-    expect((await as(me).current()).coach).toEqual({ available: true, agreed: false });
+    expect((await as(me).current()).coach).toEqual({ available: true, agreed: false, earlierTalks: false });
     for (const step of [1, 2, 3] as const) {
       week = await as(me).coachSay({ weekId: week.id, day: 1, step, text: `My answer ${step}`, ...(step === 1 ? { terms: 1 as const } : {}) });
       expect(week.days[0]!.coach.turns[step - 1]).toEqual({ step, said: `My answer ${step}`, reply: replies[step] });
@@ -170,6 +170,34 @@ describe.runIf(enabled)('Levav 28 coach (database)', () => {
     const week = await decided(me);
     await Promise.all([1, 2].map(() => code(as(me).coachSay({ weekId: week.id, day: 1, step: 1, text: 'Because it is faster', terms: 1 }))));
     expect(await turnsOf(me)).toHaveLength(1);
+  });
+
+  it('writes one reply at a time, so a care reply can never lose to a copy of the same answer', async () => {
+    const me = await person();
+    const week = await decided(me);
+    const say = () => code(as(me).coachSay({ weekId: week.id, day: 1, step: 1, text: 'Because it is faster', terms: 1 }));
+    expect((await Promise.all([say(), say(), say()])).filter((result) => result === null)).toHaveLength(1);
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps talks readable after a new week is set up, for their owner only', async () => {
+    const [me, other] = [await person(), await person()];
+    const week = await decided(me);
+    await as(me).coachSay({ weekId: week.id, day: 1, step: 1, text: 'Because it is faster', terms: 1 });
+    const next = await as(me).startReadyMade({ level: 'stores_manager' });
+    expect((await as(me).current()).coach.earlierTalks).toBe(true);
+    const talks = await as(me).earlierTalks({ exceptWeekId: next.id });
+    expect(talks).toEqual([expect.objectContaining({ day: 1, chosen: week.days[0]!.options[0]!.text, turns: [{ step: 1, said: 'Because it is faster', reply: replies[1] }] })]);
+    expect(JSON.stringify(talks)).not.toMatch(/outcome|kpi|unsound|dimension/);
+    expect(await as(other).earlierTalks({ exceptWeekId: week.id })).toEqual([]);
+  });
+
+  it('refuses text it could not keep before paying for a reply', async () => {
+    const me = await person();
+    const week = await decided(me);
+    expect(await code(as(me).coachSay({ weekId: week.id, day: 1, step: 1, text: 'ab\u0000cd', terms: 1 }))).not.toBeNull();
+    expect(provider).not.toHaveBeenCalled();
+    expect(await code(as(me).coachSay({ weekId: week.id, day: 1, step: 1, text: 'a@b.co '.repeat(113), terms: 1 }))).toBeNull();
   });
 
   it('has its own daily limit, which leaves the week alone', async () => {

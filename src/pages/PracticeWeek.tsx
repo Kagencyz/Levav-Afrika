@@ -9,7 +9,7 @@ import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
 import { CONSENT_TERMS, Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Seniority } from '@/components/practice/practiceUi';
-import { Coach, type CoachAccess } from '@/components/practice/Coach';
+import { Coach, EarlierTalks, type CoachAccess } from '@/components/practice/Coach';
 import { PageShell, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Week = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['week']>;
@@ -367,12 +367,13 @@ export default function PracticeWeek() {
     utils.levav28.current.setData(undefined, (old) => ({
       aiAvailable: old?.aiAvailable ?? false,
       // A saved reply means the person agreed; the next one need not ask again.
-      coach: { available: old?.coach.available ?? false, agreed: (old?.coach.agreed ?? false) || week.days.some((d) => d.coach.turns.length > 0) },
+      coach: { available: old?.coach.available ?? false, agreed: (old?.coach.agreed ?? false) || week.days.some((d) => d.coach.turns.length > 0), earlierTalks: old?.coach.earlierTalks ?? false },
       nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
     setRestarting(false);
-    if (current.data?.week?.id !== week.id) setArrivedAt(week.id);
+    if (current.data?.week?.id !== week.id) { setArrivedAt(week.id); if (current.data?.week) void utils.levav28.current.invalidate(); }
   };
   // When the next personal week opens may have changed since the page loaded.
+  // So are the talks with the coach that a new week leaves behind.
   const restart = () => { setRestarting(true); void utils.levav28.current.invalidate(); };
 
   // Once a day is open, the situation comes first on a small screen, not the introduction.
@@ -402,6 +403,7 @@ export default function PracticeWeek() {
       <p className="mt-4 max-w-xl text-sm font-medium text-ink">{t('practice.label')}</p>
       {!underWay && <p className="mt-1 max-w-xl text-sm text-ink/75">{t('practice.optional')}</p>}
       {body}
+      {current.data?.coach.earlierTalks && <EarlierTalks exceptWeekId={current.data.week?.id} />}
     </PageShell>
   );
 }
