@@ -15,10 +15,11 @@ const MAX_PROMPT_TOKENS = 8_000;
 /** A Levav 28 day is the largest piece: written and checked, each repaired once, in at most two rounds. */
 const MAX_REQUESTS = 8;
 const requestCeilingUsd = (model: string) => estimateCostUsd({ promptTokens: MAX_PROMPT_TOKENS, completionTokens: CLAUDE_MAX_OUTPUT_TOKENS }, ratesFor(model));
-/** The most one piece could cost, set aside until its real cost is known. */
-export const pieceCeilingUsd = (model: string) => MAX_REQUESTS * requestCeilingUsd(model);
-
 export type AiFeature = (typeof aiUsage.$inferInsert)['feature'];
+/** A coach reply is one request, repaired at most once. Setting aside a whole day's cost for it would let five people block everyone. */
+const maxRequests = (feature?: AiFeature) => (feature === 'levav28_coach' ? 2 : MAX_REQUESTS);
+/** The most one piece could cost, set aside until its real cost is known. */
+export const pieceCeilingUsd = (model: string, feature?: AiFeature) => maxRequests(feature) * requestCeilingUsd(model);
 export type AiLimit = 'day' | 'minute' | 'budget';
 export class AiLimitError extends Error {
   constructor(readonly limit: AiLimit) {
@@ -35,12 +36,13 @@ const ago = (ms: number) => gte(aiUsage.createdAt, new Date(Date.now() - ms));
 async function claudeCommittedUsd(tx: Tx): Promise<number> {
   const rows = await tx.select({
     model: aiUsage.model,
+    feature: aiUsage.feature,
     spent: sql<string>`coalesce(sum(${aiUsage.costMicroUsd}), 0)`,
     open: sql<string>`count(*) filter (where ${aiUsage.outcome} = 'started') - count(*) filter (where ${aiUsage.outcome} <> 'started')`,
   }).from(aiUsage)
     .where(and(sql`${aiUsage.model} like 'claude-%'`, sql`${aiUsage.createdAt} >= date_trunc('day', now() at time zone 'Africa/Lusaka') at time zone 'Africa/Lusaka'`))
-    .groupBy(aiUsage.model);
-  return rows.reduce((sum, row) => sum + Number(row.spent) / 1_000_000 + Math.max(0, Number(row.open)) * pieceCeilingUsd(row.model), 0);
+    .groupBy(aiUsage.model, aiUsage.feature);
+  return rows.reduce((sum, row) => sum + Number(row.spent) / 1_000_000 + Math.max(0, Number(row.open)) * pieceCeilingUsd(row.model, row.feature), 0);
 }
 
 async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLimit | Date> {
@@ -56,7 +58,7 @@ async function reserve({ userId, feature, config, perDay }: Work): Promise<AiLim
     if (Number(minute?.total ?? 0) >= AI_PER_MINUTE) return 'minute';
     if (config.provider === 'anthropic') {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ai:claude-budget'))`);
-      if ((await claudeCommittedUsd(tx)) + pieceCeilingUsd(config.model) > CLAUDE_USD_PER_DAY) return 'budget';
+      if ((await claudeCommittedUsd(tx)) + pieceCeilingUsd(config.model, feature) > CLAUDE_USD_PER_DAY) return 'budget';
     }
     const [row] = await tx.insert(aiUsage).values({ userId, feature, outcome: 'started', model: config.model }).returning({ startedAt: aiUsage.createdAt });
     return row!.startedAt;

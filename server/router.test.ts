@@ -152,6 +152,7 @@ const ALLOWED_PROCEDURES = [
   'letters.polish',
   'letters.polishStatus',
   'levav28.answer',
+  'levav28.coachSay',
   'levav28.confirmLevel',
   'levav28.current',
   'levav28.openDay',

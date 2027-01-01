@@ -11,7 +11,7 @@ import { OUTCOMES, RELATIONSHIPS, type Outcome, type Pack } from './scenario.js'
 export const SENIORITIES = ['starting', 'doing', 'supervising', 'heading'] as const;
 export type Seniority = (typeof SENIORITIES)[number];
 
-const SENIORITY_BRIEF: Record<Seniority, string> = {
+export const SENIORITY_BRIEF: Record<Seniority, string> = {
   starting: 'They are new to this work or hoping to enter it. Someone experienced works beside them. Nobody reports to them.',
   doing: 'They do this work themselves and answer to someone. Nobody reports to them, and they are not standing in for a manager.',
   supervising: 'They do this work and supervise a few people. They also answer to someone.',
@@ -46,10 +46,12 @@ const FORBIDDEN: readonly RegExp[] = [
   /\b(?:Shoprite|Zambeef|Zanaco|ZESCO|Stanbic|Absa|FNB|Indo Zambia Bank|Trade Kings|Pick n Pay|Choppies|Dangote|Lafarge|Puma Energy|TotalEnergies|First Quantum|Mopani|Konkola)\b/i,
   /https?:\/\/|www\./i,
 ];
-const safe = (max: number, min = 2) =>
+export const plain = (max: number, min = 2) =>
   z.string().trim().min(min).max(max)
     .refine((text) => !FORBIDDEN.some((p) => p.test(text)), 'must not cite laws, industry figures or websites')
     .refine((text) => redactContact(text) === text, 'must not contain contact details');
+
+const safe = plain;
 
 const personSchema = z.object({ name: safe(40), role: safe(80), relationship: z.enum(RELATIONSHIPS) });
 

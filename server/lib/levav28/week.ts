@@ -6,6 +6,7 @@ import type { db as connectedDb } from '../../../db/connection.js';
 import { levav28LevelConfirmations, levav28WeekAnswers, levav28WeekDays, levav28Weeks } from '../../../db/schema.js';
 import { WEEK_DAYS } from './frames.js';
 import { dayContentSchema, storedSettingSchema, type DayContent, type EarlierDay, type Seniority, type Setting } from './generate.js';
+import { coachView, type CoachTurn } from './coachStore.js';
 import type { Level, PackId } from './model.js';
 
 /** Marks a ready-made week for any work; its days come from readyDays.ts, not from a pack. */
@@ -172,7 +173,7 @@ export async function saveAnswer(db: Db, userId: string, weekId: string, day: nu
  * The only shape a route may return. Outcome, KPI and dimensions stay on the
  * server, and feedback appears only for the response the person chose (L28-004).
  */
-export function weekView(week: StoredWeek) {
+export function weekView(week: StoredWeek, coach: CoachTurn[] = []) {
   return {
     id: week.id,
     source: week.source,
@@ -190,6 +191,7 @@ export function weekView(week: StoredWeek) {
       stimulus: content.stimulus,
       options: content.options.map(({ id, text }) => ({ id, text })),
       answer: answer === null ? null : { optionId: answer, feedback: content.options.find((o) => o.id === answer)?.feedback ?? '' },
+      coach: coachView(coach, day),
     })),
   };
 }

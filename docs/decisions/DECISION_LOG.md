@@ -1251,3 +1251,15 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. Cards and tasks show those words instead of "Other". Cards now show the type of work too.
 3. When someone searches under **Other** and types, the words are looked for in every type of work, because a tailor may have listed under Skilled trades. Every word typed must appear in the kind of work, the offer or title, the skills or the details. With nothing typed, the search shows everything under Other, as before.
 
+## PDR-0069 — The Levav 28 coach
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: "let's start building the Levav AI, the coaching one … they can go on AI and have that the simulation thing"). Migration 0036 and release wait for the owner's approval. · **Requirements:** L28-001, L28-002, L28-003, L28-004, AI-003, AI-007, SEC-004, WRI-001 · **Builds on:** PDR-0023, PDR-0039, PDR-0048, PDR-0049
+
+1. **After a decision, a person can talk it through.** Three exchanges: they say why they chose it and the coach questions the reason; the person in the story answers back and they say what they would tell them; the coach closes with what worked, what to sharpen, words they could use and one thing to try. It works on ready-made and personal weeks, on any day already decided, and is always optional.
+2. **It is practice.** The coach never scores, grades, says which choice was correct or predicts what an employer will think. The prompt says so, and the server refuses a reply that does. It is not told how Levav's rules rate the choices. It writes no evidence and no domain event, and WRI is untouched.
+3. **Its own agreement.** Until now Levav 28 kept no typed text. The coach keeps the conversation so it can be read again, so it asks for a separate agreement that says so. Phone numbers, email addresses and NRC numbers are taken out before keeping or sending, and the person's own name before sending. Rows are only ever added and only their owner can read them.
+4. **Care first.** If what someone types suggests real danger, abuse or self-harm, the coach stops, shows Levav's own fixed message with Lifeline Zambia (933), Childline (116) and 999, and what they typed is not kept.
+5. **Limits.** Fifteen replies a person a day, apart from the week's own limit, inside the shared daily Claude budget. A coach reply sets aside two requests, not the eight a written day can need, so a few people talking cannot close the budget to everyone.
+6. **Switched on in two steps.** `LEVAV28_COACH=admin` opens it to admins on the live site so the owner can read real conversations first; `on` opens it to everyone. Anything else is off.
+
+**Known limits.** The check for danger is the AI's own judgement and can miss something or stop when it need not. The coach speaks English only. A bad answer can be sent again; each try counts towards the day's limit. Not yet built: a talk about the whole week, a situation the person brings from their own job, and voice.
