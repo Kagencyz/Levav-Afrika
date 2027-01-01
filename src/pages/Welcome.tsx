@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useSearchParams } from 'react-router';
-import { BriefcaseBusiness, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { BriefcaseBusiness, FileText, Check, ChevronRight, ChevronLeft, Loader2, Target, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/providers/trpc';
 import GlassCard from '@/components/GlassCard';
@@ -23,8 +23,10 @@ import {
  * Preference selection after account creation (upgrade brief §3):
  * step 1 — what do you want to do (multi-select goals, first = primary);
  * step 2 — personal status, then saves via onboarding.complete;
- * step 3 — for people here for work, what they do, which starts a Levav 28
- * week made for it (PDR-0039). It can always be skipped: jobs never need it.
+ * step 3 — for people here for work, their CV: uploaded or typed once, then used for every application
+ * (PDR-0070). Later is always allowed;
+ * step 4 — only for those who leave the CV for later, what they do, which starts a Levav 28 week made
+ * for it (PDR-0039). With a profile, Levav 28 uses that instead. It can always be skipped.
  */
 function WorkStep({ onSkip }: { onSkip: () => void }) {
   const navigate = useNavigate();
@@ -87,7 +89,7 @@ export default function Welcome() {
   const seedGoal = searchParams.get('goal');
   const [goals, setGoals] = useState<GoalSlug[]>(isGoalSlug(seedGoal) ? [seedGoal] : []);
   const [status, setStatus] = useState<StatusSlug | null>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const opened = useRef(false);
   /** Each step after the first view starts at its heading, not wherever the last one was scrolled to. */
   const bringToStep = useCallback((heading: HTMLHeadingElement | null) => {
@@ -102,7 +104,11 @@ export default function Welcome() {
   const practice = trpc.levav28.current.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
   // Offered only to people here for their own work, and only when a week can be written now.
   const offersWork = Boolean(practice.data?.aiAvailable && !practice.data.week) && goals.some((g) => g === 'find-job' || g === 'develop');
-  const total = offersWork ? 3 : 2;
+  const own = trpc.talent.getOwnProfile.useQuery(undefined, { retry: false });
+  const forWork = goals.some((g) => g === 'find-job' || g === 'develop' || g === 'find-quickwork');
+  const offersCv = forWork && own.isSuccess && !own.data;
+  const total = 2 + Number(offersCv) + Number(offersWork);
+  const afterCv = () => (offersWork ? setStep(4) : navigate(destinationForGoals(goals)));
 
   const toggleGoal = (slug: GoalSlug) => {
     setGoals((prev) =>
@@ -116,7 +122,8 @@ export default function Welcome() {
       await confirmAge.mutateAsync();
       await completeMutation.mutateAsync({ goals, personalStatus: status });
       toast.success(t('welcome.done'));
-      if (offersWork) setStep(3);
+      if (offersCv) setStep(3);
+      else if (offersWork) setStep(4);
       else navigate(destinationForGoals(goals));
     } catch (err) {
       console.error('Failed to save onboarding preferences', err);
@@ -137,7 +144,7 @@ export default function Welcome() {
             {t('welcome.title')}
           </h1>
           <p className="text-sm text-ink/65">
-            {step === 1 ? t('onboarding.intentions.help') : step === 2 ? t('onboarding.situation.help') : t('welcome.work.help')}
+            {step === 1 ? t('onboarding.intentions.help') : step === 2 ? t('onboarding.situation.help') : step === 3 ? t('welcome.cv.help') : t('welcome.work.help')}
           </p>
         </div>
 
@@ -205,6 +212,19 @@ export default function Welcome() {
                 </button>
               </motion.div>
             ) : step === 3 ? (
+              <motion.div key="cv" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
+                <div className="flex items-center gap-2.5 mb-5">
+                  <div className="w-9 h-9 rounded-xl bg-[#A8541F]/10 border border-[#A8541F]/20 flex items-center justify-center">
+                    <FileText size={17} className="text-[#8A4316]" aria-hidden="true" />
+                  </div>
+                  <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.cv.heading')}</h2>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total })}</span>
+                </div>
+                <p className="leading-relaxed text-ink/85">{t('welcome.cv.body')}</p>
+                <Link to="/profile/create" className={`${primaryButton} mt-6 w-full`}>{t('welcome.cv.start')}</Link>
+                <button type="button" className={`${secondaryButton} mt-2 w-full`} onClick={afterCv}>{t('welcome.cv.later')}</button>
+              </motion.div>
+            ) : step === 4 ? (
               <motion.div
                 key="work"
                 initial={{ opacity: 0, x: 20 }}
@@ -216,7 +236,7 @@ export default function Welcome() {
                     <BriefcaseBusiness size={17} className="text-[#8A4316]" aria-hidden="true" />
                   </div>
                   <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.work.heading')}</h2>
-                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: total, total })}</span>
                 </div>
                 <WorkStep onSkip={() => navigate(destinationForGoals(goals))} />
               </motion.div>
@@ -271,7 +291,7 @@ export default function Welcome() {
                       </>
                     ) : (
                       <>
-                        {offersWork ? t('welcome.action.continue') : t('welcome.action.finish')}
+                        {offersCv || offersWork ? t('welcome.action.continue') : t('welcome.action.finish')}
                         <ChevronRight size={16} />
                       </>
                     )}

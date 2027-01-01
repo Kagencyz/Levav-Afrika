@@ -945,7 +945,8 @@ export const jobsRouter = router({
   applicants: authedProcedure.input(jobIdInput).query(async ({ ctx, input }) => {
     const membership = await requireEmployer(ctx.user.userId);
     await requireOwnJob(input.jobId, membership.organizationId);
-    return db
+    const verified = membership.verificationStatus === 'verified';
+    const rows = await db
       .select({
         id: jobApplications.id,
         applicantName: jobApplications.applicantName,
@@ -962,6 +963,8 @@ export const jobsRouter = router({
       .leftJoin(talents, eq(talents.userId, jobApplications.userId))
       .where(and(eq(jobApplications.jobId, input.jobId), confirmedAdult(jobApplications.userId)))
       .orderBy(desc(jobApplications.createdAt));
+    // The same rule as talent.getForEmployer, so the page never offers a CV that will not open.
+    return rows.map((row) => ({ ...row, cvOpens: verified && row.talentId !== null && row.status !== 'withdrawn' && row.status !== 'not_selected' }));
   }),
 
   setApplicationStatus: authedProcedure

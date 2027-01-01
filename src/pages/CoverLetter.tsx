@@ -6,8 +6,8 @@ import { ArrowLeft, Copy, Download, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
-import { PrintPortal, printAs } from '@/components/cv/CvDocument';
-import { draftCoverLetter, joinList, matchedSkills } from '@/lib/coverLetter';
+import { LetterDocument } from '@/components/cv/CvDocument';
+import { LETTER_MAX, draftCoverLetter, joinList, matchedSkills } from '@/lib/coverLetter';
 import { MainLetter } from '@/components/cv/MainLetter';
 import { CheckLetter } from '@/components/jobs/CheckLetter';
 import { PolishLetter } from '@/components/jobs/PolishLetter';
@@ -137,12 +137,17 @@ export default function CoverLetter() {
 
       {body && (
         <section className="mt-8" aria-labelledby="lt-body-label">
-          <label id="lt-body-label" htmlFor="lt-body" className="block font-display text-xl text-ink">{t('letter.body.label')}</label>
+          <h2 id="lt-body-label" className="font-display text-xl text-ink">{t('letter.body.label')}</h2>
           <p id="lt-body-hint" className="mt-1 text-xs text-ink/65">{t('letter.body.hint')}</p>
+          <div className="mt-4 overflow-hidden rounded-lg border border-rule shadow-[0_24px_48px_-32px_rgba(20,18,15,0.35)]" role="group" aria-label={t('letter.preview')}>
+            <LetterDocument from={{ ...letterProfile!, headline: p.headline, checked: p.vettingStatus === 'vetted' }} text={body} />
+          </div>
+          <label htmlFor="lt-body" className="mt-8 block font-medium text-ink">{t('letter.edit')}</label>
           <textarea
             id="lt-body"
+            maxLength={LETTER_MAX}
             aria-describedby="lt-body-hint"
-            rows={22}
+            rows={16}
             className={`${fieldClass} mt-3 font-sans leading-relaxed`}
             value={body}
             onChange={(e) => { setBody(e.target.value); setCopied(false); }}
@@ -150,9 +155,11 @@ export default function CoverLetter() {
           {(job.data || ready) && <PolishLetter jobId={job.data?.id} typed={{ role: role.trim(), employer: employer.trim() }} letter={body} onChange={(text) => { setBody(text); setCopied(false); }} />}
           {(job.data || ready) && <CheckLetter jobId={job.data?.id} typed={{ role: role.trim(), employer: employer.trim() }} letter={body} />}
           <div className="mt-6 flex flex-wrap gap-2">
-            <button type="button" className={primaryButton} onClick={() => printAs(`${p.name} cover letter`)}>
-              <Download size={16} aria-hidden="true" /> {t('letter.save')}
-            </button>
+            {/* A plain form, so the file arrives the same way the CV does, on any phone. */}
+            <form method="post" action="/api/my-letter">
+              <input type="hidden" name="text" value={body} />
+              <button type="submit" className={primaryButton} disabled={body.trim().length === 0 || body.length > LETTER_MAX}><Download size={16} aria-hidden="true" /> {t('letter.save')}</button>
+            </form>
             <button type="button" className={secondaryButton} onClick={copy}>
               <Copy size={16} aria-hidden="true" /> {copied ? t('letter.copied') : t('letter.copy')}
             </button>
@@ -161,11 +168,6 @@ export default function CoverLetter() {
         </section>
       )}
 
-      {body && (
-        <PrintPortal>
-          <article className="whitespace-pre-line bg-[#FFFFFF] font-sans text-[13px] leading-relaxed text-[#14120F]" lang="en-ZM">{body}</article>
-        </PrintPortal>
-      )}
     </PageShell>
   );
 }

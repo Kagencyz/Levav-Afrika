@@ -1,16 +1,14 @@
 // WP-0704: the member's CV, generated from their Levav profile (PDR-0022).
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { Check, Download, FileText, Loader2, PenLine, Printer } from 'lucide-react';
+import { Check, Download, FileText, Loader2, PenLine } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t, type CopyKey } from '@/copy';
-import { CvDocument, PrintPortal, bullets, printAs, type CvData, type CvTemplate } from '@/components/cv/CvDocument';
+import { CvDocument, bullets, type CvData } from '@/components/cv/CvDocument';
 import { checkRules } from '@/lib/cvCheck';
 import { ImproveCv } from '@/components/cv/ImproveCv';
 import { PageShell, StateMessage, errorMessage, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
-
-const TEMPLATES: CvTemplate[] = ['classic', 'levav'];
 
 function gaps(data: CvData): CopyKey[] {
   const missing: CopyKey[] = [];
@@ -27,21 +25,6 @@ function gaps(data: CvData): CopyKey[] {
 export default function CvBuilder() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const profile = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
-  const [template, setTemplate] = useState<CvTemplate>(() => {
-    try {
-      return window.localStorage.getItem('levav.cv.template') === 'levav' ? 'levav' : 'classic';
-    } catch {
-      return 'classic';
-    }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('levav.cv.template', template);
-    } catch {
-      /* storage unavailable: the choice lasts for this visit only */
-    }
-  }, [template]);
 
   useEffect(() => {
     const previous = document.title;
@@ -107,28 +90,10 @@ export default function CvBuilder() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
         <aside className="space-y-6 lg:sticky lg:top-28 lg:h-fit">
-          <fieldset>
-            <legend className="text-sm font-medium text-ink">{t('cv.template.label')}</legend>
-            <div className="mt-3 grid gap-2">
-              {TEMPLATES.map((option) => (
-                <label key={option} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-rule p-3 has-[:checked]:border-[#A8541F] has-[:checked]:bg-[#A8541F]/[0.05] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#A8541F]">
-                  <input type="radio" name="cv-template" className="mt-1 accent-[#A8541F]" checked={template === option} onChange={() => setTemplate(option)} />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">{t(`cv.template.${option}` as CopyKey)}</span>
-                    <span className="block text-xs text-ink/65">{t(`cv.template.${option}.hint` as CopyKey)}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
           <div className="space-y-2">
             <a href="/api/my-cv?download=1" className={`${primaryButton} w-full`}><Download size={16} aria-hidden="true" /> {t('cv.download')}</a>
+            <p className="text-xs text-ink/75">{t('cv.reuse')}</p>
             {!data.checked && <p className="text-xs text-ink/75">{t('cv.levavId.soon')}</p>}
-            <button type="button" className={`${secondaryButton} w-full`} onClick={() => printAs(`${data.name} CV`)}>
-              <Printer size={16} aria-hidden="true" /> {t('cv.save')}
-            </button>
-            <p className="text-xs text-ink/65">{t('cv.save.hint')}</p>
             <Link to="/cv/cover-letter" className={`${secondaryButton} w-full`}>
               <FileText size={16} aria-hidden="true" /> {t('cv.coverLetter')}
             </Link>
@@ -154,16 +119,13 @@ export default function CvBuilder() {
         </aside>
 
         <section aria-label={t('cv.preview')} className="min-w-0">
-          <div className="overflow-hidden rounded-2xl border border-rule bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,18,15,0.04)] sm:p-10">
-            <CvDocument data={data} template={template} />
+          <div className="overflow-hidden rounded-lg border border-rule bg-[#FFFFFF] shadow-[0_24px_48px_-32px_rgba(20,18,15,0.35)]">
+            <CvDocument data={data} />
           </div>
           {user && <ImproveCv rules={checkRules(data)} data={data} userId={String(user.id)} />}
         </section>
       </div>
 
-      <PrintPortal>
-        <CvDocument data={data} template={template} />
-      </PrintPortal>
     </PageShell>
   );
 }

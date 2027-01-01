@@ -233,7 +233,7 @@ describe.runIf(enabled)('one-tap sending', () => {
     expect(await boss.adminTest()).toEqual({ to: me.email });
     const body = JSON.parse(String(stub.mock.calls[0]![1]!.body));
     expect(body).toMatchObject({ to: [me.email], reply_to: me.email });
-    expect(body.attachments).toHaveLength(1);
+    expect(body.attachments).toHaveLength(2);
     expect(await row(me, id)).toBeUndefined();
     answer(500, {});
     await expect(boss.adminTest()).rejects.toMatchObject({ message: 'SEND_NO_ANSWER' });

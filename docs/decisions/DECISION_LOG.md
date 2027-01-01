@@ -1251,3 +1251,15 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 2. Cards and tasks show those words instead of "Other". Cards now show the type of work too.
 3. When someone searches under **Other** and types, the words are looked for in every type of work, because a tailor may have listed under Skilled trades. Every word typed must appear in the kind of work, the offer or title, the skills or the details. With nothing typed, the search shows everything under Other, as before.
 
+## PDR-0070 — One CV and one letter, kept and used everywhere
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: people should upload a CV at sign-up, "use their saved CVs and then it creates the cover letter", and both must look premium). Release waits for his approval. · **Requirements:** PROF-001, AI-007, LANG-005, AFR-002 · **Builds on:** PDR-0022, PDR-0026, PDR-0052, PDR-0056
+
+1. **Sign-up asks for the CV.** People here for work are asked to add their CV right after they say what they want, by upload or by typing. "Do this later" is always there. Those who leave it can still start Levav 28 from their job title.
+2. **What is saved is the profile, not the file.** The CV a person uploads is read, checked by them and saved as their Levav profile. Their Levav CV is made from it each time, so it never goes out of date and every application carries the same facts.
+3. **Every application uses it.** Applying to an employer on Levav no longer asks for a phone number, a letter and a link to a CV from nothing: all three start from the profile, and the employer opens the Levav CV. An employer Levav has not checked cannot open it (PDR-0021), and the person is told so before they send. The link box is gone; links on old applications still open.
+4. **One look.** The CV and the cover letter are set on the same paper: copper edge, large name, one head, section names beside their content. It stays real text in reading order, so hiring software can read it. The two templates are gone, because the one people chose on screen was never the one that was sent.
+5. **The letter is a document.** It is shown as it will look, downloads as a PDF, and goes with the CV as an attachment as well as in the email. It is still not stored when written outside an application.
+6. **The seal keeps its meaning on the paper.** A checked CV still says what Levav checked and what it did not.
+
+**Known limits.** The original file is not kept, so a person cannot send their own design through Levav. A scanned CV has no text to read. A person whose profile is not checked can read and download everything, but one-tap sending and applying to an employer on Levav still wait for the check.

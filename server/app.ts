@@ -18,7 +18,7 @@ import { jobs } from '../db/schema.js';
 import { clearEndedAttempts } from './lib/authLimit.js';
 import { jobPreview, wantsPreview } from './lib/jobPreview.js';
 import { cvFor } from './lib/cv/cvData.js';
-import { cvFileName, cvPdf } from './lib/cv/pdf.js';
+import { cvFileName, cvPdf, letterFileName, letterPdf } from './lib/cv/pdf.js';
 import { runJobAlerts, stopByKey } from './lib/jobAlerts/service.js';
 import { publiclyVisible } from './lib/jobsQuery.js';
 import { PUBLIC_PAGES, SITE } from './lib/publicPages.js';
@@ -155,6 +155,22 @@ app.get('/api/my-cv', async (c) => {
   const pdf = await cvPdf(cv, new Date());
   const place = c.req.query('download') === '1' ? 'attachment' : 'inline';
   return c.body(new Uint8Array(pdf), 200, { ...headers, 'Content-Type': 'application/pdf', 'Content-Length': String(pdf.byteLength), 'Content-Disposition': `${place}; filename="${cvFileName(cv.name)}"` });
+});
+
+// The member's letter on the same paper as their CV. It is drawn and handed back; nothing is stored (WP-0704).
+app.post('/api/my-letter', async (c) => {
+  const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' };
+  // A letter is at most 4,000 characters, which a form can triple. Anything larger is not read.
+  if (Number(c.req.header('content-length') ?? Infinity) > 60_000) return c.body(null, 413, headers);
+  const { user } = await createContext(c.req.raw);
+  // The browser shows whatever comes back, so a person whose sign-in has ended gets a page, not a blank one.
+  if (!user) return c.redirect('/auth', 303);
+  const cv = await cvFor(user.userId);
+  if (!cv) return c.redirect('/profile/create', 303);
+  const { text } = await c.req.parseBody().catch(() => ({ text: null }));
+  if (typeof text !== 'string' || !text.trim() || text.replace(/\r\n/g, '\n').length > 4000) return c.body(null, 400, headers);
+  const pdf = await letterPdf(text, cv, new Date());
+  return c.body(new Uint8Array(pdf), 200, { ...headers, 'Content-Type': 'application/pdf', 'Content-Length': String(pdf.byteLength), 'Content-Disposition': `attachment; filename="${letterFileName(cv.name)}"` });
 });
 
 // Settles payments whose notification was missed. Scheduled once payments are live.

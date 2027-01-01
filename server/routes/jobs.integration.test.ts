@@ -203,6 +203,7 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     const applicants = await as(people.verifiedOwner!).applicants({ jobId: verifiedJobId });
     expect(applicants).toHaveLength(1);
     expect(applicants[0]?.applicantPhone).toBe('+260 977 123456');
+    expect(applicants[0]?.cvOpens).toBe(applicants[0]?.talentId !== null);
 
     await as(people.verifiedOwner!).setApplicationStatus({ applicationId, status: 'shortlisted' });
     const { rows } = await admin!.query(

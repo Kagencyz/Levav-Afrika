@@ -8,7 +8,7 @@ import { requireAdult } from '../ageGate.js';
 import { isVettedTalent } from '../access.js';
 import { publiclyVisible } from '../jobsQuery.js';
 import { cvFor, cvSchema, type CvDetails } from '../cv/cvData.js';
-import { cvFileName, cvPdf } from '../cv/pdf.js';
+import { cvFileName, cvPdf, letterFileName, letterPdf } from '../cv/pdf.js';
 import { word } from '../cv/words.js';
 import { asksForMore, defaultSubject, emailReady, emailsPerDay, employerStopped, oneLine, sendApplicationEmail, sendingEnabled } from './email.js';
 
@@ -120,8 +120,8 @@ export async function sendApplication(userId: string, input: { jobId: string; su
   const sentCv = cvSchema.parse(row.cv);
   let outcome: Awaited<ReturnType<typeof sendApplicationEmail>>;
   try {
-    const pdf = await cvPdf(sentCv, row.attemptedAt);
-    outcome = await sendApplicationEmail({ id: row.id, attempt: row.attempt, name: sentCv.name, replyTo: row.replyTo, to: row.toEmail, subject: row.subject, letter: row.letter, cv: { fileName: cvFileName(sentCv.name), pdf } });
+    const [pdf, letter] = await Promise.all([cvPdf(sentCv, row.attemptedAt), letterPdf(row.letter, sentCv, row.attemptedAt)]);
+    outcome = await sendApplicationEmail({ id: row.id, attempt: row.attempt, name: sentCv.name, replyTo: row.replyTo, to: row.toEmail, subject: row.subject, letter: row.letter, files: [{ fileName: cvFileName(sentCv.name), pdf }, { fileName: letterFileName(sentCv.name), pdf: letter }] });
   } catch (error) {
     // Nothing left Levav: the CV could not be drawn. After a repeat the first try may still have arrived.
     console.error(JSON.stringify({ msg: 'application.email.build_failed', id: row.id, error: error instanceof Error ? error.message : 'unknown' }));
@@ -158,10 +158,11 @@ export async function sendTestEmail(userId: string): Promise<{ to: string }> {
   if (!emailReady()) throw refuse('PRECONDITION_FAILED', 'SEND_UNAVAILABLE');
   const cv = await cvFor(userId);
   if (!cv) throw refuse('PRECONDITION_FAILED', 'PROFILE_REQUIRED');
+  const letter = `${word('send.test.first')}\n\n${word('send.test.second')}\n\n${cv.name}`;
+  const now = new Date();
   const outcome = await sendApplicationEmail({
     id: `test-${randomUUID()}`, attempt: 1, name: cv.name, replyTo: cv.email, to: cv.email,
-    subject: defaultSubject(word('send.test.role'), cv.name), letter: `${word('send.test.first')}\n\n${word('send.test.second')}\n\n${cv.name}`,
-    cv: { fileName: cvFileName(cv.name), pdf: await cvPdf(cv, new Date()) },
+    subject: defaultSubject(word('send.test.role'), cv.name), letter, files: [{ fileName: cvFileName(cv.name), pdf: await cvPdf(cv, now) }, { fileName: letterFileName(cv.name), pdf: await letterPdf(letter, cv, now) }],
   });
   console.log(JSON.stringify({ msg: 'application.email.test', status: outcome.status, reason: 'reason' in outcome ? outcome.reason : null }));
   if (outcome.status !== 'sent') throw refuse('SERVICE_UNAVAILABLE', outcome.status === 'unknown' ? 'SEND_NO_ANSWER' : 'SEND_FAILED');
