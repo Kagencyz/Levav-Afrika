@@ -262,9 +262,11 @@ export const levav28Router = router({
       const day = week?.days.find((d) => d.day === input.day);
       if (!week || !day?.answer) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_ANSWER_NOT_FOUND' });
       if (!input.terms && !(await hasAgreedToCoach(db, userId))) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_COACH_CONSENT' });
-      const turns = (await loadCoachTurns(db, userId, week.id)).filter((turn) => turn.day === input.day);
+      const dayTurns = async () => (await loadCoachTurns(db, userId, week.id)).filter((turn) => turn.day === input.day);
+      const movedOn = () => new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_COACH_MOVED_ON' });
+      const turns = await dayTurns();
       // Sent twice, or answered in another tab: show what is saved.
-      if (turns.length !== input.step - 1 || turns.some((turn) => turn.reply.kind === 'care')) throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_COACH_MOVED_ON' });
+      if (turns.length !== input.step - 1 || turns.some((turn) => turn.reply.kind === 'care')) throw movedOn();
 
       const said = keepable(input.text);
       const names = await ownNames(userId);
@@ -273,11 +275,15 @@ export const levav28Router = router({
       const step = input.step as CoachStep;
       let reply;
       try {
-        ({ reply } = await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, (options) => askCoach(step, {
+        ({ reply } = await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, async (options) => {
+          // Looked at again once this request has its turn: a copy of it may have been answered in between.
+          if ((await dayTurns()).length !== turns.length) throw movedOn();
+          return askCoach(step, {
           setting: week.setting, position: SENIORITY_BRIEF[week.seniority], from: day.content.from, stimulus: day.content.stimulus,
           options: day.content.options.map((o) => o.text), chosen: chosen.text, feedback: chosen.feedback,
           earlier: turns.map((turn) => ({ said: withoutNames(turn.said ?? '', names), reply: turn.reply })), said: withoutNames(said, names),
-        }, { ...options, maxTokens: LEVAV28_MAX_OUTPUT_TOKENS })));
+          }, { ...options, maxTokens: LEVAV28_MAX_OUTPUT_TOKENS });
+        }, (error) => error instanceof TRPCError));
       } catch (error) {
         const why = fallbackFor(error);
         if (!why) throw error;
