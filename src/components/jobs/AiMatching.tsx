@@ -35,8 +35,9 @@ export function AiMatching() {
       <section aria-labelledby="ai-match" className="mt-8 rounded-2xl border border-[#A8541F]/30 bg-white p-5 sm:p-6">
         <h2 id="ai-match" className="font-display text-2xl text-ink">{t('matches.ai.title')}</h2>
         <p className="mt-2 leading-relaxed text-ink/85">{t('matches.ai.body')}</p>
-        <p id="ai-match-privacy" className="mt-3 text-sm leading-relaxed text-ink/75">{t('matches.ai.privacy')} <AiLink /></p>
-        <button type="button" aria-describedby="ai-match-privacy" aria-disabled={choose.isPending} className={`${primaryButton} mt-5 w-full sm:w-auto`} onClick={() => !choose.isPending && choose.mutate({ on: true, terms: 1 })}>{t('matches.ai.start')}</button>
+        <button type="button" aria-describedby="ai-match-more" aria-disabled={choose.isPending} className={`${primaryButton} mt-5 w-full sm:w-auto`} onClick={() => !choose.isPending && choose.mutate({ on: true, terms: 1 })}>{t('matches.ai.start')}</button>
+        {/* What is sent to the AI service is on that page, one tap away (owner, 1 Jan 2027). */}
+        <p id="ai-match-more" className="mt-4 text-sm text-ink/75"><AiLink /></p>
         {isAgeRequired(choose.error) ? <AgeConfirmation onConfirmed={() => choose.reset()} /> : choose.error && <p role="alert" className="mt-3 text-sm font-medium text-[#8A4316]">{t('matches.ai.failed')}</p>}
       </section>
     );
