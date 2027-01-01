@@ -9,7 +9,7 @@ import { hideIdentity } from './polishLetter.js';
 import { normaliseTerm } from '../matching.js';
 
 /** Stored with every reading (AI-003). A new version reads every job again. */
-export const MATCH_PROMPT_VERSION = 'match.v3';
+export const MATCH_PROMPT_VERSION = 'match.v4';
 /** Changes whenever the consent wording changes meaning. */
 export const MATCH_CONSENT_VERSION = 'match.consent.v1';
 /** Jobs in one request. Small enough for the reply to fit, large enough to compare jobs with each other. */
@@ -50,7 +50,8 @@ products traders trading enterprises solutions international zambia zambian afri
 construction engineering farm farms hotel lodge restaurant supermarket store stores shop security transport logistics mining mines consulting consultants holdings investments industries
 health partners partnership education educational teachers teaching training skills development care caring children women youth family finance financial insurance accounting legal digital technology technologies software systems data
 building builders electrical electronics mechanical plumbing welding auto motor motors power energy solar water environmental agriculture agricultural agro food foods fresh bakery fashion beauty travel tours safari media marketing design
-printing print creative human resources professional quality first premier royal golden green blue global world union united modern smart star best city town north south east west copperbelt central local rural project projects office home house social research management`.split(/\s+/));
+printing print creative human resources professional quality first premier royal golden green blue global world union united modern smart star best city town north south east west copperbelt central local rural project projects office home house social research management
+access excel standard capital pioneer prime express classic summit precision dynamic advance advanced future hope grace victory faith royal key direct open active safe`.split(/\s+/));
 const TRADE = new Set('ICT HIV TB NGO SQL CSS PHP SAP ERP VAT GIS CRM SEO CNC HSE PPE TIG MIG CAD ECE ATM POS KYC AML SME ESL TIR CCTV HVAC HTML PLC'.split(' '));
 const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -75,18 +76,32 @@ export function placePatterns(name: string): RegExp[] {
 
 /**
  * A sentence about who the person is, not what they do. It is left out whole. Each pattern needs the sentence to be
- * about the person, because "Cared for 40 children", "HIV counselling" and "Christian Education" are somebody's work.
+ * about the person, because "Cared for 40 children", "Gender-based violence counselling" and "Mother to child HIV
+ * prevention" are somebody's work. Where it is unclear the work stays, and the page asks people to leave such details out.
  */
-const ME = String.raw`\b(?:i am|i'm|i’m|am)\s+(?:an?\s+|now\s+|currently\s+|happily\s+)*`;
-const FAITH = String.raw`(?:born[- ]again|christian|catholic|muslim|hindu|pentecostal|adventist|anglican|baptist|jehovah\S*(?:\s+witness)?|believer)`;
-const ENDS = String.raw`(?=\s*(?:$|[.,;!?]|and\b|who\b|with\b|by\b|man\b|woman\b|lady\b|mother\b|father\b|believer\b))`;
+const ME = String.raw`\b(?:i am|i'm|i’m|am)\s+(?:an?\s+|now\s+|also\s+|currently\s+|happily\s+|proud\s+)*`;
+const FAITH = String.raw`(?:born[- ]again(?:\s+christian)?|christian|catholic|muslim|hindu|pentecostal|adventist|anglican|baptist|jehovah\S*(?:\s+witness)?)`;
+const STATE = String.raw`(?:married|single|divorced|separated|widow(?:ed|er)?)`;
+const NUM = String.raw`(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|a|twins)\b`;
+const ENDS = String.raw`(?=\s*(?:$|[.,;!?]|and\b|who\b|with\b|by\b|man\b|woman\b|lady\b|gentleman\b|mother\b|father\b|believer\b|citizen\b|national\b))`;
+const LABEL = String.raw`^\W*(?:age|sex|gender|religion|faith|denomination|tribe|nationality|citizenship|marital status|disability|nrc|passport)(?:\s+(?:number|no\.?))?`;
+const OLD = String.raw`\d{2}[\s-]*(?:years?|yrs?)[\s-]*(?:old|of age)\b`;
 const PERSONAL = [
-  String.raw`${ME}\d{2}\b(?!\s*(?:%|hours|minutes|km))`, String.raw`^\W*(?:aged?\W+)?\d{2}[\s-]*(?:years?|yrs?)[\s-]*(?:old|of age)\b`,
-  String.raw`^\W*(?:age|sex|gender|religion|faith|tribe|nationality|citizenship|marital status|date of birth|d\.?o\.?b\.?|place of birth|disability|nrc|passport)(?:\s+(?:number|no\.?))?\s*[:=–-]`, String.raw`^\W*aged?\s+\d{2}\W*$`,
-  String.raw`\bi was born\b`, String.raw`^\W*born\s+(?:in|on|at)\b`, String.raw`\bmy (?:date of birth|age|tribe|religion|faith|nationality|disability|husband|wife|marriage|children|kids|sons?|daughters?|pregnancy|nrc|passport)\b`,
-  String.raw`${ME}(?:married|single|divorced|separated|widow(?:ed|er)?|engaged to be married|pregnant|disabled|hiv\b|male|female)${ENDS}`, String.raw`^\W*(?:married|single|divorced|widow(?:ed|er)?|male|female)\s*(?:$|[.,;]|(?:with|and|to)\b)`,
-  String.raw`${ME}(?:\w+\s+)?${FAITH}${ENDS}`, String.raw`^\W*(?:devoted\s+|committed\s+)?${FAITH}\W*$`, String.raw`${ME}(?:zambian|(?:\w+\s+)?citizen|(?:\w+\s+)?by tribe)\b`, String.raw`${ME}living with\b`, String.raw`\bi (?:have|live with)\s+(?:an?\s+)?(?:hiv|disabilit\w+|physical disabilit\w+|(?:\w+\s+)?(?:children|kids))\b`,
-  String.raw`(?:^\W*|\b(?:i am|i'm|i’m)\s+)(?:an?\s+|the\s+)?(?:(?:single|married|proud)\s+)?(?:mother|father|parent|husband|wife)\s+(?:of|to)\b`,
+  // Age and birth
+  String.raw`${ME}(?:${OLD}|(?:aged\s+)?\d{2}(?:\s*(?:years?|yrs?))?(?=\s*(?:$|[.,;!]|and\b)))`, String.raw`^\W*(?:an?\s+)?(?:aged?\W+)?${OLD}`, String.raw`^\W*aged?\W+\d{2}(?:\s*(?:years?|yrs?))?\W*$`,
+  String.raw`^\W*(?:date of birth|d\.?o\.?b\.?|born)\s*(?:is\b|in\b|on\b|[:=–-])?\s*\d`, String.raw`\bi was born\b`, String.raw`^\W*born\s+(?:in|on|at)\b`,
+  // Labels from a form: "Gender: female", "Religion Christian"
+  String.raw`${LABEL}\s*[:=]\s*\S+(?:\s+\S+){0,2}\W*$`, String.raw`${LABEL}(?:\s*[:=–-]\s*|\s+)(?:male|female|zambian|none|${STATE}|${FAITH})(?=\s*(?:$|[.,;]))`, String.raw`^\W*(?:tribe\s+\w+|(?:nrc|passport)(?:\s+(?:number|no\.?))?\s+[a-z]{0,2}\d[\d/]*)\W*$`,
+  // Family
+  String.raw`${ME}(?:${STATE}|engaged to be married|male|female)${ENDS}`, String.raw`^\W*(?:${STATE}\s*(?:$|[.,;]|(?:with|to)\b)|(?:male|female)\s*(?:$|[.,;]))`,
+  String.raw`(?:^\W*|${ME})(?:(?:an?|the|single|married|proud)\s+)*(?:(?:mother|father|parent)\s+(?:of|to)\s+${NUM}|(?:husband|wife)\s+(?:of|to)\b)`,
+  String.raw`\bi have\s+${NUM}(?:\s+\w+)?\s+(?:child|children|kids?|sons?|daughters?)(?=\s*(?:$|[.,;]|and\b))`, String.raw`\bmy (?:date of birth|age|tribe|religion|faith|nationality|disability|husband|wife|marriage|pregnancy|nrc|passport)\b`,
+  // Faith, tribe and nationality
+  String.raw`${ME}(?:\w+\s+){0,2}${FAITH}${ENDS}`, String.raw`^\W*(?:(?:devoted|committed|practising)\s+)?${FAITH}\W*$`, String.raw`\b${FAITH}\s+(?:lady|gentleman|man|woman|believer)\b`, String.raw`\bi (?:worship|fellowship|congregate)\b`, String.raw`${ME}member of\b.*\bchurch\b`,
+  String.raw`${ME}zambian${ENDS}`, String.raw`\bby tribe\b`, String.raw`\bi (?:belong|am from|come from)\b.*\btribe\b`,
+  // Health
+  String.raw`${ME}(?:hiv|epileptic|diabetic|asthmatic|disabled|deaf|blind|pregnant|physically challenged)(?:[\s-]+(?:positive|negative))?${ENDS}`, String.raw`${ME}(?:living with|on arvs?)\b`, String.raw`\bi (?:live with|suffer(?:ed)? from|was diagnosed|use a wheelchair)\b`,
+  String.raw`\bi have\s+(?:an?\s+)?(?:\w+\s+)?(?:hiv|aids|epilepsy|diabetes|asthma|sickle cell|albinism|disabilit\w+)(?=\s*(?:$|[.,;]|and\b))`,
 ].map((one) => new RegExp(one, 'i'));
 const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
 

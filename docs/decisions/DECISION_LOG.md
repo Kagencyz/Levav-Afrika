@@ -1260,7 +1260,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 3. **Its own agreement.** Until now Levav 28 kept no typed text. The coach keeps the conversation so it can be read again, so it asks for a separate agreement that says so and lists what is sent. Talks from earlier weeks stay readable on the Levav 28 page. Phone numbers, email addresses and NRC numbers are taken out before keeping or sending, and the person's own name before sending. Rows are only ever added and only their owner can read them.
 4. **Care first.** If what someone types suggests real danger, abuse or self-harm, the coach stops, shows Levav's own fixed message with Lifeline Zambia (933), Childline (116) and 999, and that message is not kept. It does the same if the AI itself declines to answer. One reply is written at a time, so a repeated send cannot slip past this.
 5. **Limits.** Fifteen replies a person a day, apart from the week's own limit, inside the shared daily Claude budget. A coach reply sets aside two requests, not the eight a written day can need, so a few people talking cannot close the budget to everyone.
-6. **Switched on in two steps.** `LEVAV28_COACH=admin` opens it to admins on the live site so the owner can read real conversations first; `on` opens it to everyone. Blank stops new readings and the use of old ones. Anything else is off.
+6. **Switched on in two steps.** `LEVAV28_COACH=admin` opens it to admins on the live site so the owner can read real conversations first; `on` opens it to everyone. Anything else is off.
 
 **Known limits.** The check for danger is the AI's own judgement and can miss something or stop when it need not. The coach speaks English only. A bad answer can be sent again; each try counts towards the day's limit. Not yet built: a talk about the whole week, a situation the person brings from their own job, and voice.
 
@@ -1290,6 +1290,6 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 5. **Each job is read once** for each version of the profile and of the advert. If either changes it is read afresh. Turning it off also clears what was found. Limits: eight reads a day for a member, one at a time, inside the shared daily Claude budget. Haiku 5.5 by default.
 6. **Letters.** The first draft now drops what belongs to the advert ("2 positions"), prefers recent work that fits, turns a CV line into a sentence only when its grammar is certain and quotes it otherwise, and says "hold" only of studies that ended before this year. It still adds no fact. CV paragraphs show as one point a sentence.
 
-7. **Switched on in two steps.** `MATCH_AI=admin` opens it to admins on the live site so the owner can judge real readings; `on` opens it to everyone.
+7. **Switched on in two steps.** `MATCH_AI=admin` opens it to admins on the live site so the owner can judge real readings; `on` opens it to everyone. Blank stops new readings and the use of old ones.
 
 **Known limits.** The quality of the picks has been tested with a stand-in only. An employer or school written another way, such as UNZA for University of Zambia, can still pass. Email job alerts are unchanged. Once many hundreds of jobs are open, a cheap first sort will be needed before the reading.

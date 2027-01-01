@@ -53,6 +53,11 @@ describe('matches read by AI', () => {
     expect(own.work.map((job) => job.title)).toEqual(["Children's Nurse", 'HIV Counsellor', 'Teacher', 'Clerk']);
     expect(own.work.map((job) => job.did)).toEqual(['Cared for 40 children a day. Ran HIV testing.', 'IT support and passport processing', 'Health education in schools. Taught children aged 5 to 9. Single-handedly ran the female ward', 'Filed returns. Kept the stores.']);
   });
+  const sent = (description: string) => workSummary({ ...person, experience: [{ title: 'Worker', organisationName: 'Mwansa', startYear: 2020, endYear: null, isCurrent: true, description }] }).work[0]!.did;
+  it.each(['Gender-based violence counselling', 'Gender - based violence counselling', 'Faith-based outreach to schools', 'Age-appropriate lesson planning', 'Passport-control checks', 'Mother to child HIV transmission prevention', 'Parent to teacher meetings', 'Male and female ward care',
+    'I am 12 years in mining', 'I have 40 children in my class', 'I have 3 children in my class with special needs', 'I am a Zambian qualified nurse with ICU experience', 'Supported people living with HIV', 'I am a Christian Education teacher', 'Age 5 to 9 class teaching', 'Passport processing', 'Access control and Excel reporting', 'Single point of contact for suppliers', 'Trained 10 year old pupils to swim'])('keeps the work in "%s"', (duty) => expect(sent(duty)).toBe(duty));
+  it.each(['I am HIV positive', 'I suffer from epilepsy', 'I use a wheelchair', 'I have a physical disability', 'I am a born again Christian', 'I belong to the Bemba tribe', 'Religion Christian', 'I worship at a Catholic church', 'Date of birth 12 March 1990', 'DOB 12/03/1990', 'Gender female', 'Gender: Female', 'Nationality Zambian', 'Tribe: Bemba',
+    'A 29-year-old graduate', 'Hardworking Christian lady, 27 years', 'I am 34', 'I am a 34 year old mother', 'I am Zambian', 'Mother of two', 'I have two children', 'Married', 'I am single and hardworking', 'Female, 34 years'])('leaves out "%s"', (line) => expect(sent(`Kept the stores. ${line}. Filed returns.`)).toBe('Kept the stores. Filed returns.'));
   it('never calls something missing when the profile has it', () => {
     const holder = workSummary({ ...person, skills: ['ZICA registration'] });
     expect(grounded([pick], holder, jobs)[0]).toMatchObject({ fit: 'strong', check: null });

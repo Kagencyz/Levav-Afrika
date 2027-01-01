@@ -2554,7 +2554,7 @@ export const enZM = {
   "jobs.employer.applicants.levavCv": "See CV",
   "matches.ai.title": "Get closer matches",
   "matches.ai.body": "Let AI read your work beside every open job. It understands what you have done, not only the exact words, and shows you why each job fits.",
-  "matches.ai.privacy": "The AI service is outside Zambia. We send your headline, job titles, years, duties, skills, studies and level, and your profile text if you have listed no jobs. We take out your contacts, and your name, employers and schools where we find them. Our check can miss one. Employers never see this.",
+  "matches.ai.privacy": "The AI service is outside Zambia. We send your headline, job titles, years, duties, skills, studies and level, and your profile text if you have listed no jobs. We take out your contacts, and your name, employers and schools where we find them. Our check can miss one, so please keep health, faith and family details out of your duties. Employers never see this.",
   "matches.ai.start": "Agree and read the jobs",
   "matches.ai.reading": "Reading {count} jobs beside your work. This can take up to a minute.",
   "matches.ai.reading.one": "Reading 1 new job beside your work.",
