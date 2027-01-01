@@ -5,6 +5,9 @@ import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@api/router';
 import { formatDate, secondaryButton } from '@/components/jobs/jobUi';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { CheckedSeal } from '@/components/brand/CheckedSeal';
+import { PersonPhoto } from '@/components/profile/PersonPhoto';
+import { kindOf, rateLabel } from '@/lib/quickworkText';
 import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
 
@@ -80,12 +83,28 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
       <button type="button" className={`${secondaryButton} mt-3`} onClick={() => void showcase.refetch()}>{t('photo.retry')}</button>
     </div>
   );
-  const { samples, reviews, standing } = showcase.data;
+  const { samples, reviews, standing, card, hidden } = showcase.data;
+  const place = card && [card.town, card.province].filter(Boolean).join(', ');
   return (
     <div className="space-y-10 pb-8">
-      <div>
-        <RatingLine standing={standing} />
-        {standing.rating !== null && <p className="mt-1 text-xs text-ink/65">{t('rating.how')}</p>}
+      <div className="mt-5">
+        {hidden && <p className="mb-5 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{t(`show.hidden.${hidden}` as CopyKey)}</p>}
+        <div className="flex items-start gap-4">
+          <PersonPhoto name={showcase.data.name} photoUrl={showcase.data.photoUrl} size="xl" />
+          <div className="min-w-0">
+            {showcase.data.verified && <p className="inline-flex items-center gap-1 text-sm font-medium text-[#0E5A47]"><CheckedSeal size={22} />{t('quickwork.card.verified')}</p>}
+            {card && <p className="mt-1 break-words text-sm font-medium text-ink/80">{kindOf(card)}</p>}
+            <RatingLine standing={standing} />
+          </div>
+        </div>
+        {standing.rating !== null && <p className="mt-2 text-xs text-ink/65">{t('rating.how')}</p>}
+        {card && (
+          <>
+            <p className="mt-4 break-words text-base text-ink">{card.offer}</p>
+            <p className="mt-2 text-sm font-semibold text-ink">{rateLabel(card.rateNgwee, card.rateUnit)}</p>
+            <p className="mt-1 text-sm text-ink/80">{[place, card.onSite && t('quickwork.card.onSite'), card.remote && t('quickwork.card.remote')].filter(Boolean).join(' · ')}</p>
+          </>
+        )}
       </div>
       <section aria-labelledby="show-work">
         <h3 id="show-work" className="font-display text-xl text-ink">{t('show.work')}</h3>

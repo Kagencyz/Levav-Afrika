@@ -2967,6 +2967,8 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `show.open` | See work and reviews |
 | `show.heading` | {name}’s work and reviews |
 | `show.intro` | Reviews come only from clients with a signed Levav booking that both people marked as paid. |
+| `show.hidden.paused` | This is a preview. Clients cannot see you now, because your card is paused or past its end date. |
+| `show.hidden.none` | This is a preview. Clients cannot see you yet, because you have not saved your availability. |
 | `show.work` | Work |
 | `show.work.note` | Added by {name}. Levav checks that the photos are suitable, not who did the work. |
 | `show.work.none` | {name} has not added any work yet. |

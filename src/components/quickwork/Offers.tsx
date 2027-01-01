@@ -12,7 +12,8 @@ import { PersonPhoto } from '@/components/profile/PersonPhoto';
 import { fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { CardSamples, RatingLine, ShowcaseButton } from '@/components/quickwork/Showcase';
-import { AgreementTerms, Alert, PhoneCheck, SignatureField, codeText, money, rateLabel, when, wholePrice } from '@/components/quickwork/Booking';
+import { AgreementTerms, Alert, PhoneCheck, SignatureField, codeText, when, wholePrice } from '@/components/quickwork/Booking';
+import { money, rateLabel } from '@/lib/quickworkText';
 import { t, type CopyKey } from '@/copy';
 import { trpc } from '@/providers/trpc';
 

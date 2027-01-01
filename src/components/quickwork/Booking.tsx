@@ -8,6 +8,7 @@ import type { AppRouter } from '@api/router';
 import { Link } from 'react-router';
 import { ZAMBIA_PROVINCES } from '@api/lib/jobsCatalog';
 import { AGREEMENT_VERSION, DEPOSIT_PERCENT, MIN_PRICE_KWACHA, depositFor, isSignature } from '@api/lib/quickworkAgreement';
+import { money, rateLabel } from '@/lib/quickworkText';
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -19,10 +20,6 @@ type Booking = inferRouterOutputs<AppRouter>['booking']['mine']['asClient'][numb
 type Card = inferRouterOutputs<AppRouter>['quickwork']['browseTalent']['items'][number];
 type Unit = 'hour' | 'day' | 'job';
 
-const wholeKwacha = new Intl.NumberFormat('en-ZM', { maximumFractionDigits: 0 });
-const kwachaNgwee = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
-export const rateLabel = (ngwee: number, unit: Unit) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
 export const when = (at: Date | string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lusaka', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
 

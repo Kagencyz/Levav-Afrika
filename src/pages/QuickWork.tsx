@@ -20,6 +20,7 @@ import { CardSamples, RatingLine, ShowcaseButton } from '@/components/quickwork/
 import { WorkSamples } from '@/components/quickwork/WorkSamples';
 import { MyOffers, OfferOnTask, OffersOnTask } from '@/components/quickwork/Offers';
 import { t, type CopyKey } from '@/copy';
+import { kindOf, rateLabel } from '@/lib/quickworkText';
 import { checkListing, checkTask, firstError, lusakaToday, type FieldErrors, type ListingField, type TaskField } from '@/lib/quickworkForm';
 import { Chip, PageShell, StateMessage, fieldClass, formatDate, label, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
@@ -32,15 +33,7 @@ type Tab = 'talent' | 'post' | 'mine' | 'tasks' | 'bookings';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const UNITS = ['hour', 'day', 'job'] as const;
-const wholeKwacha = new Intl.NumberFormat('en-ZM', { maximumFractionDigits: 0 });
-const kwachaNgwee = new Intl.NumberFormat('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** K1,200 or K1,200.50: whole kwacha without decimals, otherwise always two. */
-const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee).format(ngwee / 100);
-const rateLabel = (ngwee: number, unit: (typeof UNITS)[number]) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
 const windowLabel = (window: { day: string; from: string; to: string }) => `${t(`quickwork.day.${window.day}` as CopyKey)} ${window.from}–${window.to}`;
-
-/** The type of work, or the person's own words for it when the type is "other". */
-const kindOf = (row: { category: string; categoryDetail: string | null }) => (row.category === 'other' && row.categoryDetail) || label('jobs.category', row.category);
 
 /** Only approved copy reaches the member. */
 function quickworkError(error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
