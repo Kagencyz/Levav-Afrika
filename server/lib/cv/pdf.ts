@@ -43,7 +43,7 @@ function seal(doc: PDFKit.PDFDocument, x: number, y: number, size: number) {
 
 /** The CV font has no emoji, tabs or control characters; they would print as empty boxes. A word with no end is given places to break. */
 const printable = <T,>(value: T): T => {
-  if (typeof value === 'string') return value.replace(/\r\n?/g, '\n').replace(/[\t\u000b\u000c\u0085\u00a0\u2028\u2029]/g, ' ').replace(/[\p{Emoji_Presentation}\p{Cf}\uFE0F]|[^\P{Cc}\n]/gu, '').replace(/ {2,}/g, ' ').replace(/\S{160}(?=\S)/gu, '$& ') as T;
+  if (typeof value === 'string') return value.replace(/\r\n?/g, '\n').replace(/[\t\u000b\u000c\u0085\u00a0\u2028\u2029]/g, ' ').replace(/[\p{Emoji_Presentation}\p{Cf}\uFE0F]|[^\P{Cc}\n]/gu, '').replace(/ {2,}/g, ' ').replace(/\S{400}(?=\S)/gu, '$& ') as T;
   if (Array.isArray(value)) return value.map(printable) as T;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, printable(item)])) as T;
   return value;
@@ -225,11 +225,21 @@ export async function letterPdf(text: string, details: Sender, madeAt: Date): Pr
   // The name under "Yours faithfully," is set like the name at the top.
   const ending = parts.at(-1)?.split('\n') ?? [];
   const signed = ending.length > 1 && ending.at(-1)!.trim() === who.name;
-  const paragraphs = signed ? parts.slice(0, -1) : parts;
-  const closing = ending.slice(0, -1).join('\n');
-  const signature = (size: number) => (signed ? gap(size) + tall(closing, size) + 26 : 0);
+  // Only the short lines just above the name belong to it. A letter typed with no blank lines is otherwise all "ending".
+  let from = ending.length - 1;
+  while (signed && from > 0 && ending.length - 1 - from < 2 && ending[from - 1]!.length <= 60) from -= 1;
+  const closing = ending.slice(from, -1).join('\n');
+  const paragraphs = signed ? [...parts.slice(0, -1), ...(from > 0 ? [ending.slice(0, from).join('\n')] : [])] : parts;
+  const signature = (size: number) => (signed ? gap(size) + (closing ? tall(closing, size) : 0) + 26 : 0);
   const height = (size: number) => paragraphs.reduce((sum, part, i) => sum + tall(part, size) + (i ? gap(size) : 0), 0) + signature(size);
-  const size = sizes.find((option) => height(option) <= space) ?? 10.5;
+  const fits = sizes.find((option) => height(option) <= space);
+  const size = fits ?? 10.5;
+  // On two pages a very tall last paragraph gives up its last sentences, so some of the letter goes over with the name.
+  const tail = signed && !fits ? paragraphs.at(-1) : undefined;
+  if (tail && tall(tail, size) >= 320) {
+    const cut = Math.max(tail.lastIndexOf('. ', tail.length - 160), tail.lastIndexOf('\n', tail.length - 160));
+    if (cut > 0) paragraphs.splice(-1, 1, tail.slice(0, cut + 1).trimEnd(), tail.slice(cut + 1).trimStart());
+  }
   const low = () => doc.page.height - doc.page.margins.bottom;
   const write = (text: string) => doc.font('regular').fontSize(size).fillColor(INK).text(text, MARGIN, doc.y, { width, lineGap: size * 0.42 });
   paragraphs.forEach((part, index) => {
@@ -242,7 +252,7 @@ export async function letterPdf(text: string, details: Sender, madeAt: Date): Pr
   if (signed) {
     doc.y += gap(size);
     if (doc.y + signature(size) - gap(size) > low() + 1) doc.addPage();
-    write(closing);
+    if (closing) write(closing);
     doc.font('display').fontSize(15).fillColor(INK).text(who.name, MARGIN, doc.y + 6, { width, characterSpacing: -0.3 });
   }
   return finish();

@@ -40,11 +40,23 @@ describe('the CV', () => {
     PDFDocument.prototype.text = function (this: PDFKit.PDFDocument, words: string, ...rest: never[]) { drawn.push(words); return (text as (...a: unknown[]) => PDFKit.PDFDocument).call(this, words, ...rest); } as never;
     PDFDocument.prototype.addPage = function (this: PDFKit.PDFDocument, ...rest: never[]) { drawn.push('PAGE'); return (addPage as (...a: unknown[]) => PDFKit.PDFDocument).call(this, ...rest); } as never;
     try {
-      for (let n = 20; n <= 90; n += 2) {
-        drawn.length = 0;
-        await letterPdf(`Dear team,\n\n${Array.from({ length: n }, () => 'I count stock with care each day.').join(' ').replace(/(.{400}\S*) /g, '$1\n\n')}\n\nYours faithfully,\n${cv.name}`, cv, at);
-        const last = drawn.lastIndexOf('PAGE');
-        if (drawn.filter((item) => item === 'PAGE').length > 1) expect(drawn.slice(last + 1).filter((item) => item.includes('day')).length, `${n} sentences`).toBeGreaterThan(0);
+      const sentence = 'I count stock with care each day.';
+      const shapes: [string, (body: string) => string][] = [
+        ['paragraphs', (body) => `Dear team,\n\n${body.replace(/(.{400}\S*) /g, '$1\n\n')}\n\nYours faithfully,\n${cv.name}`],
+        ['single line breaks', (body) => `Dear team,\n${body.replace(/(.{400}\S*) /g, '$1\n')}\nYours faithfully,\n${cv.name}`],
+        ['one tall paragraph', (body) => `Dear team,\n\n${body}\n\nYours faithfully,\n${cv.name}`],
+      ];
+      for (const [shape, letter] of shapes) {
+        for (let n = 20; n <= 112; n += 4) {
+          drawn.length = 0;
+          await letterPdf(letter(Array.from({ length: n }, () => sentence).join(' ')), cv, at);
+          const pages = drawn.join('\u0001').split('PAGE').slice(1);
+          expect(pages.length, `${shape}, ${n}`).toBeLessThanOrEqual(3);
+          // Text that runs over inside one paragraph starts on the page before, so only the first and last are checked.
+          expect(pages[0], `${shape}, ${n}: first page`).toContain('day');
+          const name = drawn.findLastIndex((item, i) => item === cv.name && drawn[i - 1] === 'Yours faithfully,');
+          expect(drawn[name - 2] === 'PAGE' && pages.length > 1, `${shape}, ${n}: name alone`).toBe(false);
+        }
       }
       drawn.length = 0;
       await letterPdf('•\tone\u0007 two\n\nthree', cv, at);
