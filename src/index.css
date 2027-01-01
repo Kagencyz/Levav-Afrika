@@ -30,6 +30,25 @@ form, .form-container, .glass-card {
   -webkit-backface-visibility: hidden;
 }
 
+/* 3b. iPhones size a native date or time box as content-box, so its padding is added to a full width and it runs
+   off the screen. Without the native look it is sized like every other field. */
+input[type="date"], input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3.125rem; /* an empty one would otherwise collapse */
+}
+/* Chrome leaves a wide gap before the clock, which cuts off AM and PM on a 320 px phone. */
+input[type="time"]::-webkit-calendar-picker-indicator {
+  margin-inline-start: 0;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5rem;
+}
+
 /* 4. Smooth keyboard appearance */
 input:focus, select:focus, textarea:focus {
   scroll-margin-bottom: 300px;
