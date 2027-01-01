@@ -313,8 +313,8 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
           <p className="text-sm text-ink/65">{t('quickwork.listing.windows.help')}</p>
           <ul className="mt-2 space-y-2">
             {windows.map((window, index) => (
-              <li key={index} className="grid grid-cols-2 items-end gap-2 rounded-xl border border-rule p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:border-0 sm:p-0">
-                <label className="col-span-2 text-xs text-ink/80 sm:col-span-1">{t('quickwork.listing.day')}
+              <li key={index} className="relative grid grid-cols-2 items-end gap-2 rounded-xl border border-rule p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:border-0 sm:p-0">
+                <label className={`col-span-2 text-xs text-ink/80 sm:col-span-1 sm:pr-0 ${windows.length > 1 ? 'pr-16' : ''}`}>{t('quickwork.listing.day')}
                   <select className={`${fieldClass} mt-1`} value={window.day} onChange={(event) => updateWindow(index, { day: event.target.value as Window['day'] })}>
                     {DAYS.map((day) => <option key={day} value={day}>{t(`quickwork.day.${day}` as CopyKey)}</option>)}
                   </select>
@@ -325,9 +325,11 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
                 <label className="text-xs text-ink/80">{t('quickwork.listing.to')}
                   <input type="time" required aria-invalid={errors[`window${index}`] ? true : undefined} aria-describedby={errors[`window${index}`] ? `qw-l-window${index}-error` : undefined} className={`${fieldClass} ${invalidClass} mt-1`} value={window.to} onChange={(event) => updateWindow(index, { to: event.target.value })} />
                 </label>
-                <button type="button" className={`${secondaryButton} col-span-2 justify-self-start sm:col-span-1`} aria-label={t('quickwork.listing.removeWindowN', { n: index + 1, time: windowLabel(window) })} disabled={windows.length === 1} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
-                  <Trash2 size={16} aria-hidden="true" />
-                </button>
+                {windows.length > 1 && (
+                  <button type="button" className={`${secondaryButton} absolute right-3 top-[35px] sm:static`} aria-label={t('quickwork.listing.removeWindowN', { n: index + 1, time: windowLabel(window) })} onClick={() => setWindows(windows.filter((_, at) => at !== index))}>
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                )}
                 <span className="col-span-2 sm:col-span-4"><FieldError id={`qw-l-window${index}-error`} error={errors[`window${index}`]} /></span>
               </li>
             ))}
