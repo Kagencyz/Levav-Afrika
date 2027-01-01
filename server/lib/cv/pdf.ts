@@ -41,9 +41,9 @@ function seal(doc: PDFKit.PDFDocument, x: number, y: number, size: number) {
   doc.restore();
 }
 
-/** The CV font has no emoji; they would print as empty boxes. */
+/** The CV font has no emoji, tabs or control characters; they would print as empty boxes. A word with no end is given places to break. */
 const printable = <T,>(value: T): T => {
-  if (typeof value === 'string') return value.replace(/[\p{Emoji_Presentation}\p{Cf}\uFE0F]/gu, '').replace(/[ \t]{2,}/g, ' ') as T;
+  if (typeof value === 'string') return value.replace(/\r\n?/g, '\n').replace(/[\t\u000b\u000c\u0085\u00a0\u2028\u2029]/g, ' ').replace(/[\p{Emoji_Presentation}\p{Cf}\uFE0F]|[^\P{Cc}\n]/gu, '').replace(/ {2,}/g, ' ').replace(/\S{160}(?=\S)/gu, '$& ') as T;
   if (Array.isArray(value)) return value.map(printable) as T;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, printable(item)])) as T;
   return value;
@@ -190,7 +190,8 @@ export async function cvPdf(details: CvDetails, madeAt: Date): Promise<Buffer> {
     section(word('cv.section.languages'), 20);
     doc.font('regular').fontSize(10).fillColor(INK).text(cv.languages.join(', '), left, doc.y, { width: column, lineGap: 2.5 });
   }
-  section(word('cv.section.references'), 16);
+  // The note on the seal stays with this section, so it never stands alone on a page.
+  section(word('cv.section.references'), cv.checked ? 70 : 16);
   doc.font('regular').fontSize(10).fillColor(INK).text(word('cv.references'), left, doc.y, { width: column });
   if (cv.checked) {
     // What the seal means, and what it does not, on the same paper as the seal.
@@ -220,20 +221,30 @@ export async function letterPdf(text: string, details: Sender, madeAt: Date): Pr
   const space = doc.page.height - doc.page.margins.bottom - doc.y;
   const sizes = [11, 10.5, 10];
   const gap = (size: number) => size * 0.95;
-  const height = (size: number) => parts.reduce((sum, part) => sum + doc.font('regular').fontSize(size).heightOfString(part, { width, lineGap: size * 0.42 }) + gap(size), 0);
+  const tall = (text: string, size: number) => doc.font('regular').fontSize(size).heightOfString(text, { width, lineGap: size * 0.42 });
+  // The name under "Yours faithfully," is set like the name at the top.
+  const ending = parts.at(-1)?.split('\n') ?? [];
+  const signed = ending.length > 1 && ending.at(-1)!.trim() === who.name;
+  const paragraphs = signed ? parts.slice(0, -1) : parts;
+  const closing = ending.slice(0, -1).join('\n');
+  const signature = (size: number) => (signed ? gap(size) + tall(closing, size) + 26 : 0);
+  const height = (size: number) => paragraphs.reduce((sum, part, i) => sum + tall(part, size) + (i ? gap(size) : 0), 0) + signature(size);
   const size = sizes.find((option) => height(option) <= space) ?? 10.5;
-  parts.forEach((part, index) => {
+  const low = () => doc.page.height - doc.page.margins.bottom;
+  const write = (text: string) => doc.font('regular').fontSize(size).fillColor(INK).text(text, MARGIN, doc.y, { width, lineGap: size * 0.42 });
+  paragraphs.forEach((part, index) => {
     if (index) doc.y += gap(size);
-    const signed = index === parts.length - 1 && part.split('\n');
-    // The name under "Yours faithfully," is set like the name at the top.
-    if (signed && signed.length > 1 && signed.at(-1)!.trim() === who.name) {
-      if (doc.y + 50 > doc.page.height - doc.page.margins.bottom) doc.addPage();
-      doc.font('regular').fontSize(size).fillColor(INK).text(signed.slice(0, -1).join('\n'), MARGIN, doc.y, { width, lineGap: size * 0.42 });
-      doc.font('display').fontSize(15).text(who.name, MARGIN, doc.y + 6, { width, characterSpacing: -0.3 });
-      return;
-    }
-    doc.font('regular').fontSize(size).fillColor(INK).text(part, MARGIN, doc.y, { width, lineGap: size * 0.42 });
+    // On a two-page letter the last paragraph goes over with the signature, which never stands alone.
+    const own = tall(part, size);
+    if (signed && index === paragraphs.length - 1 && own < 320 && doc.y + own + signature(size) > low()) doc.addPage();
+    write(part);
   });
+  if (signed) {
+    doc.y += gap(size);
+    if (doc.y + signature(size) - gap(size) > low() + 1) doc.addPage();
+    write(closing);
+    doc.font('display').fontSize(15).fillColor(INK).text(who.name, MARGIN, doc.y + 6, { width, characterSpacing: -0.3 });
+  }
   return finish();
 }
 

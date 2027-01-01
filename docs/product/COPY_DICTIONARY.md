@@ -2529,7 +2529,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.entry` | Apply with Levav |
 | `send.test.role` | Test |
 | `send.test.first` | This is a test from the Levav admin desk. No employer received it. |
-| `send.test.second` | If you can read this and open the CV attached, sending works. Reply to this email to check that replies reach you. |
+| `send.test.second` | If you can read this and open both files attached, sending works. Reply to this email to check that replies reach you. |
 | `send.admin.title` | Sending applications by email |
 | `send.admin.noKey` | Not set up yet. The email key is missing. |
 | `send.admin.ready` | Ready to test. Members cannot send yet. |
@@ -3078,4 +3078,6 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `letter.preview` | How your letter will look |
 | `letter.edit` | Change the words |
 | `jobs.apply.cv.goes` | Your Levav CV goes with this application. |
+| `jobs.apply.subtitle.unchecked` | {employer} will see your name, email, phone number, letter and the summary on your profile. |
+| `jobs.apply.cv.later` | Levav has not finished checking this employer, so they cannot open your CV yet. They can once they are checked. |
 | `jobs.employer.applicants.levavCv` | See CV |

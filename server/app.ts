@@ -163,9 +163,11 @@ app.post('/api/my-letter', async (c) => {
   // A letter is at most 4,000 characters, which a form can triple. Anything larger is not read.
   if (Number(c.req.header('content-length') ?? Infinity) > 60_000) return c.body(null, 413, headers);
   const { user } = await createContext(c.req.raw);
-  const cv = user ? await cvFor(user.userId) : null;
-  if (!cv) return c.body(null, 404, headers);
-  const { text } = await c.req.parseBody();
+  // The browser shows whatever comes back, so a person whose sign-in has ended gets a page, not a blank one.
+  if (!user) return c.redirect('/auth', 303);
+  const cv = await cvFor(user.userId);
+  if (!cv) return c.redirect('/profile/create', 303);
+  const { text } = await c.req.parseBody().catch(() => ({ text: null }));
   if (typeof text !== 'string' || !text.trim() || text.replace(/\r\n/g, '\n').length > 4000) return c.body(null, 400, headers);
   const pdf = await letterPdf(text, cv, new Date());
   return c.body(new Uint8Array(pdf), 200, { ...headers, 'Content-Type': 'application/pdf', 'Content-Length': String(pdf.byteLength), 'Content-Disposition': `attachment; filename="${letterFileName(cv.name)}"` });

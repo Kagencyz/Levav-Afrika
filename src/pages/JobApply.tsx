@@ -113,7 +113,7 @@ export default function JobApply() {
         ← {data.title}
       </Link>
       <h1 className="font-display text-3xl leading-tight text-ink">{t('jobs.apply.title', { title: data.title })}</h1>
-      <p className="mt-2 text-ink/65">{t('jobs.apply.subtitle', { employer: data.employerName })}</p>
+      <p className="mt-2 text-ink/65">{t(data.employerVerified ? 'jobs.apply.subtitle' : 'jobs.apply.subtitle.unchecked', { employer: data.employerName })}</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-6" noValidate={false}>
         <div>
@@ -152,7 +152,7 @@ export default function JobApply() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-y border-rule py-4">
-          <p className="max-w-md text-ink/85">{t('jobs.apply.cv.goes')}</p>
+          <p className="max-w-md text-ink/85">{t(data.employerVerified ? 'jobs.apply.cv.goes' : 'jobs.apply.cv.later')}</p>
           <Link to="/cv" target="_blank" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('applyMany.cv')}</Link>
         </div>
 

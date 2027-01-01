@@ -32,6 +32,30 @@ describe('the CV', () => {
     expect(pages(await letterPdf('A full and careful sentence about work. '.repeat(100), cv, at))).toBeLessThanOrEqual(2);
     expect(letterFileName('Chanda Bwalya')).toBe('Chanda-Bwalya-Cover-letter.pdf');
   });
+  it('never leaves the signature alone on a page, and prints no tab or control character', async () => {
+    const { default: PDFDocument } = await import('pdfkit');
+    const drawn: string[] = [];
+    const text = PDFDocument.prototype.text;
+    const addPage = PDFDocument.prototype.addPage;
+    PDFDocument.prototype.text = function (this: PDFKit.PDFDocument, words: string, ...rest: never[]) { drawn.push(words); return (text as (...a: unknown[]) => PDFKit.PDFDocument).call(this, words, ...rest); } as never;
+    PDFDocument.prototype.addPage = function (this: PDFKit.PDFDocument, ...rest: never[]) { drawn.push('PAGE'); return (addPage as (...a: unknown[]) => PDFKit.PDFDocument).call(this, ...rest); } as never;
+    try {
+      for (let n = 20; n <= 90; n += 1) {
+        drawn.length = 0;
+        await letterPdf(`Dear team,\n\n${Array.from({ length: n }, () => 'I count stock with care each day.').join(' ').replace(/(.{400}\S*) /g, '$1\n\n')}\n\nYours faithfully,\n${cv.name}`, cv, at);
+        const last = drawn.lastIndexOf('PAGE');
+        if (drawn.filter((item) => item === 'PAGE').length > 1) expect(drawn.slice(last + 1).filter((item) => item.includes('day')).length, `${n} sentences`).toBeGreaterThan(0);
+      }
+      drawn.length = 0;
+      await letterPdf('•\tone\u0007 two\n\nthree', cv, at);
+      expect(drawn).toContain('• one two');
+    } finally { PDFDocument.prototype.text = text; PDFDocument.prototype.addPage = addPage; }
+  });
+  it('draws one endless word without holding the server up', async () => {
+    const started = Date.now();
+    await letterPdf('a'.repeat(4000), cv, at);
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
   it('names the file safely', () => {
     expect(cvFileName('Chanda "X"\r\nBwalya/é')).toBe('Chanda-X-Bwalya-e-CV.pdf');
     expect(cvFileName('Łukasz Müller')).toBe('Lukasz-Muller-CV.pdf');

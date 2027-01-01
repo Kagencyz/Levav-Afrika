@@ -107,7 +107,7 @@ export default function Welcome() {
   const own = trpc.talent.getOwnProfile.useQuery(undefined, { retry: false });
   const forWork = goals.some((g) => g === 'find-job' || g === 'develop' || g === 'find-quickwork');
   const offersCv = forWork && own.isSuccess && !own.data;
-  const total = offersCv || offersWork ? 3 : 2;
+  const total = 2 + Number(offersCv) + Number(offersWork);
   const afterCv = () => (offersWork ? setStep(4) : navigate(destinationForGoals(goals)));
 
   const toggleGoal = (slug: GoalSlug) => {
@@ -218,7 +218,7 @@ export default function Welcome() {
                     <FileText size={17} className="text-[#8A4316]" aria-hidden="true" />
                   </div>
                   <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.cv.heading')}</h2>
-                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total })}</span>
                 </div>
                 <p className="leading-relaxed text-ink/85">{t('welcome.cv.body')}</p>
                 <Link to="/profile/create" className={`${primaryButton} mt-6 w-full`}>{t('welcome.cv.start')}</Link>
@@ -236,7 +236,7 @@ export default function Welcome() {
                     <BriefcaseBusiness size={17} className="text-[#8A4316]" aria-hidden="true" />
                   </div>
                   <h2 ref={bringToStep} tabIndex={-1} className="text-base font-semibold text-ink font-display focus:outline-none">{t('welcome.work.heading')}</h2>
-                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: 3, total: 3 })}</span>
+                  <span className="ml-auto text-xs text-ink/65">{t('welcome.step', { current: total, total })}</span>
                 </div>
                 <WorkStep onSkip={() => navigate(destinationForGoals(goals))} />
               </motion.div>
