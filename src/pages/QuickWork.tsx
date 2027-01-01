@@ -1,7 +1,7 @@
 // PDR-0033: QuickWork. Talent cards, availability, tasks and (PDR-0036) bookings.
 // "Capable and available. Not idle." Payment through Levav arrives with Lenco; until then
 // clients pay talent directly and both confirm it.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BriefcaseBusiness, Clock, Loader2, MapPin, Plus, Trash2, Wallet } from 'lucide-react';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
@@ -39,6 +39,9 @@ const money = (ngwee: number) => (ngwee % 100 === 0 ? wholeKwacha : kwachaNgwee)
 const rateLabel = (ngwee: number, unit: (typeof UNITS)[number]) => t(`quickwork.rate.${unit}` as CopyKey, { amount: money(ngwee) });
 const windowLabel = (window: { day: string; from: string; to: string }) => `${t(`quickwork.day.${window.day}` as CopyKey)} ${window.from}–${window.to}`;
 
+/** The type of work, or the person's own words for it when the type is "other". */
+const kindOf = (row: { category: string; categoryDetail: string | null }) => row.categoryDetail || label('jobs.category', row.category);
+
 /** Only approved copy reaches the member. */
 function quickworkError(error: { message?: string; data?: { code?: string } | null } | null | undefined): string | null {
   if (!error) return null;
@@ -70,8 +73,8 @@ function FormSummary({ show }: { show: boolean }) {
   return show ? <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('quickwork.field.summary')}</p> : null;
 }
 
-const LISTING_ORDER: readonly ListingField[] = ['offer', 'skills', ...Array.from({ length: 14 }, (_, n) => `window${n}` as ListingField), 'availableFrom', 'availableUntil', 'rate', 'minHours', 'maxHours', 'where', 'province'];
-const TASK_ORDER: readonly TaskField[] = ['title', 'details', 'doneMeans', 'province', 'startsOn', 'hours', 'budget'];
+const LISTING_ORDER: readonly ListingField[] = ['offer', 'categoryDetail', 'skills', ...Array.from({ length: 14 }, (_, n) => `window${n}` as ListingField), 'availableFrom', 'availableUntil', 'rate', 'minHours', 'maxHours', 'where', 'province'];
+const TASK_ORDER: readonly TaskField[] = ['title', 'details', 'doneMeans', 'categoryDetail', 'province', 'startsOn', 'hours', 'budget'];
 
 function ErrorText({ error }: { error: Parameters<typeof quickworkError>[0] }) {
   const text = quickworkError(error);
@@ -79,15 +82,32 @@ function ErrorText({ error }: { error: Parameters<typeof quickworkError>[0] }) {
 }
 
 function Filters({ value, onChange }: { value: Inputs['browseTalent']; onChange: (next: Inputs['browseTalent']) => void }) {
+  // Typing searches once the person pauses, not on every letter.
+  const [work, setWork] = useState(value.work ?? '');
+  const latest = useRef({ value, onChange });
+  latest.current = { value, onChange };
+  useEffect(() => {
+    const wanted = work.trim() || undefined;
+    if (wanted === latest.current.value.work) return;
+    const timer = setTimeout(() => latest.current.onChange({ ...latest.current.value, page: 1, work: wanted }), 400);
+    return () => clearTimeout(timer);
+  }, [work]);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <label className="block text-sm text-ink">
         <span className="font-medium">{t('quickwork.filter.category')}</span>
-        <select className={`${fieldClass} mt-1`} value={value.category ?? ''} onChange={(event) => onChange({ ...value, page: 1, category: (event.target.value || undefined) as never })}>
+        <select className={`${fieldClass} mt-1`} value={value.category ?? ''} onChange={(event) => { setWork(''); onChange({ ...value, page: 1, work: undefined, category: (event.target.value || undefined) as never }); }}>
           <option value="">{t('quickwork.filter.any')}</option>
           {JOB_CATEGORIES.map((category) => <option key={category} value={category}>{label('jobs.category', category)}</option>)}
         </select>
       </label>
+      {value.category === 'other' && (
+        <label className="block text-sm text-ink sm:order-last sm:col-span-3">
+          <span className="font-medium">{t('quickwork.filter.work')}</span>
+          <input type="search" enterKeyHint="search" maxLength={60} aria-describedby="qw-work-help" className={`${fieldClass} mt-1`} value={work} onChange={(event) => setWork(event.target.value)} />
+          <span id="qw-work-help" className="mt-1 block text-ink/65">{t('quickwork.filter.work.help')}</span>
+        </label>
+      )}
       <label className="block text-sm text-ink">
         <span className="font-medium">{t('quickwork.filter.province')}</span>
         <select className={`${fieldClass} mt-1`} value={value.province ?? ''} onChange={(event) => onChange({ ...value, page: 1, province: (event.target.value || undefined) as never })}>
@@ -121,7 +141,8 @@ function TalentCard({ card }: { card: Card }) {
             <RatingLine standing={card.standing} />
           </div>
         </div>
-        <p className="mt-4 text-base text-ink">{card.offer}</p>
+        <p className="mt-4 break-words text-sm font-medium text-ink/80">{kindOf(card)}</p>
+        <p className="mt-1 text-base text-ink">{card.offer}</p>
         <CardSamples samples={card.samples} />
         {card.skills.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('quickwork.listing.skills')}>
@@ -227,6 +248,7 @@ function MyAvailability() {
 function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['listing']; onSaved: () => void }) {
   const [offer, setOffer] = useState(listing?.offer ?? '');
   const [category, setCategory] = useState<string>(listing?.category ?? 'administration');
+  const [categoryDetail, setCategoryDetail] = useState(listing?.categoryDetail ?? '');
   const [skills, setSkills] = useState((listing?.skills ?? []).join(', '));
   const [windows, setWindows] = useState<Window[]>((listing?.windows as Window[] | undefined) ?? [{ day: 'sat', from: '09:00', to: '13:00' }]);
   const [availableFrom, setAvailableFrom] = useState(listing?.availableFrom ?? '');
@@ -241,7 +263,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
   const [town, setTown] = useState(listing?.town ?? '');
   const save = trpc.quickwork.saveListing.useMutation({ onSuccess: onSaved });
   const [attempted, setAttempted] = useState(false);
-  const errors = attempted ? checkListing({ offer, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows }) : {};
+  const errors = attempted ? checkListing({ offer, category, categoryDetail, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows }) : {};
   const hasErrors = Object.keys(errors).length > 0;
   const a11y = (key: ListingField, help?: string) => fieldA11y('qw-l', key, errors, help);
   // Pausing or resuming replaces any earlier "Saved" line, which would no longer be true.
@@ -250,7 +272,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setAttempted(true);
-    const found = checkListing({ offer, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows });
+    const found = checkListing({ offer, category, categoryDetail, skills, rate, minHours, maxHours, availableFrom, availableUntil, onSite, remote, province, windows });
     const first = firstError(found, LISTING_ORDER);
     if (first) {
       document.getElementById(first === 'where' ? 'qw-l-where' : first.startsWith('window') ? `qw-l-${first}-from` : `qw-l-${first}`)?.focus();
@@ -259,6 +281,7 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
     save.mutate({
       offer,
       category: category as never,
+      categoryDetail: category === 'other' ? categoryDetail : null,
       skills: skills.split(',').map((skill) => skill.trim()).filter(Boolean),
       windows,
       availableFrom: availableFrom || null,
@@ -302,6 +325,13 @@ function ListingForm({ listing, onSaved }: { listing: Outputs['myListing']['list
             {JOB_CATEGORIES.map((value) => <option key={value} value={value}>{label('jobs.category', value)}</option>)}
           </select>
         </label>
+        {category === 'other' && (
+          <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.categoryDetail')}</span>
+            <span id="qw-l-kind-help" className="block text-ink/65">{t('quickwork.listing.categoryDetail.help')}</span>
+            <input required maxLength={60} {...a11y('categoryDetail', 'qw-l-kind-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={categoryDetail} onChange={(event) => setCategoryDetail(event.target.value)} />
+            <FieldError id="qw-l-categoryDetail-error" error={errors.categoryDetail} />
+          </label>
+        )}
         <label className="block text-sm text-ink">
           <span className="font-medium">{t('quickwork.listing.skills')}</span>
           <span id="qw-skills-help" className="block text-ink/65">{t('quickwork.listing.skills.help')}</span>
@@ -413,7 +443,7 @@ function TaskSummary({ task, action }: { task: Task; action?: React.ReactNode })
         <h3 className="font-display text-lg text-ink">{task.title}</h3>
         <span className="rounded-full border border-rule px-3 py-1 text-xs text-ink/80">{t(`quickwork.task.status.${task.status}` as CopyKey)}</span>
       </div>
-      <p className="mt-1 text-sm text-ink/65">{label('jobs.category', task.category)} · {place}</p>
+      <p className="mt-1 text-sm text-ink/65">{kindOf(task)} · {place}</p>
       <p className="mt-3 whitespace-pre-line text-base text-ink">{task.details}</p>
       <p className="mt-3 text-sm text-ink/80">{t('quickwork.task.done', { text: task.doneMeans })}</p>
       <p className="mt-2 text-sm text-ink/80">{t('quickwork.task.when', { date: formatDate(task.startsOn), hours: task.hours })}</p>
@@ -435,7 +465,7 @@ function PostTask() {
       setAttempted(false);
     },
   });
-  const blank = { title: '', details: '', doneMeans: '', category: 'administration', province: '', town: '', remote: false, startsOn: '', hours: '', budget: '', budgetUnit: 'job' as (typeof UNITS)[number] };
+  const blank = { title: '', details: '', doneMeans: '', category: 'administration', categoryDetail: '', province: '', town: '', remote: false, startsOn: '', hours: '', budget: '', budgetUnit: 'job' as (typeof UNITS)[number] };
   const [form, setForm] = useState(blank);
   const set = (patch: Partial<typeof blank>) => setForm({ ...form, ...patch });
   const [attempted, setAttempted] = useState(false);
@@ -455,6 +485,7 @@ function PostTask() {
       details: form.details,
       doneMeans: form.doneMeans,
       category: form.category as never,
+      categoryDetail: form.category === 'other' ? form.categoryDetail : null,
       province: (form.province || null) as never,
       town: form.town || null,
       remote: form.remote,
@@ -490,6 +521,13 @@ function PostTask() {
               {JOB_CATEGORIES.map((value) => <option key={value} value={value}>{label('jobs.category', value)}</option>)}
             </select>
           </label>
+          {form.category === 'other' && (
+            <label className="block text-sm text-ink"><span className="font-medium">{t('quickwork.listing.categoryDetail')}</span>
+              <span id="qw-t-kind-help" className="block text-ink/65">{t('quickwork.listing.categoryDetail.help')}</span>
+              <input required maxLength={60} {...a11y('categoryDetail', 'qw-t-kind-help')} className={`${fieldClass} ${invalidClass} mt-1`} value={form.categoryDetail} onChange={(event) => set({ categoryDetail: event.target.value })} />
+              <FieldError id="qw-t-categoryDetail-error" error={errors.categoryDetail} />
+            </label>
+          )}
           <fieldset>
             <legend className="text-sm font-medium text-ink">{t('quickwork.task.where')}</legend>
             <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-ink"><input type="checkbox" className="h-5 w-5 accent-[#A8541F]" checked={form.remote} onChange={(event) => set({ remote: event.target.checked })} />{t('quickwork.task.remote')}</label>

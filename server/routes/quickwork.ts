@@ -5,6 +5,7 @@
 import { belowMinimum } from '../lib/quickworkAgreement.js';
 import { TRPCError } from '@trpc/server';
 import { and, asc, count, desc, eq, gte, isNull, or, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { db } from '../../db/connection.js';
 import { careerRoles, pledgeSignatures, quickworkAvailability, quickworkTasks, talents } from '../../db/schema.js';
@@ -42,6 +43,7 @@ const listingInput = z
   .object({
     offer: shortText(160),
     category: z.enum(JOB_CATEGORIES),
+    categoryDetail: shortText(60).nullish(),
     skills: z.array(text(1, 60)).max(12).default([]),
     windows: z
       .array(z.object({ day: z.enum(DAYS), from: time, to: time }).refine((window) => window.from < window.to, 'Ends before it starts'))
@@ -58,6 +60,7 @@ const listingInput = z
     onSite: z.boolean(),
     remote: z.boolean(),
   })
+.refine((input) => input.category !== 'other' || input.categoryDetail, { message: 'Say what kind of work it is', path: ['categoryDetail'] })
   .refine((input) => input.onSite || input.remote, { message: 'Choose on site, remote or both', path: ['onSite'] })
   .refine((input) => !input.onSite || input.province, { message: 'Where can you work on site?', path: ['province'] })
   .refine((input) => !input.minHours || !input.maxHours || input.maxHours >= input.minHours, { message: 'Most hours is below fewest', path: ['maxHours'] })
@@ -69,6 +72,7 @@ const taskInput = z
     details: text(20, 4000),
     doneMeans: text(10, 600),
     category: z.enum(JOB_CATEGORIES),
+    categoryDetail: shortText(60).nullish(),
     province: z.enum(ZAMBIA_PROVINCES).nullish(),
     town: text(0, 120).nullish(),
     remote: z.boolean(),
@@ -77,6 +81,7 @@ const taskInput = z
     budget: kwacha,
     budgetUnit: z.enum(['hour', 'day', 'job']),
   })
+.refine((input) => input.category !== 'other' || input.categoryDetail, { message: 'Say what kind of work it is', path: ['categoryDetail'] })
   .refine((input) => input.remote || input.province, { message: 'Where is the work?', path: ['province'] })
   .refine((input) => input.startsOn >= today(), { message: 'Choose today or a later date', path: ['startsOn'] });
 
@@ -108,6 +113,7 @@ const listingColumns = {
   id: quickworkAvailability.id,
   offer: quickworkAvailability.offer,
   category: quickworkAvailability.category,
+  categoryDetail: quickworkAvailability.categoryDetail,
   skills: quickworkAvailability.skills,
   windows: quickworkAvailability.windows,
   availableFrom: quickworkAvailability.availableFrom,
@@ -130,6 +136,7 @@ const taskColumns = {
   details: quickworkTasks.details,
   doneMeans: quickworkTasks.doneMeans,
   category: quickworkTasks.category,
+  categoryDetail: quickworkTasks.categoryDetail,
   province: quickworkTasks.province,
   town: quickworkTasks.town,
   remote: quickworkTasks.remote,
@@ -143,10 +150,23 @@ const taskColumns = {
 
 const browseInput = z.object({
   category: z.enum(JOB_CATEGORIES).optional(),
+  /** Typed when the type is "other". */
+  work: text(0, 60).optional(),
   province: z.enum(ZAMBIA_PROVINCES).optional(),
   remote: z.boolean().optional(),
   page: z.number().int().min(1).max(200).default(1),
 });
+
+/**
+ * The type of work asked for. Words typed under "other" are looked for in every type, because the same work may be
+ * listed under a named one: each word must appear in what the person wrote about the work.
+ */
+function workFilters(input: { category?: string; work?: string }, category: PgColumn, words: SQL): SQL[] {
+  if (!input.category) return [];
+  const typed = input.category === 'other' ? (input.work ?? '').split(/\s+/).filter(Boolean) : [];
+  if (typed.length === 0) return [eq(category, input.category)];
+  return typed.map((word) => sql`${words} ilike ${`%${word.replace(/[\\%_]/g, (match) => `\\${match}`)}%`}`);
+}
 
 export const quickworkRouter = router({
   /** The caller's standing as QuickWork talent, and their listing if they have one. */
@@ -162,10 +182,11 @@ export const quickworkRouter = router({
   saveListing: authedProcedure.input(listingInput).mutation(async ({ ctx, input }) => {
     await requireAdult(ctx.user.userId);
     const talentId = await requireQuickworkTalent(ctx.user.userId);
-    refuseContact(input.offer, input.town, ...input.skills);
+    refuseContact(input.offer, input.categoryDetail, input.town, ...input.skills);
     const values = {
       offer: input.offer,
       category: input.category,
+      categoryDetail: input.category === 'other' ? input.categoryDetail! : null,
       skills: [...new Set(input.skills)],
       windows: input.windows,
       availableFrom: input.availableFrom ?? null,
@@ -217,7 +238,7 @@ export const quickworkRouter = router({
       sql`exists (select 1 from pledge_signatures p where p.user_id = ${quickworkAvailability.userId} and p.version = ${PLEDGE_VERSION})`,
       or(isNull(quickworkAvailability.availableUntil), gte(quickworkAvailability.availableUntil, today()))!,
     ];
-    if (input.category) filters.push(eq(quickworkAvailability.category, input.category));
+    filters.push(...workFilters(input, quickworkAvailability.category, sql`concat_ws(' ', ${quickworkAvailability.categoryDetail}, ${quickworkAvailability.offer}, ${quickworkAvailability.skills}::text)`));
     if (input.province) filters.push(or(eq(quickworkAvailability.province, input.province), eq(quickworkAvailability.remote, true))!);
     if (input.remote) filters.push(eq(quickworkAvailability.remote, true));
     filters.push(confirmedAdult(talents.userId));
@@ -258,7 +279,7 @@ export const quickworkRouter = router({
     // connection from inside a transaction can exhaust the pool and stall concurrent requests.
     await requireAdult(ctx.user.userId);
     await requirePledge(ctx.user.userId);
-    refuseContact(input.title, input.details, input.doneMeans, input.town);
+    refuseContact(input.title, input.categoryDetail, input.details, input.doneMeans, input.town);
     if (belowMinimum(input.budget, input.budgetUnit, input.hours)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TASK_MIN' });
     return db.transaction(async (tx) => {
       // Serialised per member, so parallel requests cannot pass the cap together.
@@ -276,6 +297,7 @@ export const quickworkRouter = router({
           details: input.details,
           doneMeans: input.doneMeans,
           category: input.category,
+          categoryDetail: input.category === 'other' ? input.categoryDetail! : null,
           province: input.province ?? null,
           town: input.town?.trim() || null,
           remote: input.remote,
@@ -322,7 +344,7 @@ export const quickworkRouter = router({
   browseTasks: authedProcedure.input(browseInput).query(async ({ ctx, input }) => {
     await requireQuickworkTalent(ctx.user.userId);
     const filters: SQL[] = [eq(quickworkTasks.status, 'open'), gte(quickworkTasks.startsOn, today())];
-    if (input.category) filters.push(eq(quickworkTasks.category, input.category));
+    filters.push(...workFilters(input, quickworkTasks.category, sql`concat_ws(' ', ${quickworkTasks.categoryDetail}, ${quickworkTasks.title}, ${quickworkTasks.details})`));
     if (input.province) filters.push(or(eq(quickworkTasks.province, input.province), eq(quickworkTasks.remote, true))!);
     if (input.remote) filters.push(eq(quickworkTasks.remote, true));
     filters.push(confirmedAdult(quickworkTasks.clientUserId));

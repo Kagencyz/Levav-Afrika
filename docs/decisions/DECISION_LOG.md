@@ -1243,3 +1243,11 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **Known limits.** Levav does not hold the money, so two people who know each other could mark a booking as paid and review it; counting each client once limits this, and payments through Lenco will close it. A talent who never confirms the balance keeps the review from opening. An admin who is also a talent can approve their own work photo, as with their own face photo, because Levav has one admin today and the photo is never shown as verified. A reported review that involves the only admin waits until there is a second one. A client cannot report a reply. An approved work photo can be removed by its owner, but there is no admin button for that yet.
 
+## PDR-0068 — "Other" work is named
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: "you should be able to let people type in. So we have at least specifics"). Migration 0035 and release wait for the owner's approval. · **Requirements:** QW-006, LANG-005
+
+1. Choosing **Other** as the type of work on a QuickWork card or task opens a box, and the person must say what the work is, in up to 60 characters. Contact details are refused there as everywhere else.
+2. Cards and tasks show those words instead of "Other". Cards now show the type of work too.
+3. When someone searches under **Other** and types, the words are looked for in every type of work, because a tailor may have listed under Skilled trades. Every word typed must appear in the kind of work, the offer or title, the skills or the details. With nothing typed, the search shows everything under Other, as before.
+

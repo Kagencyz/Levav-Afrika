@@ -152,6 +152,35 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
     expect((await as(ready).browseTasks({})).items.some((item) => item.id === posted.id)).toBe(false);
   });
 
+  it('asks what "other" work is, shows it, and finds it in every type of work (PDR-0068)', async () => {
+    const other = { category: 'other' as const };
+    await expect(as(ready).saveListing({ ...listing, ...other })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(as(ready).saveListing({ ...listing, ...other, categoryDetail: 'Call 0977123456' })).rejects.toMatchObject({ message: 'QW_OFFER_CONTACT' });
+    await expect(as(client).createTask({ ...task(), ...other, categoryDetail: ' ' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await as(ready).saveListing({ ...listing, ...other, categoryDetail: 'Wedding_tailoring 100%' });
+    const find = async (work?: string, category: 'other' | 'ict' = 'other') => (await as(client).browseTalent({ category, work })).items.filter((item) => item.isMine === false && item.categoryDetail === 'Wedding_tailoring 100%').length;
+    expect(await find()).toBe(1);
+    expect(await find('TAILORING wedding')).toBe(1);
+    expect(await find('tailoring plumbing')).toBe(0);
+    // % and _ are letters here, not wildcards.
+    expect(await find('100%')).toBe(1);
+    expect(await find('wedding%tailoring')).toBe(0);
+    expect(await find('tailorin_')).toBe(0);
+    expect(await find("' or 1=1 --")).toBe(0);
+    expect(await find('tailoring', 'ict')).toBe(0);
+
+    // The same work under a named type is found too, and old words never stay behind.
+    const named = await as(ready).saveListing({ ...listing, category: 'skilled-trades', offer: 'School uniform sewing', categoryDetail: 'Left over' });
+    expect(named.categoryDetail).toBeNull();
+    expect((await as(client).browseTalent({ category: 'other', work: 'uniform sewing' })).items.map((item) => item.id)).toContain(named.id);
+    expect((await as(client).browseTalent({ category: 'other' })).items.map((item) => item.id)).not.toContain(named.id);
+
+    const made = await as(client).createTask({ ...task(), ...other, categoryDetail: 'Beekeeping' });
+    expect((await as(ready).browseTasks({ category: 'other', work: 'beekeep' })).items.map((item) => item.id)).toEqual([made.id]);
+    await as(client).closeTask({ id: made.id });
+    await as(ready).saveListing(listing);
+  });
+
   it('caps open tasks per member, even when requests arrive together', async () => {
     const busy = await person('busy');
     const results = await Promise.allSettled(Array.from({ length: 30 }, () => as(busy).createTask(task())));

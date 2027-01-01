@@ -34,6 +34,9 @@ describe('QuickWork form checks', () => {
 
   it('marks each field the QA sweep found unmarked', () => {
     expect(checkTask({ ...task, startsOn: '2026-12-01' }, '2026-12-18')).toEqual({ startsOn: 'quickwork.field.pastDate' });
+    expect(checkTask({ ...task, category: 'other', categoryDetail: ' ' }, '2026-12-18')).toEqual({ categoryDetail: 'quickwork.field.categoryDetail' });
+    expect(checkListing({ ...listing, category: 'other' })).toEqual({ categoryDetail: 'quickwork.field.categoryDetail' });
+    expect(checkListing({ ...listing, category: 'other', categoryDetail: 'Tailoring' })).toEqual({});
     expect(checkTask({ ...task, province: '' }, '2026-12-18')).toEqual({ province: 'quickwork.field.provinceTask' });
     expect(checkTask({ ...task, province: '', remote: true }, '2026-12-18')).toEqual({});
     expect(checkListing({ ...listing, minHours: '8', maxHours: '4' })).toEqual({ maxHours: 'quickwork.field.hoursOrder' });
