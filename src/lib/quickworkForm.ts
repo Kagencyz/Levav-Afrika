@@ -42,10 +42,15 @@ export function lusakaToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lusaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-export type ListingField = 'offer' | 'skills' | 'availableFrom' | 'rate' | 'minHours' | 'maxHours' | 'availableUntil' | 'where' | 'province' | `window${number}`;
+/** "Other" alone tells nobody anything, so the person says what it is. */
+const detailMissing = (input: { category?: string; categoryDetail?: string }) => input.category === 'other' && !filled(input.categoryDetail ?? '');
+
+export type ListingField = 'offer' | 'categoryDetail' | 'skills' | 'availableFrom' | 'rate' | 'minHours' | 'maxHours' | 'availableUntil' | 'where' | 'province' | `window${number}`;
 
 export function checkListing(input: {
   offer: string;
+  category?: string;
+  categoryDetail?: string;
   skills: string;
   rate: string;
   minHours: string;
@@ -59,6 +64,7 @@ export function checkListing(input: {
 }): FieldErrors<ListingField> {
   const errors: FieldErrors<ListingField> = {};
   if (!filled(input.offer)) errors.offer = 'quickwork.field.required';
+  if (detailMissing(input)) errors.categoryDetail = 'quickwork.field.categoryDetail';
   const skills = input.skills.split(',').map((skill) => skill.trim()).filter(Boolean);
   if (skills.length > 12 || skills.some((skill) => skill.length > 60)) errors.skills = 'quickwork.field.skills';
   input.windows.forEach((window, index) => {
@@ -82,10 +88,10 @@ export function checkListing(input: {
   return errors;
 }
 
-export type TaskField = 'title' | 'details' | 'doneMeans' | 'province' | 'startsOn' | 'hours' | 'budget';
+export type TaskField = 'title' | 'details' | 'doneMeans' | 'categoryDetail' | 'province' | 'startsOn' | 'hours' | 'budget';
 
 export function checkTask(
-  input: { title: string; details: string; doneMeans: string; province: string; remote: boolean; startsOn: string; hours: string; budget: string; budgetUnit?: 'hour' | 'day' | 'job' },
+  input: { title: string; details: string; doneMeans: string; category?: string; categoryDetail?: string; province: string; remote: boolean; startsOn: string; hours: string; budget: string; budgetUnit?: 'hour' | 'day' | 'job' },
   today = lusakaToday(),
 ): FieldErrors<TaskField> {
   const errors: FieldErrors<TaskField> = {};
@@ -94,6 +100,7 @@ export function checkTask(
   else if (!filled(input.details, 20)) errors.details = 'quickwork.field.details';
   if (!input.doneMeans.trim()) errors.doneMeans = 'quickwork.field.required';
   else if (!filled(input.doneMeans, 10)) errors.doneMeans = 'quickwork.field.doneMeans';
+  if (detailMissing(input)) errors.categoryDetail = 'quickwork.field.categoryDetail';
   if (!input.remote && !input.province) errors.province = 'quickwork.field.provinceTask';
   if (!input.startsOn) errors.startsOn = 'quickwork.field.required';
   else if (dateError(input.startsOn)) errors.startsOn = 'quickwork.field.date';

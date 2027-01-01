@@ -1318,6 +1318,8 @@ export const quickworkAvailability = pgTable(
     /** What they do, in one line: "Bookkeeping for small businesses". */
     offer: varchar('offer', { length: 160 }).notNull(),
     category: varchar('category', { length: 40 }).notNull(),
+    /** What the work is, in the person's words, when the type is "other" (PDR-0068). */
+    categoryDetail: varchar('category_detail', { length: 60 }),
     skills: jsonb('skills').$type<string[]>().notNull().default([]),
     /** Weekly open windows: [{ day: 'mon'…'sun', from: '09:00', to: '12:00' }]. */
     windows: jsonb('windows').$type<{ day: string; from: string; to: string }[]>().notNull().default([]),
@@ -1355,6 +1357,8 @@ export const quickworkTasks = pgTable(
     details: text('details').notNull(),
     doneMeans: varchar('done_means', { length: 600 }).notNull(),
     category: varchar('category', { length: 40 }).notNull(),
+    /** What the work is, in the person's words, when the type is "other" (PDR-0068). */
+    categoryDetail: varchar('category_detail', { length: 60 }),
     province: varchar('province', { length: 80 }),
     town: varchar('town', { length: 120 }),
     remote: boolean('remote').notNull().default(false),
