@@ -46,7 +46,7 @@ export function AiMatching() {
       <p role="status">
         {read.isPending
           ? <span className="inline-flex items-start gap-2 text-base text-ink"><Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />{waiting === 1 ? t('matches.ai.reading.one') : t('matches.ai.reading', { count: waiting })}</span>
-          : t('matches.ai.on')}
+          : t(status.data.available ? 'matches.ai.on' : 'matches.ai.paused')}
       </p>
       {error && !read.isPending && (isAgeRequired(error) ? <AgeConfirmation onConfirmed={() => { choose.reset(); read.reset(); again(); }} /> : <p role="alert" className="mt-2 font-medium text-[#8A4316]">{t(error.message === 'MATCH_LIMIT' ? 'matches.ai.limit' : error.message === 'MATCH_BUSY' ? 'matches.ai.busy' : 'matches.ai.failed')}</p>)}
       {!read.isPending && (

@@ -2559,6 +2559,7 @@ export const enZM = {
   "matches.ai.reading": "Reading {count} jobs beside your work. This can take up to a minute.",
   "matches.ai.reading.one": "Reading 1 new job beside your work.",
   "matches.ai.on": "AI reads new jobs beside your work when you open this page.",
+  "matches.ai.paused": "AI is not reading jobs at the moment. Your matches come from the words in your profile.",
   "matches.ai.stop": "Turn off",
   "matches.ai.more": "Read the other {count} jobs",
   "matches.ai.more.one": "Read the other job",

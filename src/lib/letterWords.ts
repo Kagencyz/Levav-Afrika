@@ -57,7 +57,8 @@ export function asWork(line: string, current: boolean): { kind: 'did' | 'include
   const text = line.trim().replace(/[.;,\s]+$/, '');
   const words = text.split(/\s+/);
   const duty = text.match(/^responsible for\s+(.+)$/i);
-  if (duty) return { kind: 'responsible', text: lowerFirst(duty[1]!) };
+  // Already mid-sentence, so its capitals are names.
+  if (duty) return { kind: 'responsible', text: duty[1]! };
   // "Successfully managed a team"
   const at = /^[a-z]{4,}ly$/i.test(words[0] ?? '') && words.length > 2 ? 1 : 0;
   const verb = (words[at] ?? '').toLowerCase();

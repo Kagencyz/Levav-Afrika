@@ -9,7 +9,7 @@ import { hideIdentity } from './polishLetter.js';
 import { normaliseTerm } from '../matching.js';
 
 /** Stored with every reading (AI-003). A new version reads every job again. */
-export const MATCH_PROMPT_VERSION = 'match.v2';
+export const MATCH_PROMPT_VERSION = 'match.v3';
 /** Changes whenever the consent wording changes meaning. */
 export const MATCH_CONSENT_VERSION = 'match.consent.v1';
 /** Jobs in one request. Small enough for the reply to fit, large enough to compare jobs with each other. */
@@ -47,7 +47,11 @@ const clip = (text: string | null | undefined, max: number) => (text ?? '').repl
 /** Parts of a name that many places share, so on their own they name nobody. */
 const COMMON = new Set(`the of and for in at a an bank school college university institute academy church clinic hospital centre center ministry department council company limited ltd plc inc group services service
 products traders trading enterprises solutions international zambia zambian africa african lusaka national government public private general basic primary secondary high community christian trust foundation
-construction engineering farm farms hotel lodge restaurant supermarket store stores shop security transport logistics mining mines consulting consultants holdings investments industries`.split(/\s+/));
+construction engineering farm farms hotel lodge restaurant supermarket store stores shop security transport logistics mining mines consulting consultants holdings investments industries
+health partners partnership education educational teachers teaching training skills development care caring children women youth family finance financial insurance accounting legal digital technology technologies software systems data
+building builders electrical electronics mechanical plumbing welding auto motor motors power energy solar water environmental agriculture agricultural agro food foods fresh bakery fashion beauty travel tours safari media marketing design
+printing print creative human resources professional quality first premier royal golden green blue global world union united modern smart star best city town north south east west copperbelt central local rural project projects office home house social research management`.split(/\s+/));
+const TRADE = new Set('ICT HIV TB NGO SQL CSS PHP SAP ERP VAT GIS CRM SEO CNC HSE PPE TIG MIG CAD ECE ATM POS KYC AML SME ESL TIR CCTV HVAC HTML PLC'.split(' '));
 const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The ways a person may write one employer or school: in full, without "Limited", its leading name, its initials. */
@@ -63,13 +67,28 @@ export function placePatterns(name: string): RegExp[] {
   const [lead] = words;
   if (words.length > 1 && lead && key(lead).length > 3 && !COMMON.has(key(lead))) out.push(whole([lead], 'gu'), whole([lead.toUpperCase()], 'gu'));
   const big = words.filter((word) => /^\p{Lu}/u.test(word));
-  if (big.length > 1) out.push(whole([big.map((word) => word[0]).join('')], 'gu'));
+  // Two letters, or initials that are also a trade word, would take out work: "IT support" is not Ipusukilo Traders.
+  const initials = big.map((word) => word[0]).join('');
+  if (initials.length > 2 && !TRADE.has(initials)) out.push(whole([initials], 'gu'));
   return out;
 }
 
-/** A sentence about who the person is, not what they can do. It is left out whole. */
-const PERSONAL = /\b(?:years? old|aged? \d|born|date of birth|d\.?o\.?b|married|single|divorced|widow\w*|husband|wife|children|pregnan\w*|christian|catholic|muslim|islam\w*|hindu|pentecostal|adventist|jehovah\w*|tribe|nationality|citizen\w*|disab\w*|hiv|nrc|passport|gender|male|female)\b/i;
-const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.test(part)).join(' ')).filter(Boolean).join('\n');
+/**
+ * A sentence about who the person is, not what they do. It is left out whole. Each pattern needs the sentence to be
+ * about the person, because "Cared for 40 children", "HIV counselling" and "Christian Education" are somebody's work.
+ */
+const ME = String.raw`\b(?:i am|i'm|i’m|am)\s+(?:an?\s+|now\s+|currently\s+|happily\s+)*`;
+const FAITH = String.raw`(?:born[- ]again|christian|catholic|muslim|hindu|pentecostal|adventist|anglican|baptist|jehovah\S*(?:\s+witness)?|believer)`;
+const ENDS = String.raw`(?=\s*(?:$|[.,;!?]|and\b|who\b|with\b|by\b|man\b|woman\b|lady\b|mother\b|father\b|believer\b))`;
+const PERSONAL = [
+  String.raw`${ME}\d{2}\b(?!\s*(?:%|hours|minutes|km))`, String.raw`^\W*(?:aged?\W+)?\d{2}[\s-]*(?:years?|yrs?)[\s-]*(?:old|of age)\b`,
+  String.raw`^\W*(?:age|sex|gender|religion|faith|tribe|nationality|citizenship|marital status|date of birth|d\.?o\.?b\.?|place of birth|disability|nrc|passport)(?:\s+(?:number|no\.?))?\s*[:=–-]`, String.raw`^\W*aged?\s+\d{2}\W*$`,
+  String.raw`\bi was born\b`, String.raw`^\W*born\s+(?:in|on|at)\b`, String.raw`\bmy (?:date of birth|age|tribe|religion|faith|nationality|disability|husband|wife|marriage|children|kids|sons?|daughters?|pregnancy|nrc|passport)\b`,
+  String.raw`${ME}(?:married|single|divorced|separated|widow(?:ed|er)?|engaged to be married|pregnant|disabled|hiv\b|male|female)${ENDS}`, String.raw`^\W*(?:married|single|divorced|widow(?:ed|er)?|male|female)\s*(?:$|[.,;]|(?:with|and|to)\b)`,
+  String.raw`${ME}(?:\w+\s+)?${FAITH}${ENDS}`, String.raw`^\W*(?:devoted\s+|committed\s+)?${FAITH}\W*$`, String.raw`${ME}(?:zambian|(?:\w+\s+)?citizen|(?:\w+\s+)?by tribe)\b`, String.raw`${ME}living with\b`, String.raw`\bi (?:have|live with)\s+(?:an?\s+)?(?:hiv|disabilit\w+|physical disabilit\w+|(?:\w+\s+)?(?:children|kids))\b`,
+  String.raw`(?:^\W*|\b(?:i am|i'm|i’m)\s+)(?:an?\s+|the\s+)?(?:(?:single|married|proud)\s+)?(?:mother|father|parent|husband|wife)\s+(?:of|to)\b`,
+].map((one) => new RegExp(one, 'i'));
+const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
 
 /** What leaves Levav about a person. */
 export function workSummary(person: {
@@ -80,16 +99,16 @@ export function workSummary(person: {
   // Employers and schools are taken out wherever the person wrote them, not only in their own boxes. Longest first.
   const places = [...person.experience.map((job) => job.organisationName), ...person.education.map((item) => item.institution)].filter((name) => name.trim().length > 1)
     .sort((a, b) => b.length - a.length).flatMap(placePatterns);
-  const plain = (text: string | null | undefined, max: number, personal = true) => {
-    let out = redactContact(hideIdentity(personal ? withoutPersonal(text ?? '') : text ?? '', { names: person.names, email: person.email, phone: person.phone }).text);
+  const plain = (text: string | null | undefined, max: number, sentences = false) => {
+    let out = redactContact(hideIdentity(sentences ? withoutPersonal(text ?? '') : text ?? '', { names: person.names, email: person.email, phone: person.phone }).text);
     out = out.replace(/\[(?:NAME|CONTACT|KEEP)\d+\]/g, GONE).replace(/\[(?:email|phone|ID) removed\]/g, GONE);
     for (const place of places) out = out.replace(place, `$1${GONE}`);
     return clip(out, max);
   };
   return {
-    headline: plain(person.headline, 160), about: person.experience.length > 0 ? '' : plain(person.bio, 500), level: person.seniority,
+    headline: plain(person.headline, 160, true), about: person.experience.length > 0 ? '' : plain(person.bio, 500, true), level: person.seniority,
     skills: person.skills.slice(0, 30).map((skill) => plain(skill, 60)).filter(Boolean),
-    work: person.experience.slice(0, 8).map((job) => ({ title: plain(job.title, 120), years: `${job.startYear} to ${job.isCurrent ? 'now' : job.endYear ?? 'not given'}`, did: plain(job.description, 500) })),
+    work: person.experience.slice(0, 8).map((job) => ({ title: plain(job.title, 120), years: `${job.startYear} to ${job.isCurrent ? 'now' : job.endYear ?? 'not given'}`, did: plain(job.description, 500, true) })),
     studies: person.education.slice(0, 5).map((item) => plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(', '), 160)),
   };
 }
@@ -130,7 +149,7 @@ export type Reading = { jobId: string; fit: 'strong' | 'possible'; cv: string; j
 /** True of almost anyone, so they show nothing about a fit. */
 const GENERAL = new Set(['management', 'communication', 'communication skills', 'good communication', 'teamwork', 'team work', 'excel', 'microsoft excel', 'microsoft word', 'microsoft office', 'ms office', 'computer literacy', 'computer literate', 'computer skills',
   'customer service', 'leadership', 'time management', 'hard working', 'english', 'organisation', 'administration', 'experience', 'problem solving', 'work under pressure']);
-const SMALL = new Set('the and for with from into over under that this our your their his her its are was were has have had will can all any per via who which not but out off'.split(' '));
+const SMALL = new Set('the and for with from into over under that this our your their his her its are was were has have had will can all any per via who which not but out off since held before after during while where when then than also very more most been being'.split(' '));
 const DENIES = /\b(?:not|never|no|without|cannot|can't|can’t|don't|don’t|lack\w*)\b/i;
 
 /** One sentence, skill or title each, so a quote can never be stitched together from two of them. */

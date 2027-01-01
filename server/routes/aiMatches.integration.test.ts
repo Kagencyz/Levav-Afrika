@@ -89,6 +89,8 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
 
     vi.stubEnv('MATCH_AI', '');
     expect(await as(me).aiMatchStatus()).toMatchObject({ available: false, on: true });
+    // Switched off for everyone: old readings stop deciding and words decide again.
+    expect((await as(me).myMatches()).matches.map((match) => match.job.id)).toEqual([words]);
     await as(me).aiMatchChoose({ on: false });
     expect((await admin!.query('select 1 from job_readings where user_id = $1 and cv_words is not null', [me.userId])).rowCount).toBe(0);
     expect(await as(me).aiMatchStatus()).toMatchObject({ on: false, unread: 0 });
@@ -115,6 +117,14 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
     await as(other).aiMatchChoose({ on: true, terms: 1 });
     expect((await as(other).aiMatchStatus()).unread).toBe(2);
     expect((await as(other).myMatches()).matches.map((match) => match.job.id)).toEqual([words]);
+  });
+
+  it('keeps nothing when they turn it off while the jobs are being read', async () => {
+    const me = await person();
+    await as(me).aiMatchChoose({ on: true, terms: 1 });
+    provider.mockImplementationOnce(async (url, init) => { await as(me).aiMatchChoose({ on: false }); return provider(url, init); });
+    expect(await as(me).aiMatchRead()).toEqual({ read: 0, left: 0 });
+    expect((await admin!.query('select 1 from job_readings where user_id = $1', [me.userId])).rowCount).toBe(0);
   });
 
   it('opens to admins first, when its switch says so', async () => {

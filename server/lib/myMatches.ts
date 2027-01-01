@@ -149,9 +149,12 @@ export async function aiMatchingOn(userId: string): Promise<boolean> {
   return Boolean(choice && choice.version === MATCH_CONSENT_VERSION && !choice.stoppedAt);
 }
 
-/** Readings of the profile as it is now. Null when the member has not chosen AI, so nothing of it is used. */
+/** Readings of the profile as it is now. Null when the member has not chosen AI or it is switched off, so nothing of it is used. */
 async function readingsFor(userId: string): Promise<Map<string, Reading> | null> {
   if (!(await aiMatchingOn(userId))) return null;
+  // The release switch stops old readings too, so a bad batch can be withdrawn at once.
+  const [account] = await db.select({ accessLevel: users.accessLevel }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!account || !aiMatchingOpen(account.accessLevel)) return null;
   const own = await ownWork(userId);
   if (!own) return null;
   const rows = (await db.select({ reading: jobReadings }).from(jobReadings).innerJoin(jobs, eq(jobs.id, jobReadings.jobId))
@@ -184,13 +187,20 @@ export async function readNextJobs(userId: string, options: CallOptions, now = n
   const versions = new Map(batch.map((job) => [job.id, job.version]));
   const readings = await readJobs(own.work, batch.map(jobSummary), options);
   const model = (options.config ?? matchAiConfig()).model;
-  await db.insert(jobReadings).values(readings.map((reading) => ({
+  const kept = await db.transaction(async (tx) => {
+    // They may have turned it off while the jobs were being read. The lock makes turning off wait, then clear what is saved here.
+    const [choice] = await tx.select({ stoppedAt: aiMatchChoices.stoppedAt }).from(aiMatchChoices).where(eq(aiMatchChoices.userId, userId)).limit(1).for('update');
+    if (!choice || choice.stoppedAt) return false;
+    await tx.insert(jobReadings).values(readings.map((reading) => ({
     userId, jobId: reading.jobId, profileVersion: own.version, jobVersion: versions.get(reading.jobId)!, fit: reading.fit, model,
     cvWords: reading.fit === 'none' ? null : reading.cv, jobWords: reading.fit === 'none' ? null : reading.job, checkWords: reading.fit === 'none' ? null : reading.check,
   }))).onConflictDoUpdate({
     target: [jobReadings.userId, jobReadings.jobId],
     set: { profileVersion: sql`excluded.profile_version`, jobVersion: sql`excluded.job_version`, fit: sql`excluded.fit`, cvWords: sql`excluded.cv_words`, jobWords: sql`excluded.job_words`, checkWords: sql`excluded.check_words`, model: sql`excluded.model`, createdAt: now },
+    });
+    return true;
   });
+  if (!kept) return { read: 0, left: 0 };
   return { read: readings.length, left: waiting.length - readings.length };
 }
 

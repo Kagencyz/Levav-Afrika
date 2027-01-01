@@ -12,7 +12,7 @@ describe('letter words', () => {
   it.each([
     ['Oversaw the annual budget.', false, { kind: 'did', text: 'oversaw the annual budget' }], ['Manage the stores', true, { kind: 'did', text: 'manage the stores' }],
     ['Successfully managed a team of 12', false, { kind: 'did', text: 'successfully managed a team of 12' }], ['Trained four apprentices', false, { kind: 'did', text: 'trained four apprentices' }],
-    ['Coordinate all stakeholders', true, { kind: 'did', text: 'coordinate all stakeholders' }], ['Responsible for stock control', true, { kind: 'responsible', text: 'stock control' }],
+    ['Coordinate all stakeholders', true, { kind: 'did', text: 'coordinate all stakeholders' }], ['Responsible for stock control', true, { kind: 'responsible', text: 'stock control' }], ['Responsible for Zambia Revenue Authority returns', true, { kind: 'responsible', text: 'Zambia Revenue Authority returns' }],
     ['Managing the front desk', true, { kind: 'includes', text: 'managing the front desk' }], ['Carried out checks', false, null],
   ])('certain: %s', (line, current, work) => expect(asWork(line as string, current as boolean)).toEqual(work));
 

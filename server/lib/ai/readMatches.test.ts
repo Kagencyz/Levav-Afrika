@@ -39,7 +39,19 @@ describe('matches read by AI', () => {
     const fields = ['I can not drive heavy trucks. I repair brakes', 'Driver', 'Manager', '- ZICA registration\n- Able to travel'];
     expect(findWords('driver', fields)).toBe('Driver');
     expect(findWords('REPAIR, brakes!!', fields)).toBe('repair brakes');
-    for (const bad of ['Driver Manager', 'drive heavy trucks', 'brakes', 'to', 'registration able', 'Excel']) expect(findWords(bad, [...fields, 'Excel'])).toBeNull();
+    for (const bad of ['Driver Manager', 'drive heavy trucks', 'brakes', 'to', 'registration able', 'Excel', 'held since']) expect(findWords(bad, [...fields, 'Excel', 'Licence held since 2019'])).toBeNull();
+  });
+  it('keeps work with children, health, faith or passports in it, and drops only what is about the person', () => {
+    const role = (title: string, description: string, organisationName = 'Mwansa') => ({ title, organisationName, startYear: 2020, endYear: null, isCurrent: true, description });
+    const own = workSummary({ ...person, headline: 'Christian counsellor', skills: ['HIV counselling', 'Disability support', 'Caring for children'],
+      education: [{ qualification: 'Diploma', fieldOfStudy: 'Christian Education', institution: 'X' }],
+      experience: [role("Children's Nurse", 'Cared for 40 children a day. Ran HIV testing.'), role('HIV Counsellor', 'IT support and passport processing', 'Ipusukilo Traders'), role('Teacher', 'Health education in schools. Taught children aged 5 to 9. Single-handedly ran the female ward', 'Health Partners'),
+        role('Clerk', 'Filed returns. I am 34 years old. Married with two children. Nationality: Zambian. I am a committed Christian. Mother of two. I have three children. Kept the stores.')] });
+    expect(own.headline).toBe('Christian counsellor');
+    expect(own.skills).toEqual(['HIV counselling', 'Disability support', 'Caring for children']);
+    expect(own.studies).toEqual(['Diploma, Christian Education']);
+    expect(own.work.map((job) => job.title)).toEqual(["Children's Nurse", 'HIV Counsellor', 'Teacher', 'Clerk']);
+    expect(own.work.map((job) => job.did)).toEqual(['Cared for 40 children a day. Ran HIV testing.', 'IT support and passport processing', 'Health education in schools. Taught children aged 5 to 9. Single-handedly ran the female ward', 'Filed returns. Kept the stores.']);
   });
   it('never calls something missing when the profile has it', () => {
     const holder = workSummary({ ...person, skills: ['ZICA registration'] });
