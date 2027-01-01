@@ -87,10 +87,11 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
     expect(JSON.stringify(await as(me).myMatches())).not.toContain('bank reconciliations');
     await admin!.query(`update jobs set requirements = $2 where id = $1`, [book, '- Prepare bank reconciliations\n- ZICA registration']);
 
+    // Switched off for everyone: the old reading goes at once, and words decide again. Payroll alone matches neither job.
+    expect((await as(me).myMatches()).matches.map((match) => match.job.id)).toEqual([book]);
     vi.stubEnv('MATCH_AI', '');
     expect(await as(me).aiMatchStatus()).toMatchObject({ available: false, on: true });
-    // Switched off for everyone: old readings stop deciding and words decide again.
-    expect((await as(me).myMatches()).matches.map((match) => match.job.id)).toEqual([words]);
+    expect((await as(me).myMatches()).matches).toEqual([]);
     await as(me).aiMatchChoose({ on: false });
     expect((await admin!.query('select 1 from job_readings where user_id = $1 and cv_words is not null', [me.userId])).rowCount).toBe(0);
     expect(await as(me).aiMatchStatus()).toMatchObject({ on: false, unread: 0 });
