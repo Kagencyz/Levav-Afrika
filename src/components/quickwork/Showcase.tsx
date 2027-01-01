@@ -75,8 +75,9 @@ export function ReviewBody({ review }: { review: ReviewAnswers }) {
 }
 
 function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) {
-  const showcase = trpc.showcase.ofTalent.useQuery({ talentId });
-  if (showcase.isPending) return <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
+  // Always asked again on opening, so a talent who has just paused or saved their card is not told the old state.
+  const showcase = trpc.showcase.ofTalent.useQuery({ talentId }, { staleTime: 0 });
+  if (showcase.isPending || (showcase.data?.hidden && showcase.isFetching)) return <p role="status" className="mt-6 inline-flex items-center gap-2 text-sm text-ink/65"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('quickwork.loading')}</p>;
   if (showcase.isError) return (
     <div className="mt-6 pb-8">
       <p role="alert" className="text-sm font-medium text-[#8A4316]">{t('work.load.error')}</p>
@@ -88,7 +89,7 @@ function ShowcaseBody({ talentId, first }: { talentId: string; first: string }) 
   return (
     <div className="space-y-10 pb-8">
       <div className="mt-3">
-        {hidden && <p className="mb-5 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{t(`show.hidden.${hidden}` as CopyKey)}</p>}
+        {hidden && <p className="mb-5 border-l-2 border-[#A8541F] pl-3 text-sm font-medium text-ink">{t(`show.hidden.${hidden}` as CopyKey)}{['none', 'paused', 'ended'].includes(hidden) && ` ${t('show.hidden.still')}`}</p>}
         <div className="flex items-start gap-4">
           <PersonPhoto name={showcase.data.name} photoUrl={showcase.data.photoUrl} size="xl" />
           <div className="min-w-0">

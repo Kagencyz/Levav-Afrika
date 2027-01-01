@@ -9,7 +9,7 @@ import { db } from '../../db/connection.js';
 import { quickworkAvailability, quickworkBookings, quickworkReviews, quickworkWorkSamples, talents, users } from '../../db/schema.js';
 import { lusakaToday } from '../lib/lusakaDate.js';
 import { quickworkCardLive } from '../lib/talentPhoto.js';
-import { requireAdult } from '../lib/ageGate.js';
+import { isConfirmedAdult, requireAdult } from '../lib/ageGate.js';
 import { refuseContact } from '../lib/quickOffer.js';
 import { emailNotice, tell } from '../lib/quickworkNotices.js';
 import { MAX_SAMPLES, SampleError, processSample, sampleUrls, standingOf } from '../lib/quickworkShowcase.js';
@@ -38,7 +38,15 @@ const cardColumns = {
   offer: quickworkAvailability.offer, category: quickworkAvailability.category, categoryDetail: quickworkAvailability.categoryDetail,
   rateNgwee: quickworkAvailability.rateNgwee, rateUnit: quickworkAvailability.rateUnit, province: quickworkAvailability.province,
   town: quickworkAvailability.town, onSite: quickworkAvailability.onSite, remote: quickworkAvailability.remote,
+  status: quickworkAvailability.status, availableUntil: quickworkAvailability.availableUntil,
 };
+/** In the order the person can put it right. */
+function whyHidden(card: { status: string; availableUntil: string | null } | undefined, adult: boolean) {
+  if (!card) return 'none' as const;
+  if (card.status !== 'active') return 'paused' as const;
+  if (card.availableUntil && card.availableUntil < lusakaToday()) return 'ended' as const;
+  return adult ? 'other' as const : 'age' as const;
+}
 const present = <T extends { id: string; sha256: string }>({ sha256, ...row }: T) => ({ ...row, ...sampleUrls(row.id, sha256) });
 
 export const quickworkShowcaseRouter = router({
@@ -128,10 +136,12 @@ export const quickworkShowcaseRouter = router({
         .orderBy(desc(quickworkReviews.createdAt))
         .limit(30),
     ]);
+    const [own] = cards;
+    const card = own && (({ status: _status, availableUntil: _until, ...shown }) => shown)(own);
     return {
-      name: talent.name, photoUrl: photoUrlOrNull(input.talentId, talent.photoSha), verified: talent.vettingStatus === 'vetted', card: cards[0] ?? null,
-      /** Only the owner is told why clients cannot see them. */
-      hidden: isMine && !talent.live ? (cards[0] ? 'paused' as const : 'none' as const) : null,
+      name: talent.name, photoUrl: photoUrlOrNull(input.talentId, talent.photoSha), verified: talent.vettingStatus === 'vetted', card: card ?? null,
+      /** Only the owner is told that their card is not in Find talent, and the reason that is true. */
+      hidden: isMine && !talent.live ? whyHidden(own, await isConfirmedAdult(ctx.user.userId)) : null,
       standing: talent.standing, samples: samples.map(present), reviews,
     };
   }),

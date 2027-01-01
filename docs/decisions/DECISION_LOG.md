@@ -1229,7 +1229,7 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 
 **State:** Direction APPROVED (owner, 30 Dec 2026: “can people now add, like their portfolios to showcase, their works? And also … should add the talents face and also ratings”). Migration 0034 and release wait for the owner's approval. · **Requirements:** QW-006, QW-007, PROF-001, WRI-001, SEC-004, AFR-002 · **Builds on:** PDR-0033 §4 and §6, PDR-0035, PDR-0036 §3
 
-1. **Faces.** The approved photo (PDR-0035) is larger on QuickWork cards and QuickOffers, and opens the work and reviews panel together with the offer and rate (added 1 Jan 2027). A talent's own preview says so when clients cannot see them. Nobody's photo is shown before Levav has approved it; initials stand in.
+1. **Faces.** The approved photo (PDR-0035) is larger on QuickWork cards and QuickOffers, and opens the work and reviews panel together with the offer and rate (added 1 Jan 2027). A talent's own preview says when and why their card is not in Find talent, and that people they have an open offer with can still see them. Nobody's photo is shown before Levav has approved it; initials stand in.
 2. **Work.** A talent adds up to six photos of finished work, each with a title and a short description. Every photo is made again on the server, which drops its location and camera details, and an admin checks it before anyone else sees it. It is always labelled as added by the member, never as verified (PROF-001).
 3. **No links or numbers in work.** A link to an outside portfolio would give away contact details before hiring, so the words are refused and the admin checks the picture.
 4. **Who sees it.** Exactly the members who can already see that person's photo. Anyone else gets the same 404.
