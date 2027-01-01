@@ -5,6 +5,7 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { t } from '@/copy';
 import { PageShell, StateMessage, errorMessage, primaryButton } from '@/components/jobs/jobUi';
+import { AiMatching } from '@/components/jobs/AiMatching';
 import { MatchCard } from '@/components/jobs/matchUi';
 
 export default function Matches() {
@@ -16,6 +17,8 @@ export default function Matches() {
       <h1 className="font-display text-3xl text-ink sm:text-4xl">{t('matches.title')}</h1>
       <p className="mt-2 text-ink/65">{t('matches.subtitle')}</p>
       <p className="mt-1 text-sm text-ink/65">{t('matches.basis')}</p>
+
+      <AiMatching />
 
       <div className="mt-8">
         {matches.isPending ? (

@@ -1276,3 +1276,18 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **The seal keeps its meaning on the paper.** A checked CV still says what Levav checked and what it did not.
 
 **Known limits.** The original file is not kept, so a person cannot send their own design through Levav. A scanned CV has no text to read. A person whose profile is not checked can read and download everything, but one-tap sending and applying to an employer on Levav still wait for the check.
+
+## PDR-0071 — Matches read by AI, and letters that read like letters
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: "can't we use AI there? Because the matches that are happening right now are very poor"). Migration 0037 and release wait for the owner's approval. · **Requirements:** JOB-001, EMP-003, AI-003, AI-007, WRI-002, FEED-008, SEC-004 · **Extends:** PDR-0031 · **Builds on:** PDR-0048, PDR-0051
+
+**Context.** PDR-0031 compares titles and skills as exact words. On 1 January none of the 140 open jobs and neither talent profile was linked to a role, so a shared word such as "communication" could make a match and a bookkeeper's job could miss an accounts clerk.
+
+1. **AI reads, code checks.** AI gets the member's work and up to 90 open jobs and picks those that fit: a strong fit, or worth a look. It never writes the reason. It points to words in the profile and words in the advert; code drops any pick whose words are not really in both, or that rest only on a general word such as "management".
+2. **The member decides.** Nothing is sent until they agree on the matches page, and they can turn it off there. Without it, matching on words works as before, and it also covers any job AI has not read yet.
+3. **Little is sent.** Headline, profile text, job titles, years, duties, skills, studies and level. Name, contacts, employers and schools are taken out. AI is told never to use or guess age, sex, family, health, tribe, nationality, religion, politics or gaps, and never to drop a job for its place.
+4. **No score, and no gate.** Two plain bands with their reasons, no number. Every job stays open to search and apply for. Employers never see a reading, and nothing touches WRI.
+5. **Each job is read once** for each version of a profile. A changed profile is read afresh. Limits: eight reads a day for a member, one at a time, inside the shared daily Claude budget. Haiku 5.5 by default.
+6. **Letters.** The first draft now drops what belongs to the advert ("2 positions"), prefers recent work that fits, turns a CV line into a sentence where grammar allows, and says "hold" only of finished studies. It still adds no fact. CV paragraphs show as one point a sentence.
+
+**Known limits.** The quality of the picks has been tested with a stand-in only; the first real readings are the owner's to judge. A religious or political employer's name inside a duty the person wrote in other words can still pass. Email job alerts are unchanged. Once many hundreds of jobs are open, a cheap first sort will be needed before the reading.

@@ -69,12 +69,15 @@ export type MatchReason =
   | { kind: 'skills'; skills: string[] }
   | { kind: 'level'; level: Seniority }
   | { kind: 'place'; province: string }
-  | { kind: 'remote' };
+  | { kind: 'remote' }
+  /** PDR-0071: words in the member's profile that answer words in the advert. Both are quotes. */
+  | { kind: 'read'; fit: 'strong' | 'possible'; cv: string; job: string };
 
 export type MatchNote =
   | { kind: 'missingSkills'; skills: string[] }
   | { kind: 'level'; level: Seniority }
-  | { kind: 'elsewhere'; place: string };
+  | { kind: 'elsewhere'; place: string }
+  | { kind: 'check'; words: string };
 
 export interface Match {
   reasons: MatchReason[];
@@ -97,6 +100,46 @@ export function normaliseTerm(value: string): string {
 
 export function familiesForCategory(category: string): string[] {
   return (JOB_CATEGORIES as readonly string[]).includes(category) ? [...CATEGORY_FAMILIES[category as JobCategory]] : [];
+}
+
+/** Level and place: worth knowing about any match, and never the reason for one. */
+function surroundings(profile: Pick<MatchProfile, 'seniority' | 'province'>, job: Pick<MatchJob, 'seniority' | 'workMode' | 'province' | 'city'>): Match {
+  const reasons: MatchReason[] = [];
+  const notes: MatchNote[] = [];
+  let weight = 0;
+  if (profile.seniority) {
+    const gap = Math.abs(SENIORITY_ORDER.indexOf(job.seniority) - SENIORITY_ORDER.indexOf(profile.seniority));
+    if (gap === 0) {
+      reasons.push({ kind: 'level', level: job.seniority });
+      weight += 1;
+    } else if (gap >= 2) {
+      notes.push({ kind: 'level', level: job.seniority });
+      weight -= 2;
+    }
+  }
+
+  if (job.workMode === 'remote') {
+    reasons.push({ kind: 'remote' });
+    weight += 1;
+  } else if (profile.province && job.province && job.province === profile.province) {
+    reasons.push({ kind: 'place', province: job.province });
+    weight += 1;
+  } else if (job.province || job.city) {
+    // "Lusaka, Lusaka" says the same place twice: name a city only when it differs from the province.
+    const city = job.city && job.province && job.city.trim().toLowerCase() === job.province.trim().toLowerCase() ? null : job.city;
+    notes.push({ kind: 'elsewhere', place: [city, job.province].filter(Boolean).join(', ') });
+  }
+  return { reasons, notes, weight };
+}
+
+/** A job AI picked, explained by the quotes it rests on. Strong fits come before possible ones, whatever else is true. */
+export function readMatch(profile: Pick<MatchProfile, 'seniority' | 'province'>, job: Pick<MatchJob, 'seniority' | 'workMode' | 'province' | 'city'>, reading: { fit: 'strong' | 'possible'; cv: string; job: string; check: string | null }): Match {
+  const around = surroundings(profile, job);
+  return {
+    reasons: [{ kind: 'read', fit: reading.fit, cv: reading.cv, job: reading.job }, ...around.reasons],
+    notes: [...(reading.check ? [{ kind: 'check' as const, words: reading.check }] : []), ...around.notes],
+    weight: (reading.fit === 'strong' ? 200 : 100) + around.weight,
+  };
 }
 
 /**
@@ -144,28 +187,10 @@ export function matchJob(profile: MatchProfile, job: MatchJob): Match | null {
 
   if (!sameRole && !sameField && !worked && matched.length === 0) return null;
 
-  if (profile.seniority) {
-    const gap = Math.abs(SENIORITY_ORDER.indexOf(job.seniority) - SENIORITY_ORDER.indexOf(profile.seniority));
-    if (gap === 0) {
-      reasons.push({ kind: 'level', level: job.seniority });
-      weight += 1;
-    } else if (gap >= 2) {
-      notes.push({ kind: 'level', level: job.seniority });
-      weight -= 2;
-    }
-  }
-
-  if (job.workMode === 'remote') {
-    reasons.push({ kind: 'remote' });
-    weight += 1;
-  } else if (profile.province && job.province && job.province === profile.province) {
-    reasons.push({ kind: 'place', province: job.province });
-    weight += 1;
-  } else if (job.province || job.city) {
-    // "Lusaka, Lusaka" says the same place twice: name a city only when it differs from the province.
-    const city = job.city && job.province && job.city.trim().toLowerCase() === job.province.trim().toLowerCase() ? null : job.city;
-    notes.push({ kind: 'elsewhere', place: [city, job.province].filter(Boolean).join(', ') });
-  }
+  const around = surroundings(profile, job);
+  reasons.push(...around.reasons);
+  notes.push(...around.notes);
+  weight += around.weight;
 
   if (missing.length > 0) notes.unshift({ kind: 'missingSkills', skills: missing.slice(0, MAX_LISTED_SKILLS) });
 

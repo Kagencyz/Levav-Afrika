@@ -1699,7 +1699,7 @@ The member's matches page and its dashboard panel. Each match says why it fits a
 | `matches.nav` | Your matches |
 | `matches.title` | Your matches |
 | `matches.subtitle` | Open jobs that fit your profile, and why each one fits. |
-| `matches.basis` | Matched on what your profile says: your role, skills, experience, level and where you are. Your readiness index and anything you post are not used. |
+| `matches.basis` | Matched on what your profile says about your work. Your readiness index and anything you post are not used. |
 | `matches.loading` | Finding your matches… |
 | `matches.count` | {count} open jobs fit your profile. |
 | `matches.count.one` | 1 open job fits your profile. |
@@ -2408,10 +2408,12 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `ai.cv.body` | If you upload a CV, AI reads the text so Levav can fill in your profile for you to check. The CV is read with your name and past employers in it. Nothing is added until you save it, and the file is not kept. |
 | `ai.improve.title` | Checking your CV and letters |
 | `ai.improve.body` | When you press Check my CV or Check my letter, AI reads it beside your profile and the job. It is sent your jobs, employers, education and skills. It points out what an employer may doubt, in your own words, and suggests better wording for your CV. We drop suggestions that use facts you did not write, but this check can miss something. Nothing changes until you accept it, so read each one, and your CV and letter, yourself. |
+| `ai.match.title` | Your matches |
+| `ai.match.body` | If you turn it on, AI reads your work beside open jobs and picks the ones that fit. It is sent your headline, profile text, job titles, years, duties, skills, studies and level. We leave out your name, contacts, employers and schools. It gives no score, employers never see it, and you can turn it off at any time. Every job stays open to you, whether it is picked or not. |
 | `ai.jobs.title` | Job adverts |
 | `ai.jobs.body` | AI reads public job adverts and drafts a short summary of each. No member's details are involved. |
 | `ai.removed.title` | What we take out first |
-| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28, cover letters and better CV wording we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
+| `ai.removed.body` | Phone numbers, email addresses and NRC numbers are taken out before anything is sent. For Levav 28, your matches, cover letters and better CV wording we also take out your name where we find it. Our checks can miss something, so please do not type names, health details or ID numbers where they are not needed. |
 | `ai.who.title` | Where your words go |
 | `ai.who.body` | Levav uses AI services based outside Zambia, so the text you agree to send leaves the country. To know which services receive it, ask us and we will tell you. |
 | `ai.ask.title` | Questions |
@@ -3124,3 +3126,24 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `jobs.apply.subtitle.unchecked` | {employer} will see your name, email, phone number, letter and the summary on your profile. |
 | `jobs.apply.cv.later` | Levav has not finished checking this employer, so they cannot open your CV yet. They can once they are checked. |
 | `jobs.employer.applicants.levavCv` | See CV |
+
+## 55. Matches read by AI (PDR-0071)
+
+| Key | Approved copy |
+|---|---|
+| `matches.ai.title` | Get closer matches |
+| `matches.ai.body` | Let AI read your work beside every open job. It understands what you have done, not only the exact words, and shows you why each job fits. |
+| `matches.ai.privacy` | The AI service is outside Zambia. We send your headline, profile text, job titles, years, duties, skills, studies and level. We leave out your name, contacts, employers and schools. Employers never see this. |
+| `matches.ai.start` | Agree and read the jobs |
+| `matches.ai.reading` | Reading {count} jobs beside your work. This can take up to a minute. |
+| `matches.ai.reading.one` | Reading 1 new job beside your work. |
+| `matches.ai.on` | AI reads new jobs beside your work when you open this page. |
+| `matches.ai.stop` | Turn off |
+| `matches.ai.more` | Read the other {count} jobs |
+| `matches.ai.more.one` | Read the other job |
+| `matches.ai.failed` | We could not read the jobs just now. Your matches below still work. |
+| `matches.ai.limit` | That is all the AI reading for now. Your matches below still work, and you can continue tomorrow. |
+| `matches.ai.retry` | Try again |
+| `matches.reason.read.strong` | Strong fit. Your profile says “{cv}”, and the job asks for “{job}”. |
+| `matches.reason.read.possible` | Worth a look. Your profile says “{cv}”, and the job asks for “{job}”. |
+| `matches.note.check` | The job asks for “{words}”. We did not find this on your profile. |

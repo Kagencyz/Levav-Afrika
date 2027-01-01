@@ -19,6 +19,7 @@ import {
   boolean,
   date,
   type AnyPgColumn,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 import { anonRole, authUid, authUsers, authenticatedRole } from 'drizzle-orm/supabase';
 
@@ -1070,7 +1071,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28', 'cover_letter', 'cv_improve', 'levav28_coach']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28', 'cover_letter', 'cv_improve', 'levav28_coach', 'job_match']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1923,6 +1924,45 @@ export const matchAlerts = pgTable(
     uniqueIndex('match_alerts_user_job_unique').on(table.userId, table.jobId),
     index('match_alerts_user_idx').on(table.userId, table.createdAt),
     ...servicePolicies('match_alerts'),
+  ],
+).enableRLS();
+
+/** PDR-0071: whether a member lets AI read their work beside open jobs. One row per member. */
+export const aiMatchChoices = pgTable(
+  'ai_match_choices',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    consentVersion: text('consent_version').notNull(),
+    agreedAt: timestamp('agreed_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Set when the member turns it off. Their readings are then no longer used. */
+    stoppedAt: timestamp('stopped_at', { withTimezone: true }),
+  },
+  () => servicePolicies('ai_match_choices'),
+).enableRLS();
+
+/**
+ * PDR-0071: what AI made of one job for one member, for one version of their profile. `cv_words` and `job_words`
+ * are quotes that code found in the profile and the advert. A job that does not fit is kept too, so it is read once.
+ */
+export const jobReadings = pgTable(
+  'job_readings',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id').notNull().references(() => jobs.id, { onDelete: 'cascade' }),
+    profileVersion: text('profile_version').notNull(),
+    fit: text('fit').notNull(),
+    cvWords: varchar('cv_words', { length: 200 }),
+    jobWords: varchar('job_words', { length: 200 }),
+    checkWords: varchar('check_words', { length: 200 }),
+    model: text('model').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'job_readings_pkey', columns: [table.userId, table.jobId] }),
+    index('job_readings_job_idx').on(table.jobId),
+    check('job_readings_fit_known', sql`${table.fit} in ('strong', 'possible', 'none')`),
+    check('job_readings_reason', sql`${table.fit} = 'none' or (${table.cvWords} is not null and ${table.jobWords} is not null)`),
+    ...servicePolicies('job_readings'),
   ],
 ).enableRLS();
 

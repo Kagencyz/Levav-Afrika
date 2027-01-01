@@ -21,6 +21,7 @@ export function reasonText(reason: Reason): string {
     case 'level': return t('matches.reason.level', { level: label('jobs.seniority', reason.level) });
     case 'place': return t('matches.reason.place', { province: reason.province });
     case 'remote': return t('matches.reason.remote');
+    case 'read': return t(`matches.reason.read.${reason.fit}`, { cv: reason.cv, job: reason.job });
   }
 }
 
@@ -28,6 +29,7 @@ export function noteText(note: Note): string {
   switch (note.kind) {
     case 'missingSkills': return t('matches.note.missingSkills', { skills: joinList(note.skills) });
     case 'level': return t('matches.note.level', { level: label('jobs.seniority', note.level) });
+    case 'check': return t('matches.note.check', { words: note.words });
     case 'elsewhere': return t('matches.note.elsewhere', { place: note.place });
   }
 }
