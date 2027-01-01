@@ -19,7 +19,26 @@ const SIDE = 122;
 // Written out in full so the deployment finds and carries each file.
 const font = { regular: () => readFileSync(new URL('../../assets/fonts/Inter-Regular.ttf', import.meta.url)), strong: () => readFileSync(new URL('../../assets/fonts/Inter-SemiBold.ttf', import.meta.url)), display: () => readFileSync(new URL('../../assets/fonts/InterTight-SemiBold.ttf', import.meta.url)) };
 
-const lines = (text: string | null) => (text ?? '').split('\n').map((line) => line.replace(/^\s*[-•*·]\s*/, '').trim()).filter(Boolean);
+/** A full stop after one of these does not end a sentence. */
+const SHORT = /(?:^|\s|\()(?:dr|mr|mrs|ms|st|no|prof|rev|ltd|co|inc|etc|vs|eng|hon|jr|sr|fr|sgt|approx|dept|e\.g|i\.e|[A-Z])\.$/i;
+/** One sentence or line per entry. src/lib/letterWords.ts does the same, and its test holds the two together. */
+export function sentences(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split('\n')) {
+    let held = '';
+    for (const piece of line.split(/([.!?]\s+)(?=[A-Z])/)) {
+      held += piece;
+      if (/[.!?]\s+$/.test(piece) && !SHORT.test(held.trim())) { out.push(held.trim()); held = ''; }
+    }
+    if (held.trim()) out.push(held.trim());
+  }
+  return out.filter(Boolean);
+}
+
+/** "Bachelor of Business, Business" says it twice. */
+export const studied = (qualification: string, field: string | null | undefined) => (field && !qualification.toLowerCase().includes(field.trim().toLowerCase()) ? `${qualification}, ${field}` : qualification);
+
+const lines = (text: string | null) => sentences(text ?? '').map((line) => line.replace(/^\s*[-•*·]\s*/, '').trim()).filter(Boolean);
 
 function years(start: number | null, end: number | null, current = false): string {
   if (current) return `${start ?? ''} – ${word('cv.present')}`;
@@ -167,7 +186,7 @@ export async function cvPdf(details: CvDetails, madeAt: Date): Promise<Buffer> {
     cv.education.forEach((item, index) => {
       if (index) doc.y += 9;
       room(34);
-      entry([item.qualification, item.fieldOfStudy].filter(Boolean).join(', '), item.institution, years(item.startYear, item.endYear));
+      entry(studied(item.qualification, item.fieldOfStudy), item.institution, years(item.startYear, item.endYear));
       if (item.certificateSeen) doc.font('regular').fontSize(8.5).fillColor('#0E5A47').text(word('cert.seen.cv'), left, doc.y + 1, { width: column });
     });
   }

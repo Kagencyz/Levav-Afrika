@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@/copy';
+import { sentences, studied } from '@/lib/letterWords';
 import { letterBody } from '@/lib/letterBody';
 import { CheckedSeal } from '@/components/brand/CheckedSeal';
 
@@ -42,10 +43,9 @@ export interface CvData {
   checked?: boolean;
 }
 
-/** Description text becomes bullets: one line, one achievement. */
+/** Description text becomes bullets: one sentence or line, one achievement. */
 export function bullets(text: string | null | undefined): string[] {
-  return (text ?? '')
-    .split('\n')
+  return sentences(text ?? '')
     .map((line) => line.replace(/^\s*[-•*·]\s*/, '').trim())
     .filter(Boolean);
 }
@@ -143,7 +143,7 @@ export function CvDocument({ data, footer }: { data: CvData; footer?: ReactNode 
           <Section name={t('cv.section.education')}>
             <ul className="space-y-3">
               {data.education.map((item) => (
-                <Entry key={item.id} title={[item.qualification, item.fieldOfStudy].filter(Boolean).join(', ')} place={item.institution} when={years(item.startYear, item.endYear)}>
+                <Entry key={item.id} title={studied(item.qualification, item.fieldOfStudy)} place={item.institution} when={years(item.startYear, item.endYear)}>
                   {item.certificateSeenAt && <p className="text-[11px] text-[#0E5A47]">{t('cert.seen.cv')}</p>}
                 </Entry>
               ))}

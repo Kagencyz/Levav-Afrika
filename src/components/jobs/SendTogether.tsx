@@ -5,6 +5,7 @@ import { Check, ChevronDown, CircleHelp, ExternalLink, FileText, Loader2, Send, 
 import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { LETTER_MAX, draftCoverLetter, type LetterProfile } from '@/lib/coverLetter';
+import { plainRole } from '@/lib/letterWords';
 import { keptLetters, stopsAll } from '@/lib/applyQueue';
 import { errorMessage, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 import { CheckLetter } from '@/components/jobs/CheckLetter';
@@ -64,7 +65,7 @@ export function SendTogether({ jobs: offered, profile, userId, left, others, ove
     if (job.repeats) return [job.id, { ...job.repeats, state: 'unknown' as State, error: null }];
     const kept = keptLetters.read(userId, job.id);
     return [job.id, {
-      subject: kept?.subject ?? t('send.email.subject', { role: job.title, name: profile.name }).slice(0, 200),
+      subject: kept?.subject ?? t('send.email.subject', { role: plainRole(job.title), name: profile.name }).slice(0, 200),
       letter: kept?.letter ?? draftCoverLetter(profile, { role: job.title, employer: job.employerName, skills: job.skills }),
       state: 'ready' as State, error: null,
     }];
