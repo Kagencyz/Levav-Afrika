@@ -14,6 +14,7 @@ CREATE TABLE "job_readings" (
 	"user_id" uuid NOT NULL,
 	"job_id" uuid NOT NULL,
 	"profile_version" text NOT NULL,
+	"job_version" text NOT NULL,
 	"fit" text NOT NULL,
 	"cv_words" varchar(200),
 	"job_words" varchar(200),

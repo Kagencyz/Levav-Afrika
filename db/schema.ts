@@ -1950,6 +1950,8 @@ export const jobReadings = pgTable(
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     jobId: uuid('job_id').notNull().references(() => jobs.id, { onDelete: 'cascade' }),
     profileVersion: text('profile_version').notNull(),
+    /** The advert's text when it was read. A changed advert is read again. */
+    jobVersion: text('job_version').notNull(),
     fit: text('fit').notNull(),
     cvWords: varchar('cv_words', { length: 200 }),
     jobWords: varchar('job_words', { length: 200 }),

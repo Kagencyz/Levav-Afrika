@@ -3771,6 +3771,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "job_version": {
+          "name": "job_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "fit": {
           "name": "fit",
           "type": "text",

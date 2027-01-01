@@ -51,7 +51,7 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
     book = await job('Bookkeeper', '- Prepare bank reconciliations\n- ZICA registration');
     words = await job('Warehouse Hand', '- Lift boxes', ['Reconciliation']);
   });
-  beforeEach(async () => { status = 200; provider.mockClear(); vi.stubGlobal('fetch', provider); vi.stubEnv('ANTHROPIC_API_KEY', 'test'); vi.stubEnv('ANTHROPIC_BASE_URL', ''); await clear(); });
+  beforeEach(async () => { status = 200; provider.mockClear(); vi.stubGlobal('fetch', provider); vi.stubEnv('MATCH_AI', 'on'); vi.stubEnv('ANTHROPIC_API_KEY', 'test'); vi.stubEnv('ANTHROPIC_BASE_URL', ''); await clear(); });
   afterEach(async () => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); await clear(); });
   afterAll(async () => { await admin?.end(); });
 
@@ -81,7 +81,16 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
     await as(me).aiMatchRead();
     expect((await as(me).myMatches()).matches).toHaveLength(1);
 
+    // A changed advert is read again, and its old quote is gone at once.
+    await admin!.query(`update jobs set requirements = '- CPA and ten years of audit' where id = $1`, [book]);
+    expect((await as(me).aiMatchStatus()).unread).toBe(1);
+    expect(JSON.stringify(await as(me).myMatches())).not.toContain('bank reconciliations');
+    await admin!.query(`update jobs set requirements = $2 where id = $1`, [book, '- Prepare bank reconciliations\n- ZICA registration']);
+
+    vi.stubEnv('MATCH_AI', '');
+    expect(await as(me).aiMatchStatus()).toMatchObject({ available: false, on: true });
     await as(me).aiMatchChoose({ on: false });
+    expect((await admin!.query('select 1 from job_readings where user_id = $1 and cv_words is not null', [me.userId])).rowCount).toBe(0);
     expect(await as(me).aiMatchStatus()).toMatchObject({ on: false, unread: 0 });
     expect(await code(as(me).aiMatchRead())).toBe('MATCH_CONSENT');
     expect((await as(me).myMatches()).matches).toEqual([]);
@@ -108,11 +117,21 @@ describe.runIf(enabled)('matches read by AI (database)', () => {
     expect((await as(other).myMatches()).matches.map((match) => match.job.id)).toEqual([words]);
   });
 
+  it('opens to admins first, when its switch says so', async () => {
+    const me = await person();
+    for (const mode of ['', 'yes', 'admin']) {
+      vi.stubEnv('MATCH_AI', mode);
+      expect((await as(me).aiMatchStatus()).available).toBe(false);
+      expect(await code(as(me).aiMatchChoose({ on: true, terms: 1 }))).toBe('AI_UNAVAILABLE');
+    }
+    expect((await as({ ...me, accessLevel: 'admin' } as never).aiMatchStatus()).available).toBe(true);
+  });
+
   it('reads once when two requests arrive together', async () => {
     const me = await person();
     await as(me).aiMatchChoose({ on: true, terms: 1 });
     const results = await Promise.all([code(as(me).aiMatchRead()), code(as(me).aiMatchRead())]);
-    expect(results.filter((result) => result === null).length).toBeGreaterThanOrEqual(1);
+    expect(results.every((result) => result === null || result === 'MATCH_BUSY')).toBe(true);
     expect(provider).toHaveBeenCalledTimes(1);
   });
 });

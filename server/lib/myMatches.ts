@@ -3,7 +3,7 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../../db/connection.js';
 import { aiMatchChoices, careerFamilies, careerRoles, jobReadings, jobs, organizations, roleAliases, talentExperience, talents, users } from '../../db/schema.js';
-import { JOBS_PER_READ, MATCH_CONSENT_VERSION, jobSummary, matchAiConfig, profileVersion, readJobs, workSummary, type Reading } from './ai/readMatches.js';
+import { JOBS_PER_READ, MATCH_CONSENT_VERSION, jobSummary, aiMatchingOpen, matchAiConfig, profileVersion, readJobs, workSummary, type Reading } from './ai/readMatches.js';
 import type { CallOptions } from './ai/kimi.js';
 import { profileRows } from './cv/profileRows.js';
 import { cardColumns, publiclyVisible } from './jobsQuery.js';
@@ -19,6 +19,9 @@ import {
   type MatchReason,
   type Seniority,
 } from './matching.js';
+
+/** The advert as AI would read it. Worked out by the database, so it is the same wherever it is asked. */
+const jobVersion = sql<string>`md5(concat_ws('|', ${jobs.title}, ${jobs.category}, ${jobs.seniority}::text, ${jobs.skills}::text, ${jobs.requirements}, ${jobs.description}))`;
 
 /** Open listings considered per request, newest first. */
 const CANDIDATE_LIMIT = 500;
@@ -133,10 +136,10 @@ export async function findMatches(userId: string, { now = new Date(), limit = MA
 
 /** The member's work as AI would read it, and the version of it. Null without a profile. */
 async function ownWork(userId: string) {
-  const [row] = await db.select({ talent: talents, account: users.name }).from(talents).innerJoin(users, eq(users.id, talents.userId)).where(eq(talents.userId, userId)).limit(1);
+  const [row] = await db.select({ talent: talents, account: users.name, email: users.email }).from(talents).innerJoin(users, eq(users.id, talents.userId)).where(eq(talents.userId, userId)).limit(1);
   if (!row) return null;
   const { experience, education } = await profileRows(row.talent.id);
-  const work = workSummary({ names: [row.talent.name, row.account], headline: row.talent.headline, bio: row.talent.bio, seniority: row.talent.seniority, skills: row.talent.skills, experience, education });
+  const work = workSummary({ names: [row.talent.name, row.account], email: row.email, phone: row.talent.phone, headline: row.talent.headline, bio: row.talent.bio, seniority: row.talent.seniority, skills: row.talent.skills, experience, education });
   const enough = work.work.length > 0 || work.skills.length > 0 || work.studies.length > 0;
   return { work, version: profileVersion(work), enough };
 }
@@ -151,22 +154,23 @@ async function readingsFor(userId: string): Promise<Map<string, Reading> | null>
   if (!(await aiMatchingOn(userId))) return null;
   const own = await ownWork(userId);
   if (!own) return null;
-  const rows = await db.select().from(jobReadings).where(and(eq(jobReadings.userId, userId), eq(jobReadings.profileVersion, own.version)));
+  const rows = (await db.select({ reading: jobReadings }).from(jobReadings).innerJoin(jobs, eq(jobs.id, jobReadings.jobId))
+    .where(and(eq(jobReadings.userId, userId), eq(jobReadings.profileVersion, own.version), sql`${jobReadings.jobVersion} = ${jobVersion}`))).map((row) => row.reading);
   return new Map(rows.map((row) => [row.jobId, row.fit === 'none' ? { jobId: row.jobId, fit: 'none' } : { jobId: row.jobId, fit: row.fit as 'strong' | 'possible', cv: row.cvWords!, job: row.jobWords!, check: row.checkWords }]));
 }
 
 /** Open jobs AI has not yet read for this profile, newest first. */
 async function unreadJobs(userId: string, version: string, now: Date) {
-  return db.select({ id: jobs.id, title: jobs.title, category: jobs.category, seniority: jobs.seniority, skills: jobs.skills, requirements: jobs.requirements, description: jobs.description })
+  return db.select({ id: jobs.id, version: jobVersion, title: jobs.title, category: jobs.category, seniority: jobs.seniority, skills: jobs.skills, requirements: jobs.requirements, description: jobs.description })
     .from(jobs)
-    .where(and(publiclyVisible(now), sql`not exists (select 1 from ${jobReadings} where ${jobReadings.jobId} = ${jobs.id} and ${jobReadings.userId} = ${userId}::uuid and ${jobReadings.profileVersion} = ${version})`))
+    .where(and(publiclyVisible(now), sql`not exists (select 1 from ${jobReadings} where ${jobReadings.jobId} = ${jobs.id} and ${jobReadings.userId} = ${userId}::uuid and ${jobReadings.profileVersion} = ${version} and ${jobReadings.jobVersion} = ${jobVersion})`))
     .orderBy(desc(jobs.publishedAt), desc(jobs.id)).limit(CANDIDATE_LIMIT);
 }
 
 /** What the page needs to offer or continue the reading. */
-export async function aiMatchStatus(userId: string, now = new Date()) {
+export async function aiMatchStatus(userId: string, accessLevel: string, now = new Date()) {
   const [on, own] = await Promise.all([aiMatchingOn(userId), ownWork(userId)]);
-  const available = matchAiConfig().enabled && Boolean(own?.enough);
+  const available = aiMatchingOpen(accessLevel) && Boolean(own?.enough);
   return { available, on, unread: available && on ? (await unreadJobs(userId, own!.version, now)).length : 0 };
 }
 
@@ -176,14 +180,16 @@ export async function readNextJobs(userId: string, options: CallOptions, now = n
   if (!own?.enough) return { read: 0, left: 0 };
   const waiting = await unreadJobs(userId, own.version, now);
   if (waiting.length === 0) return { read: 0, left: 0 };
-  const readings = await readJobs(own.work, waiting.slice(0, JOBS_PER_READ).map(jobSummary), options);
+  const batch = waiting.slice(0, JOBS_PER_READ);
+  const versions = new Map(batch.map((job) => [job.id, job.version]));
+  const readings = await readJobs(own.work, batch.map(jobSummary), options);
   const model = (options.config ?? matchAiConfig()).model;
   await db.insert(jobReadings).values(readings.map((reading) => ({
-    userId, jobId: reading.jobId, profileVersion: own.version, fit: reading.fit, model,
+    userId, jobId: reading.jobId, profileVersion: own.version, jobVersion: versions.get(reading.jobId)!, fit: reading.fit, model,
     cvWords: reading.fit === 'none' ? null : reading.cv, jobWords: reading.fit === 'none' ? null : reading.job, checkWords: reading.fit === 'none' ? null : reading.check,
   }))).onConflictDoUpdate({
     target: [jobReadings.userId, jobReadings.jobId],
-    set: { profileVersion: sql`excluded.profile_version`, fit: sql`excluded.fit`, cvWords: sql`excluded.cv_words`, jobWords: sql`excluded.job_words`, checkWords: sql`excluded.check_words`, model: sql`excluded.model`, createdAt: now },
+    set: { profileVersion: sql`excluded.profile_version`, jobVersion: sql`excluded.job_version`, fit: sql`excluded.fit`, cvWords: sql`excluded.cv_words`, jobWords: sql`excluded.job_words`, checkWords: sql`excluded.check_words`, model: sql`excluded.model`, createdAt: now },
   });
   return { read: readings.length, left: waiting.length - readings.length };
 }
@@ -192,5 +198,11 @@ export async function chooseAiMatching(userId: string, on: boolean, now = new Da
   if (on) {
     await db.insert(aiMatchChoices).values({ userId, consentVersion: MATCH_CONSENT_VERSION, agreedAt: now })
       .onConflictDoUpdate({ target: aiMatchChoices.userId, set: { consentVersion: MATCH_CONSENT_VERSION, agreedAt: now, stoppedAt: null } });
-  } else await db.update(aiMatchChoices).set({ stoppedAt: now }).where(and(eq(aiMatchChoices.userId, userId), isNull(aiMatchChoices.stoppedAt)));
+    return;
+  }
+  await db.transaction(async (tx) => {
+    await tx.update(aiMatchChoices).set({ stoppedAt: now }).where(and(eq(aiMatchChoices.userId, userId), isNull(aiMatchChoices.stoppedAt)));
+    // What was found goes too: no words from their profile stay behind.
+    await tx.update(jobReadings).set({ profileVersion: '', jobVersion: '', fit: 'none', cvWords: null, jobWords: null, checkWords: null }).where(eq(jobReadings.userId, userId));
+  });
 }

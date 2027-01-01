@@ -8,7 +8,9 @@ export type RuleFinding =
 
 const UNITS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = 'twenty thirty forty fifty'.split(' ');
-const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|(?:${TENS.join('|')})(?:[- ](?:${UNITS.slice(0, 9).join('|')}))?|${UNITS.join('|')})\\)?\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
+// No lookbehind here or below: iPhones older than iOS 16.4 cannot read a file that has one.
+const inSentences = (text: string) => text.replace(/([.!?])\s+/g, '$1\n').split(/\n+/);
+const YEARS = new RegExp(`(^|[^\\p{L}\\p{N}])(\\d{1,2}|(?:${TENS.join('|')})(?:[- ](?:${UNITS.slice(0, 9).join('|')}))?|${UNITS.join('|')})\\)?\\s?\\+?[\\s-]*(?:years|year|yrs)(?![\\p{L}\\p{N}])`, 'giu');
 function count(said: string): number {
   if (/\d/.test(said)) return Number(said);
   return said.toLowerCase().split(/[- ]/).reduce((sum, word) => sum + (TENS.includes(word) ? (TENS.indexOf(word) + 2) * 10 : UNITS.indexOf(word) + 1), 0);
@@ -31,10 +33,12 @@ export function yearsCovered(jobs: Pick<CvExperience, 'startYear' | 'endYear' | 
 
 /** `letter`: a letter also speaks about the employer, so there it must be said as the writer's own. */
 export function yearsClaims(text: string, letter = false): { quote: string; claimed: number }[] {
-  return text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => !ELSEWHERE.test(sentence)).flatMap((sentence) => [...sentence.matchAll(YEARS)].flatMap((match) => {
-    const after = sentence.slice(match.index + match[0].length, match.index + match[0].length + 60);
-    const before = sentence.slice(Math.max(0, match.index - 80), match.index);
-    return (AFTER.test(after) || BEFORE.test(before)) && (!letter || (MINE.test(before) && (!/^with\b/iu.test(sentence) || /,\s*i\b/iu.test(sentence)))) ? [{ quote: match[0].trim(), claimed: count(match[1]!) }] : [];
+  return inSentences(text).filter((sentence) => !ELSEWHERE.test(sentence)).flatMap((sentence) => [...sentence.matchAll(YEARS)].flatMap((match) => {
+    const start = match.index + match[1]!.length;
+    const end = match.index + match[0].length;
+    const after = sentence.slice(end, end + 60);
+    const before = sentence.slice(Math.max(0, start - 80), start);
+    return (AFTER.test(after) || BEFORE.test(before)) && (!letter || (MINE.test(before) && (!/^with\b/iu.test(sentence) || /,\s*i\b/iu.test(sentence)))) ? [{ quote: sentence.slice(start, end).trim(), claimed: count(match[2]!) }] : [];
   }));
 }
 
@@ -50,7 +54,7 @@ export function checkRules(profile: { headline?: string | null; summary?: string
   const [claim] = yearsClaims(text, letter !== undefined).filter(({ claimed }) => claimed > covered).sort((a, b) => b.claimed - a.claimed);
   if (claim) findings.push({ rule: 'years', ...claim, covered });
   // A school can also be the employer, so its name alone is not a claim.
-  const sentences = letter?.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => STUDY.test(sentence)).map((sentence) => ` ${plain(sentence)} `);
+  const sentences = (letter === undefined ? undefined : inSentences(letter))?.filter((sentence) => STUDY.test(sentence)).map((sentence) => ` ${plain(sentence)} `);
   const items = profile.education.filter((item) => !item.certificateSeenAt).filter((item) => !sentences || sentences.some((said) => said.includes(` ${plain(item.institution)} `) || plain([item.qualification, item.fieldOfStudy].filter(Boolean).join(' ')).split(' ').every((word) => said.includes(` ${word} `)))).map(named);
   if (items.length > 0) findings.push({ rule: 'proof', items });
   return findings;

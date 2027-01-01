@@ -69,6 +69,7 @@ function bestLine(item: CvExperience, job: LetterJob): string | undefined {
 function achievement(line: string, current: boolean): string {
   const work = asWork(line, current);
   if (!work) return /^(?:i|i'm|i’m|my|we|our)\b/i.test(line) ? ensureFullStop(line) : t('letter.d.achievement', { line: ensureFullStop(line) });
+  if (work.kind === 'responsible') return t(current ? 'letter.d.responsible' : 'letter.d.responsible.past', { work: work.text });
   return t(work.kind === 'did' ? 'letter.d.did' : current ? 'letter.d.includes' : 'letter.d.included', { work: work.text });
 }
 
@@ -116,8 +117,9 @@ function aboutMember(profile: LetterProfile, job: LetterJob, year: number): stri
   if (education) {
     const { fieldOfStudy: field, qualification: name, institution, endYear } = education;
     const qualification = studied(name, field);
-    if (endYear && endYear > year) studies.push(t('letter.d.education.now', { qualification, institution }));
-    else if (endYear && isAward(name)) studies.push(t('letter.d.education.held', { qualification: withArticle(qualification), institution }));
+    // This year's studies may or may not be over, so they get the neutral sentence.
+    if (endYear && endYear > year) studies.push(t('letter.d.education.now', { qualification: isAward(name) ? withArticle(qualification) : qualification, institution }));
+    else if (endYear && endYear < year && isAward(name)) studies.push(t('letter.d.education.held', { qualification: withArticle(qualification), institution }));
     else studies.push(t('letter.d.education', { qualification, institution }));
   }
   // What fits the job comes first: related work, or else the skills. Skills and studies share a paragraph.

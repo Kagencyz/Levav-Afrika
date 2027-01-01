@@ -20,7 +20,7 @@ const SIDE = 122;
 const font = { regular: () => readFileSync(new URL('../../assets/fonts/Inter-Regular.ttf', import.meta.url)), strong: () => readFileSync(new URL('../../assets/fonts/Inter-SemiBold.ttf', import.meta.url)), display: () => readFileSync(new URL('../../assets/fonts/InterTight-SemiBold.ttf', import.meta.url)) };
 
 /** A full stop after one of these does not end a sentence. */
-const SHORT = /(?:^|\s|\()(?:dr|mr|mrs|ms|st|no|prof|rev|ltd|co|inc|etc|vs|eng|hon|jr|sr|fr|sgt|approx|dept|e\.g|i\.e|[A-Z])\.$/i;
+const SHORT = /(?:^|\s|\()(?:dr|mr|mrs|ms|st|no|prof|rev|ltd|co|inc|etc|vs|eng|hon|jr|sr|fr|sgt|approx|dept|[A-Z]|(?:[A-Z]{1,3}\.)+[A-Z]{1,3})\.$/i;
 /** One sentence or line per entry. src/lib/letterWords.ts does the same, and its test holds the two together. */
 export function sentences(text: string): string[] {
   const out: string[] = [];
@@ -35,9 +35,12 @@ export function sentences(text: string): string[] {
   return out.filter(Boolean);
 }
 
-/** "Bachelor of Business, Business" says it twice. */
-export const studied = (qualification: string, field: string | null | undefined) => (field && !qualification.toLowerCase().includes(field.trim().toLowerCase()) ? `${qualification}, ${field}` : qualification);
-
+/** "Bachelor of Business, Business" says it twice. Whole words only: "IT" is not in "Hospitality". */
+export function studied(qualification: string, field: string | null | undefined): string {
+  if (!field?.trim()) return qualification;
+  const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  return words(qualification).includes(words(field)) ? qualification : `${qualification}, ${field}`;
+}
 const lines = (text: string | null) => sentences(text ?? '').map((line) => line.replace(/^\s*[-•*·]\s*/, '').trim()).filter(Boolean);
 
 function years(start: number | null, end: number | null, current = false): string {

@@ -21,7 +21,7 @@ import { adminProcedure, authedProcedure, publicProcedure, router } from '../trp
 import { cardColumns, onJobBoard, publiclyVisible } from '../lib/jobsQuery.js';
 import { startDetails } from '../lib/scout/details.js';
 import { aiMatchStatus, aiMatchingOn, chooseAiMatching, findMatches, readNextJobs } from '../lib/myMatches.js';
-import { matchAiConfig } from '../lib/ai/readMatches.js';
+import { aiMatchingOpen, matchAiConfig } from '../lib/ai/readMatches.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
 import {
   EMPLOYER_SETTABLE_STATUSES,
@@ -436,13 +436,16 @@ export const jobsRouter = router({
   myMatches: authedProcedure.query(({ ctx }) => findMatches(ctx.user.userId)),
 
   /** PDR-0071: whether AI may read this member's work beside open jobs, and how many jobs are waiting to be read. */
-  aiMatchStatus: authedProcedure.query(({ ctx }) => aiMatchStatus(ctx.user.userId)),
+  aiMatchStatus: authedProcedure.query(({ ctx }) => aiMatchStatus(ctx.user.userId, ctx.user.accessLevel)),
 
   aiMatchChoose: authedProcedure.input(z.discriminatedUnion('on', [
     /** `terms` names the wording the page showed. */
     z.object({ on: z.literal(true), terms: z.literal(1) }).strict(), z.object({ on: z.literal(false) }).strict(),
   ])).mutation(async ({ ctx, input }) => {
-    if (input.on) await requireAdult(ctx.user.userId);
+    if (input.on) {
+      await requireAdult(ctx.user.userId);
+      if (!aiMatchingOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    }
     await chooseAiMatching(ctx.user.userId, input.on);
     return { on: input.on };
   }),
@@ -453,13 +456,13 @@ export const jobsRouter = router({
     await requireAdult(userId);
     if (!(await aiMatchingOn(userId))) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'MATCH_CONSENT' });
     const config = matchAiConfig();
-    if (!config.enabled) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    if (!aiMatchingOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
     // Nothing waiting costs nothing and uses up no turn.
-    if ((await aiMatchStatus(userId)).unread === 0) return { read: 0, left: 0 };
+    if ((await aiMatchStatus(userId, ctx.user.accessLevel)).unread === 0) return { read: 0, left: 0 };
     try {
       return await withAiGuard({ userId, feature: 'job_match', config, perDay: MATCH_READS_PER_DAY, oneAtATime: true }, (options) => readNextJobs(userId, { ...options, maxTokens: 1500 }));
     } catch (error) {
-      if (error instanceof AiLimitError) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'MATCH_LIMIT' });
+      if (error instanceof AiLimitError) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: error.limit === 'busy' || error.limit === 'minute' ? 'MATCH_BUSY' : 'MATCH_LIMIT' });
       if (isAiFailure(error)) throw new TRPCError({ code: 'BAD_GATEWAY', message: 'MATCH_FAILED' });
       throw error;
     }

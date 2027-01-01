@@ -25,7 +25,8 @@ export function AiMatching() {
     mutate();
   }, [waiting, mutate]);
 
-  if (!status.data?.available) return null;
+  // Someone who turned it on can always turn it off, even while it is not available.
+  if (!status.data || (!status.data.available && !status.data.on)) return null;
   const error = read.error ?? choose.error;
   const again = () => { if (!read.isPending) read.mutate(); };
 
@@ -47,7 +48,7 @@ export function AiMatching() {
           ? <span className="inline-flex items-start gap-2 text-base text-ink"><Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />{waiting === 1 ? t('matches.ai.reading.one') : t('matches.ai.reading', { count: waiting })}</span>
           : t('matches.ai.on')}
       </p>
-      {error && !read.isPending && (isAgeRequired(error) ? <AgeConfirmation onConfirmed={() => { choose.reset(); read.reset(); again(); }} /> : <p role="alert" className="mt-2 font-medium text-[#8A4316]">{t(error.message === 'MATCH_LIMIT' ? 'matches.ai.limit' : 'matches.ai.failed')}</p>)}
+      {error && !read.isPending && (isAgeRequired(error) ? <AgeConfirmation onConfirmed={() => { choose.reset(); read.reset(); again(); }} /> : <p role="alert" className="mt-2 font-medium text-[#8A4316]">{t(error.message === 'MATCH_LIMIT' ? 'matches.ai.limit' : error.message === 'MATCH_BUSY' ? 'matches.ai.busy' : 'matches.ai.failed')}</p>)}
       {!read.isPending && (
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
           {waiting > 0 && error?.message !== 'MATCH_LIMIT' && <button type="button" className={secondaryButton} onClick={again}>{error ? t('matches.ai.retry') : waiting === 1 ? t('matches.ai.more.one') : t('matches.ai.more', { count: waiting })}</button>}

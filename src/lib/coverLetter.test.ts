@@ -33,7 +33,7 @@ describe('cover letter draft', () => {
     const letter = draftCoverLetter({ ...profile, experience: [{ ...profile.experience[1]!, isCurrent: false, endYear: null }] }, job);
     expect(letter).not.toContain('currently');
     expect(letter).toContain('I have worked as Electrician at Kansanshi contractor, starting in 2018.');
-    expect(letter).toContain('I bring PLC and fault finding, which your advert asks for.');
+    expect(letter).toContain('My skills include PLC and fault finding, which your advert asks for.');
   });
 
   it('uses the current job, its first achievement, matched skills and availability', () => {
@@ -41,8 +41,8 @@ describe('cover letter draft', () => {
     expect(letter).toContain('Dear Lumwana Mining hiring team,');
     expect(letter).toContain('I am writing to apply for the Maintenance Electrician role at Lumwana Mining.');
     expect(letter).toContain('I currently work as Electrician at Kansanshi contractor, where I have been since 2018.');
-    expect(letter).toContain('There I cut unplanned downtime on two crushers.');
-    expect(letter).toContain('I bring PLC and fault finding, which your advert asks for.');
+    expect(letter).toContain('One example of my work there: Cut unplanned downtime on two crushers.');
+    expect(letter).toContain('My skills include PLC and fault finding, which your advert asks for.');
     expect(letter).toContain('I hold a Craft Certificate, Electrical Engineering from Northern Technical College.');
     expect(letter).toContain('I am available to start immediately.');
     expect(letter).toContain('+260 977 555111');
@@ -57,13 +57,13 @@ describe('cover letter draft', () => {
   it('leaves out what the profile does not have, instead of inventing it', () => {
     const bare: LetterProfile = { name: 'Chanda', skills: [], experience: [], education: [] };
     const letter = draftCoverLetter(bare, { role: 'Clerk', employer: 'Zambeef' });
-    expect(letter).not.toMatch(/currently work|qualifications|I hold|I bring|reach me|available/i);
+    expect(letter).not.toMatch(/currently work|qualifications|I hold|skills include|reach me|available/i);
     expect(letter).toContain('I am writing to apply for the Clerk role at Zambeef.');
   });
 
   it('falls back to the profile skills when the job lists none that match', () => {
     const letter = draftCoverLetter(profile, { role: 'Technician', employer: 'ZESCO', skills: ['Accounting'] });
-    expect(letter).toContain('I bring skills in industrial wiring, PLC, fault finding and solar installation.');
+    expect(letter).toContain('My skills include industrial wiring, PLC, fault finding and solar installation.');
   });
 
   describe('what comes first', () => {
@@ -74,8 +74,8 @@ describe('cover letter draft', () => {
 
     it('leads with the skills when no past work fits, and leaves out an unrelated example', () => {
       const letter = draftCoverLetter({ ...person, experience: [pastor] }, dev);
-      expect(letter.indexOf('I bring skills in full stack developer, AI and software development.')).toBeGreaterThan(0);
-      expect(letter.indexOf('I bring skills')).toBeLessThan(letter.indexOf('Lead Pastor'));
+      expect(letter.indexOf('My skills include full stack developer, AI and software development.')).toBeGreaterThan(0);
+      expect(letter.indexOf('My skills include')).toBeLessThan(letter.indexOf('Lead Pastor'));
       expect(letter).not.toContain('prayer warriors');
     });
     it('chooses the job and the example that fit, even when they are not the latest', () => {
@@ -91,7 +91,7 @@ describe('cover letter draft', () => {
     const text = draftCoverLetter({ ...profile, mainLetter: main }, job);
     expect(text).toContain('apply for the Maintenance Electrician role at Lumwana Mining');
     expect(text).toContain(main);
-    expect(text).toContain('I bring fault finding, which your advert asks for.');
+    expect(text).toContain('My skills include fault finding, which your advert asks for.');
     expect(text).not.toContain('Kansanshi contractor');
     expect(text.match(/Dear /g)).toHaveLength(1);
   });
@@ -141,14 +141,15 @@ describe('cover letter draft', () => {
       expect(letter).toContain('I am writing to apply for the Business Lecturer role at Jasper College.');
       expect(letter).toContain('There I coordinate all stakeholders countrywide and oversee all training programs.');
       expect(letter).toContain('I have also worked as Director Administration at Life Church.');
-      expect(letter).toContain('I bring skills in project management, country coordination and Microsoft Excel. I hold a Bachelor of Business, With Honours from Greenwich University.');
+      expect(letter).toContain('My skills include project management, country coordination and Microsoft Excel. I hold a Bachelor of Business, With Honours from Greenwich University.');
       expect(letter).not.toMatch(/2 positions|2020 to 2020|One example/);
-      expect(draftCoverLetter({ ...owner, experience: [owner.experience[1]!] }, lecturer, at)).toContain('I worked as Director Administration at Life Church in 2020. There I managed church business dealings and communications.');
+      expect(draftCoverLetter({ ...owner, experience: [owner.experience[1]!] }, lecturer, at)).toContain('I worked as Director Administration at Life Church in 2020. One example of my work there: Managed church business dealings and communications.');
     });
     it('does not say someone holds what they are still studying for', () => {
       const letter = draftCoverLetter({ ...owner, education: [{ ...owner.education[0]!, endYear: 2028 }] }, lecturer, at);
-      expect(letter).toContain('I am studying for Bachelor of Business, With Honours at Greenwich University.');
+      expect(letter).toContain('I am studying for a Bachelor of Business, With Honours at Greenwich University.');
       expect(letter).not.toContain('I hold');
+      expect(draftCoverLetter({ ...owner, education: [{ ...owner.education[0]!, endYear: 2027 }] }, lecturer, at)).toContain('My qualifications include Bachelor of Business');
     });
   });
 });

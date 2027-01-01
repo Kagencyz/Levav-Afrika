@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { JOBS_PER_REQUEST, grounded, jobSummary, matchAiConfig, profileVersion, readJobs, workSummary } from './readMatches.js';
+import { JOBS_PER_REQUEST, findWords, grounded, jobSummary, matchAiConfig, profileVersion, readJobs, workSummary } from './readMatches.js';
 
 const person = {
   names: ['Mutinta Phiri', null], headline: 'Mutinta Phiri, accounts clerk at Kabwata Traders', bio: 'Call 0977123456. I studied at Evelyn Hone College.', seniority: 'mid', skills: ['Reconciliation', 'Microsoft Excel'],
@@ -7,21 +7,43 @@ const person = {
   education: [{ qualification: 'Diploma', fieldOfStudy: 'Accountancy', institution: 'Evelyn Hone College' }],
 };
 const work = workSummary(person);
-const job = (id: string, title: string, requirements: string) => jobSummary({ id, title, category: 'accounting-finance', seniority: 'mid', skills: ['Bank reconciliation'], requirements, description: 'Email hr@firm.co.zm' });
+const job = (id: string, title: string, requirements: string) => jobSummary({ id, version: 'v', title, category: 'accounting-finance', seniority: 'mid', skills: ['Bank reconciliation'], requirements, description: 'Email hr@firm.co.zm' });
 const jobs = [job('a', 'Bookkeeper', '- Prepare bank reconciliations\n- ZICA registration'), job('b', 'Nurse', '- Registered with the Nursing Council')];
 const pick = { n: 1, fit: 'strong' as const, cv: 'Reconcile three bank accounts', job: 'Prepare bank reconciliations', check: 'ZICA registration' };
 
 describe('matches read by AI', () => {
   it('sends work and nothing that says who the person is', () => {
     expect(JSON.stringify(work)).not.toMatch(/Mutinta|Phiri|Kabwata|Evelyn|0977/);
+    expect(work.about).toBe('');
     expect(work.work[0]).toMatchObject({ title: 'Accounts Clerk', years: '2021 to now' });
     expect(JSON.stringify(jobs)).not.toContain('hr@firm');
   });
   it('keeps a pick only when both quotes are really there', () => {
     expect(grounded([pick], work, jobs)).toEqual([{ jobId: 'a', fit: 'strong', cv: pick.cv, job: pick.job, check: pick.check }, { jobId: 'b', fit: 'none' }]);
-    for (const bad of [{ ...pick, cv: 'Chartered accountant' }, { ...pick, job: 'Ten years of audit' }, { ...pick, cv: 'Microsoft Excel' }, { ...pick, n: 9 }, { ...pick, cv: 'at an employer' }]) expect(grounded([bad], work, jobs).every((one) => one.fit === 'none')).toBe(true);
+    for (const bad of [{ ...pick, cv: 'Chartered accountant' }, { ...pick, job: 'Ten years of audit' }, { ...pick, cv: 'Microsoft Excel' }, { ...pick, n: 9 }, { ...pick, cv: 'at (left out)' }, { ...pick, cv: 'to', job: 'to' }, { ...pick, job: 'reconciliations ZICA' }]) expect(grounded([bad], work, jobs).every((one) => one.fit === 'none')).toBe(true);
     // A gap that is not in the advert is dropped, and the match stays.
     expect(grounded([{ ...pick, check: 'A driving licence' }], work, jobs)[0]).toMatchObject({ fit: 'strong', check: null });
+  });
+  it('takes out employers, schools and contacts however they are written, and leaves ordinary words alone', () => {
+    const sent = JSON.stringify(workSummary({
+      ...person, headline: 'Field agent at MTN', bio: 'I am 34 years old, married and Catholic. I sew uniforms. Write to m at gmail dot com or www.mphiriworks.co.zm', skills: ['MTN mobile money', 'Banking'],
+      experience: [], education: [{ qualification: 'BSc (CBU)', fieldOfStudy: null, institution: 'Copperbelt University' }, { qualification: 'Diploma', fieldOfStudy: null, institution: 'CBU' }, { qualification: 'Certificate', fieldOfStudy: null, institution: 'MTN' }],
+    }));
+    expect(sent).not.toMatch(/MTN|CBU|34|married|Catholic|gmail|mphiri/);
+    expect(sent).toContain('I sew uniforms.');
+    const jobs = [['Zambeef Products Plc', 'Packed meat at Zambeef'], ['Kabwata Traders', 'Sold for Kabwata   Traders'], ['Bank', 'Did banking and bankruptcy files'], ['University Teaching Hospital', 'Nursed at UTH']].map(([organisationName, description]) => ({ title: 'Worker', organisationName: organisationName!, startYear: 2020, endYear: null, isCurrent: true, description: description! }));
+    const did = workSummary({ ...person, experience: jobs }).work.map((job) => job.did);
+    expect(did).toEqual(['Packed meat at (left out)', 'Sold for (left out)', 'Did banking and bankruptcy files', 'Nursed at (left out)']);
+  });
+  it('quotes only what stands together, says something, and is not denied', () => {
+    const fields = ['I can not drive heavy trucks. I repair brakes', 'Driver', 'Manager', '- ZICA registration\n- Able to travel'];
+    expect(findWords('driver', fields)).toBe('Driver');
+    expect(findWords('REPAIR, brakes!!', fields)).toBe('repair brakes');
+    for (const bad of ['Driver Manager', 'drive heavy trucks', 'brakes', 'to', 'registration able', 'Excel']) expect(findWords(bad, [...fields, 'Excel'])).toBeNull();
+  });
+  it('never calls something missing when the profile has it', () => {
+    const holder = workSummary({ ...person, skills: ['ZICA registration'] });
+    expect(grounded([pick], holder, jobs)[0]).toMatchObject({ fit: 'strong', check: null });
   });
   it('changes version with the work, not with the name', () => {
     expect(profileVersion(workSummary({ ...person, names: ['Someone Else', 'Mutinta Phiri'] }))).toBe(profileVersion(work));
