@@ -158,6 +158,9 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                     {t('jobs.employer.applicants.cv')} <ExternalLink size={14} aria-hidden="true" />
                   </a>
                 )}
+                {applicant.cvOpens && (
+                  <Link to={`/talent/${applicant.talentId}/cv`} className={secondaryButton}>{t('jobs.employer.applicants.levavCv')}</Link>
+                )}
                 {applicant.talentId && (
                   <Link to={`/talent/${applicant.talentId}`} className={secondaryButton}>{t('jobs.employer.applicants.profile')}</Link>
                 )}

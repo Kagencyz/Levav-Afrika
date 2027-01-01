@@ -841,14 +841,11 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | `jobs.detail.manage` | Manage this job |
 | `jobs.detail.stats` | {views} views · {clicks} apply clicks |
 | `jobs.apply.title` | Apply for {title} |
-| `jobs.apply.subtitle` | {employer} will see your name, email, phone number and what you write here. |
+| `jobs.apply.subtitle` | {employer} will see your name, email, phone number, letter and Levav CV. |
 | `jobs.apply.phone` | Phone number |
 | `jobs.apply.phone.hint` | The number the employer should call. A WhatsApp number works best. |
-| `jobs.apply.note` | Why you fit this job |
-| `jobs.apply.note.hint` | Describe work you have done that is relevant. At least 30 characters. |
-| `jobs.apply.cv` | Link to your CV |
-| `jobs.apply.cv.hint` | Optional. A Google Drive or Dropbox link the employer can open. |
-| `jobs.apply.profileHint` | If you have a Levav profile, the employer also sees its summary. |
+| `jobs.apply.note` | Your letter |
+| `jobs.apply.note.hint` | Written from your profile for this job. Read it and change it until it sounds like you. |
 | `jobs.apply.submit` | Send application |
 | `jobs.apply.sending` | Sending |
 | `jobs.apply.done.title` | Application sent |
@@ -1196,13 +1193,6 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `cv.title` | CV with Levav ID |
 | `cv.subtitle` | Built from your Levav profile. Update your profile and your CV updates with it. |
 | `cv.entry` | Create my CV |
-| `cv.template.label` | Template |
-| `cv.template.classic` | Classic |
-| `cv.template.classic.hint` | Plain and single-column. Easiest for hiring software to read. |
-| `cv.template.levav` | Levav |
-| `cv.template.levav.hint` | Copper headings and an editorial layout. |
-| `cv.save` | Print this layout |
-| `cv.save.hint` | To keep a copy of this layout, choose Save as PDF in the print window. |
 | `cv.edit` | Edit my profile |
 | `cv.coverLetter` | Write a cover letter |
 | `cv.preview` | Preview |
@@ -1225,9 +1215,10 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `cv.section.education` | Education and training |
 | `cv.section.skills` | Skills |
 | `cv.section.languages` | Languages |
+| `cv.section.references` | References |
 | `cv.section.contact` | Contact |
 | `cv.present` | Present |
-| `cv.references` | References available on request |
+| `cv.references` | Available on request |
 | `cv.employer.print` | Download CV |
 | `cv.employer.back` | Back to profile |
 | `cv.employer.footer` | Created by Levav from {name}'s profile. Experience and education are self-declared. Vetted means Levav checked that the profile belongs to a real person. |
@@ -1259,10 +1250,10 @@ The CV and the cover-letter draft use only what the person put on their Levav pr
 | `letter.draft` | Draft my letter |
 | `letter.redraft` | Replace with a fresh draft |
 | `letter.body.label` | Your letter |
-| `letter.body.hint` | Edit freely. Levav does not store this letter, so save it as a PDF or copy it before you leave. |
+| `letter.body.hint` | Levav does not store this letter, so download it before you leave. |
 | `letter.copy` | Copy text |
 | `letter.copied` | Copied |
-| `letter.save` | Save as PDF |
+| `letter.save` | Download my letter |
 | `letter.matched` | Skills this job lists that are on your profile: {skills} |
 | `letter.matched.none` | None of this job's listed skills are on your profile. If you have them, add them to your profile first. |
 | `letter.needJob` | Add the employer and job title to draft your letter. |
@@ -1568,7 +1559,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 
 | Key | Value |
 |---|---|
-| `admin.tab.scout` | Find jobs |
+| `admin.tab.scout` | Jobs from the internet |
 | `scout.title` | Find real vacancies |
 | `scout.body` | Levav reads vacancy pages from the sources below and drafts each advert for you. Nothing goes live until you check it and publish it. Only admins see where an advert was found. |
 | `scout.remaining` | Left today: {checks} checks, {reads} reads |
@@ -1647,7 +1638,7 @@ Admin desk, curated listings. Levav re-reads each original advert every day and 
 
 ## 28. Morning scout (PDR-0030)
 
-Admin desk, Find jobs. Every morning Levav checks the sources and reads new adverts into drafts; an admin publishes or skips each one.
+Admin desk, Jobs from the internet. Every morning Levav checks the sources and reads new adverts into drafts; an admin publishes or skips each one.
 
 | Key | Value |
 |---|---|
@@ -2540,7 +2531,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.entry` | Apply with Levav |
 | `send.test.role` | Test |
 | `send.test.first` | This is a test from the Levav admin desk. No employer received it. |
-| `send.test.second` | If you can read this and open the CV attached, sending works. Reply to this email to check that replies reach you. |
+| `send.test.second` | If you can read this and open both files attached, sending works. Reply to this email to check that replies reach you. |
 | `send.admin.title` | Sending applications by email |
 | `send.admin.noKey` | Not set up yet. The email key is missing. |
 | `send.admin.ready` | Ready to test. Members cannot send yet. |
@@ -2571,7 +2562,7 @@ The `agreement.term.*` lines are what people sign. Changing any of them means a 
 | `send.mine.letter` | Read what you sent |
 | `send.email.subject` | Application for {role}: {name} |
 | `send.email.from` | {name} via Levav |
-| `send.email.attached` | My CV is attached. |
+| `send.email.attached` | My CV and cover letter are attached. |
 | `send.email.footer` | Levav sent this email for {name}, who chose this job and pressed send. Reply to this email to reach them directly. |
 | `send.email.stop` | If you do not want applications sent through Levav, tell us at {link} and we will stop. |
 
@@ -3108,3 +3099,20 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `coach.error.movedOn` | This conversation has moved on. Here is where it stands. |
 | `coach.earlier` | Talks from earlier weeks |
 | `coach.earlier.day` | {week}, day {day} |
+
+## 54. One CV and letter for every application (PDR-0070)
+
+| Key | Approved copy |
+|---|---|
+| `welcome.cv.heading` | Your CV |
+| `welcome.cv.help` | Add it once and use it for every job. |
+| `welcome.cv.body` | Upload the CV you have and check what Levav reads from it, or type your details yourself. Levav then makes your CV, and a letter for each job you choose. |
+| `welcome.cv.start` | Add my CV |
+| `welcome.cv.later` | Do this later |
+| `cv.reuse` | This CV is saved on Levav. It goes with every application you send from here. |
+| `letter.preview` | How your letter will look |
+| `letter.edit` | Change the words |
+| `jobs.apply.cv.goes` | Your Levav CV goes with this application. |
+| `jobs.apply.subtitle.unchecked` | {employer} will see your name, email, phone number, letter and the summary on your profile. |
+| `jobs.apply.cv.later` | Levav has not finished checking this employer, so they cannot open your CV yet. They can once they are checked. |
+| `jobs.employer.applicants.levavCv` | See CV |

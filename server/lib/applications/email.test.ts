@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asksForMore, defaultSubject, emailPayload, emailsPerDay, employerStopped, sendApplicationEmail, sendingEnabled, type Application } from './email.js';
 
-const base: Application = { id: 'a1', attempt: 1, name: 'Mutinta Phiri', replyTo: 'mutinta@example.com', to: 'jobs@example.com', subject: 'Application for Clerk: Mutinta Phiri', letter: 'Dear team,\n\nI count stock & <b>people</b>.\nThank you.', cv: { fileName: 'Mutinta-Phiri-CV.pdf', pdf: Buffer.from('%PDF-1') } };
+const base: Application = { id: 'a1', attempt: 1, name: 'Mutinta Phiri', replyTo: 'mutinta@example.com', to: 'jobs@example.com', subject: 'Application for Clerk: Mutinta Phiri', letter: 'Dear team,\n\nI count stock & <b>people</b>.\nThank you.', files: [{ fileName: 'Mutinta-Phiri-CV.pdf', pdf: Buffer.from('%PDF-1') }, { fileName: 'Mutinta-Phiri-Cover-letter.pdf', pdf: Buffer.from('%PDF-2') }] };
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('adverts that need more than a CV and a letter', () => {
@@ -35,7 +35,7 @@ describe('the email', () => {
   it('goes to one employer, answers to the member, and carries only their CV', () => {
     const mail = emailPayload(base);
     expect(mail).toMatchObject({ from: '"Mutinta Phiri via Levav" <applications@levavtalent.com>', to: ['jobs@example.com'], reply_to: 'mutinta@example.com' });
-    expect(mail.attachments).toEqual([{ filename: 'Mutinta-Phiri-CV.pdf', content: Buffer.from('%PDF-1').toString('base64'), content_type: 'application/pdf' }]);
+    expect(mail.attachments).toEqual([{ filename: 'Mutinta-Phiri-CV.pdf', content: Buffer.from('%PDF-1').toString('base64'), content_type: 'application/pdf' }, { filename: 'Mutinta-Phiri-Cover-letter.pdf', content: Buffer.from('%PDF-2').toString('base64'), content_type: 'application/pdf' }]);
     expect(mail.html).toContain('stock &amp; &lt;b&gt;people&lt;/b&gt;.<br>Thank you.');
     expect(mail.text).toContain('who chose this job and pressed send');
     for (const part of [mail.text, mail.html]) expect(part).toContain('Levav Talent is a product of Créer Afrika. First Floor, Sunshare Tower');
