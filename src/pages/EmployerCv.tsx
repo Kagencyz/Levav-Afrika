@@ -64,11 +64,11 @@ export default function EmployerCv() {
           <Download size={16} aria-hidden="true" /> {t('cv.employer.print')}
         </button>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-rule bg-[#FFFFFF] p-6 sm:p-10">
-        <CvDocument data={data} template="classic" footer={footer} />
+      <div className="overflow-hidden rounded-lg border border-rule bg-[#FFFFFF] shadow-[0_24px_48px_-32px_rgba(20,18,15,0.35)]">
+        <CvDocument data={data} footer={footer} />
       </div>
       <PrintPortal>
-        <CvDocument data={data} template="classic" footer={footer} />
+        <CvDocument data={data} footer={footer} />
       </PrintPortal>
     </PageShell>
   );

@@ -159,6 +159,9 @@ function Applicants({ id, title, onDone, onBuyCredits }: { id: string; title: st
                   </a>
                 )}
                 {applicant.talentId && (
+                  <Link to={`/talent/${applicant.talentId}/cv`} className={secondaryButton}>{t('jobs.employer.applicants.levavCv')}</Link>
+                )}
+                {applicant.talentId && (
                   <Link to={`/talent/${applicant.talentId}`} className={secondaryButton}>{t('jobs.employer.applicants.profile')}</Link>
                 )}
               </div>

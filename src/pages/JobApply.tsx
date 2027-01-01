@@ -1,24 +1,32 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, FileText, Loader2 } from 'lucide-react';
 import { trpc } from '@/providers/trpc';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/copy';
 import { PageShell, StateMessage, errorMessage, fieldClass, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
+import { LETTER_MAX, draftCoverLetter } from '@/lib/coverLetter';
+import { letterProfileFrom } from '@/lib/applyQueue';
 import { AgeConfirmation, isAgeRequired } from '@/components/AgeConfirmation';
 
 export default function JobApply() {
   const { jobId = '' } = useParams();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const utils = trpc.useUtils();
   const isUuid = /^[0-9a-f-]{36}$/i.test(jobId);
   const job = trpc.jobs.getById.useQuery({ id: jobId }, { enabled: isUuid && isAuthenticated, retry: false });
 
   const own = trpc.talent.getOwnProfile.useQuery(undefined, { enabled: isAuthenticated, retry: false });
 
-  const [phone, setPhone] = useState('');
-  const [coverNote, setCoverNote] = useState('');
-  const [cvLink, setCvLink] = useState('');
+  // Both start from the profile, so nobody types what Levav already holds. What they type replaces it.
+  const [typedPhone, setPhone] = useState<string | null>(null);
+  const [typedLetter, setLetter] = useState<string | null>(null);
+  const draft = useMemo(
+    () => (job.data && own.data ? draftCoverLetter(letterProfileFrom(own.data, user?.email), { role: job.data.title, employer: job.data.employerName, skills: job.data.skills }) : ''),
+    [job.data, own.data, user?.email],
+  );
+  const phone = typedPhone ?? own.data?.phone ?? '';
+  const coverNote = typedLetter ?? draft;
 
   const submit = trpc.jobs.submitApplication.useMutation({
     onSuccess: () => {
@@ -41,7 +49,7 @@ export default function JobApply() {
     );
   }
 
-  if (!job.data) {
+  if (!job.data || own.isPending) {
     return (
       <PageShell narrow>
         <div className="flex justify-center py-24" role="status">
@@ -96,7 +104,6 @@ export default function JobApply() {
       jobId: data.id,
       phone: phone.trim(),
       coverNote: coverNote.trim(),
-      cvLink: cvLink.trim() || undefined,
     });
   };
 
@@ -134,32 +141,20 @@ export default function JobApply() {
             id="apply-note"
             required
             minLength={30}
-            maxLength={4000}
-            rows={7}
+            maxLength={LETTER_MAX}
+            rows={14}
             value={coverNote}
-            onChange={(event) => setCoverNote(event.target.value)}
+            onChange={(event) => setLetter(event.target.value)}
             aria-describedby="apply-note-hint"
             className={`${fieldClass} mt-2 resize-y`}
           />
-          <p className="mt-1 text-right text-xs text-ink/65">{coverNote.trim().length} / 4000</p>
+          <p className="mt-1 text-right text-xs text-ink/65">{coverNote.trim().length} / {LETTER_MAX}</p>
         </div>
 
-        <div>
-          <label htmlFor="apply-cv" className="block text-sm font-medium text-ink">{t('jobs.apply.cv')}</label>
-          <p id="apply-cv-hint" className="mt-1 text-sm text-ink/65">{t('jobs.apply.cv.hint')}</p>
-          <input
-            id="apply-cv"
-            type="url"
-            inputMode="url"
-            value={cvLink}
-            onChange={(event) => setCvLink(event.target.value)}
-            aria-describedby="apply-cv-hint"
-            className={`${fieldClass} mt-2`}
-            placeholder="https://"
-          />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-rule py-4">
+          <p className="max-w-md text-ink/85">{t('jobs.apply.cv.goes')}</p>
+          <Link to="/cv" target="_blank" className={secondaryButton}><FileText size={16} aria-hidden="true" /> {t('applyMany.cv')}</Link>
         </div>
-
-        <p className="text-sm text-ink/65">{t('jobs.apply.profileHint')}</p>
 
         {submit.isError && (isAgeRequired(submit.error) ? (
           <AgeConfirmation onConfirmed={() => submit.reset()} />
@@ -169,7 +164,7 @@ export default function JobApply() {
           </p>
         ))}
 
-        <button type="submit" className={`${primaryButton} w-full sm:w-auto`} disabled={submit.isPending}>
+        <button type="submit" className={`${primaryButton} w-full sm:w-auto`} disabled={submit.isPending || coverNote.trim().length > LETTER_MAX}>
           {submit.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
           {submit.isPending ? t('jobs.apply.sending') : t('jobs.apply.submit')}
         </button>
