@@ -139,7 +139,7 @@ type QueueItem = RouterOutputs['scout']['queue']['items'][number];
 
 function QueueRow({ item }: { item: QueueItem }) {
   const utils = trpc.useUtils();
-  const skip = trpc.scout.skipDraft.useMutation({ onSuccess: () => utils.scout.queue.invalidate() });
+  const skip = trpc.scout.skipDraft.useMutation({ onSuccess: () => { void utils.scout.queue.invalidate(); void utils.admin.overview.invalidate(); } });
   const result: ReadResult = { url: item.pageUrl ?? item.advertUrl, sourceName: item.sourceName, alreadyListed: false, drafts: item.drafts };
   return (
     <li className="rounded-2xl border border-rule p-4">
@@ -164,7 +164,7 @@ function QueueRow({ item }: { item: QueueItem }) {
       {item.status === 'pending' && (
         <ul className="mt-4 space-y-4">
           {item.drafts.map((draft, index) => (
-            <DraftCard key={`${item.id}-${index}`} draft={draft} result={result} alreadyPublished={draft.published} scoutDraft={{ id: item.id, index }} onPublished={() => void utils.scout.queue.invalidate()} />
+            <DraftCard key={`${item.id}-${index}`} draft={draft} result={result} alreadyPublished={draft.published} scoutDraft={{ id: item.id, index }} onPublished={() => { void utils.scout.queue.invalidate(); void utils.admin.overview.invalidate(); }} />
           ))}
         </ul>
       )}
@@ -178,6 +178,7 @@ function PublishReady({ items }: { items: QueueItem[] }) {
   const publish = trpc.jobs.adminPublishReady.useMutation({
     onSettled: () => {
       void utils.scout.queue.invalidate();
+      void utils.admin.overview.invalidate();
       void utils.jobs.adminQueue.invalidate();
     },
   });
@@ -218,6 +219,7 @@ function WaitingQueue() {
   const runNow = trpc.scout.runNow.useMutation({
     onSuccess: () => {
       void utils.scout.queue.invalidate();
+      void utils.admin.overview.invalidate();
       void utils.scout.sources.invalidate();
     },
   });
