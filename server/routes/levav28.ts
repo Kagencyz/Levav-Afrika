@@ -13,14 +13,16 @@ import { requireAdult } from '../lib/ageGate.js';
 import { AiUnavailableError, levav28AiConfig, type AiConfig, type CallOptions } from '../lib/ai/kimi.js';
 import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
 import { confirmLevel } from '../lib/levav28/attempts.js';
-import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
+import { PROMPT_VERSION, RoleUnclearError, SENIORITIES, SENIORITY_BRIEF, dayFromPack, generateDay, generateSetting, settingFromPack, type Seniority } from '../lib/levav28/generate.js';
 import { LEVELS, packForLevel, type Level } from '../lib/levav28/model.js';
 import { PACKS } from '../lib/levav28/packs.js';
+import { COACH_STEPS, COACH_TEXT_MAX, askCoach, keepable, type CoachStep } from '../lib/levav28/coach.js';
+import { earlierTalks, hasAgreedToCoach, hasEarlierTalks, loadCoachTurns, saveCoachTurn } from '../lib/levav28/coachStore.js';
 import { drawFrame } from '../lib/levav28/frames.js';
 import { describeProfile, profileVersion, profileWork } from '../lib/levav28/profile.js';
 import { readyDay, readySetting } from '../lib/levav28/readyDays.js';
 import { GENERAL_WEEK, atWeekCap, earlierDays, loadWeek, mayWriteWeek, nextDay, nextPersonalWeek, recentPractice, saveAnswer, saveDay, saveWeek, weekView, type NewWeek } from '../lib/levav28/week.js';
-import { authedProcedure, router } from '../trpc.js';
+import { authedProcedure, publicProcedure, router } from '../trpc.js';
 
 /** AI pieces per person in any 24 hours: a workplace or a day that follows from earlier decisions (PDR-0048). */
 export const LEVAV28_CALLS_PER_DAY = 20;
@@ -37,6 +39,14 @@ export const LEVAV28_CONSENT_VERSION = 'levav28.consent.v3';
  * them. It is turned on only after a person has read a sample (PDR-0039).
  */
 export const generationEnabled = () => process.env.LEVAV28_GENERATION === 'on' && levav28AiConfig().enabled;
+
+/** Coach replies for one person in any 24 hours: five decisions talked through to the end (PDR-0069). */
+export const COACH_CALLS_PER_DAY = 15;
+/** The coach has its own switch: `on` for everyone, `admin` so it can be tried on the live site first. Anything else is off. */
+export const coachEnabled = (accessLevel: string) => {
+  const mode = process.env.LEVAV28_COACH;
+  return (mode === 'on' || (mode === 'admin' && accessLevel === 'admin')) && levav28AiConfig().enabled;
+};
 
 /** Someone who agreed to Kimi by name is never sent to another service, even after the switch moves. */
 const configFor = (consentVersion: string | null) =>
@@ -91,7 +101,7 @@ async function ownNames(userId: string): Promise<(string | null)[]> {
 async function currentView(userId: string, weekId?: string) {
   const week = await loadWeek(db, userId, weekId);
   if (!week) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_WEEK_NOT_FOUND' });
-  return weekView(week);
+  return weekView(week, await loadCoachTurns(db, userId, week.id));
 }
 
 const weekId = z.string().uuid();
@@ -111,7 +121,8 @@ export const levav28Router = router({
     const aiAvailable = generationEnabled();
     const { userId } = ctx.user;
     const [week, profile, opensAt] = await Promise.all([loadWeek(db, userId), aiAvailable ? profileWork(db, userId) : null, aiAvailable ? nextPersonalWeek(db, userId) : null]);
-    return { aiAvailable, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week) };
+    const coach = { available: coachEnabled(ctx.user.accessLevel), agreed: await hasAgreedToCoach(db, userId), earlierTalks: await hasEarlierTalks(db, userId, week?.id) };
+    return { aiAvailable, coach, nextPersonalWeek: opensAt, profile: profile && { ...profile, version: profileVersion(profile) }, week: week && weekView(week, await loadCoachTurns(db, userId, week.id)) };
   }),
 
   /** Proposes a workplace from the profile, or from the person's own words. Nothing starts until they open day 1. */
@@ -190,7 +201,7 @@ export const levav28Router = router({
       const week = await loadWeek(db, userId, input.weekId);
       if (!week) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_WEEK_NOT_FOUND' });
       const day = nextDay(week);
-      if (day === null) return weekView(week);
+      if (day === null) return currentView(userId, week.id);
       if (week.packId && week.packId !== GENERAL_WEEK) {
         await saveDay(db, userId, week.id, day, dayFromPack(PACKS[week.packId], day));
         return currentView(userId, week.id);
@@ -223,5 +234,63 @@ export const levav28Router = router({
       if (result === 'not_found') throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_ANSWER_NOT_FOUND' });
       if (result === 'already_answered') throw new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_ALREADY_ANSWERED' });
       return currentView(userId, input.weekId);
+    }),
+
+  /** Whether the page that explains AI should describe the coach to this visitor. */
+  coachOpen: publicProcedure.query(({ ctx }) => coachEnabled(ctx.user?.accessLevel ?? 'standard')),
+
+  /** Talks from weeks before the one on the page, newest first, so what Levav keeps can be read again. */
+  earlierTalks: authedProcedure.input(z.object({ exceptWeekId: weekId.optional() }).strict()).query(({ ctx, input }) => earlierTalks(db, ctx.user.userId, input.exceptWeekId)),
+
+  /**
+   * One exchange with the coach about a decision already made. Practice only: it returns words, never a
+   * score, and writes no evidence. Nothing is kept when the coach cannot answer, so the person can send again.
+   */
+  coachSay: authedProcedure
+    .input(z.object({
+      weekId, day: z.number().int().min(1).max(5), step: z.number().int().min(1).max(COACH_STEPS),
+      // No control characters: Postgres refuses NUL, and the AI would already have been paid for.
+      text: z.string().trim().min(3).max(COACH_TEXT_MAX).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/),
+      /** Needed the first time, for the wording the page showed. */
+      terms: z.literal(1).optional(),
+    }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const { userId } = ctx.user;
+      await requireAdult(userId);
+      if (!coachEnabled(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      const week = await loadWeek(db, userId, input.weekId);
+      const day = week?.days.find((d) => d.day === input.day);
+      if (!week || !day?.answer) throw new TRPCError({ code: 'NOT_FOUND', message: 'LEVAV28_ANSWER_NOT_FOUND' });
+      if (!input.terms && !(await hasAgreedToCoach(db, userId))) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'LEVAV28_COACH_CONSENT' });
+      const dayTurns = async () => (await loadCoachTurns(db, userId, week.id)).filter((turn) => turn.day === input.day);
+      const movedOn = () => new TRPCError({ code: 'CONFLICT', message: 'LEVAV28_COACH_MOVED_ON' });
+      const turns = await dayTurns();
+      // Sent twice, or answered in another tab: show what is saved.
+      if (turns.length !== input.step - 1 || turns.some((turn) => turn.reply.kind === 'care')) throw movedOn();
+
+      const said = keepable(input.text);
+      const names = await ownNames(userId);
+      const chosen = day.content.options.find((o) => o.id === day.answer)!;
+      const config = levav28AiConfig();
+      const step = input.step as CoachStep;
+      try {
+        await withAiGuard({ userId, feature: 'levav28_coach', config, perDay: COACH_CALLS_PER_DAY, oneAtATime: true }, async (options) => {
+          // Looked at again once this request has its turn: a copy of it may have been answered in between.
+          if ((await dayTurns()).length !== turns.length) throw movedOn();
+          const { reply } = await askCoach(step, {
+            setting: week.setting, position: SENIORITY_BRIEF[week.seniority], from: day.content.from, stimulus: day.content.stimulus,
+            options: day.content.options.map((o) => o.text), chosen: chosen.text, feedback: chosen.feedback,
+            earlier: turns.map((turn) => ({ said: withoutNames(turn.said ?? '', names), reply: turn.reply })), said: withoutNames(said, names),
+          }, { ...options, maxTokens: LEVAV28_MAX_OUTPUT_TOKENS });
+          if (reply.kind === 'unrelated') throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'LEVAV28_COACH_UNRELATED' });
+          // Saved before the turn is given up, so no copy can start in between.
+          await saveCoachTurn(db, userId, { weekId: week.id, day: input.day, step, said, reply, model: config.model });
+        }, (error) => error instanceof TRPCError);
+      } catch (error) {
+        const why = fallbackFor(error);
+        if (!why) throw error;
+        throw new TRPCError(why === 'limit' && (error as AiLimitError).limit !== 'busy' ? { code: 'TOO_MANY_REQUESTS', message: 'LEVAV28_COACH_LIMIT' } : { code: 'BAD_GATEWAY', message: 'LEVAV28_COACH_FAILED' });
+      }
+      return currentView(userId, week.id);
     }),
 });

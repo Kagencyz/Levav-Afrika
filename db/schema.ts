@@ -1070,7 +1070,7 @@ export const wriSnapshots = pgTable(
 // overrun it), then one outcome row with the tokens and estimated cost of
 // every provider call the use made. Append-only for the app role; holds no
 // prompt or reply.
-export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28', 'cover_letter', 'cv_improve']);
+export const aiFeatureEnum = pgEnum('ai_feature', ['cv_import', 'job_check', 'job_read', 'levav28', 'cover_letter', 'cv_improve', 'levav28_coach']);
 export const aiOutcomeEnum = pgEnum('ai_outcome', ['started', 'ok', 'invalid_output', 'provider_error', 'rejected_input']);
 
 export const aiUsage = pgTable(
@@ -1872,6 +1872,40 @@ export const levav28WeekAnswers = pgTable(
     check('levav28_week_answers_outcome_known', sql`${table.outcome} in ('sound', 'partial', 'unsound')`),
     pgPolicy('levav28_week_answers_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
     pgPolicy('levav28_week_answers_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
+  ],
+).enableRLS();
+
+/**
+ * PDR-0069: one exchange with the Levav 28 coach about one decision. Rows are only added. `said` is what
+ * the person typed, without contact details, and is empty when the coach stopped to point them to help.
+ */
+export const levav28CoachTurns = pgTable(
+  'levav28_coach_turns',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekId: uuid('week_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    day: integer('day').notNull(),
+    step: integer('step').notNull(),
+    said: varchar('said', { length: 1600 }),
+    reply: jsonb('reply').notNull(),
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    consentVersion: text('consent_version').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'levav28_coach_turns_answer_fk',
+      columns: [table.weekId, table.userId, table.day],
+      foreignColumns: [levav28WeekAnswers.weekId, levav28WeekAnswers.userId, levav28WeekAnswers.day],
+    }).onDelete('cascade'),
+    uniqueIndex('levav28_coach_turns_once').on(table.weekId, table.userId, table.day, table.step),
+    index('levav28_coach_turns_user_idx').on(table.userId, table.consentVersion),
+    check('levav28_coach_turns_step_range', sql`${table.step} between 1 and 3`),
+    check('levav28_coach_turns_said', sql`(${table.said} is null) = (${table.reply}->>'kind' = 'care')`),
+    pgPolicy('levav28_coach_turns_owner_select', { for: 'select' as const, to: levavAppRole, using: sql`${table.userId} = app_current_user_id()` }),
+    pgPolicy('levav28_coach_turns_owner_insert', { for: 'insert' as const, to: levavAppRole, withCheck: sql`${table.userId} = app_current_user_id()` }),
   ],
 ).enableRLS();
 

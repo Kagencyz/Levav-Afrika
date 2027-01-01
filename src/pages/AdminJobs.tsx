@@ -90,6 +90,7 @@ export default function AdminJobs() {
         <Tabs value={tab} onValueChange={setTab} className="mt-6">
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-ink/[0.04] p-1">
             <TabsTrigger className="min-h-11" value="overview">{t('admin.tab.overview')}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}{overview.data && ` (${overview.data.jobs.adverts})`}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="review">{t('jobs.admin.tab.review', { count: data.pendingJobs.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="payments">{t('jobs.admin.tab.payments', { count: data.pendingBoosts.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="vetting">{t('jobs.admin.tab.vetting', { count: vettingRows.length })}</TabsTrigger>
@@ -97,7 +98,6 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="certificates">{t('cert.admin.tab', { count: certQueue.data?.length ?? 0 })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
-            <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}{overview.data && ` (${overview.data.jobs.adverts})`}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="share">{t('share.tab')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>

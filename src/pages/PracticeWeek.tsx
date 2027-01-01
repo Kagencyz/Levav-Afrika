@@ -9,6 +9,7 @@ import { trpc } from '@/providers/trpc';
 import { t, type CopyKey } from '@/copy';
 import { clearWorkDraft, saveWorkDraft } from '@/lib/workDraft';
 import { CONSENT_TERMS, Consent, Failure, Problem, Radios, SENIORITIES, SeniorityRadios, WORK_MIN, Waiting, readDraft, type Seniority } from '@/components/practice/practiceUi';
+import { Coach, EarlierTalks, type CoachAccess } from '@/components/practice/Coach';
 import { PageShell, fieldClass, formatDate, primaryButton, secondaryButton } from '@/components/jobs/jobUi';
 
 type Week = NonNullable<inferRouterOutputs<AppRouter>['levav28']['current']['week']>;
@@ -257,8 +258,9 @@ function DayRecord({ day }: { day: Day }) {
   );
 }
 
-function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fallback: Fallback | null; /** The person has just set this week up, so its first screen must be brought to them. */ arrived: boolean; onWeek: (week: Week) => void; onRestart: () => void }) {
+function Player({ week, coach, fallback, arrived, onWeek, onRestart }: { week: Week; coach: CoachAccess; fallback: Fallback | null; /** The person has just set this week up, so its first screen must be brought to them. */ arrived: boolean; onWeek: (week: Week) => void; onRestart: () => void }) {
   const open = trpc.levav28.openDay.useMutation({ onSuccess: onWeek });
+  const [talking, setTalking] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const day = week.days.at(-1);
   const answered = Boolean(day?.answer);
@@ -283,7 +285,7 @@ function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fa
 
   const openNext = (label: string) => (
     <>
-      <button type="button" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={open.isPending} onClick={() => !open.isPending && open.mutate({ weekId: week.id })}>{label}</button>
+      <button type="button" className={`${talking ? secondaryButton : primaryButton} w-full sm:w-auto`} aria-disabled={open.isPending} onClick={() => !open.isPending && open.mutate({ weekId: week.id })}>{label}</button>
       {/* Ready-made days open at once; only written days need the long wait explained. */}
       <Waiting show={open.isPending && week.source === 'generated'}>{t('practice.writing')}</Waiting>
       <Failure error={open.error} stage="day" onRetry={() => open.reset()} />
@@ -317,6 +319,7 @@ function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fa
               <h3 className="text-base font-semibold text-ink">{t('practice.day', { day: d.day, total: week.totalDays })}</h3>
               <p className="mt-2 text-base leading-relaxed text-ink/75">{d.stimulus}</p>
               <DayRecord day={d} />
+              <Coach week={week} day={d} access={coach} folded onWeek={onWeek} />
             </li>
           ))}
         </ol>
@@ -336,6 +339,7 @@ function Player({ week, fallback, arrived, onWeek, onRestart }: { week: Week; fa
       <p className="mt-4 text-base font-semibold text-ink">{t('practice.from', { name: day.from.name, role: day.from.role })}</p>
       <p className="mt-2 text-lg leading-relaxed text-ink">{day.stimulus}</p>
       <div ref={record} tabIndex={-1} className="focus:outline-none">{answered && <DayRecord day={day} />}</div>
+      {answered && <Coach key={day.day} week={week} day={day} access={coach} onWeek={onWeek} onTalking={setTalking} />}
       {answered
         ? <div className="mt-6">{openNext(t('practice.next', { day: day.day + 1 }))}</div>
         : <Decision key={day.day} week={week} day={day} onWeek={onWeek} />}
@@ -360,11 +364,16 @@ export default function PracticeWeek() {
   const onWeek = (result: Week & { fallback?: Fallback | null }) => {
     const { fallback: why, ...week } = result;
     if (why) setFallback({ weekId: week.id, why });
-    utils.levav28.current.setData(undefined, (old) => ({ aiAvailable: old?.aiAvailable ?? false, nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
+    utils.levav28.current.setData(undefined, (old) => ({
+      aiAvailable: old?.aiAvailable ?? false,
+      // A saved reply means the person agreed; the next one need not ask again.
+      coach: { available: old?.coach.available ?? false, agreed: (old?.coach.agreed ?? false) || week.days.some((d) => d.coach.turns.length > 0), earlierTalks: old?.coach.earlierTalks ?? false },
+      nextPersonalWeek: old?.nextPersonalWeek ?? null, profile: old?.profile ?? null, week }));
     setRestarting(false);
-    if (current.data?.week?.id !== week.id) setArrivedAt(week.id);
+    if (current.data?.week?.id !== week.id) { setArrivedAt(week.id); if (current.data?.week) void utils.levav28.current.invalidate(); }
   };
   // When the next personal week opens may have changed since the page loaded.
+  // So are the talks with the coach that a new week leaves behind.
   const restart = () => { setRestarting(true); void utils.levav28.current.invalidate(); };
 
   // Once a day is open, the situation comes first on a small screen, not the introduction.
@@ -381,7 +390,7 @@ export default function PracticeWeek() {
       </div>
     );
   } else if (current.data.week && !restarting) {
-    body = <Player key={current.data.week.id} week={current.data.week} arrived={arrivedAt === current.data.week.id} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
+    body = <Player key={current.data.week.id} week={current.data.week} coach={current.data.coach} arrived={arrivedAt === current.data.week.id} fallback={fallback?.weekId === current.data.week.id ? fallback.why : null} onWeek={onWeek} onRestart={restart} />;
   } else {
     body = <SetUp aiAvailable={current.data.aiAvailable} nextPersonalWeek={current.data.nextPersonalWeek} profile={current.data.profile} onWeek={onWeek} onBack={current.data.week ? () => setRestarting(false) : null} />;
   }
@@ -394,6 +403,7 @@ export default function PracticeWeek() {
       <p className="mt-4 max-w-xl text-sm font-medium text-ink">{t('practice.label')}</p>
       {!underWay && <p className="mt-1 max-w-xl text-sm text-ink/75">{t('practice.optional')}</p>}
       {body}
+      {current.data?.coach.earlierTalks && <EarlierTalks exceptWeekId={current.data.week?.id} />}
     </PageShell>
   );
 }
