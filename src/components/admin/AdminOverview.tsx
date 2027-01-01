@@ -86,6 +86,10 @@ export function AdminOverview({ onOpenTab }: { onOpenTab: (tab: string) => void 
           <Figure value={d.jobs.waiting} label={t('admin.overview.jobs.waiting')} urgent />
           <Figure value={d.jobs.open} label={t('admin.overview.jobs.open')} />
         </Card>
+        <Card title={t('admin.overview.adverts')} action={{ show: d.jobs.adverts > 0, onClick: () => onOpenTab('scout') }}>
+          <Figure value={d.jobs.adverts} label={t('admin.overview.adverts.waiting')} urgent />
+          <p className="self-end text-sm text-ink-muted">{t('admin.overview.adverts.note')}</p>
+        </Card>
         <Card title={t('admin.overview.people')}>
           <Figure value={d.users.total} label={t('admin.overview.people.total')} />
           <p className="self-end text-sm text-ink-muted">{t('admin.overview.people.week', { count: d.users.lastWeek })}</p>

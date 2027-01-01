@@ -42,6 +42,8 @@ export default function AdminJobs() {
   const vetting = trpc.talent.adminVettingQueue.useQuery(undefined, { enabled: isAdmin });
   const orgQueue = trpc.talent.adminOrganizationQueue.useQuery(undefined, { enabled: isAdmin });
   const certQueue = trpc.certificates.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  // Shared with the overview: how many adverts Levav has found that nobody has looked at yet.
+  const overview = trpc.admin.overview.useQuery(undefined, { enabled: isAdmin, refetchOnWindowFocus: true });
   const photoQueue = trpc.photo.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const workQueue = trpc.showcase.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const reportedReviews = trpc.reviews.adminReported.useQuery(undefined, { enabled: isAdmin });
@@ -95,7 +97,7 @@ export default function AdminJobs() {
             <TabsTrigger className="min-h-11" value="certificates">{t('cert.admin.tab', { count: certQueue.data?.length ?? 0 })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="orgs">{t('jobs.admin.tab.orgs', { count: orgRows.length })}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="credits">{t('jobs.admin.tab.hireCredits', { count: data.pendingHireCredits.length })}</TabsTrigger>
-            <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}</TabsTrigger>
+            <TabsTrigger className="min-h-11" value="scout">{t('admin.tab.scout')}{overview.data && ` (${overview.data.jobs.adverts})`}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="share">{t('share.tab')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curate">{t('jobs.admin.tab.curate')}</TabsTrigger>
             <TabsTrigger className="min-h-11" value="curated">{t('jobs.admin.tab.curated')}</TabsTrigger>

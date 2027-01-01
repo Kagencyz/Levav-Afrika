@@ -1546,7 +1546,10 @@ The first tab of the admin desk. Live counts from the database; nothing estimate
 | `admin.overview.orgs.verified` | Verified |
 | `admin.overview.jobs` | Jobs |
 | `admin.overview.jobs.open` | Open now |
-| `admin.overview.jobs.waiting` | Waiting for review |
+| `admin.overview.jobs.waiting` | Posted by employers, waiting for review |
+| `admin.overview.adverts` | Adverts Levav found |
+| `admin.overview.adverts.waiting` | Waiting for you to approve |
+| `admin.overview.adverts.note` | Nothing goes on the site until you approve it. |
 | `admin.overview.applications` | Applications |
 | `admin.overview.applications.total` | All time |
 | `admin.overview.applications.week` | {count} in the last 7 days |

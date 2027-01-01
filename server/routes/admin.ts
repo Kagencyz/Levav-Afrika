@@ -24,6 +24,7 @@ export const adminRouter = router({
         (select count(*) from organizations where archived_at is null and verification_status = 'verified') as orgs_verified,
         (select count(*) from jobs where status = 'open' and expires_at > now() and (closes_at is null or closes_at > now())) as jobs_open,
         (select count(*) from jobs where status = 'pending_review') as jobs_pending,
+        (select count(*) from job_drafts where status = 'pending') as adverts_pending,
         (select count(*) from job_applications) as applications_total,
         (select count(*) from job_applications where created_at >= now() - interval '7 days') as applications_week,
         (select count(*) from contact_requests where status = 'pending') as contact_pending,
@@ -44,7 +45,7 @@ export const adminRouter = router({
         rejected: n(row.talents_rejected),
       },
       organisations: { waiting: n(row.orgs_waiting), verified: n(row.orgs_verified) },
-      jobs: { open: n(row.jobs_open), waiting: n(row.jobs_pending) },
+      jobs: { open: n(row.jobs_open), waiting: n(row.jobs_pending), adverts: n(row.adverts_pending) },
       applications: { total: n(row.applications_total), lastWeek: n(row.applications_week) },
       contactRequests: { waiting: n(row.contact_pending), accepted: n(row.contact_accepted) },
       ai: {

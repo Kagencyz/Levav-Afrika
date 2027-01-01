@@ -61,7 +61,12 @@ describe.runIf(enabled)('admin.overview against Postgres as levav_app', () => {
        values ('Archived pending', 'company', 'pending', now()), ('Archived verified', 'company', 'verified', now())`,
     );
 
+    // An advert Levav found and nobody has looked at yet. One still to be read is not waiting for an admin.
+    await admin!.query(`insert into public.job_drafts (source_name, advert_url, advert_title, status) values ('Example', 'https://example.com/a-' || gen_random_uuid(), 'A', 'pending'), ('Example', 'https://example.com/b-' || gen_random_uuid(), 'B', 'queued')`);
+
     const after = await caller.overview();
+    expect(after.jobs.adverts).toBe(before.jobs.adverts + 1);
+    expect(after.jobs.waiting).toBe(before.jobs.waiting);
     expect(after.users.total).toBe(before.users.total);
     expect(after.users.lastWeek).toBe(before.users.lastWeek);
     expect(after.jobs.open).toBe(before.jobs.open);
