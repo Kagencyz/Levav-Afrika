@@ -1,4 +1,5 @@
 // PDR-0059: new jobs by email. No account needed; the address confirms itself from the first email.
+import { LegalLink } from '@/components/LegalPage';
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { trpc } from '@/providers/trpc';
@@ -92,7 +93,7 @@ export default function JobAlerts() {
           </div>
           {create.isError && <p role="alert" className="mt-5 font-medium text-copper-deep">{alertError(create.error)}</p>}
           <button type="submit" disabled={create.isPending} className="btn-copper mt-7 w-full disabled:opacity-60 sm:w-auto">{t(create.isPending ? 'jobAlerts.submitting' : 'jobAlerts.submit')}</button>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">{t('jobAlerts.note')}</p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">{t('jobAlerts.note')} {t('legal.alert.before')} <LegalLink to="/privacy">{t('legal.privacy')}</LegalLink></p>
         </form>
       )}
     </PageShell>

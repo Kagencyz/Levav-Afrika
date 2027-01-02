@@ -34,4 +34,14 @@ describe('an employer describes the work, not who the person is', () => {
     for (const bad of ['mother', 'wife', 'HIV positive', 'living with HIV', 'wheelchair', 'deaf', 'epilepsy', 'children', 'church member', 'Zambian', 'female', 'young']) expect(isFair(bad)).toBe(false);
     for (const good of ['HIV counselling', 'child care', 'Bemba', 'Sage 50', 'family law', 'health education', 'C#']) expect(isFair(good)).toBe(true);
   });
+  it('never lets a nationality decide, and keeps languages and work about a country', () => {
+    for (const bad of ['Only hire Zambians', 'Need a Zambian', 'Zambian accountant needed', 'We are looking for a Zambian chef', 'Foreigners not allowed', 'Foreigners only', 'Foreign nationals need not apply', 'Must hold a Zambian passport', 'Zambian passport holders only', 'Must have a green NRC', 'Hire only Chinese people', 'Zambians are preferred', 'Applicants must be Zambians', 'Should be a citizen of Zambia', 'Accountant from Zambia only', 'Zambian or Malawian driver', 'We do not hire foreigners', 'Nationals of Zambia only', 'Zambian driver']) {
+      const read = fairBrief(bad);
+      expect([bad, read.leftOut.length > 0]).toEqual([bad, true]);
+      expect(read.text).not.toMatch(/zambian|foreign|chinese|green nrc/i);
+    }
+    for (const fine of ['Translator who speaks English, Chinese, French', 'Must be Chinese speaker', 'Only Chinese speakers', 'We need a Chinese teacher', 'Help clients with Zambian passport applications', 'Looking for Zambian law experience', 'We need an African fashion designer', 'Must have a valid passport for travel', 'Serve foreign visitors and Chinese customers', 'Import goods from China', 'Sell to Zambian and Malawian customers', 'Report in Zambian kwacha']) expect([fine, fairBrief(fine)]).toEqual([fine, { text: fine, leftOut: [] }]);
+    for (const bad of ['Zambian passport', 'Green NRC', 'Zambian', 'passport']) expect(isFair(bad)).toBe(false);
+    for (const fine of ['Chinese speaker', 'speaks Chinese', 'Zambian tax law']) expect(isFair(fine)).toBe(true);
+  });
 });

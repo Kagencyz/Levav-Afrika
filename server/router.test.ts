@@ -91,6 +91,7 @@ const ALLOWED_PROCEDURES = [
   'jobs.requestFeatured',
   'jobs.requestHireCredits',
   'jobs.aiMatchChoose',
+  'jobs.aiMatchOpen',
   'jobs.aiMatchRead',
   'jobs.aiMatchStatus',
   'jobs.myMatches',

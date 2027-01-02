@@ -719,7 +719,7 @@ Seeker search, job detail, applications, My jobs, employer posting, Featured pay
 | Key | Value |
 |---|---|
 | `jobs.search.title` | Find work in Zambia |
-| `jobs.search.subtitle` | Every listing comes down after {days} days, so what you see is current. |
+| `jobs.search.subtitle` | Every listing comes down on its closing date or after {days} days, whichever is first. |
 | `jobs.search.placeholder` | Job title, skill, employer or town |
 | `jobs.search.action` | Search |
 | `jobs.search.results` | {count} open jobs |
@@ -976,8 +976,8 @@ Jobs-first landing page. It states only what the product does today. Unbuilt mod
 | `landing.trust.title` | Rules we keep for every job |
 | `landing.trust.fees.title` | You never pay to apply |
 | `landing.trust.fees.body` | Applying on Levav is free. If an employer asks you for a fee or deposit, do not pay it. |
-| `landing.trust.fresh.title` | Nothing stale |
-| `landing.trust.fresh.body` | Listings come down after {days} days, so what you see is still open. |
+| `landing.trust.fresh.title` | Old jobs come down |
+| `landing.trust.fresh.body` | Every job comes down on its closing date or after {days} days, whichever is first. |
 | `landing.trust.pay.title` | Pay as stated |
 | `landing.trust.pay.body` | We show pay only when the employer states it. We never guess. |
 | `landing.trust.ads.title` | No outside ads |
@@ -3196,3 +3196,67 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `brief.failed` | We could not read that just now. You can still search below. |
 | `brief.limit` | That is all for today. You can still search below. |
 | `brief.busy` | Still reading. Try again in a minute. |
+
+## 57. Privacy and terms (PDR-0073)
+
+| Key | Approved copy |
+|---|---|
+| `legal.updated` | Last updated 1 January 2027 |
+| `legal.privacy` | Privacy and cookies |
+| `legal.terms` | Terms of use |
+| `legal.agree.before` | By creating a Levav ID you agree to the |
+| `legal.agree.middle` | . We use your information as the |
+| `legal.agree.after` |  page explains. |
+| `legal.alert.before` | How we use your email: |
+| `privacy.title` | Privacy and cookies |
+| `privacy.intro` | What Levav keeps about you, why, who sees it, and how to have it corrected or removed. |
+| `privacy.who.title` | Who is responsible |
+| `privacy.who.body` | Levav Talent is a product of Créer Afrika, in Lusaka, Zambia. Our address is at the foot of this page, and you can reach us from the contact page. |
+| `privacy.keep.title` | What we keep |
+| `privacy.keep.body` | Your name, email and password, which is stored scrambled. What you add to your profile, CV and letters: work, studies, skills, phone number, photo and proof of study. The jobs you save and apply for, and messages from employers who ask to talk to you. Your QuickWork card, tasks, offers, agreements, work pictures and reviews. Your Levav 28 practice, any readiness records, your signed pledge and your confirmation that you are 18 or over. For employers, the organisation and its jobs. If you ask for job alerts without an account, your email address and what you asked for. We also keep a scrambled record of sign-in attempts, to stop people guessing passwords. |
+| `privacy.why.title` | Why we keep it |
+| `privacy.why.body` | To run your account, show you jobs, send what you ask us to send, keep agreements both sides can read again, and keep Levav safe. Only your name, email and password are needed to join. Some things you choose to do need more: an employer needs a CV, for example. We do not sell your information. |
+| `privacy.see.title` | Who sees it |
+| `privacy.see.body` | When you apply for a job, that employer sees your application, your contact details and your whole Levav profile, even if your profile is closed to other employers. Verified employers can find your profile only when you open it to them and Levav has checked it, and they do not see your phone number or email until you agree. On QuickWork, signed-in members can see a card you publish. If you send an offer, that client sees your name, photo, past work and reviews. Once you both sign an agreement, each of you sees the other’s phone number. Levav staff see what they need to check profiles, jobs and problems. |
+| `privacy.services.title` | Companies that help us run Levav |
+| `privacy.services.body` | We use other companies to host the site, store its data, send email, show employer logos and provide AI. A company that shows logos can see the internet address of your phone or computer when a logo loads. Ask us for their names and we will tell you. |
+| `privacy.where.title` | Where it is kept |
+| `privacy.where.body` | Our database is in Ireland, and our email and AI services also work outside Zambia. Using Levav means your information leaves the country. |
+| `privacy.ai.title` | AI |
+| `privacy.ai.body` | AI helps with writing and reading. It does not decide who gets a job. What is sent, and when, is on its own page. |
+| `privacy.cookies.title` | Cookies |
+| `privacy.cookies.body` | We use one cookie, which keeps you signed in for up to 7 days. Your browser also holds a few small notes, such as a draft you have not finished. We use no advertising or tracking cookies, so there is no cookie banner to click. |
+| `privacy.long.title` | How long we keep it |
+| `privacy.long.body` | We keep your information while you have an account. Our record of sign-in attempts goes within 90 days of your last sign-in from that place. If you stop a job alert, we delete your email address from it and keep only a scrambled code of it, so nobody can use the form to email you again and again. An agreement or application that someone else relies on may be kept after you leave, where there is a good reason. |
+| `privacy.rights.title` | Your rights |
+| `privacy.rights.body` | You can ask for a copy of what we hold, have it corrected or removed, object to how we use it, or take it elsewhere. Write to us from the email on your account. If our answer is not good enough, you can complain to the Data Protection Commissioner of Zambia. |
+| `privacy.children.title` | Under 18 |
+| `privacy.children.body` | Employers cannot find anyone who has not confirmed that they are 18 or over. |
+| `terms.title` | Terms of use |
+| `terms.intro` | The rules for using Levav, in plain words. By creating a Levav ID you agree to them. |
+| `terms.who.title` | Who we are |
+| `terms.who.body` | Levav Talent is a product of Créer Afrika, in Lusaka, Zambia. Our address is at the foot of this page. |
+| `terms.account.title` | Your account |
+| `terms.account.body` | Use your own name and true information. Keep your password to yourself. One person, one Levav ID. |
+| `terms.jobs.title` | Jobs |
+| `terms.jobs.body` | Searching and applying are free, and no employer on Levav may ask you for money to apply. Some jobs here were first advertised elsewhere by the employer. We check what we can, but the employer decides who to hire and is responsible for what its advert says. We do not promise anyone a job. |
+| `terms.employers.title` | Employers |
+| `terms.employers.body` | Post only real jobs you are allowed to fill. Use a person’s details only for the work they applied for. Choose people for what they can do, never for who they are or where they are from. |
+| `terms.quickwork.title` | QuickWork |
+| `terms.quickwork.body` | A QuickWork agreement is between the client and the person doing the work. Both should read it before signing. Levav gives you the agreement and a record of it, and is not a party to it. |
+| `terms.money.title` | Money and refunds |
+| `terms.money.body` | Levav is free during the pilot, so there is nothing for us to refund. QuickWork clients pay the person directly. Levav does not receive, hold or pay out that money and cannot refund it. What happens when work is cancelled is written in each agreement. If we start to charge, you will see the full price and the refund rules before you pay. |
+| `terms.practice.title` | Levav 28 and AI |
+| `terms.practice.body` | Levav 28 is practice. It is not a qualification and it does not change how employers see you. AI can make mistakes, so read what it writes before you use it. |
+| `terms.content.title` | What you write and upload |
+| `terms.content.body` | It stays yours. You let us show it to the people you choose, so Levav can work. Upload only what you have the right to use. |
+| `terms.not.title` | What is not allowed |
+| `terms.not.body` | False information, asking people for money, abuse, copying other members’ details, or trying to break into Levav. We may take down a listing or close an account that does this, and we will tell you why where we can. |
+| `terms.law.title` | Problems and the law |
+| `terms.law.body` | Write to us first and we will try to put it right. The laws of Zambia apply, and nothing here takes away a right the law gives you. |
+| `terms.change.title` | Changes |
+| `terms.change.body` | If we change these terms, the date at the top changes. If a change matters to you, we will tell you before it starts. |
+| `seo.privacy.title` | Privacy and cookies · Levav |
+| `seo.privacy.description` | What Levav keeps about you, why, who sees it, where it is kept, and how to have it corrected or removed. |
+| `seo.terms.title` | Terms of use · Levav |
+| `seo.terms.description` | The rules for using Levav for jobs, QuickWork and Levav 28, including money and refunds, in plain words. |

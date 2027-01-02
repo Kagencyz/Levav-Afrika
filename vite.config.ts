@@ -33,7 +33,7 @@ const pageHeads = () => ({
     writeFileSync('dist/job.html', readFileSync('dist/app.html', 'utf8').replace('</head>', `  ${job.join('\n    ')}\n  </head>`));
     for (const [route, page] of Object.entries(PUBLIC_PAGES)) {
       const html = writeHead(shell, { title: enZM[`seo.${page}.title`], description: enZM[`seo.${page}.description`], path: route, index: true });
-      const component = { home: 'Home', jobs: 'Opportunities', alerts: 'JobAlerts', employers: 'Employers', about: 'About', ai: 'HowWeUseAi', contact: 'Contact' }[page];
+      const component = { home: 'Home', jobs: 'Opportunities', alerts: 'JobAlerts', employers: 'Employers', about: 'About', ai: 'HowWeUseAi', contact: 'Contact', privacy: 'Privacy', terms: 'Terms' }[page];
       const early = scripts(component).filter((file) => !html.includes(`/${file}`)).map((file) => link(file, 'modulepreload'));
       if (scripts(component).length === 0) throw new Error(`No file for the page ${route}`);
       if (route !== '/') mkdirSync(`dist${route}`, { recursive: true });

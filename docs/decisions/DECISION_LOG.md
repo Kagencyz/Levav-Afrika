@@ -1307,3 +1307,17 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 6. **Two steps.** `EMPLOYER_AI=admin`, then `on`. Twenty descriptions a day for each person, inside the shared Claude budget. Nothing the employer writes is stored.
 
 **Known limits.** The word check can miss a phrase. Before `on`: a limit on how often a list may be compared, the review's remaining wording list, and real AI replies judged. Years are counted from the years of jobs like this one on a profile. Matching applicants to a job the same way comes next.
+
+## PDR-0073 — Privacy, terms, and a front page that matches what is built
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: "let's show that the copy plus what we have built aligns"; the 20-point site check). Wording and release wait for the owner; a Zambian lawyer should read both pages. · **Requirements:** SEC-004, LANG-005, AFR-010, AI-007
+
+1. **Two public pages,** `/privacy` (with cookies) and `/terms` (with money and refunds), in plain words, linked from the footer, sign-up and the job alert form. They say only what the system does today.
+2. **No cookie banner.** There is one sign-in cookie and no tracking. Adding analytics or advertising would reopen this.
+3. **Services are described by what they do** and named on request (PDR-0051).
+4. **Claims follow the build.** "Nothing stale" became when a job comes down. The AI page describes matching only to people who can use it.
+5. **The page can be zoomed.** Blocking it kept people with weak sight from reading.
+
+**Not settled, and not claimed on the site:** registration with the Data Protection Commissioner and permission to keep data outside Zambia (Data Protection Act 2021, sections 19, 70 and 71); the company registration number; licences for the people photographs; removal of an account by its owner without writing to us.
+
+**Kept in mind:** a bare "Chinese" in an employer's list is refused, because it can mean a person; "speaks Chinese" is kept. If text messages are ever switched on, the privacy page must name sending a phone number to that service.

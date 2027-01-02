@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { LazyMotion } from 'framer-motion';
 import { TRPCProvider } from '@/providers/trpc';
 import Layout from '@/components/Layout';
-import { Home, TalentDirectory, TalentProfile, TalentRequests, CvBuilder, CoverLetter, EmployerCv, Readiness, Employers, Opportunities, JobDetail, About, HowWeUseAi, Contact, Auth, Dashboard, Welcome, ProfileCreate, JobApply, EmployerJobs, MyJobs, Matches, JobAlerts, JobAlertManage, Notifications, ApplyToMatches, Pledge, QuickWork, PracticeWeek, AdminJobs, NotFound } from '@/pages';
+import { Home, TalentDirectory, TalentProfile, TalentRequests, CvBuilder, CoverLetter, EmployerCv, Readiness, Employers, Opportunities, JobDetail, About, HowWeUseAi, Contact, Privacy, Terms, Auth, Dashboard, Welcome, ProfileCreate, JobApply, EmployerJobs, MyJobs, Matches, JobAlerts, JobAlertManage, Notifications, ApplyToMatches, Pledge, QuickWork, PracticeWeek, AdminJobs, NotFound } from '@/pages';
 import PageHead from '@/components/PageHead';
 import PageSlot from '@/components/PageSlot';
 import NewVersion from '@/components/NewVersion';
@@ -43,6 +43,8 @@ function AnimatedRoutes() {
             <Route path="/job-alerts/manage" element={<JobAlertManage />} />
             <Route path="/about" element={<About />} />
             <Route path="/how-we-use-ai" element={<HowWeUseAi />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/profile/create" element={<ProfileCreate />} />

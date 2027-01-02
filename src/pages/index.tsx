@@ -20,6 +20,8 @@ export const Employers = page(() => import('./Employers'));
 export const Opportunities = page(() => import('./Opportunities'));
 export const JobDetail = page(() => import('./JobDetail'));
 export const About = page(() => import('./About'));
+export const Privacy = page(() => import('./Privacy'));
+export const Terms = page(() => import('./Terms'));
 export const HowWeUseAi = page(() => import('./HowWeUseAi'));
 export const Contact = page(() => import('./Contact'));
 export const Auth = page(() => withMotion(import('./Auth')));
@@ -57,6 +59,8 @@ const ROUTES = [
   ['/about', About],
   ['/how-we-use-ai', HowWeUseAi],
   ['/contact', Contact],
+  ['/privacy', Privacy],
+  ['/terms', Terms],
   ['/welcome', Welcome],
   ['/profile/create', ProfileCreate],
   ['/apply/:jobId', JobApply],

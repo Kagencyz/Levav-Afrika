@@ -8,5 +8,7 @@ export const PUBLIC_PAGES = {
   '/about': 'about',
   '/how-we-use-ai': 'ai',
   '/contact': 'contact',
+  '/privacy': 'privacy',
+  '/terms': 'terms',
 } as const;
 export type PublicPath = keyof typeof PUBLIC_PAGES;
