@@ -3218,10 +3218,10 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `privacy.why.body` | To run your account, show you jobs, send what you ask us to send, keep agreements both sides can read again, and keep Levav safe. Only your name, email and password are needed to join. Some things you choose to do need more: an employer needs a CV, for example. We do not sell your information. |
 | `privacy.see.title` | Who sees it |
 | `privacy.see.body` | When you apply for a job, that employer sees your application, your contact details and your whole Levav profile, even if your profile is closed to other employers. Verified employers can find your profile only when you open it to them and Levav has checked it, and they do not see your phone number or email until you agree. On QuickWork, signed-in members can see a card you publish. If you send an offer, that client sees your name, photo, past work and reviews. Once you both sign an agreement, each of you sees the other’s phone number. Levav staff see what they need to check profiles, jobs and problems. |
-| `privacy.services.title` | Companies that help us run Levav |
-| `privacy.services.body` | We use other companies to host the site, store its data, send email, show employer logos and provide AI. A company that shows logos can see the internet address of your phone or computer when a logo loads. Ask us for their names and we will tell you. |
-| `privacy.where.title` | Where it is kept |
-| `privacy.where.body` | Our database is in Ireland, and our email and AI services also work outside Zambia. Using Levav means your information leaves the country. |
+| `privacy.services.title` | Our service providers |
+| `privacy.services.body` | Levav is built and run by Créer Afrika, a Zambian-owned company, and its hosting service, Créer Clouds, runs our mailboxes. Specialist providers handle other parts, such as secure sign-in, data storage, hosting, email delivery, employer logos and AI. Each one receives only what it needs to do its part, which can include your internet address. You can ask us for more detail at any time. |
+| `privacy.where.title` | Where your information is processed |
+| `privacy.where.body` | We use established international services where the technology we need, such as AI, is not readily available in Zambia. This means your information is stored and processed outside the country. |
 | `privacy.ai.title` | AI |
 | `privacy.ai.body` | AI helps with writing and reading. It does not decide who gets a job. What is sent, and when, is on its own page. |
 | `privacy.cookies.title` | Cookies |

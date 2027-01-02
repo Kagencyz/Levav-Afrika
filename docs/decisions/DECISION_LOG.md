@@ -1323,3 +1323,5 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 **Kept in mind:** a bare "Chinese" in an employer's list is refused, because it can mean a person; "speaks Chinese" is kept. If text messages are ever switched on, the privacy page must name sending a phone number to that service.
 
 **2 Jan 2027:** the owner supplied the registered company (Creer Adworx Africa Limited, 120241014484, trading as Créer Afrika) and approved showing it on both pages.
+
+**2 Jan 2027, later:** the privacy page no longer names the country of the database (owner). It still says that information is stored and processed outside Zambia, and that providers are named on request.
