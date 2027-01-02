@@ -60,6 +60,13 @@ const OWN_FILES: Record<string, string> = {
   'first alliance bank': '/employers/first-alliance-bank.png',
   'first alliance bank zambia': '/employers/first-alliance-bank.png',
   'first alliance bank z': '/employers/first-alliance-bank.png',
+  // From the adverts the owner sent on 2 Jan 2027.
+  napsa: '/employers/napsa.png',
+  'national pension scheme authority': '/employers/napsa.png',
+  'national pension scheme authority napsa': '/employers/napsa.png',
+  'entrepreneurs financial centre': '/employers/efc.png',
+  'entrepreneurs financial centre efc': '/employers/efc.png',
+  'efc zambia': '/employers/efc.png',
   cidrz: '/employers/cidrz.png',
   'centre for infectious disease research in zambia': '/employers/cidrz.png',
   'centre for infectious disease research in zambia cidrz': '/employers/cidrz.png',
@@ -72,7 +79,7 @@ const OWN_FILES: Record<string, string> = {
 };
 
 /** Files with their own background colour, which fills the whole tile (owner, 28 Dec 2026). */
-const FILLS_TILE = new Set(['/employers/avencion.png']);
+const FILLS_TILE = new Set(['/employers/avencion.png', '/employers/efc.png']);
 export const logoFillsTile = (url: string | null): boolean => url !== null && FILLS_TILE.has(url);
 
 /** Brandfetch has only the full logo for these, not a square icon. */

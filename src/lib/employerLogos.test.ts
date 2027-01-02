@@ -19,6 +19,8 @@ describe('employer logos', () => {
       ['Bank of Zambia', 'bank-of-zambia'],
       ['BFConsult', 'bfconsult'],
       ['First Alliance Bank', 'first-alliance-bank'],
+      ['National Pension Scheme Authority (NAPSA)', 'napsa'],
+      ['Entrepreneurs Financial Centre (EFC)', 'efc'],
       ['Avencion', 'avencion'],
       ['Autoguard Engineering Limited', 'autoguard'],
       ['Centre for Infectious Disease Research in Zambia (CIDRZ)', 'cidrz'],
