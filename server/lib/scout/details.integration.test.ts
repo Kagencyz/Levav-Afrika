@@ -58,6 +58,18 @@ describe.runIf(enabled)('full job details (database)', () => {
     for (const id of [shut, lapsed]) expect((await job(id)).description).toBe('Short summary.');
     expect(await detailsLeft(poster)).toMatchObject({ left: 0 });
   });
+  it('takes the job down when the whole advert chooses people by who they are (PDR-0074)', async () => {
+    const id = await add(); const other = await add();
+    let n = 0;
+    const picky = (async () => { n += 1; return { data: { ...answer, requirements: n === 1 ? ['Must be male', 'Good handwriting'] : answer.requirements }, usage }; }) as never;
+    await fillDetails({ actor: null, budgetMs: 200_000, read, ask: picky });
+    const rows = [await job(id), await job(other)];
+    expect(rows.map((row) => row.status).sort()).toEqual(['closed', 'open']);
+    const shut = rows.find((row) => row.status === 'closed');
+    expect(shut.review_note).toContain('PDR-0074');
+    const { rows: log } = await admin!.query(`select detail from job_audit_log where entity_id = $1 and action = 'job.auto_close'`, [shut.id]);
+    expect(log).toHaveLength(1); expect(log[0].detail).toMatchObject({ reason: 'shuts_people_out' });
+  });
   it('keeps a longer description while filling in thin requirements', async () => {
     const long = 'A careful description that an admin wrote. '.repeat(30); const id = await add({ description: long });
     expect(await fillDetails({ actor: null, budgetMs: 200_000, read, ask })).toMatchObject({ filled: 1 });

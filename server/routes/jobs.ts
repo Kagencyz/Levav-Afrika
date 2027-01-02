@@ -38,6 +38,7 @@ import {
   WORK_MODES,
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
+import { shutsPeopleOut } from '../lib/openToAll.js';
 import { featuredPlans, freePilot, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
 import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
@@ -278,8 +279,14 @@ async function claimMomoReference(tx: Tx, provider: 'mtn_momo' | 'airtel_money',
 
 // ───────────────────────── Router ─────────────────────────
 
+/** PDR-0074: no job on Levav chooses people by sex, age, marriage, faith, tribe, looks or HIV status. */
+function refuseUnlessOpenToAll(job: Parameters<typeof shutsPeopleOut>[0]) {
+  if (shutsPeopleOut(job) !== null) throw new TRPCError({ code: 'BAD_REQUEST', message: 'JOB_SHUTS_PEOPLE_OUT' });
+}
+
 /** Publishes one checked vacancy that Levav did not host itself, and records who did it. */
 async function publishCurated(actorUserId: string, input: z.output<typeof curatedJobInput>, together = false) {
+  refuseUnlessOpenToAll(input);
   const now = new Date();
   return db.transaction(async (tx) => {
     // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
@@ -932,6 +939,7 @@ export const jobsRouter = router({
 
   create: authedProcedure.input(employerJobInput).mutation(async ({ ctx, input }) => {
     const membership = await requireEmployer(ctx.user.userId);
+    refuseUnlessOpenToAll({ ...input, employerName: membership.organizationName });
     const now = new Date();
     const verified = membership.verificationStatus === 'verified';
     const [job] = await db
@@ -958,6 +966,7 @@ export const jobsRouter = router({
       if (existing.status === 'closed') {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Closed jobs cannot be edited.' });
       }
+      refuseUnlessOpenToAll({ ...input.job, employerName: membership.organizationName });
       const verified = membership.verificationStatus === 'verified';
       // Unverified organisations go back through review after an edit, so an
       // approved listing cannot be rewritten into something else.
@@ -1203,6 +1212,10 @@ export const jobsRouter = router({
     .mutation(async ({ ctx, input }) => {
       return db.transaction(async (tx) => {
         const now = new Date();
+        if (input.decision === 'approve') {
+          const [waiting] = await tx.select({ title: jobs.title, employerName: jobs.employerName, description: jobs.description, requirements: jobs.requirements }).from(jobs).where(eq(jobs.id, input.id)).for('update').limit(1);
+          if (waiting) refuseUnlessOpenToAll(waiting);
+        }
         const [job] = await tx
           .update(jobs)
           .set(input.decision === 'approve'
