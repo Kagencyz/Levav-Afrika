@@ -17,7 +17,7 @@ const MAX_REQUESTS = 8;
 const requestCeilingUsd = (model: string) => estimateCostUsd({ promptTokens: MAX_PROMPT_TOKENS, completionTokens: CLAUDE_MAX_OUTPUT_TOKENS }, ratesFor(model));
 export type AiFeature = (typeof aiUsage.$inferInsert)['feature'];
 /** A coach reply is one request, repaired at most once. Setting aside a whole day's cost for it would let five people block everyone. */
-const maxRequests = (feature?: AiFeature) => (feature === 'levav28_coach' ? 2 : MAX_REQUESTS);
+const maxRequests = (feature?: AiFeature) => (feature === 'levav28_coach' || feature === 'talent_brief' ? 2 : MAX_REQUESTS);
 /** The most one piece could cost, set aside until its real cost is known. */
 export const pieceCeilingUsd = (model: string, feature?: AiFeature) => maxRequests(feature) * requestCeilingUsd(model);
 export type AiLimit = 'day' | 'minute' | 'budget' | 'busy';

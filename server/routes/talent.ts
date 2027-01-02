@@ -20,14 +20,19 @@ import {
   users,
 } from '../../db/schema.js';
 import { PLEDGE_VERSION } from '../lib/pledgeVersion.js';
-import { adminProcedure, authedProcedure, router } from '../trpc.js';
-import { requireVerifiedEmployer, talentForUser } from '../lib/access.js';
+import { adminProcedure, authedProcedure, publicProcedure, router } from '../trpc.js';
+import { employerMembership, requireVerifiedEmployer, talentForUser } from '../lib/access.js';
 import { SENIORITIES, ZAMBIA_PROVINCES } from '../lib/jobsCatalog.js';
 import { emitEvent } from '../lib/evidence/pipeline.js';
 import { scheduleDrain } from '../lib/evidence/drain.js';
 import { TALENT_AVAILABILITY, TALENT_LANGUAGES, TALENT_PAGE_SIZE } from '../lib/talentCatalog.js';
 import { clearLapsedCertificates, lockCertificates } from '../lib/certificateImage.js';
 import { profileRows } from '../lib/cv/profileRows.js';
+import { AiLimitError, isAiFailure, withAiGuard } from '../lib/ai/guard.js';
+import { briefOpen, readBrief } from '../lib/ai/readBrief.js';
+import { matchAiConfig } from '../lib/ai/readMatches.js';
+import { isFair } from '../lib/fairBrief.js';
+import { needsSchema, talentFit } from '../lib/talentFit.js';
 import { approvedPhotoSha, photoUrlOrNull } from '../lib/talentPhoto.js';
 
 const optionalText = (max: number) =>
@@ -120,6 +125,12 @@ const employerCardColumns = {
   expectedPayMin: talents.expectedPayMin,
   updatedAt: talents.updatedAt,
 };
+
+/** Descriptions one person may have read in a day. Matching an edited list again is free. */
+const BRIEFS_PER_DAY = 20;
+/** Profiles compared for one list. Well above today's total; the newest first if it is ever passed. */
+const COMPARE_LIMIT = 1000;
+const BRIEF_RESULTS = 12;
 
 const discoverable = and(eq(talents.vettingStatus, 'vetted'), eq(talents.openToEmployers, true), confirmedAdult(talents.userId)) as SQL;
 
@@ -433,6 +444,53 @@ export const talentRouter = router({
       // Every row is in the directory and the viewer is a verified employer or admin (PDR-0035).
       const items = rows.map(({ photoSha, ...row }) => ({ ...row, photoUrl: photoUrlOrNull(row.id, photoSha) }));
       return { items, total: Number(totals[0]?.total ?? 0), page: input.page, pageSize: TALENT_PAGE_SIZE };
+    }),
+
+  // ── PDR-0072: describe who you need ──
+
+  /** `open` is for the page that explains how Levav uses AI: true only once every verified employer has it. */
+  briefStatus: publicProcedure.query(async ({ ctx }) => {
+    const open = briefOpen('standard');
+    if (!ctx.user || !briefOpen(ctx.user.accessLevel)) return { available: false, open };
+    return { available: ctx.user.accessLevel === 'admin' || (await employerMembership(ctx.user.userId))?.verificationStatus === 'verified', open };
+  }),
+
+  /** AI turns the employer's words into a list for them to check. It is sent nobody's profile, and nothing is stored. */
+  readBrief: authedProcedure.input(z.object({ text: z.string().trim().min(20).max(1500) }).strict()).mutation(async ({ ctx, input }) => {
+    if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
+    if (!briefOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+    try {
+      return await withAiGuard({ userId: ctx.user.userId, feature: 'talent_brief', config: matchAiConfig(), perDay: BRIEFS_PER_DAY, oneAtATime: true }, (options) => readBrief(input.text, options));
+    } catch (error) {
+      if (error instanceof AiLimitError) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: error.limit === 'busy' || error.limit === 'minute' ? 'BRIEF_BUSY' : 'BRIEF_LIMIT' });
+      if (isAiFailure(error)) throw new TRPCError({ code: 'BAD_GATEWAY', message: 'BRIEF_FAILED' });
+      throw error;
+    }
+  }),
+
+  /** Compares the checked list with every profile this employer may already see. No AI. A mutation, so the list is never in a web address or its logs. */
+  matchBrief: authedProcedure.input(needsSchema.refine((needs) => needs.titles.length + needs.needs.length > 0, 'EMPTY_LIST').refine((needs) => [...needs.titles, ...needs.needs.flatMap((need) => [need.words, ...need.also])].every(isFair), 'UNFAIR_WORDS'))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.user.accessLevel !== 'admin') await requireVerifiedEmployer(ctx.user.userId);
+      if (!briefOpen(ctx.user.accessLevel)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'AI_UNAVAILABLE' });
+      const rows = await db.select({ ...employerCardColumns, bio: talents.bio, photoSha: approvedPhotoSha(talents.id) }).from(talents)
+        .where(and(discoverable, sql`${talents.availability} is distinct from 'not_looking'`)).orderBy(desc(talents.updatedAt), asc(talents.id)).limit(COMPARE_LIMIT);
+      const ids = rows.map((row) => row.id);
+      const [work, studies] = ids.length === 0 ? [[], []] : await Promise.all([
+        db.select({ talentId: talentExperience.talentId, title: talentExperience.title, description: talentExperience.description, startYear: talentExperience.startYear, endYear: talentExperience.endYear, isCurrent: talentExperience.isCurrent })
+          .from(talentExperience).where(and(inArray(talentExperience.talentId, ids), isNull(talentExperience.archivedAt))).orderBy(desc(talentExperience.isCurrent), desc(talentExperience.startYear)),
+        db.select({ talentId: talentEducation.talentId, qualification: talentEducation.qualification, fieldOfStudy: talentEducation.fieldOfStudy })
+          .from(talentEducation).where(and(inArray(talentEducation.talentId, ids), isNull(talentEducation.archivedAt))),
+      ]);
+      const thisYear = new Date().getFullYear();
+      const found = rows.flatMap(({ photoSha, bio, ...row }) => {
+        const fit = talentFit(input, { ...row, bio, skills: row.skills ?? [], languages: row.languages ?? [], experience: work.filter((job) => job.talentId === row.id), education: studies.filter((item) => item.talentId === row.id) }, thisYear);
+        return fit ? [{ person: { ...row, photoUrl: photoUrlOrNull(row.id, photoSha) }, fit }] : [];
+      }).sort((a, b) => b.fit.weight - a.fit.weight);
+      return {
+        compared: rows.length, total: found.length,
+        people: found.slice(0, BRIEF_RESULTS).map(({ person, fit: { weight: _weight, ...fit } }) => ({ ...person, ...fit })),
+      };
     }),
 
   getForEmployer: authedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {

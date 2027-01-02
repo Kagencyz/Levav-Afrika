@@ -1294,3 +1294,16 @@ The WRI foundation instead keeps the model in `server/lib/wri/model.ts` as froze
 8. **Say what it does, briefly** (owner, 1 Jan 2027: "we don't need all of these disclaimers"). The card says what matching does, where new matches show and that the person chooses. What is sent, and that the service is outside Zambia, stays in full on "How Levav uses AI", one tap below the button. Turning it on stays the person's own choice.
 
 **Known limits.** The quality of the picks has been tested with a stand-in only. An employer or school written another way, such as UNZA for University of Zambia, can still pass. Email job alerts are unchanged. Once many hundreds of jobs are open, a cheap first sort will be needed before the reading.
+
+## PDR-0072 — Employers describe who they need
+
+**State:** Direction APPROVED (owner, 1 Jan 2027: "the employer can actually describe who it's looking for without segregating"; "we only give the client what they are looking for", not 50 CVs). Migration 0038 and release wait for the owner's approval. · **Requirements:** EMP-003, AI-003, AI-007, WRI-002, SEC-004
+
+1. **AI reads the request, never the person.** The employer writes what they need. AI turns it into titles, needs, years, level and province. No profile is sent to an AI service, so no talent is judged by AI and no new consent is needed.
+2. **The employer confirms.** Everything that can decide a match, including other names that count, is shown back and can be removed (PDR-0016). Each need must be the employer's own words; other ways of saying it only widen what counts as an answer.
+3. **Code matches, with proof.** Each person shown comes with the words in their own profile that answer each need, and what was not found. A sentence that says they lack it is not an answer. One that may say the opposite ("I want to learn Sage") never counts as met: the employer is shown it and told to ask. Sentences about their own age, family, faith or health are never matched or shown. Two plain bands, no score. WRI, Levav 28, QuickWork, photo and name are never inputs.
+4. **Only those who fit, and nobody hidden.** At most 12 people, and "nobody fits yet" when nobody does. Everyone stays in the search below. It shows only profiles the employer could already open: checked, open to employers, adult.
+5. **Work only.** Words about age, sex, marriage, children, faith, tribe, nationality, looks, health or disability are taken out before AI reads the request, the employer is told which, and the server refuses them in the list too. Languages stay, because a job can need one. Nationality was decided by the owner on 1 Jan 2027: Levav "does not segregate at all". An employer with a work permit rule says so in the job advert. Skills such as Zambian tax or labour law stay.
+6. **Two steps.** `EMPLOYER_AI=admin`, then `on`. Twenty descriptions a day for each person, inside the shared Claude budget. Nothing the employer writes is stored.
+
+**Known limits.** The word check can miss a phrase. Before `on`: a limit on how often a list may be compared, the review's remaining wording list, and real AI replies judged. Years are counted from the years of jobs like this one on a profile. Matching applicants to a job the same way comes next.

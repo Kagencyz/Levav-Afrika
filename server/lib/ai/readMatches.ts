@@ -96,14 +96,17 @@ const PERSONAL = [
   String.raw`${ME}(?:${STATE}|engaged to be married|male|female)${ENDS}`, String.raw`^\W*(?:${STATE}\s*(?:$|[.,;]|(?:with|to)\b)|(?:male|female)\s*(?:$|[.,;]))`,
   String.raw`(?:^\W*|${ME})(?:(?:an?|the|single|married|proud)\s+)*(?:(?:mother|father|parent)\s+(?:of|to)\s+${NUM}|(?:husband|wife)\s+(?:of|to)\b)`,
   String.raw`\bi have\s+${NUM}(?:\s+\w+)?\s+(?:child|children|kids?|sons?|daughters?)(?=\s*(?:$|[.,;]|and\b))`, String.raw`\bmy (?:date of birth|age|tribe|religion|faith|nationality|disability|husband|wife|marriage|pregnancy|nrc|passport)\b`,
+  String.raw`^\W*(?:as|being) (?:an?|the) (?:(?:single|married|proud|working|young|busy)\s+)?(?:mother|father|parent|wife|husband|widow)(?=\s*(?:,|$|of\b|i\b|with\b))`, String.raw`\bblessed with\s+(?:\w+\s+){1,3}(?:child|children|kids?|sons?|daughters?)\b`,
   // Faith, tribe and nationality
+  String.raw`^\W*(?:seventh[- ]day adventist|sda|[\w ]*church)\s+member\W*$`,
   String.raw`${ME}(?:\w+\s+){0,2}${FAITH}${ENDS}`, String.raw`^\W*(?:(?:devoted|committed|practising)\s+)?${FAITH}\W*$`, String.raw`\b${FAITH}\s+(?:lady|gentleman|man|woman|believer)\b`, String.raw`\bi (?:worship|fellowship|congregate)\b`, String.raw`${ME}member of\b.*\bchurch\b`,
   String.raw`${ME}zambian${ENDS}`, String.raw`\bby tribe\b`, String.raw`\bi (?:belong|am from|come from)\b.*\btribe\b`,
   // Health
+  String.raw`\bsickle cell (?:warrior|survivor)\b`, String.raw`${ME}sickle cell\b`, String.raw`^\W*(?:i am\s+)?(?:currently\s+)?breastfeeding\W*$`, String.raw`\bi (?:take|am taking|use|am on) (?:my )?(?:arvs?|medication|insulin)(?=\s*(?:$|[.,;]|daily\b|every\b|for my\b))`,
   String.raw`${ME}(?:hiv|epileptic|diabetic|asthmatic|disabled|deaf|blind|pregnant|physically challenged)(?:[\s-]+(?:positive|negative))?${ENDS}`, String.raw`${ME}(?:living with|on arvs?)\b`, String.raw`\bi (?:live with|suffer(?:ed)? from|was diagnosed|use a wheelchair)\b`,
   String.raw`\bi have\s+(?:an?\s+)?(?:\w+\s+)?(?:hiv|aids|epilepsy|diabetes|asthma|sickle cell|albinism|disabilit\w+)(?=\s*(?:$|[.,;]|and\b))`,
 ].map((one) => new RegExp(one, 'i'));
-const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
+export const withoutPersonal = (text: string) => text.split(/\n+/).map((line) => line.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').filter((part) => !PERSONAL.some((one) => one.test(part))).join(' ')).filter(Boolean).join('\n');
 
 /** What leaves Levav about a person. */
 export function workSummary(person: {
