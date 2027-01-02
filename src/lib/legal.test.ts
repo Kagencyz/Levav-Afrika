@@ -16,6 +16,9 @@ describe('privacy and terms (PDR-0073)', () => {
   it('names the registered company on both pages', () => {
     for (const page of ['privacy', 'terms'] as const) expect(enZM[`${page}.who.body`]).toContain('Creer Adworx Africa Limited, a company registered in Zambia (number 120241014484)');
   });
+  it('tells people plainly that their information leaves Zambia', () => {
+    expect(enZM['privacy.where.body']).toMatch(/stored and processed outside the country/);
+  });
   it('says what the sign-in cookie really lasts, and the page can be zoomed', () => {
     expect(readFileSync('server/lib/jwt.ts', 'utf8')).toContain('60 * 60 * 24 * 7');
     expect(enZM['privacy.cookies.body']).toContain('7 days');
