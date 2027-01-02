@@ -35,6 +35,7 @@ import {
   toDrafts,
   type VacancyDraft,
 } from './vacancy.js';
+import { pageShutsPeopleOut, shutsPeopleOut } from '../openToAll.js';
 import { againstOurValues } from './values.js';
 
 /** Daily limits. Per admin for the buttons; one shared pool for the automatic run (actor null). */
@@ -329,7 +330,12 @@ export async function readAdvert(
   await logOutcome(actor, feature, 'ok', reply.usage);
   // Outside the AI try block: a fault in Levav's own checks must never be reported as an AI failure.
   const drafts = toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer, deadline: posted.deadline, zambian: posted.zambian } : undefined });
-  const kept = drafts.filter((draft) => !againstOurValues(draft));
+  // PDR-0074: a job that may choose people by who they are is never published from here; an admin sees the words and decides.
+  // With one job on the page, the page's own words speak for it, even where the summary left them out.
+  const kept = drafts.filter((draft) => !againstOurValues(draft)).map((draft): VacancyDraft => {
+    const doubt = shutsPeopleOut(draft) ?? (drafts.length === 1 ? pageShutsPeopleOut({ ...draft, text: content.text }) : null);
+    return doubt === null ? draft : { ...draft, doubt, warnings: [...draft.warnings, 'open_to_all'] };
+  });
   if (drafts.length > 0 && kept.length === 0) throw new ScoutError('SCOUT_LEFT_OUT');
   return {
     url: page.url,

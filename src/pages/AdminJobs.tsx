@@ -133,10 +133,13 @@ export default function AdminJobs() {
                   <p className="text-sm text-ink/65">{[job.contactEmail, job.contactPhone].filter(Boolean).join(' · ')}</p>
                   <p className="mt-3 line-clamp-6 whitespace-pre-line text-sm text-ink/75">{job.description}</p>
                   {(job.applyUrl || job.applyEmail) && <p className="mt-2 break-all text-sm text-ink/65">{job.applyUrl ?? job.applyEmail}</p>}
+                  {job.doubt && (
+                    <p className="mt-3 rounded-xl border border-[#8A4316]/40 px-4 py-3 text-sm text-ink">{t('openToAll.admin.doubt', { words: job.doubt })}</p>
+                  )}
                   <ReviewNote id={`rn-${job.id}`} value={notes[job.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [job.id]: v }))} />
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className={primaryButton} disabled={reviewJob.isPending} onClick={() => reviewJob.mutate({ id: job.id, decision: 'approve' })}>
-                      {t('jobs.admin.approve')}
+                    <button type="button" className={primaryButton} disabled={reviewJob.isPending} onClick={() => reviewJob.mutate({ id: job.id, decision: 'approve', ...(job.doubt ? { openToAll: true as const } : {}) })}>
+                      {t(job.doubt ? 'openToAll.admin.approve' : 'jobs.admin.approve')}
                     </button>
                     <button
                       type="button"

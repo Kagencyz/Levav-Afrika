@@ -115,7 +115,7 @@ export default function Opportunities() {
       <header className="mb-8">
         <h1 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl">{t('jobs.search.title')}</h1>
         <p className="mt-3 max-w-2xl text-base text-ink/65">
-          {t('jobs.search.subtitle', { days: LISTING_LIFETIME_DAYS })}
+          {t('jobs.search.subtitle', { days: LISTING_LIFETIME_DAYS })} {t('openToAll.line')}
         </p>
 
         <form onSubmit={onSubmit} role="search" className="mt-6 flex gap-2">

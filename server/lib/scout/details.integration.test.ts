@@ -58,6 +58,27 @@ describe.runIf(enabled)('full job details (database)', () => {
     for (const id of [shut, lapsed]) expect((await job(id)).description).toBe('Short summary.');
     expect(await detailsLeft(poster)).toMatchObject({ left: 0 });
   });
+  it('holds a job for an admin when the whole advert chooses people by who they are, and keeps the answer (PDR-0074)', async () => {
+    const summary = await add();
+    const clean = (async () => ({ data: { ...answer }, usage })) as never;
+    const picky = (async () => ({ data: { ...answer, requirements: ['Must be male', 'Good handwriting'] }, usage })) as never;
+    await fillDetails({ actor: null, budgetMs: 200_000, read, ask: picky });
+    expect(await job(summary)).toMatchObject({ status: 'pending_review', review_note: 'HELD_OPEN_TO_ALL: Must be male', description: 'Short summary.' });
+    // The advert's own words count even when the summary left them out.
+    const page = await add(); const pageRead: Reader = async (url) => ({ text: `${text}\nMust be female aged 20 to 35.`, links: new Set([drive]), url });
+    await fillDetails({ actor: null, budgetMs: 200_000, read: pageRead, ask: clean });
+    const held = await job(page); expect(held).toMatchObject({ status: 'pending_review', review_note: 'HELD_OPEN_TO_ALL: Must be female aged 20 to 35' });
+    expect((await admin!.query(`select detail from job_audit_log where entity_id = $1 and action = 'job.auto_details'`, [page])).rows).toEqual([{ detail: { heldFor: 'Must be female aged 20 to 35' } }]);
+    const caller = jobsRouter.createCaller({ user: { userId: poster, email: 'a@example.com', accessLevel: 'admin' } } as never);
+    expect((await caller.adminQueue()).pendingJobs.find((one) => one.id === page)?.doubt).toBe('Must be female aged 20 to 35');
+    await expect(caller.adminReviewJob({ id: page, decision: 'approve' })).rejects.toMatchObject({ message: 'JOB_SHUTS_PEOPLE_OUT: Must be female aged 20 to 35' });
+    await caller.adminReviewJob({ id: page, decision: 'approve', openToAll: true });
+    const back = await job(page); expect(back.status).toBe('open'); expect(back.review_note).toBeNull();
+    expect([back.published_at, back.expires_at]).toEqual([held.published_at, held.expires_at]);
+    await admin!.query(`update jobs set details_attempted_at = null, details_attempts = 0 where id = $1`, [page]);
+    await fillDetails({ actor: null, budgetMs: 200_000, read: pageRead, ask: clean });
+    const done = await job(page); expect(done.status).toBe('open'); expect(done.description).toContain('Record deliveries');
+  });
   it('keeps a longer description while filling in thin requirements', async () => {
     const long = 'A careful description that an admin wrote. '.repeat(30); const id = await add({ description: long });
     expect(await fillDetails({ actor: null, budgetMs: 200_000, read, ask })).toMatchObject({ filled: 1 });

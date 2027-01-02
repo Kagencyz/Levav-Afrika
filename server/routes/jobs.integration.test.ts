@@ -154,6 +154,21 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
     expect(results.items.map((j) => j.id)).toContain(pendingJobId);
   });
 
+  it('lists no job that chooses people by who they are, by any route (PDR-0074)', async () => {
+    const refused = { code: 'BAD_REQUEST', message: expect.stringMatching(/^JOB_SHUTS_PEOPLE_OUT: ./) };
+    await expect(as(people.verifiedOwner!).create({ ...baseJob, skills: ['Female only'] })).rejects.toMatchObject(refused);
+    await expect(as(people.verifiedOwner!).create({ ...baseJob, title: 'Pastel Cashier (Female)' })).rejects.toMatchObject(refused);
+    await expect(as(people.verifiedOwner!).create({ ...baseJob, requirements: '- Aged between 20 and 35 years' })).rejects.toMatchObject(refused);
+    await expect(as(people.verifiedOwner!).update({ id: verifiedJobId, job: { ...baseJob, requirements: '- Must be male' } })).rejects.toMatchObject(refused);
+    expect((await admin!.query(`select requirements from public.jobs where id = $1`, [verifiedJobId])).rows[0].requirements ?? '').not.toContain('male');
+    await expect(as(people.admin!).adminCreateCurated({ ...baseJob, title: 'Sales Lady', employerName: 'Example Shop', sourceName: 'Example Shop', sourceUrl: 'https://example.com/careers/sales-lady', applyMethod: 'external_url', applyUrl: 'https://example.com/apply' })).rejects.toMatchObject(refused);
+    // One that reached the queue some other way cannot be approved, and stays in the queue to be rejected.
+    const { rows: [waiting] } = await admin!.query<{ id: string }>(`insert into public.jobs (source, posted_by_user_id, employer_name, title, description, requirements, category, employment_type, work_mode, seniority, apply_method, apply_url, source_name, source_url, status, expires_at)
+      values ('curated', $1, 'Example Shop', 'Cashier', 'A shop is hiring.', '- Females only', 'sales', 'full_time', 'on_site', 'entry', 'external_url', 'https://example.com/a', 'Example', 'https://example.com/queue/1', 'pending_review', now() + interval '9 days') returning id`, [people.admin!.userId]);
+    await expect(as(people.admin!).adminReviewJob({ id: waiting!.id, decision: 'approve' })).rejects.toMatchObject(refused);
+    expect((await as(people.admin!).adminReviewJob({ id: waiting!.id, decision: 'reject' })).status).toBe('rejected');
+  });
+
   it('filters by keyword, salary, work mode and recency, and hides expired listings', async () => {
     const byKeyword = await as(null).search({ q: 'pastel' });
     expect(byKeyword.items.map((j) => j.id)).toContain(verifiedJobId);

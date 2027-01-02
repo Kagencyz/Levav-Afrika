@@ -203,6 +203,8 @@ describe.runIf(enabled)('quickwork step 1 against Postgres as levav_app', () => 
 
   it('accepts every two-decimal amount, including large ones', async () => {
     await expect(as(client).createTask({ ...task(), budget: 999 })).rejects.toMatchObject({ message: 'QW_TASK_MIN' });
+    await expect(as(client).createTask({ ...task(), details: `${task().details} Females only please.` })).rejects.toMatchObject({ message: 'QW_SHUTS_PEOPLE_OUT: Females only please' });
+    await expect(as(client).createTask({ ...task(), category: 'other', categoryDetail: 'Female cleaners only' })).rejects.toMatchObject({ message: 'QW_SHUTS_PEOPLE_OUT: Female cleaners only' });
     const created = await as(client).createTask({ ...task(), budget: 131072.02 });
     expect(created.budgetNgwee).toBe(13107202);
     await as(client).closeTask({ id: created.id });

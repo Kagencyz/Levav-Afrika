@@ -201,8 +201,8 @@ export function JobForm({
         <textarea id="jf-description" required minLength={80} maxLength={12000} rows={8} aria-describedby="jf-description-hint" className={`${fieldClass} resize-y`} value={values.description} onChange={set('description')} />
       </Field>
 
-      <Field id="jf-requirements" label={t('jobs.form.requirements')} optional>
-        <textarea id="jf-requirements" maxLength={8000} rows={5} className={`${fieldClass} resize-y`} value={values.requirements} onChange={set('requirements')} />
+      <Field id="jf-requirements" label={t('jobs.form.requirements')} hint={t('openToAll.formHint')} optional>
+        <textarea id="jf-requirements" aria-describedby="jf-requirements-hint" maxLength={8000} rows={5} className={`${fieldClass} resize-y`} value={values.requirements} onChange={set('requirements')} />
       </Field>
 
       <Field id="jf-skills" label={t('jobs.form.skills')} hint={t('jobs.form.skills.hint')} optional>

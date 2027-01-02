@@ -1615,6 +1615,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.warning.apply_email_check` | Several email addresses are on the page. Check this is the one for applications. |
 | `scout.warning.apply_method_unknown` | The advert does not say clearly how to apply. Applicants will be sent to the advert page. |
 | `scout.warning.fields_defaulted` | Some details were not clear and have default values. Check the category, type and level. |
+| `scout.warning.open_to_all` | Check that this job is open to everyone. These words may choose people by who they are: “{words}”. If they do, skip the job. |
 | `scout.warning.place_check` | Check the place: this job may not be in Zambia. |
 | `scout.error.SCOUT_LIMIT` | You have used today's reads. Try again tomorrow. |
 | `scout.error.SCOUT_FETCH_BAD_URL` | That is not a web page address Levav can read. |
@@ -3241,7 +3242,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `terms.jobs.title` | Jobs |
 | `terms.jobs.body` | Searching and applying are free, and no employer on Levav may ask you for money to apply. Some jobs here were first advertised elsewhere by the employer. We check what we can, but the employer decides who to hire and is responsible for what its advert says. We do not promise anyone a job. |
 | `terms.employers.title` | Employers |
-| `terms.employers.body` | Post only real jobs you are allowed to fill. Use a person’s details only for the work they applied for. Choose people for what they can do, never for who they are or where they are from. |
+| `terms.employers.body` | Post only real jobs you are allowed to fill. Use a person’s details only for the work they applied for. Choose people for what they can do, never for who they are or where they are from. We do not list a job that asks for a sex, an upper age, a marriage status, a faith, a tribe, looks or an HIV status, unless it is a faith body asking for its own faith, and we take down any we find. |
 | `terms.quickwork.title` | QuickWork |
 | `terms.quickwork.body` | A QuickWork agreement is between the client and the person doing the work. Both should read it before signing. Levav gives you the agreement and a record of it, and is not a party to it. |
 | `terms.money.title` | Money and refunds |
@@ -3260,3 +3261,14 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `seo.privacy.description` | What Levav keeps about you, why, who sees it, where it is kept, and how to have it corrected or removed. |
 | `seo.terms.title` | Terms of use · Levav |
 | `seo.terms.description` | The rules for using Levav for jobs, QuickWork and Levav 28, including money and refunds, in plain words. |
+
+## 58. Work open to everyone (PDR-0074)
+
+| Key | Approved copy |
+|---|---|
+| `openToAll.line` | We do not accept jobs that choose people by sex, age or tribe. |
+| `openToAll.formHint` | List what the work needs: skills, experience, licences. Leave out sex, age, marriage, faith, tribe and looks. |
+| `jobs.error.JOB_SHUTS_PEOPLE_OUT` | This part chooses people by who they are, not by what they can do: “{words}”. Levav only lists jobs that are open to everyone who can do the work. |
+| `quickwork.error.QW_SHUTS_PEOPLE_OUT` | This part chooses people by who they are, not by what they can do: “{words}”. Levav only lists tasks that are open to everyone who can do the work. |
+| `openToAll.admin.doubt` | Check this before you approve. These words may choose people by who they are: “{words}”. If the employer wants only some people, reject the job. |
+| `openToAll.admin.approve` | Open to everyone: approve |

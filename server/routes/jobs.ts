@@ -38,6 +38,7 @@ import {
   WORK_MODES,
   ZAMBIA_PROVINCES,
 } from '../lib/jobsCatalog.js';
+import { HELD, shutsPeopleOut } from '../lib/openToAll.js';
 import { featuredPlans, freePilot, hireCreditPrice, payeeConfig } from '../lib/jobsConfig.js';
 import { readyToPublish, type VacancyDraft } from '../lib/scout/vacancy.js';
 import { FREE_HIRES, employerMembership, isVettedTalent } from '../lib/access.js';
@@ -278,8 +279,20 @@ async function claimMomoReference(tx: Tx, provider: 'mtn_momo' | 'airtel_money',
 
 // ───────────────────────── Router ─────────────────────────
 
+/** PDR-0074: no job on Levav chooses people by sex, age, marriage, faith, tribe, looks or HIV status. */
+function refuseUnlessOpenToAll(job: Parameters<typeof shutsPeopleOut>[0]) {
+  const words = shutsPeopleOut(job);
+  // The words go back with the refusal, so the person can see which ones to change.
+  if (words !== null) throw new TRPCError({ code: 'BAD_REQUEST', message: `JOB_SHUTS_PEOPLE_OUT: ${words}` });
+}
+
+/** What an admin must settle before a waiting job goes live: the words Levav held it for, or those in the job itself. */
+const doubtAbout = (job: Parameters<typeof shutsPeopleOut>[0] & { reviewNote: string | null }) =>
+  job.reviewNote?.startsWith(HELD) ? job.reviewNote.slice(HELD.length) : shutsPeopleOut(job);
+
 /** Publishes one checked vacancy that Levav did not host itself, and records who did it. */
 async function publishCurated(actorUserId: string, input: z.output<typeof curatedJobInput>, together = false) {
+  refuseUnlessOpenToAll(input);
   const now = new Date();
   return db.transaction(async (tx) => {
     // PDR-0030: one live listing per post per advert. Serialised per advert so two admins
@@ -303,7 +316,7 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
     const [duplicate] = await tx
       .select({ id: jobs.id })
       .from(jobs)
-      .where(and(eq(jobs.sourceUrl, input.sourceUrl), eq(jobs.status, 'open'), sql`lower(${jobs.title}) = lower(${input.title})`))
+      .where(and(eq(jobs.sourceUrl, input.sourceUrl), inArray(jobs.status, ['open', 'pending_review']), sql`lower(${jobs.title}) = lower(${input.title})`))
       .limit(1);
     if (duplicate) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
     const [job] = await tx
@@ -932,6 +945,7 @@ export const jobsRouter = router({
 
   create: authedProcedure.input(employerJobInput).mutation(async ({ ctx, input }) => {
     const membership = await requireEmployer(ctx.user.userId);
+    refuseUnlessOpenToAll({ ...input, employerName: membership.organizationName });
     const now = new Date();
     const verified = membership.verificationStatus === 'verified';
     const [job] = await db
@@ -958,6 +972,7 @@ export const jobsRouter = router({
       if (existing.status === 'closed') {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Closed jobs cannot be edited.' });
       }
+      refuseUnlessOpenToAll({ ...input.job, employerName: membership.organizationName });
       const verified = membership.verificationStatus === 'verified';
       // Unverified organisations go back through review after an edit, so an
       // approved listing cannot be rewritten into something else.
@@ -1125,6 +1140,9 @@ export const jobsRouter = router({
           title: jobs.title,
           employerName: jobs.employerName,
           description: jobs.description,
+          requirements: jobs.requirements,
+          skills: jobs.skills,
+          reviewNote: jobs.reviewNote,
           applyMethod: jobs.applyMethod,
           applyUrl: jobs.applyUrl,
           applyEmail: jobs.applyEmail,
@@ -1191,7 +1209,7 @@ export const jobsRouter = router({
       .innerJoin(organizations, eq(organizations.id, hireCreditPurchases.organizationId))
       .where(eq(hireCreditPurchases.status, 'pending'))
       .orderBy(asc(hireCreditPurchases.createdAt));
-    return { pendingJobs, pendingBoosts, curated, pendingHireCredits };
+    return { pendingJobs: pendingJobs.map(({ reviewNote, skills, ...job }) => ({ ...job, doubt: doubtAbout({ ...job, skills, reviewNote }) })), pendingBoosts, curated, pendingHireCredits };
   }),
 
   adminReviewJob: adminProcedure
@@ -1199,17 +1217,26 @@ export const jobsRouter = router({
       id: z.string().uuid(),
       decision: z.enum(['approve', 'reject']),
       note: z.string().trim().max(500).optional(),
+      /** PDR-0074: the admin was shown the doubtful words and says they are about the work, not about who may apply. */
+      openToAll: z.literal(true).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       return db.transaction(async (tx) => {
         const now = new Date();
+        let doubt: string | null = null;
+        if (input.decision === 'approve') {
+          const [waiting] = await tx.select({ title: jobs.title, employerName: jobs.employerName, description: jobs.description, requirements: jobs.requirements, skills: jobs.skills, reviewNote: jobs.reviewNote }).from(jobs).where(and(eq(jobs.id, input.id), eq(jobs.status, 'pending_review'))).for('update').limit(1);
+          doubt = waiting ? doubtAbout(waiting) : null;
+          if (doubt !== null && !input.openToAll) throw new TRPCError({ code: 'BAD_REQUEST', message: `JOB_SHUTS_PEOPLE_OUT: ${doubt}` });
+        }
         const [job] = await tx
           .update(jobs)
           .set(input.decision === 'approve'
             ? {
                 status: 'open',
-                publishedAt: now,
-                expiresAt: new Date(now.getTime() + LISTING_LIFETIME_DAYS * DAY_MS),
+                // A job that was only held goes back with the dates it had.
+                publishedAt: sql`coalesce(${jobs.publishedAt}, now())`,
+                expiresAt: sql`case when ${jobs.publishedAt} is null or ${jobs.expiresAt} <= now() then now() + make_interval(days => ${LISTING_LIFETIME_DAYS}) else ${jobs.expiresAt} end`,
                 reviewNote: null,
                 updatedAt: now,
               }
@@ -1222,7 +1249,7 @@ export const jobsRouter = router({
           action: `job.${input.decision}`,
           entityType: 'job',
           entityId: job.id,
-          detail: input.note ? { note: input.note } : null,
+          detail: doubt !== null ? { openToAll: doubt, ...(input.note ? { note: input.note } : {}) } : input.note ? { note: input.note } : null,
         });
         return job;
       });
