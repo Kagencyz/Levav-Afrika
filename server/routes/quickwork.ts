@@ -169,6 +169,12 @@ function workFilters(input: { category?: string; work?: string }, category: PgCo
   return typed.map((word) => sql`${words} ilike ${`%${word.replace(/[\\%_]/g, (match) => `\\${match}`)}%`}`);
 }
 
+/** PDR-0074: no task chooses people by sex, age, marriage, faith, tribe, looks or HIV status. */
+function refuseUnlessOpenToAll(task: { title: string; categoryDetail?: string | null; details: string; doneMeans?: string | null }) {
+  const words = shutsPeopleOut({ title: task.title, description: [task.categoryDetail, task.details].filter(Boolean).join('\n'), requirements: task.doneMeans });
+  if (words !== null) throw new TRPCError({ code: 'BAD_REQUEST', message: `QW_SHUTS_PEOPLE_OUT: ${words}` });
+}
+
 export const quickworkRouter = router({
   /** The caller's standing as QuickWork talent, and their listing if they have one. */
   myListing: authedProcedure.query(async ({ ctx }) => {
@@ -281,7 +287,7 @@ export const quickworkRouter = router({
     await requireAdult(ctx.user.userId);
     await requirePledge(ctx.user.userId);
     refuseContact(input.title, input.categoryDetail, input.details, input.doneMeans, input.town);
-    if (shutsPeopleOut({ title: input.title, description: input.details, requirements: input.doneMeans }) !== null) throw new TRPCError({ code: 'BAD_REQUEST', message: 'QW_SHUTS_PEOPLE_OUT' });
+    refuseUnlessOpenToAll(input);
     if (belowMinimum(input.budget, input.budgetUnit, input.hours)) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'QW_TASK_MIN' });
     return db.transaction(async (tx) => {
       // Serialised per member, so parallel requests cannot pass the cap together.
@@ -332,9 +338,10 @@ export const quickworkRouter = router({
     await requirePledge(ctx.user.userId);
     return db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`qw-tasks:${ctx.user.userId}`}))`);
-      const [task] = await tx.select({ id: quickworkTasks.id, startsOn: quickworkTasks.startsOn, taken: sql<boolean>`${taskTaken(quickworkTasks.id)}` }).from(quickworkTasks)
+      const [task] = await tx.select({ id: quickworkTasks.id, title: quickworkTasks.title, categoryDetail: quickworkTasks.categoryDetail, details: quickworkTasks.details, doneMeans: quickworkTasks.doneMeans, startsOn: quickworkTasks.startsOn, taken: sql<boolean>`${taskTaken(quickworkTasks.id)}` }).from(quickworkTasks)
         .where(and(eq(quickworkTasks.id, input.id), eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'closed'))).for('update').limit(1);
       if (!task || task.taken || task.startsOn < today()) throw new TRPCError({ code: 'NOT_FOUND' });
+      refuseUnlessOpenToAll(task);
       const [{ open = 0 } = {}] = await tx.select({ open: count() }).from(quickworkTasks).where(and(eq(quickworkTasks.clientUserId, ctx.user.userId), eq(quickworkTasks.status, 'open')));
       if (Number(open) >= MAX_OPEN_TASKS) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'QW_TOO_MANY_TASKS' });
       await tx.update(quickworkTasks).set({ status: 'open', updatedAt: new Date() }).where(eq(quickworkTasks.id, task.id));

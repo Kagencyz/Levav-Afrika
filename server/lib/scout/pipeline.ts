@@ -331,6 +331,8 @@ export async function readAdvert(
   // Outside the AI try block: a fault in Levav's own checks must never be reported as an AI failure.
   const drafts = toDrafts(reply.data, { url: page.url, text: content.text, raw: content.raw, sourceName: name, links: content.links, board: posted ? { title: posted.title, employer, deadline: posted.deadline, zambian: posted.zambian } : undefined });
   const kept = drafts.filter((draft) => !againstOurValues(draft) && shutsPeopleOut(draft) === null);
+  // With one job on the page, the page's own words speak for it, even where the summary left them out.
+  if (drafts.length === 1 && shutsPeopleOut({ ...drafts[0]!, description: content.text, requirements: null }) !== null) throw new ScoutError('SCOUT_LEFT_OUT');
   if (drafts.length > 0 && kept.length === 0) throw new ScoutError('SCOUT_LEFT_OUT');
   return {
     url: page.url,

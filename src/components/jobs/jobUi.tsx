@@ -200,6 +200,9 @@ export function errorMessage(error: unknown): string {
   if (!message) return t('global.error.generic.title');
   // Never show the raw refusal code; the screen offers the confirmation itself.
   if (message === 'AGE_CONFIRMATION_REQUIRED') return t('age.title');
+  // PDR-0074: the refusal carries the words to change.
+  const shut = 'JOB_SHUTS_PEOPLE_OUT: ';
+  if (message.startsWith(shut)) return t('jobs.error.JOB_SHUTS_PEOPLE_OUT', { words: message.slice(shut.length) });
   const coded = codedMessage(message);
   if (coded) return coded;
   // zod issue arrays arrive JSON-encoded from tRPC; show the first human message.

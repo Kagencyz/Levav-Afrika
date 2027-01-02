@@ -155,7 +155,8 @@ describe.runIf(enabled)('jobs router against Postgres as levav_app', () => {
   });
 
   it('lists no job that chooses people by who they are, by any route (PDR-0074)', async () => {
-    const refused = { code: 'BAD_REQUEST', message: 'JOB_SHUTS_PEOPLE_OUT' };
+    const refused = { code: 'BAD_REQUEST', message: expect.stringMatching(/^JOB_SHUTS_PEOPLE_OUT: ./) };
+    await expect(as(people.verifiedOwner!).create({ ...baseJob, skills: ['Female only'] })).rejects.toMatchObject(refused);
     await expect(as(people.verifiedOwner!).create({ ...baseJob, title: 'Pastel Cashier (Female)' })).rejects.toMatchObject(refused);
     await expect(as(people.verifiedOwner!).create({ ...baseJob, requirements: '- Aged between 20 and 35 years' })).rejects.toMatchObject(refused);
     await expect(as(people.verifiedOwner!).update({ id: verifiedJobId, job: { ...baseJob, requirements: '- Must be male' } })).rejects.toMatchObject(refused);
