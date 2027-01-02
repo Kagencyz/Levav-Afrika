@@ -1615,6 +1615,7 @@ Admin desk only. Levav reads vacancy pages from sources the admin controls; ever
 | `scout.warning.apply_email_check` | Several email addresses are on the page. Check this is the one for applications. |
 | `scout.warning.apply_method_unknown` | The advert does not say clearly how to apply. Applicants will be sent to the advert page. |
 | `scout.warning.fields_defaulted` | Some details were not clear and have default values. Check the category, type and level. |
+| `scout.warning.open_to_all` | Check that this job is open to everyone. These words may choose people by who they are: “{words}”. If they do, skip the job. |
 | `scout.warning.place_check` | Check the place: this job may not be in Zambia. |
 | `scout.error.SCOUT_LIMIT` | You have used today's reads. Try again tomorrow. |
 | `scout.error.SCOUT_FETCH_BAD_URL` | That is not a web page address Levav can read. |
@@ -1689,7 +1690,7 @@ Admin desk, Jobs from the internet. Every morning Levav checks the sources and r
 | `scout.error.SCOUT_ROBOTS_DISALLOWED` | This site asks automated readers not to visit that page, so Levav will not read it. Open it yourself instead. |
 | `scout.error.SCOUT_NOT_A_FEED` | That address is not an RSS or Atom feed. Add it as a web page instead. |
 | `scout.error.SCOUT_NO_VACANCY` | Levav read this page but found no vacancy on it. |
-| `scout.error.SCOUT_LEFT_OUT` | Levav left this job out: it is in alcohol or gambling, or it chooses people by sex, age or who they are. |
+| `scout.error.SCOUT_LEFT_OUT` | This job is in alcohol or gambling, so Levav left it out. |
 | `scout.error.ALREADY_LISTED` | This advert is already listed on Levav. |
 
 ## 29. Your matches (PDR-0031)

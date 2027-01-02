@@ -78,7 +78,7 @@ function DraftCard({ draft, result, onPublished, alreadyPublished = false, scout
       {draft.warnings.length > 0 && !isLive && (
         <ul className="mt-4 space-y-1.5 text-sm text-[#8A4316]">
           {draft.warnings.map((warning) => (
-            <li key={warning} className="flex gap-2"><span aria-hidden="true">•</span>{t(`scout.warning.${warning}` as CopyKey)}</li>
+            <li key={warning} className="flex gap-2"><span aria-hidden="true">•</span>{t(`scout.warning.${warning}` as CopyKey, { words: draft.doubt ?? '' })}</li>
           ))}
         </ul>
       )}

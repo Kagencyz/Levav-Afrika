@@ -6,7 +6,7 @@
  * Nothing invented gets through: a line with a figure the advert does not have is dropped, and a job is
  * never left with less than it had. The words it replaces are kept in the audit log.
  */
-import { HELD, shutsPeopleOut } from '../openToAll.js';
+import { HELD, pageShutsPeopleOut, shutsPeopleOut } from '../openToAll.js';
 import { waitUntil } from '@vercel/functions';
 import { and, eq, gt, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -252,7 +252,7 @@ async function fillOne(job: NonNullable<Awaited<ReturnType<typeof claim>>>, acto
     // PDR-0074: the whole advert can show a demand that its summary left out, so the advert's own words are read too.
     // Word rules can be wrong, so the job is held for an admin, not closed, and an admin's answer stands.
     const about = { title: job.title, employerName: job.employerName };
-    const doubt = shutsPeopleOut({ ...about, description: full?.description, requirements: full?.requirements }) ?? shutsPeopleOut({ ...about, description: text });
+    const doubt = shutsPeopleOut({ ...about, description: full?.description, requirements: full?.requirements }) ?? pageShutsPeopleOut({ ...about, text });
     const { rows: [settled] } = doubt === null ? { rows: [] } : await tx.execute(sql`select 1 from job_audit_log where entity_type = 'job' and entity_id = ${job.id} and action = 'job.approve' and detail ? 'openToAll' limit 1`);
     if (doubt !== null && !settled) {
       await tx.update(jobs).set({ status: 'pending_review', reviewNote: `${HELD}${doubt}`, updatedAt: new Date() }).where(eq(jobs.id, job.id));

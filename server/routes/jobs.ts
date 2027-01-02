@@ -316,7 +316,7 @@ async function publishCurated(actorUserId: string, input: z.output<typeof curate
     const [duplicate] = await tx
       .select({ id: jobs.id })
       .from(jobs)
-      .where(and(eq(jobs.sourceUrl, input.sourceUrl), eq(jobs.status, 'open'), sql`lower(${jobs.title}) = lower(${input.title})`))
+      .where(and(eq(jobs.sourceUrl, input.sourceUrl), inArray(jobs.status, ['open', 'pending_review']), sql`lower(${jobs.title}) = lower(${input.title})`))
       .limit(1);
     if (duplicate) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_PUBLISHED' });
     const [job] = await tx
@@ -1236,7 +1236,7 @@ export const jobsRouter = router({
                 status: 'open',
                 // A job that was only held goes back with the dates it had.
                 publishedAt: sql`coalesce(${jobs.publishedAt}, now())`,
-                expiresAt: sql`case when ${jobs.publishedAt} is null then now() + make_interval(days => ${LISTING_LIFETIME_DAYS}) else ${jobs.expiresAt} end`,
+                expiresAt: sql`case when ${jobs.publishedAt} is null or ${jobs.expiresAt} <= now() then now() + make_interval(days => ${LISTING_LIFETIME_DAYS}) else ${jobs.expiresAt} end`,
                 reviewNote: null,
                 updatedAt: now,
               }

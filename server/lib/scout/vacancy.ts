@@ -101,7 +101,8 @@ export type DraftWarning =
   | 'apply_email_check'
   | 'apply_method_unknown'
   | 'fields_defaulted'
-  | 'place_check';
+  | 'place_check'
+  | 'open_to_all';
 
 export interface VacancyDraft {
   title: string;
@@ -126,6 +127,8 @@ export interface VacancyDraft {
   /** The deadline on the page has passed. */
   closed: boolean;
   warnings: DraftWarning[];
+  /** PDR-0074: the words that may choose people by who they are. */
+  doubt?: string;
 }
 
 function pick<T extends readonly string[]>(options: T, value: unknown): T[number] | null {
