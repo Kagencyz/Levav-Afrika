@@ -13,6 +13,9 @@ describe('privacy and terms (PDR-0073)', () => {
   it('claims no registration or approval that Levav does not have', () => {
     expect(words('privacy') + words('terms')).not.toMatch(/registered with|licensed by|compliant|certified/i);
   });
+  it('names the registered company on both pages', () => {
+    for (const page of ['privacy', 'terms'] as const) expect(enZM[`${page}.who.body`]).toContain('Creer Adworx Africa Limited, a company registered in Zambia (number 120241014484)');
+  });
   it('says what the sign-in cookie really lasts, and the page can be zoomed', () => {
     expect(readFileSync('server/lib/jwt.ts', 'utf8')).toContain('60 * 60 * 24 * 7');
     expect(enZM['privacy.cookies.body']).toContain('7 days');
