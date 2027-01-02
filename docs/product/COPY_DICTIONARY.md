@@ -3201,7 +3201,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 
 | Key | Approved copy |
 |---|---|
-| `legal.updated` | Last updated 1 January 2027 |
+| `legal.updated` | Last updated 2 January 2027 |
 | `legal.privacy` | Privacy and cookies |
 | `legal.terms` | Terms of use |
 | `legal.agree.before` | By creating a Levav ID you agree to the |
@@ -3211,7 +3211,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `privacy.title` | Privacy and cookies |
 | `privacy.intro` | What Levav keeps about you, why, who sees it, and how to have it corrected or removed. |
 | `privacy.who.title` | Who is responsible |
-| `privacy.who.body` | Levav Talent is a product of Créer Afrika, in Lusaka, Zambia. Our address is at the foot of this page, and you can reach us from the contact page. |
+| `privacy.who.body` | Levav Talent is a product of Créer Afrika, the trading name of Creer Adworx Africa Limited, a company registered in Zambia (number 120241014484). Our address is at the foot of this page, and you can reach us from the contact page. |
 | `privacy.keep.title` | What we keep |
 | `privacy.keep.body` | Your name, email and password, which is stored scrambled. What you add to your profile, CV and letters: work, studies, skills, phone number, photo and proof of study. The jobs you save and apply for, and messages from employers who ask to talk to you. Your QuickWork card, tasks, offers, agreements, work pictures and reviews. Your Levav 28 practice, any readiness records, your signed pledge and your confirmation that you are 18 or over. For employers, the organisation and its jobs. If you ask for job alerts without an account, your email address and what you asked for. We also keep a scrambled record of sign-in attempts, to stop people guessing passwords. |
 | `privacy.why.title` | Why we keep it |
@@ -3235,7 +3235,7 @@ Each step tells the other person: `line` on Levav, `heading`, `body` and `action
 | `terms.title` | Terms of use |
 | `terms.intro` | The rules for using Levav, in plain words. By creating a Levav ID you agree to them. |
 | `terms.who.title` | Who we are |
-| `terms.who.body` | Levav Talent is a product of Créer Afrika, in Lusaka, Zambia. Our address is at the foot of this page. |
+| `terms.who.body` | Levav Talent is a product of Créer Afrika, the trading name of Creer Adworx Africa Limited, a company registered in Zambia (number 120241014484). Our address is at the foot of this page. |
 | `terms.account.title` | Your account |
 | `terms.account.body` | Use your own name and true information. Keep your password to yourself. One person, one Levav ID. |
 | `terms.jobs.title` | Jobs |
